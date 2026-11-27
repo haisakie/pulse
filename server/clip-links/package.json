@@ -1,0 +1,1 @@
+{ "name": "pulse-clip-links", "private": true, "type": "module", "devDependencies": { "wrangler": "^4" } }

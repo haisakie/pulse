@@ -1,0 +1,176 @@
+// End-to-end check of the clip-link Worker on Cloudflare's own local runtime (Miniflare, with SQLite Durable Objects):
+// upload a clip of several parts, check the Discord tags on its page, stream it whole and in ranges (across piece
+// boundaries), refuse a non-video and a short upload, the 4 GB cap, the daily limit, other people's deletes, and
+// clips deleting themselves when they expire.
+import { Miniflare } from "miniflare";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { randomBytes } from "node:crypto";
+
+const make = (vars = {}) => new Miniflare({
+  modules: true,
+  scriptPath: new URL("../src/index.js", import.meta.url).pathname,
+  durableObjects: { CLIP: { className: "Clip", useSQLite: true }, LEDGER: { className: "Ledger", useSQLite: true } },
+  bindings: { DAYS: "7", MAX_BYTES: String(200 * 1024 * 1024), CAP_BYTES: String(300 * 1024 * 1024), DAILY_UPLOADS: "8", DAILY_BYTES: String(1024 * 1024 * 1024), PUBLIC_URL: "", ...vars },
+  compatibilityDate: "2025-06-01",
+});
+const H = "http://clips.test";
+let mf = make();
+const call = (path, init = {}) => mf.dispatchFetch(H + path, { ...init, headers: { "CF-Connecting-IP": "203.0.113.7", ...(init.headers || {}) } });
+const auth = t => ({ Authorization: `Bearer ${t}` });
+
+// A real MP4 with filler after it: about 19 MB, so three upload parts and twenty stored pieces.
+const real = readFileSync(process.argv[2]);
+const mp4 = Buffer.concat([real, randomBytes(19_000_000 - real.length + 12345)]);
+console.log(`test clip: ${mp4.length} bytes`);
+
+async function upload(file, meta = {}, ip) {
+  const headers = ip ? { "CF-Connecting-IP": ip } : {};
+  let r = await call("/api/clips", { method: "POST", headers, body: JSON.stringify({ size: file.length, ...meta }) });
+  assert.equal(r.status, 200, await r.clone().text());
+  const s = await r.json();
+  const parts = [];
+  for (let i = 0, n = 1; i < file.length; i += s.partSize, n++) {
+    const chunk = file.subarray(i, Math.min(i + s.partSize, file.length));
+    r = await call(`/api/clips/${s.id}/parts/${n}`, { method: "PUT", body: chunk, headers: { ...auth(s.token), "Content-Length": String(chunk.length) } });
+    assert.equal(r.status, 200, await r.clone().text());
+    parts.push(await r.json());
+  }
+  return { s, parts };
+}
+
+// ── Start, parts, complete ──
+const { s, parts } = await upload(mp4, { title: "Ace on <Bind>", game: "VALORANT", width: 1920, height: 1080, seconds: 12.4 });
+assert.match(s.id, /^[A-Za-z0-9]{8}$/);
+assert.ok(s.token.length >= 32);
+assert.equal(parts.length, 3);
+console.log("uploaded", s.id, s.url);
+
+// Not finished yet: no page
+assert.equal((await call(`/c/${s.id}`)).status, 404);
+// A part sent again (after a dropped connection) just replaces itself
+{
+  const p2 = mp4.subarray(s.partSize, 2 * s.partSize);
+  const r = await call(`/api/clips/${s.id}/parts/2`, { method: "PUT", body: p2, headers: { ...auth(s.token), "Content-Length": String(p2.length) } });
+  assert.equal(r.status, 200);
+}
+// Wrong size, wrong token, part out of range
+assert.equal((await call(`/api/clips/${s.id}/parts/1`, { method: "PUT", body: "x", headers: auth(s.token) })).status, 400);
+assert.equal((await call(`/api/clips/${s.id}/parts/1`, { method: "PUT", body: "x", headers: auth("nope") })).status, 403);
+assert.equal((await call(`/api/clips/${s.id}/parts/9`, { method: "PUT", body: "x", headers: auth(s.token) })).status, 400);
+
+let r = await call(`/api/clips/${s.id}/complete`, { method: "POST", body: JSON.stringify({ parts }), headers: auth(s.token) });
+assert.equal(r.status, 200, await r.clone().text());
+
+// Picture
+const jpg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1, 0xff, 0xd9]);
+r = await call(`/api/clips/${s.id}/thumb`, { method: "PUT", body: jpg, headers: auth(s.token) });
+assert.equal(r.status, 200);
+r = await call(`/t/${s.id}.jpg`);
+assert.equal(r.status, 200);
+assert.equal(Buffer.from(await r.arrayBuffer()).compare(jpg), 0);
+
+// ── The page Discord reads ──
+r = await call(`/c/${s.id}`);
+assert.equal(r.status, 200);
+const html = await r.text();
+assert.match(html, new RegExp(`<meta property="og:video" content="${H}/v/${s.id}.mp4">`));
+assert.match(html, /<meta property="og:video:type" content="video\/mp4">/);
+assert.match(html, /<meta property="og:video:width" content="1920">/);
+assert.match(html, new RegExp(`<meta property="og:image" content="${H}/t/${s.id}.jpg">`));
+assert.ok(html.includes("Ace on &lt;Bind&gt;"), "title escaped");
+assert.ok(!html.includes("<Bind>"), "no raw HTML from the title");
+
+// ── Watching: whole file, ranges inside a piece, across pieces, open-ended, from the end, past the end ──
+r = await call(`/v/${s.id}.mp4`);
+assert.equal(r.status, 200);
+assert.equal(r.headers.get("content-type"), "video/mp4");
+assert.equal(r.headers.get("content-length"), String(mp4.length));
+assert.equal(Buffer.from(await r.arrayBuffer()).compare(mp4), 0, "same bytes back");
+for (const [a, b] of [[100, 199], [999_990, 1_000_009], [2_500_000, 7_999_999], [7_999_999, 8_000_000], [0, 0]]) {
+  r = await call(`/v/${s.id}.mp4`, { headers: { Range: `bytes=${a}-${b}` } });
+  assert.equal(r.status, 206);
+  assert.equal(r.headers.get("content-range"), `bytes ${a}-${b}/${mp4.length}`);
+  assert.equal(Buffer.from(await r.arrayBuffer()).compare(mp4.subarray(a, b + 1)), 0, `range ${a}-${b}`);
+}
+r = await call(`/v/${s.id}.mp4`, { headers: { Range: "bytes=18000000-" } });
+assert.equal(r.status, 206);
+assert.equal(Buffer.from(await r.arrayBuffer()).compare(mp4.subarray(18_000_000)), 0);
+r = await call(`/v/${s.id}.mp4`, { headers: { Range: "bytes=-500" } });
+assert.equal(Buffer.from(await r.arrayBuffer()).compare(mp4.subarray(mp4.length - 500)), 0);
+assert.equal((await call(`/v/${s.id}.mp4`, { headers: { Range: `bytes=${mp4.length}-` } })).status, 416);
+r = await call(`/v/${s.id}.mp4`, { method: "HEAD" });
+assert.equal(r.headers.get("content-length"), String(mp4.length));
+// Made-up addresses
+assert.equal((await call("/c/zzzzzzzz")).status, 404);
+assert.equal((await call("/v/zzzzzzzz.mp4")).status, 404);
+assert.equal((await call("/api/clips/zzzzzzzz", { method: "DELETE", headers: auth("x") })).status, 404);
+
+// ── Refused uploads ──
+// Not a video: refused and removed
+{
+  const junk = Buffer.alloc(64, 0x41);
+  r = await call("/api/clips", { method: "POST", body: JSON.stringify({ size: 64 }) });
+  const bad = await r.json();
+  await call(`/api/clips/${bad.id}/parts/1`, { method: "PUT", body: junk, headers: auth(bad.token) });
+  r = await call(`/api/clips/${bad.id}/complete`, { method: "POST", body: "{}", headers: auth(bad.token) });
+  assert.equal(r.status, 415);
+  assert.equal((await call(`/c/${bad.id}`)).status, 404);
+}
+// Finished early (a part missing)
+{
+  r = await call("/api/clips", { method: "POST", body: JSON.stringify({ size: 9_000_000 }) });
+  const half = await r.json();
+  const p1 = mp4.subarray(0, half.partSize);
+  await call(`/api/clips/${half.id}/parts/1`, { method: "PUT", body: p1, headers: auth(half.token) });
+  r = await call(`/api/clips/${half.id}/complete`, { method: "POST", body: "{}", headers: auth(half.token) });
+  assert.equal(r.status, 409);
+  assert.equal((await call(`/api/clips/${half.id}`, { method: "DELETE", headers: auth(half.token) })).status, 200);
+}
+// Too big
+assert.equal((await call("/api/clips", { method: "POST", body: JSON.stringify({ size: 300 * 1024 * 1024 }) })).status, 413);
+
+// ── The free-plan cap (300 MB here; 19 MB already stored) ──
+r = await call("/api/clips", { method: "POST", body: JSON.stringify({ size: 190 * 1024 * 1024 }), headers: { "CF-Connecting-IP": "198.51.100.1" } });
+assert.equal(r.status, 200, "fits");
+const big = await r.json();
+r = await call("/api/clips", { method: "POST", body: JSON.stringify({ size: 100 * 1024 * 1024 }), headers: { "CF-Connecting-IP": "198.51.100.2" } });
+assert.equal(r.status, 507, "past the cap");
+assert.match((await r.json()).error, /full right now/);
+// Deleting frees the space again
+assert.equal((await call(`/api/clips/${big.id}`, { method: "DELETE", headers: auth(big.token) })).status, 200);
+r = await call("/api/clips", { method: "POST", body: JSON.stringify({ size: 100 * 1024 * 1024 }), headers: { "CF-Connecting-IP": "198.51.100.2" } });
+assert.equal(r.status, 200, "fits after a delete");
+
+// ── Links from before still open, pointing at Catbox ──
+r = await call("/c/ab12cd-ef34gh?s=1280x720&t=Old");
+assert.equal(r.status, 200);
+assert.ok((await r.text()).includes('<meta property="og:video" content="https://files.catbox.moe/ab12cd.mp4">'));
+
+// ── Daily limit per address ──
+let refused = false;
+for (let i = 0; i < 10 && !refused; i++) refused = (await call("/api/clips", { method: "POST", body: JSON.stringify({ size: 10 }) })).status === 429;
+assert.ok(refused, "daily limit applies");
+
+// ── Delete: wrong token refused, right token works ──
+assert.equal((await call(`/api/clips/${s.id}`, { method: "DELETE", headers: auth("nope") })).status, 403);
+assert.equal((await call(`/api/clips/${s.id}`, { method: "DELETE", headers: auth(s.token) })).status, 200);
+assert.equal((await call(`/c/${s.id}`)).status, 404);
+assert.equal((await call(`/v/${s.id}.mp4`)).status, 404);
+await mf.dispose();
+
+// ── Expiry: a clip that lasts 2 seconds is gone after, and its space is free again ──
+mf = make({ DAYS: String(2 / 86400), CAP_BYTES: String(30 * 1000 * 1000) });
+const short = await upload(mp4, {}, "192.0.2.1");
+r = await call(`/api/clips/${short.s.id}/complete`, { method: "POST", body: "{}", headers: auth(short.s.token) });
+assert.equal(r.status, 200);
+assert.equal((await call(`/c/${short.s.id}`)).status, 200);
+assert.equal((await call("/api/clips", { method: "POST", body: JSON.stringify({ size: 19_000_000 }) })).status, 507, "full while it's there");
+await new Promise(ok => setTimeout(ok, 3500));
+assert.equal((await call(`/c/${short.s.id}`)).status, 404, "expired");
+assert.equal((await call(`/v/${short.s.id}.mp4`)).status, 404, "expired video");
+r = await call("/api/clips", { method: "POST", body: JSON.stringify({ size: 19_000_000 }) });
+assert.equal(r.status, 200, "space is back after expiry");
+await mf.dispose();
+
+console.log("clip links: all checks passed");

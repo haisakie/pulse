@@ -1,0 +1,70 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <AssemblyName>Pulse</AssemblyName>
+    <RootNamespace>Pulse</RootNamespace>
+    <Version>0.1.0</Version>
+    <Deterministic>true</Deterministic>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <DebugType>none</DebugType>
+
+    <!-- File properties shown in Windows (right-click > Properties > Details). -->
+    <Product>Pulse</Product>
+    <AssemblyTitle>Pulse</AssemblyTitle>
+    <Description>Open-source gaming PC companion. Not affiliated with Microsoft or Intel.</Description>
+    <Company>Pulse (open source)</Company>
+    <Copyright>AGPL-3.0-or-later</Copyright>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- Less JIT bookkeeping in memory. (No GC "conserve memory": its extra compacting pauses make recordings drop frames.) -->
+    <TieredPGO>false</TieredPGO>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- A small script engine (BSD-2-Clause) that runs OpenMouse's mouse protocol library for the Mouse page. -->
+    <PackageReference Include="Jint" Version="4.1.0" />
+    <PackageReference Include="SharpCompress" Version="0.38.0" />
+    <!-- Edge WebView2 (part of Windows 10 and 11): only for the gamepadviewer controller overlay, loaded when it's used. -->
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3719.77" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="app.ico" />
+    <Resource Include="Assets\logo-128.png" />
+    <!-- Archivo (SIL Open Font License, Assets/Fonts/OFL.txt): the UI face, plus its wide cut for titles. -->
+    <Resource Include="Assets\Fonts\*.ttf" />
+    <!-- Game covers fetched by tools/get-game-art.py at build time (not committed). -->
+    <Resource Include="Assets\Games\*.jpg" />
+    <!-- Translations: English text → translated text, one file per language. -->
+    <EmbeddedResource Include="Lang\*.json" LogicalName="Lang.%(Filename).json" />
+    <EmbeddedResource Include="Core\Guide\guide.json" LogicalName="guide.json" />
+    <EmbeddedResource Include="Core\Guide\hardware.json" LogicalName="hardware.json" />
+    <EmbeddedResource Include="Assets\Lineups\library.json" LogicalName="lineups.json" />
+    <!-- Mouse drivers: OpenMouse mouse-protocol (AGPL-3.0), pinned release bundled by tools/get-mouse-protocol.sh (not committed). -->
+    <EmbeddedResource Include="Assets\Mouse\openmouse.js.gz" Condition="Exists('Assets\Mouse\openmouse.js.gz')" LogicalName="openmouse.js.gz" />
+    <Resource Include="Assets\Games\*.png" />
+    <!-- VALORANT agent, map and rank art for match recaps, fetched by tools/get-match-art.py at build time (not committed). -->
+    <Resource Include="Assets\Matches\*.png" />
+    <Resource Include="Assets\Brawlhalla\*.png" />
+    <Resource Include="Assets\Matches\*.jpg" />
+    <Resource Include="Assets\Matches\meta.json" Condition="Exists('Assets\Matches\meta.json')" />
+    <!-- PresentMon (Intel, MIT) is downloaded here by the build and carried inside the exe, so the release is one file. -->
+    <EmbeddedResource Include="tools\PresentMon.exe" Condition="Exists('tools\PresentMon.exe')" LogicalName="PresentMon.exe" />
+    <!-- SHA-256 of the FFmpeg zip attached to this release (tools/get-ffmpeg.ps1). Clips refuses any other file. -->
+    <EmbeddedResource Include="tools\ffmpeg.sha256" Condition="Exists('tools\ffmpeg.sha256')" LogicalName="ffmpeg.sha256" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="PulseOptimizer.Tests" />
+  </ItemGroup>
+
+</Project>

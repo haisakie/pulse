@@ -1,0 +1,334 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace PulseOptimizer.Tests;
+
+/// <summary>
+/// The real main window on a real Windows desktop, page by page, saved as pictures so the look can be checked before a
+/// release. Only with PULSE_UI_SHOTS set (the "UI screenshots" workflow); normal builds skip it.
+/// </summary>
+public class UiShots
+{
+    readonly ITestOutputHelper _out;
+    public UiShots(ITestOutputHelper o) => _out = o;
+
+    static void Pump(int ms)
+    {
+        var end = DateTime.UtcNow.AddMilliseconds(ms);
+        while (DateTime.UtcNow < end)
+        {
+            var f = new DispatcherFrame();
+            Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => f.Continue = false));
+            Dispatcher.PushFrame(f);
+            Thread.Sleep(25);
+        }
+    }
+
+    /// <summary>
+    /// Lays the window's contents out at the full size (the build machine's screen is smaller than Pulse's window) and
+    /// draws them over the window's own background, which isn't part of the contents.
+    /// </summary>
+    static void Save(FrameworkElement el, string path, int w, int h)
+    {
+        // No UpdateLayout here: it would lay the window out again at the (smaller) screen size.
+        el.Measure(new Size(w, h));
+        el.Arrange(new Rect(0, 0, w, h));
+        var dv = new DrawingVisual();
+        using (var dc = dv.RenderOpen())
+        {
+            dc.DrawRectangle((Brush)Application.Current.Resources["BgBrush"], null, new Rect(0, 0, w, h));
+            dc.DrawRectangle(new VisualBrush(el) { Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top, ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new Rect(0, 0, w, h), ViewportUnits = BrushMappingMode.Absolute, Viewport = new Rect(0, 0, w, h) }, null, new Rect(0, 0, w, h));
+        }
+        var rtb = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
+        rtb.Render(dv);
+        var enc = new PngBitmapEncoder();
+        enc.Frames.Add(BitmapFrame.Create(rtb));
+        using var fs = File.Create(path);
+        enc.Save(fs);
+    }
+
+    /// <summary>Ten short clips from FFmpeg's test pictures, named like real ones, in a folder Clips is pointed at.</summary>
+    static string SeedClips(string ffmpeg, List<string> log)
+    {
+        var ffDir = Pulse.Core.Clips.Ffmpeg.Dir;
+        Directory.CreateDirectory(ffDir);
+        if (!File.Exists(Pulse.Core.Clips.Ffmpeg.Exe)) File.Copy(ffmpeg, Pulse.Core.Clips.Ffmpeg.Exe);
+        var folder = Path.Combine(Path.GetTempPath(), "pulse-shots-clips");
+        Directory.CreateDirectory(folder);
+        var sources = new[] { "testsrc2", "mandelbrot", "smptehdbars", "life=s=1280x720:mold=10:ratio=0.1:death_color=#1a1a2a:life_color=#ff4655", "cellauto=s=1280x720:rule=110", "gradients=s=1280x720:c0=0x1d2b53:c1=0xff4655:speed=0.02", "testsrc", "rgbtestsrc", "mandelbrot=end_scale=0.01", "gradients=s=1280x720:c0=0x0e3b2e:c1=0xf5c451" };
+        var games = new[] { "VALORANT", "VALORANT", "Roblox", "Fortnite", "Counter-Strike 2", "Roblox", "VALORANT", "Desktop", "Marvel Rivals", "Apex Legends" };
+        string first = null;
+        for (int i = 0; i < sources.Length; i++)
+        {
+            var when = DateTime.Now.AddHours(-i * 7 - 1);
+            var path = Path.Combine(folder, $"{games[i]} {when:yyyy-MM-dd HH-mm-ss}.mp4");
+            if (!File.Exists(path))
+            {
+                var src = sources[i].Contains("s=") ? sources[i] : sources[i] + "=s=1280x720";
+                var psi = new System.Diagnostics.ProcessStartInfo(ffmpeg,
+                    $"-hide_banner -loglevel error -y -f lavfi -i \"{src}:r=30\" -f lavfi -i \"sine=f={220 + i * 40}\" -t {6 + i % 4 * 3} -c:v libx264 -preset ultrafast -pix_fmt yuv420p -c:a aac -movflags +faststart \"{path}\"")
+                { UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true };
+                using var p = System.Diagnostics.Process.Start(psi)!;
+                var err = p.StandardError.ReadToEnd();
+                p.WaitForExit(60_000);
+                if (p.ExitCode != 0) { log.Add($"seed {i}: {err.Trim()}"); continue; }
+                File.SetCreationTime(path, when); File.SetLastWriteTime(path, when);
+            }
+            first ??= path;
+        }
+        var c = Pulse.Core.TweakEngine.State.Clips;
+        c.Enabled = true;
+        c.Folder = folder;
+        c.OnlyWhileGaming = true;
+        c.Favorites = new List<string> { Path.GetFileName(first) };
+        log.Add($"ok seeded {Directory.GetFiles(folder, "*.mp4").Length} clips");
+        return first;
+    }
+
+    [Fact]
+    public void Every_page()
+    {
+        var dir = Environment.GetEnvironmentVariable("PULSE_UI_SHOTS");
+        if (string.IsNullOrEmpty(dir)) return;
+        Directory.CreateDirectory(dir);
+        var log = new List<string>();
+        var th = new Thread(() =>
+        {
+            SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
+            Dispatcher.CurrentDispatcher.UnhandledException += (_, e) => { log.Add("UI exception: " + e.Exception.GetType().Name + ": " + e.Exception.Message); e.Handled = true; };
+            if (Application.Current == null)
+            {
+                var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+                app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/Pulse;component/Themes/Theme.xaml") });
+            }
+            const int W = 1280, H = 800;
+            // One example play session, so Home's "Continue playing" hero has something to show.
+            var rep = Pulse.Core.TweakEngine.State.Report ??= new Pulse.Core.Reports.ReportState();
+            if (rep.Sessions.Count == 0)
+                rep.Sessions.Add(new Pulse.Core.Reports.PlaySession { Game = "VALORANT", Start = DateTime.Now.AddHours(-3), End = DateTime.Now.AddHours(-2.2), Frames = 700_000, FrameSeconds = 2900, AvgFps = 241, Low1 = 188 });
+            // With FFmpeg given (CI), a small library of real clips so the Clips page and its editor can be seen full.
+            string firstClip = null;
+            var ff = Environment.GetEnvironmentVariable("PULSE_FFMPEG_TEST");
+            if (!string.IsNullOrEmpty(ff) && File.Exists(ff))
+            {
+                try { firstClip = SeedClips(ff, log); } catch (Exception ex) { log.Add("FAIL seed clips: " + ex.Message); }
+            }
+            Pulse.MainWindow win = null;
+            try
+            {
+                win = new Pulse.MainWindow { Width = W, Height = H, Left = 0, Top = 0, WindowStartupLocation = WindowStartupLocation.Manual, ShowActivated = false };
+                win.Show();
+                Pump(4000);
+                if (win.FindName("UpdateBar") is UIElement ub0) ub0.Visibility = Visibility.Collapsed;
+                var root = (FrameworkElement)win.Content;
+                Save(root, Path.Combine(dir, "00-first-open.png"), W, H);
+                log.Add("ok first open");
+                // The first-run setup (a fresh install opens it on its own; otherwise open it).
+                try
+                {
+                    win.ShowSetup();
+                    Pump(3500);
+                    Save(root, Path.Combine(dir, "01-setup.png"), W, H);
+                    log.Add("ok setup");
+                }
+                catch (Exception ex) { log.Add("FAIL setup: " + ex.Message); }
+                // Close the setup if it's showing.
+                var setupField = typeof(Pulse.MainWindow).GetField("_setup", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                if (setupField?.GetValue(win) is FrameworkElement setup)
+                {
+                    ((Panel)setup.Parent)?.Children.Remove(setup);
+                    setupField.SetValue(win, null);
+                }
+                var want = Environment.GetEnvironmentVariable("PULSE_UI_PAGES");
+                var pages = (string.IsNullOrWhiteSpace(want) ? "home,games,clips,crosshair,valorant,brawlhalla,roblox,deadlock,diagnose,tweaks,measure,speed,report,gpu,cleanup,startup,fresh,macros,reaction,mouse,guide,security,safety,settings" : want)
+                    .Split(',', StringSplitOptions.RemoveEmptyEntries);
+                // A few Deadlock games for its page's frame rate card (like the ones on a real PC).
+                var playLog = rep;
+                if (!playLog.Sessions.Any(x => x.Game == "Deadlock"))
+                {
+                    var rnd = new Random(7);
+                    for (int i = 0; i < 8; i++)
+                    {
+                        double avg = 105 + rnd.Next(0, 110), secs = 300 + rnd.Next(0, 1500);
+                        var start = DateTime.Now.AddHours(-3 * i - 1);
+                        playLog.Sessions.Add(new Pulse.Core.Reports.PlaySession { Game = "Deadlock", Start = start, End = start.AddSeconds(secs + 20), Frames = (long)(avg * secs), FrameSeconds = secs, AvgFps = avg, Low1 = 25 + rnd.Next(0, 32) });
+                    }
+                }
+                int n = 2;
+                foreach (var key in pages)
+                {
+                    try
+                    {
+                        win.Navigate(key);
+                        Pump(3000);
+                        // The test copy calls itself 0.1.0, so the "new version" card would cover every page.
+                        if (win.FindName("UpdateBar") is UIElement ub) ub.Visibility = Visibility.Collapsed;
+                        Save(root, Path.Combine(dir, $"{n++:00}-{key}.png"), W, H);
+                        // Home is long: also the whole page, as if the window were tall enough.
+                        if (key == "home") { Save(root, Path.Combine(dir, "02b-home-full.png"), W, 1500); Save(root, Path.Combine(dir, "02-home.png"), W, H); }
+                        if (key == "games") { Save(root, Path.Combine(dir, "03b-games-full.png"), W, 1400); Save(root, Path.Combine(dir, $"{n - 1:00}-{key}.png"), W, H); }
+                        if (key == "deadlock") { Pump(4000); Save(root, Path.Combine(dir, "09b-deadlock-full.png"), W, 2600); Save(root, Path.Combine(dir, $"{n - 1:00}-{key}.png"), W, H); }
+                        log.Add("ok " + key);
+                    }
+                    catch (Exception ex) { log.Add($"FAIL {key}: {ex.GetType().Name}: {ex.Message}"); }
+                }
+                // The Aim training page with a few weeks of KovaaK's runs, written like the game writes them.
+                try
+                {
+                    var stats = Path.Combine(Path.GetTempPath(), "pulse-shots-kovaaks");
+                    Directory.CreateDirectory(stats);
+                    var rnd = new Random(3);
+                    var scen = new (string Name, double Start, double Gain)[] { ("VT Pasu Novice S5", 600, 4), ("VT PGT Novice S5", 2300, 14), ("VT voxTS Novice S5", 820, 3), ("1w4ts Voltaic", 95, 0.4), ("Smoothsphere Viscose", 5100, 22) };
+                    for (int d = 24; d >= 0; d--)
+                    {
+                        if (rnd.NextDouble() < 0.3) continue;
+                        var day = DateTime.Now.Date.AddDays(-d).AddHours(19);
+                        foreach (var (name, start, gain) in scen)
+                            for (int r = 0; r < 2; r++)
+                            {
+                                var end = day.AddMinutes(rnd.Next(0, 90));
+                                double score = start + gain * (24 - d) + (rnd.NextDouble() - 0.5) * start * 0.06;
+                                var kills = new System.Text.StringBuilder("Kill #,Timestamp,Bot,Weapon,TTK,Shots,Hits,Accuracy,Damage Done,Damage Possible,Efficiency,Cheated,OverShots\n");
+                                for (int k = 0; k < 40; k++)
+                                {
+                                    var at = end.AddMinutes(-1).AddSeconds(1 + k * (k < 27 ? 1.2 : 1.9)); // slower near the end
+                                    int shots = rnd.Next(0, 5) == 0 ? 3 : 1;
+                                    kills.Append($"{k + 1},{at:HH:mm:ss.fff},Bot,pistol,0.0s,{shots},1,0,1,{shots},0,0,0\n");
+                                }
+                                var text = kills + $"\nWeapon,Shots\n\nHit Count:,80\nMiss Count:,20\nScore:,{score.ToString(System.Globalization.CultureInfo.InvariantCulture)}\nScenario:,{name}\nChallenge Start:,{end.AddMinutes(-1):HH:mm:ss}.000\nAvg Target Scale:,1.0\nAvg Time Dilation:,1.0\n";
+                                File.WriteAllText(Path.Combine(stats, $"{name} - Challenge - {end:yyyy.MM.dd-HH.mm.ss} Stats.csv"), text);
+                            }
+                    }
+                    (Pulse.Core.TweakEngine.State.Aim ??= new()).KovaaksStats = stats;
+                    win.Navigate("aim");
+                    Pump(4000);
+                    if (win.FindName("UpdateBar") is UIElement ub5) ub5.Visibility = Visibility.Collapsed;
+                    Save(root, Path.Combine(dir, "95-aim-full.png"), W, 2000);
+                    log.Add("ok aim");
+                }
+                catch (Exception ex) { log.Add("FAIL aim: " + ex.Message); }
+                // The controller input overlay, at rest and with things held.
+                try
+                {
+                    var held = new Pulse.Core.Clips.InputFrame { Pad = (int)(Pulse.Core.Clips.PadButton.South | Pulse.Core.Clips.PadButton.RightBumper | Pulse.Core.Clips.PadButton.Up), Sticks = new[] { 70, 40, 0, 0 }, Triggers = new[] { 60, 0 } };
+                    foreach (var (kind, theme, frame, name) in new[] { ("xbox", "dark", held, "96a-pad-xbox"), ("ps", "dark", held, "96b-pad-ps"), ("ps", "neon", held, "96c-pad-ps-neon"), ("xbox", "light", new Pulse.Core.Clips.InputFrame(), "96d-pad-rest") })
+                    {
+                        var bmp = Pulse.Ui.InputOverlayView.Render(frame, kind, 2, theme);
+                        var dv = new DrawingVisual();
+                        using (var dc = dv.RenderOpen()) { dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(0x3A, 0x4A, 0x5A)), null, new Rect(0, 0, bmp.PixelWidth + 40, bmp.PixelHeight + 40)); dc.DrawImage(bmp, new Rect(20, 20, bmp.PixelWidth, bmp.PixelHeight)); }
+                        var rtb = new RenderTargetBitmap(bmp.PixelWidth + 40, bmp.PixelHeight + 40, 96, 96, PixelFormats.Pbgra32);
+                        rtb.Render(dv);
+                        var enc = new PngBitmapEncoder();
+                        enc.Frames.Add(BitmapFrame.Create(rtb));
+                        using var fs = File.Create(Path.Combine(dir, name + ".png"));
+                        enc.Save(fs);
+                    }
+                    log.Add("ok pad overlay");
+                }
+                catch (Exception ex) { log.Add("FAIL pad overlay: " + ex.Message); }
+
+                // gamepadviewer, opened hidden and moved by Pulse: A and the right bumper held, left stick pushed.
+                foreach (var (url, kind, name) in new[] { ("https://gamepadviewer.com/?p=1&s=0", "xbox", "97a-viewer-s0"), ("https://gamepadviewer.com/?p=1&s=2", "ps", "97b-viewer-s2") })
+                {
+                    try
+                    {
+                        var started = DateTime.UtcNow;
+                        Pulse.Ui.PadViewerPage.Trace = m => log.Add($"viewer {name}: {m} after {(DateTime.UtcNow - started).TotalSeconds:0.0} s");
+                        var opening = Pulse.Ui.PadViewerPage.Open(url, kind);
+                        var until = DateTime.UtcNow.AddSeconds(70);
+                        while (!opening.IsCompleted && DateTime.UtcNow < until) Pump(100);
+                        if (!opening.IsCompleted) throw new TimeoutException("page didn't open in 70 s");
+                        using var page = opening.GetAwaiter().GetResult();
+                        log.Add($"viewer {name}: opened");
+                        var held = new Pulse.Core.Clips.InputFrame { Pad = (int)(Pulse.Core.Clips.PadButton.South | Pulse.Core.Clips.PadButton.RightBumper), Sticks = new[] { 80, 50, 0, 0 }, Triggers = new[] { 70, 0 } };
+                        var shot = page.Shot(held);
+                        until = DateTime.UtcNow.AddSeconds(15);
+                        while (!shot.IsCompleted && DateTime.UtcNow < until) Pump(50);
+                        if (!shot.IsCompleted) throw new TimeoutException("picture didn't come back in 15 s");
+                        var png = shot.GetAwaiter().GetResult();
+                        File.WriteAllBytes(Path.Combine(dir, name + "-raw.png"), png);
+                        var pic = Pulse.Ui.PadViewer.Cut(png);
+                        var box = Pulse.Ui.PadViewer.Bounds(pic.Px, pic.W, pic.H);
+                        log.Add($"viewer {name}: {pic.W}x{pic.H}, drawing {box.Width}x{box.Height} at {box.X},{box.Y}");
+                        if (!box.IsEmpty)
+                        {
+                            var cut = Pulse.Ui.PadViewer.Crop(pic, box);
+                            var enc = new PngBitmapEncoder();
+                            enc.Frames.Add(BitmapFrame.Create(cut));
+                            using var fs = File.Create(Path.Combine(dir, name + ".png"));
+                            enc.Save(fs);
+                        }
+                    }
+                    catch (Exception ex) { log.Add($"FAIL viewer {name}: {ex.GetType().Name}: {ex.Message}"); }
+                }
+                // A game's own banner on the Games page.
+                try
+                {
+                    win.Navigate("games", "deadlock");
+                    Pump(3500);
+                    if (win.FindName("UpdateBar") is UIElement ub4) ub4.Visibility = Visibility.Collapsed;
+                    Save(root, Path.Combine(dir, "94-game-banner.png"), W, H);
+                    log.Add("ok game banner");
+                }
+                catch (Exception ex) { log.Add("FAIL game banner: " + ex.Message); }
+                // The macro editor's simple view, with a Deadlock combo like a real one.
+                try
+                {
+                    var combo = new Pulse.Core.Input.MacroDef { Name = "1nq", Kind = "sequence", TriggerKey = 0xDE };
+                    Pulse.Core.Input.SimpleMacro.Write(combo, new[] { 0x31, 0x51, 0x31 }, 0);
+                    lock (Pulse.Ui.MacroService.Gate) Pulse.Ui.MacroService.List.Add(combo);
+                    win.Navigate("macros", combo.Id);
+                    Pump(3000);
+                    if (win.FindName("UpdateBar") is UIElement ub3) ub3.Visibility = Visibility.Collapsed;
+                    Save(root, Path.Combine(dir, "93-macro-simple.png"), W, 1100);
+                    log.Add("ok macro simple");
+                }
+                catch (Exception ex) { log.Add("FAIL macro simple: " + ex.Message); }
+                // The clip editor, with a clip open.
+                if (firstClip != null)
+                {
+                    try
+                    {
+                        win.Navigate("clips", "open:" + firstClip);
+                        Pump(5000);
+                        if (win.FindName("UpdateBar") is UIElement ub2) ub2.Visibility = Visibility.Collapsed;
+                        Save(root, Path.Combine(dir, "92-clip-editor.png"), W, H);
+                        log.Add("ok clip editor");
+                    }
+                    catch (Exception ex) { log.Add("FAIL clip editor: " + ex.Message); }
+                }
+                // The Performance flyout from the dock (a popup, so it's drawn on its own).
+                try
+                {
+                    var F = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+                    var t = typeof(Pulse.MainWindow);
+                    var sections = (System.Collections.IList)t.GetField("_sections", F)!.GetValue(win)!;
+                    var perf = sections[3]!;
+                    var tabs = (System.Collections.IDictionary)t.GetField("_sectionTab", F)!.GetValue(win)!;
+                    t.GetMethod("OpenFlyout", F)!.Invoke(win, new[] { perf, tabs[perf] });
+                    Pump(1500);
+                    var pop = (System.Windows.Controls.Primitives.Popup)t.GetField("_fly", F)!.GetValue(win)!;
+                    var card = (FrameworkElement)pop.Child;
+                    card.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                    Save(card, Path.Combine(dir, "90-flyout.png"), (int)Math.Ceiling(card.DesiredSize.Width), (int)Math.Ceiling(card.DesiredSize.Height));
+                    log.Add("ok flyout");
+                }
+                catch (Exception ex) { log.Add("FAIL flyout: " + ex); }
+            }
+            catch (Exception ex) { log.Add("FAIL window: " + ex); }
+            // What the smoothness log noted while the pictures were taken.
+            try { File.Copy(Path.Combine(Pulse.Core.TweakEngine.DataDir, "smoothness.log"), Path.Combine(dir, "smoothness.log"), true); } catch { }
+            try { win?.Close(); } catch { }
+        });
+        th.SetApartmentState(ApartmentState.STA);
+        th.Start();
+        th.Join();
+        foreach (var l in log) _out.WriteLine(l);
+        File.WriteAllLines(Path.Combine(dir, "log.txt"), log);
+    }
+}

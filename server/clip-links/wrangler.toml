@@ -1,0 +1,32 @@
+# Pulse clip links: deployed by .github/workflows/clip-links.yml (see README.md).
+# Everything here is on Cloudflare's free Workers plan, which can't be billed: past a free limit, requests just fail.
+name = "pulse-clips"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+workers_dev = true
+
+# Each shared clip is a Durable Object with its own SQLite storage (the free plan's kind); Ledger counts the total.
+[[durable_objects.bindings]]
+name = "CLIP"
+class_name = "Clip"
+
+[[durable_objects.bindings]]
+name = "LEDGER"
+class_name = "Ledger"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Clip", "Ledger"]
+
+[vars]
+# Links last this long; each clip deletes itself then.
+DAYS = "7"
+# Biggest clip (Pulse makes link copies of about 75 MB for 30 s, and never more than 190 MB).
+MAX_BYTES = "209715200"
+# Everything stored together stays under this: 4 GB of the free plan's 5 GB.
+CAP_BYTES = "4294967296"
+# Per address, per day.
+DAILY_UPLOADS = "40"
+DAILY_BYTES = "2147483648"
+# Set to a custom domain (https://clips.example.com) once there is one; empty = this Worker's own address.
+PUBLIC_URL = ""

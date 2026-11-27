@@ -1,0 +1,148 @@
+name: Build and test
+
+# Builds Pulse.exe on GitHub's own Windows machines, straight from this public source code.
+# Every run publishes the SHA-256 of the .exe so anyone can confirm a download matches this code.
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  id-token: write       # needed for build attestations
+  attestations: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Get the mouse protocol library (OpenMouse, AGPL-3.0, pinned release) for the Mouse page
+        shell: bash
+        run: ./tools/get-mouse-protocol.sh
+
+      - name: Run tests (measurement maths, exact undo, tweak list, safety checks)
+        run: dotnet test tests/PulseOptimizer.Tests/PulseOptimizer.Tests.csproj -c Release --logger "console;verbosity=normal"
+
+      # A copy of PresentMon kept between builds, used if Intel's release page can't be reached.
+      - name: Restore cached PresentMon
+        uses: actions/cache@v4
+        with:
+          path: build-cache/presentmon
+          key: presentmon-${{ github.run_id }}
+          restore-keys: presentmon-
+
+      - name: Get PresentMon (Intel, MIT license) to carry inside the exe
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./tools/get-presentmon.ps1 -Out src/PulseOptimizer/tools/PresentMon.exe -Cache build-cache/presentmon
+
+      - name: Package FFmpeg for Clips (downloaded by Pulse only when a user turns Clips on)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./tools/get-ffmpeg.ps1 -Zip dist/ffmpeg-win64.zip -HashOut src/PulseOptimizer/tools/ffmpeg.sha256
+
+      - name: Get game cover art from Steam's store (embedded; the app never goes online)
+        shell: pwsh
+        run: python tools/get-game-art.py src/PulseOptimizer/Assets/Games
+
+      - name: Get VALORANT art for match recaps (embedded; the app never goes online for it)
+        shell: pwsh
+        run: |
+          python -m pip install --quiet pillow
+          python tools/get-match-art.py src/PulseOptimizer/Assets/Matches
+
+      - name: Build single-file exe
+        shell: pwsh
+        run: |
+          $version = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.TrimStart('v') } else { '0.0.0' }
+          # Not compressed on purpose: a compressed single-file app unpacks every assembly into private memory at
+          # startup (tens of MB in Task Manager). Uncompressed, Windows maps them straight from the exe instead.
+          # No ReadyToRun: measured (size.yml), it made the exe 23 MB bigger and used 11 MB more memory, and Pulse opened
+          # no faster (.NET's own libraries already ship precompiled; only Pulse's code is compiled on first use).
+          dotnet publish src/PulseOptimizer/PulseOptimizer.csproj -c Release -r win-x64 --self-contained true `
+            -p:PublishSingleFile=true -p:PublishReadyToRun=false -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=false -p:Version=$version -o out
+
+      # Code signing (optional, recommended): see "Signing" in README.md.
+
+      - name: Hashes
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item out/Pulse.exe dist/Pulse.exe
+          # The same file under the old name, so copies from before the rename (which look for PulseOptimizer.exe) still update.
+          Copy-Item out/Pulse.exe dist/PulseOptimizer.exe
+          $exe = (Get-FileHash dist/Pulse.exe -Algorithm SHA256).Hash.ToLower()
+          $ff = (Get-FileHash dist/ffmpeg-win64.zip -Algorithm SHA256).Hash.ToLower()
+          "$exe  Pulse.exe`n$exe  PulseOptimizer.exe`n$ff  ffmpeg-win64.zip" | Out-File dist/SHA256SUMS.txt -Encoding ascii
+          Get-Content dist/SHA256SUMS.txt
+          "### SHA-256`n``````n$(Get-Content dist/SHA256SUMS.txt -Raw)``````" >> $env:GITHUB_STEP_SUMMARY
+
+      # Signed proof that these files were built by this workflow from this repo's public code.
+      # Anyone can check a download with:  gh attestation verify Pulse.exe --repo OWNER/REPO
+      - name: Attest build provenance
+        if: github.event_name != 'pull_request'
+        uses: actions/attest-build-provenance@v1
+        with:
+          subject-path: |
+            dist/Pulse.exe
+            dist/PulseOptimizer.exe
+
+      # Uploaded unzipped, so the Actions page gives a plain Pulse.exe.
+      - uses: actions/upload-artifact@v7
+        with:
+          path: dist/Pulse.exe
+          archive: false
+
+      - name: Add hashes to release notes
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $sums = Get-Content dist/SHA256SUMS.txt -Raw
+          (Get-Content .github/RELEASE_TEMPLATE.md -Raw).Replace('{{SHA256SUMS}}', $sums.Trim()).Replace('{{REPO}}', '${{ github.repository }}') | Set-Content .github/RELEASE_TEMPLATE.md
+
+      - name: Check every release file is there before publishing
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          foreach ($f in 'Pulse.exe', 'PulseOptimizer.exe', 'ffmpeg-win64.zip', 'SHA256SUMS.txt') {
+            $p = "dist/$f"
+            if (-not (Test-Path $p)) { throw "Release file missing: $f" }
+            if ((Get-Item $p).Length -lt 100) { throw "Release file empty: $f" }
+          }
+          if ((Get-Item dist/Pulse.exe).Length -lt 20mb) { throw "Pulse.exe is suspiciously small" }
+
+      - name: Publish release (version tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          body_path: .github/RELEASE_TEMPLATE.md
+          append_body: true
+          files: |
+            dist/Pulse.exe
+            dist/PulseOptimizer.exe
+            dist/SHA256SUMS.txt
+            dist/ffmpeg-win64.zip
+
+      # The updater only offers a release once its checksums are attached; this makes a half-uploaded release fail loudly.
+      - name: Confirm the release has all its files
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $names = gh release view $env:GITHUB_REF_NAME --repo $env:GITHUB_REPOSITORY --json assets --jq '.assets[].name'
+          foreach ($f in 'Pulse.exe', 'PulseOptimizer.exe', 'ffmpeg-win64.zip', 'SHA256SUMS.txt') {
+            if ($names -notcontains $f) { throw "The release is missing $f" }
+          }
+          Write-Host "Release has all its files."

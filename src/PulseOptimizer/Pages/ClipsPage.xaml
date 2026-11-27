@@ -1,0 +1,801 @@
+<UserControl x:Class="Pulse.Pages.ClipsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:Pulse.Ui"
+             xmlns:sys="clr-namespace:System;assembly=mscorlib">
+    <UserControl.Resources>
+        <ResourceDictionary>
+        <!-- Card size, set from the window width so the grid fills the row (like Medal) -->
+        <sys:Double x:Key="ClipCardW">300</sys:Double>
+        <sys:Double x:Key="ClipThumbH">169</sys:Double>
+        <Style x:Key="IconButton" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Foreground" Value="{StaticResource TextDimBrush}"/>
+            <Setter Property="Width" Value="32"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" CornerRadius="8" Background="{TemplateBinding Background}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource SurfaceHoverBrush}"/>
+                                <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="TrackToggle" TargetType="ToggleButton">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Foreground" Value="{StaticResource TextDimBrush}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Grid>
+                            <Border x:Name="Bd" CornerRadius="16" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"/>
+                            <Border x:Name="On" CornerRadius="16" Background="{StaticResource AccentGradient}" Opacity="0"/>
+                            <ContentPresenter Margin="14,6" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="On" Property="Opacity" Value="1"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{StaticResource SurfaceHoverBrush}"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+            </ResourceDictionary>
+    </UserControl.Resources>
+    <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+
+        <!-- ═════════ Library sidebar (like Medal): views, games, recording settings, storage ═════════ -->
+        <Border x:Name="ClipNav" Width="250" Margin="0,6,28,0" Background="{StaticResource CardFill}" BorderBrush="{StaticResource EdgeBrush}"
+                BorderThickness="1" CornerRadius="16" Padding="12,16,12,14">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Bottom" Margin="8,10,8,0">
+                    <Button x:Name="ImportBtn" Style="{StaticResource GhostButton}" HorizontalAlignment="Stretch" Margin="-4,0,-4,12" Click="Import_Click"
+                            ToolTip="Bring in clips from Medal, NVIDIA, Xbox Game Bar, Outplayed or any folder">
+                        <StackPanel Orientation="Horizontal">
+                            <ui:LineIcon Kind="folder" Width="15" Height="15"/>
+                            <TextBlock Text="Import from Medal" Margin="8,0,0,0"/>
+                        </StackPanel>
+                    </Button>
+                    <Border Height="1" Background="{StaticResource BorderBrush}" Margin="-8,0,-8,12"/>
+                    <Grid>
+                        <TextBlock Text="Storage" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextFaintBrush}"/>
+                        <Button Style="{StaticResource LinkButton}" Content="Open folder" FontSize="11.5" HorizontalAlignment="Right" Click="OpenFolder_Click"/>
+                    </Grid>
+                    <Grid Margin="0,8,0,0">
+                        <Border Style="{StaticResource BarTrack}" Height="5"/>
+                        <Border x:Name="StorageBar" Style="{StaticResource BarFill}" Height="5" HorizontalAlignment="Left" Width="0"/>
+                    </Grid>
+                    <TextBlock x:Name="StorageText" FontSize="11.5" Foreground="{StaticResource TextDimBrush}" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel x:Name="NavItems"/>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+
+        <ScrollViewer x:Name="Scroll" Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" ScrollChanged="Scroll_Changed">
+            <StackPanel Margin="0,6,0,40">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource H1}" Text="Clips"/>
+                    <Border Style="{StaticResource Pill}" Background="{StaticResource InfoSoftBrush}" Margin="12,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Style="{StaticResource PillText}" Text="Beta" Foreground="{StaticResource InfoBrush}"/>
+                    </Border>
+                </StackPanel>
+                <TextBlock Style="{StaticResource Sub}" Margin="0,6,0,0" MaxWidth="760" HorizontalAlignment="Left"
+                           Text="Instant replay that doesn't slow your game down. Press a key and the last minute is saved."/>
+
+                <!-- ═════════ The pitch (Clips off) ═════════ -->
+                <Border x:Name="PitchCard" CornerRadius="16" Padding="30,26" Margin="0,22,0,0" BorderThickness="1" ui:Anim.Reveal="True">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Color="#26F2EFE8" Offset="0"/>
+                            <GradientStop Color="#26F2EFE8" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Border.Background>
+                    <Border.BorderBrush>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Color="#77F2EFE8" Offset="0"/>
+                            <GradientStop Color="#77F2EFE8" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Border.BorderBrush>
+                    <StackPanel>
+                        <TextBlock Text="Never miss the play again." FontFamily="{StaticResource DisplayFont}" FontSize="28" FontWeight="Bold"/>
+                        <TextBlock Style="{StaticResource Body}" Margin="0,8,0,0" MaxWidth="640" HorizontalAlignment="Left" FontSize="14"
+                                   Text="Pulse keeps the last moments of your game ready. One key saves them as a clip, in full quality, without the ads, accounts and background apps other clippers bring."/>
+                        <UniformGrid Columns="2" Margin="0,22,0,0">
+                            <Border Style="{StaticResource Card}" Margin="0,0,8,8" Padding="18,14">
+                                <StackPanel>
+                                    <ui:LineIcon Kind="diagnose" Width="20.7" Height="20.7" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Left"/>
+                                    <TextBlock Style="{StaticResource CardTitle}" Margin="0,10,0,0" Text="Your graphics card does the work"/>
+                                    <TextBlock Style="{StaticResource Body}" FontSize="13" Margin="0,3,0,0" Text="Recording uses the video chip built into your graphics card (NVIDIA, AMD or Intel), not the part that runs your game. Pulse shows exactly what it uses."/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource Card}" Margin="8,0,0,8" Padding="18,14">
+                                <StackPanel>
+                                    <TextBlock Text="&#xEDA2;" Style="{StaticResource IconText}" FontSize="18" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Left"/>
+                                    <TextBlock Style="{StaticResource CardTitle}" Margin="0,10,0,0" Text="Easy on your SSD"/>
+                                    <TextBlock Style="{StaticResource Body}" FontSize="13" Margin="0,3,0,0" Text="The replay waits in memory. Only the clips you save are written to your drive, so nothing writes to your SSD nonstop."/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource Card}" Margin="0,8,8,0" Padding="18,14">
+                                <StackPanel>
+                                    <TextBlock Text="&#xE72E;" Style="{StaticResource IconText}" FontSize="18" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Left"/>
+                                    <TextBlock Style="{StaticResource CardTitle}" Margin="0,10,0,0" Text="No account, no ads, no feed"/>
+                                    <TextBlock Style="{StaticResource Body}" FontSize="13" Margin="0,3,0,0" Text="Clips stay on your PC in one folder. Pulse only runs the replay while a game is open, and it's fully off the rest of the time."/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource Card}" Margin="8,8,0,0" Padding="18,14">
+                                <StackPanel>
+                                    <TextBlock Text="&#xE8C8;" Style="{StaticResource IconText}" FontSize="18" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Left"/>
+                                    <TextBlock Style="{StaticResource CardTitle}" Margin="0,10,0,0" Text="Trim it, send it"/>
+                                    <TextBlock Style="{StaticResource Body}" FontSize="13" Margin="0,3,0,0" Text="Cut to the moment, then make a copy that fits a free Discord upload in one click."/>
+                                </StackPanel>
+                            </Border>
+                        </UniformGrid>
+                        <StackPanel Orientation="Horizontal" Margin="0,24,0,0">
+                            <Button x:Name="EnableBtn" Style="{StaticResource PrimaryButton}" Padding="26,12" Click="Enable_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:LineIcon Kind="clips" Width="16.1" Height="16.1"/>
+                                    <TextBlock Text="Turn on Clips" Margin="10,0,0,0" FontSize="14"/>
+                                </StackPanel>
+                            </Button>
+                            <TextBlock HorizontalAlignment="Left" Style="{StaticResource Body}" FontSize="12" Foreground="{StaticResource TextFaintBrush}" VerticalAlignment="Center" Margin="18,0,0,0" MaxWidth="440" TextWrapping="Wrap"
+                                       Text="Pulse downloads FFmpeg, the open-source video engine, once (about 65 MB) from its own GitHub release and checks it before use. That's the only time Clips goes online."/>
+                        </StackPanel>
+                        <!-- Download progress -->
+                        <StackPanel x:Name="SetupPanel" Margin="0,18,0,0" Visibility="Collapsed">
+                            <Grid>
+                                <Border Style="{StaticResource BarTrack}" Height="6"/>
+                                <Border x:Name="SetupBar" Style="{StaticResource BarFill}" Height="6" HorizontalAlignment="Left" Width="0"/>
+                            </Grid>
+                            <TextBlock x:Name="SetupText" Style="{StaticResource Body}" FontSize="13" Margin="0,8,0,0"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- ═════════ Status (Clips on) ═════════ -->
+                <Border x:Name="StatusCard" Style="{StaticResource HeroCard}" Margin="0,22,0,0" Visibility="Collapsed">
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse x:Name="StatusDot" Width="10" Height="10" Fill="{StaticResource GoodBrush}" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="StatusTitle" Style="{StaticResource H2}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <TextBlock x:Name="StatusText" Style="{StaticResource Body}" Margin="0,6,0,0" MaxWidth="560" HorizontalAlignment="Left" TextWrapping="Wrap"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                                <Border Background="{StaticResource Surface2Brush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12,6">
+                                    <TextBlock x:Name="HotkeyBig" FontFamily="{StaticResource MonoFont}" FontSize="15" FontWeight="SemiBold"/>
+                                </Border>
+                                <TextBlock x:Name="HotkeyHint" Style="{StaticResource Body}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                            </StackPanel>
+                            <TextBlock x:Name="UsageText" FontSize="12" Foreground="{StaticResource TextDimBrush}" Margin="0,14,0,0" TextWrapping="Wrap"/>
+                            <Border x:Name="CostBox" Visibility="Collapsed" Margin="0,14,0,0" Background="{StaticResource Surface2Brush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14,10">
+                                <TextBlock x:Name="CostText" Style="{StaticResource Body}" TextWrapping="Wrap"/>
+                            </Border>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Top">
+                            <Button x:Name="SaveNowBtn" Style="{StaticResource PrimaryButton}" Click="SaveNow_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:LineIcon Kind="record" Width="14.9" Height="14.9"/>
+                                    <TextBlock Text="Save clip now" Margin="8,0,0,0"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="SessionNowBtn" Style="{StaticResource GhostButton}" Margin="0,10,0,0" HorizontalAlignment="Stretch" Click="SessionNow_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse x:Name="RecDot" Width="9" Height="9" Fill="{StaticResource BadBrush}" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="SessionNowText" Text="Start recording" Margin="8,0,0,0"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="CostBtn" Style="{StaticResource GhostButton}" Margin="0,10,0,0" HorizontalAlignment="Stretch" Content="Test what Clips costs" Click="Cost_Click"
+                                    ToolTip="Measures your game's FPS with Clips off and on (about 2 minutes, keep playing)"/>
+                            <Button x:Name="SettingsBtn" Style="{StaticResource GhostButton}" Margin="0,10,0,0" HorizontalAlignment="Stretch" Click="Settings_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE713;" Style="{StaticResource IconText}" FontSize="13"/>
+                                    <TextBlock Text="Settings" Margin="8,0,0,0"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource LinkButton}" Content="Turn Clips off" HorizontalAlignment="Right" Margin="0,12,0,0" Click="Disable_Click"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- ═════════ Settings ═════════ -->
+                <Border x:Name="SettingsCard" Style="{StaticResource Card}" Margin="0,16,0,0" Padding="24,20" Visibility="Collapsed">
+                    <StackPanel>
+                        <Button Style="{StaticResource LinkButton}" HorizontalAlignment="Left" Margin="0,0,0,12" Click="Settings_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:LineIcon Kind="back" Width="13.8" Height="13.8"/>
+                                <TextBlock Text="Back to your clips" Margin="8,0,0,0"/>
+                            </StackPanel>
+                        </Button>
+                        <Grid Margin="0,0,0,16">
+                            <TextBlock Style="{StaticResource H2}" Text="Settings"/>
+                            <ToggleButton x:Name="MoreToggle" Style="{StaticResource LinkToggle}" Content="More settings" HorizontalAlignment="Right" Click="More_Click"/>
+                        </Grid>
+
+                        <Grid Style="{StaticResource Row}">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource RowLabel}" Text="Replay length"/>
+                            <WrapPanel x:Name="LengthChips" Grid.Column="1"/>
+                        </Grid>
+                        <Grid Style="{StaticResource Row}">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource RowLabel}" Text="Quality"/>
+                            <StackPanel Grid.Column="1">
+                                <WrapPanel x:Name="QualityChips"/>
+                                <TextBlock x:Name="QualityText" FontSize="12" Foreground="{StaticResource TextDimBrush}" Margin="0,6,0,0"/>
+                            </StackPanel>
+                        </Grid>
+                        <Grid Style="{StaticResource Row}">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource RowLabel}" Text="Game sound"/>
+                            <WrapPanel x:Name="GameVolChips" Grid.Column="1"/>
+                            <CheckBox x:Name="GameAudioSwitch" Grid.Column="2" Style="{StaticResource Switch}" Click="Setting_Click"/>
+                        </Grid>
+                        <Grid Style="{StaticResource Row}">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource RowLabel}" Text="Microphone"/>
+                            <WrapPanel x:Name="MicVolChips" Grid.Column="1"/>
+                            <CheckBox x:Name="MicSwitch" Grid.Column="2" Style="{StaticResource Switch}" Click="Setting_Click"/>
+                        </Grid>
+                        <Grid x:Name="MicDeviceRow" Style="{StaticResource Row}">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource RowLabel}" Text="Which microphone"/>
+                            <WrapPanel x:Name="MicDeviceChips" Grid.Column="1"/>
+                        </Grid>
+                        <Grid Style="{StaticResource Row}">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource RowLabel}" Text="Save hotkey"/>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                <Button x:Name="HotkeyBtn" Style="{StaticResource GhostButton}" MinWidth="140" Tag="main" Click="Hotkey_Click" PreviewKeyDown="Hotkey_KeyDown"/>
+                                <TextBlock HorizontalAlignment="Left" x:Name="HotkeyWarn" Foreground="{StaticResource WarnBrush}" FontSize="12" VerticalAlignment="Center" Margin="12,0,0,0" TextWrapping="Wrap" MaxWidth="360"/>
+                            </StackPanel>
+                        </Grid>
+                        <Grid Style="{StaticResource Row}">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource RowLabel}" Text="Quick clip hotkey"/>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                <Button x:Name="QuickBtn" Style="{StaticResource GhostButton}" MinWidth="140" Tag="quick" Click="Hotkey_Click" PreviewKeyDown="Hotkey_KeyDown"/>
+                                <WrapPanel x:Name="QuickLenChips" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <CheckBox x:Name="QuickSwitch" Grid.Column="2" Style="{StaticResource Switch}" Click="Setting_Click"/>
+                        </Grid>
+                        <Grid Style="{StaticResource Row}">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource RowLabel}" Text="Screenshot hotkey"/>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                <Button x:Name="ShotBtn" Style="{StaticResource GhostButton}" MinWidth="140" Tag="shot" Click="Hotkey_Click" PreviewKeyDown="Hotkey_KeyDown"/>
+                                <TextBlock HorizontalAlignment="Left" x:Name="ExtraWarn" Foreground="{StaticResource WarnBrush}" FontSize="12" VerticalAlignment="Center" Margin="12,0,0,0" TextWrapping="Wrap" MaxWidth="360"/>
+                            </StackPanel>
+                            <CheckBox x:Name="ShotSwitch" Grid.Column="2" Style="{StaticResource Switch}" Click="Setting_Click"/>
+                        </Grid>
+                        <Grid Style="{StaticResource Row}">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource RowLabel}" Text="Record a session"/>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                <Button x:Name="SessionBtn" Style="{StaticResource GhostButton}" MinWidth="140" Tag="session" Click="Hotkey_Click" PreviewKeyDown="Hotkey_KeyDown"/>
+                                <TextBlock HorizontalAlignment="Left" Style="{StaticResource Body}" FontSize="12" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" Margin="12,0,0,0" TextWrapping="Wrap" MaxWidth="360"
+                                           Text="Press once to start recording everything, again to stop. Saved straight to disk, so it can run for hours."/>
+                            </StackPanel>
+                            <CheckBox x:Name="SessionSwitch" Grid.Column="2" Style="{StaticResource Switch}" Click="Setting_Click"/>
+                        </Grid>
+                        <Grid Style="{StaticResource Row}">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource RowLabel}" Text="Bookmark hotkey"/>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                <Button x:Name="MarkBtn" Style="{StaticResource GhostButton}" MinWidth="140" Tag="mark" Click="Hotkey_Click" PreviewKeyDown="Hotkey_KeyDown"/>
+                                <TextBlock HorizontalAlignment="Left" Style="{StaticResource Body}" FontSize="12" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" Margin="12,0,0,0" TextWrapping="Wrap" MaxWidth="360"
+                                           Text="Marks a moment. Clips and recordings that include it show a marker you can jump to."/>
+                            </StackPanel>
+                            <CheckBox x:Name="MarkSwitch" Grid.Column="2" Style="{StaticResource Switch}" Click="Setting_Click"/>
+                        </Grid>
+
+                        <Grid Style="{StaticResource Row}">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource RowLabel}" Text="Auto clip big plays"/>
+                            <TextBlock Grid.Column="1" Style="{StaticResource Body}" FontSize="12" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="460" HorizontalAlignment="Left"
+                                       Text="Saves 3Ks, 4Ks and aces in Counter-Strike 2, triple kills to pentas and aces in League of Legends, and triple kills and up in Dota 2, using each game's official live data."/>
+                            <CheckBox x:Name="AutoClipSwitch" Grid.Column="2" Style="{StaticResource Switch}" Click="Setting_Click"/>
+                        </Grid>
+                        <Grid Style="{StaticResource Row}">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource RowLabel}" Text="VALORANT highlights"/>
+                            <TextBlock Grid.Column="1" Style="{StaticResource Body}" FontSize="12" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="460" HorizontalAlignment="Left"
+                                       Text="VALORANT doesn't share kills while you play, so Pulse keeps each match in a temporary file and, when it ends, clips your aces, 4Ks, 3Ks and clutches (1v2 or harder) using Riot's match data. The file is deleted right after. It needs free space while the match runs: about 18 GB an hour at 40 Mbps."/>
+                            <CheckBox x:Name="HighlightsSwitch" Grid.Column="2" Style="{StaticResource Switch}" Click="Setting_Click"/>
+                        </Grid>
+                        <Grid Style="{StaticResource Row}">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource RowLabel}" Text="Have links ready"/>
+                            <TextBlock Grid.Column="1" Style="{StaticResource Body}" FontSize="12" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="460" HorizontalAlignment="Left"
+                                       Text="When you close a game, Pulse uploads your newest clip from it, so Share link copies it instantly. If you don't copy the link within 3 hours, the clip is taken off the server. Uses some upload right after you play."/>
+                            <CheckBox x:Name="InstantLinksSwitch" Grid.Column="2" Style="{StaticResource Switch}" Click="Setting_Click"/>
+                        </Grid>
+                        <Grid Style="{StaticResource Row}">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource RowLabel}" Text="Match recaps"/>
+                            <TextBlock Grid.Column="1" Style="{StaticResource Body}" FontSize="12" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="460" HorizontalAlignment="Left"
+                                       Text="After each match: map, agent or champion, win or loss, K/D/A, headshots and rank, with that match's clips (VALORANT, Counter-Strike 2, League of Legends and Dota 2). Other games, like Marvel Rivals, Overwatch 2, Fortnite and Apex, get a card for each session with how long you played and its clips."/>
+                            <CheckBox x:Name="RecapSwitch" Grid.Column="2" Style="{StaticResource Switch}" Click="Setting_Click"/>
+                        </Grid>
+
+                        <!-- More settings -->
+                        <StackPanel x:Name="MorePanel" Visibility="Collapsed">
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource RowLabel}" Text="Resolution"/>
+                                <WrapPanel x:Name="ResChips" Grid.Column="1"/>
+                            </Grid>
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource RowLabel}" Text="Frame rate"/>
+                                <WrapPanel x:Name="FpsChips" Grid.Column="1"/>
+                            </Grid>
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource RowLabel}" Text="Bitrate"/>
+                                <WrapPanel x:Name="BitrateChips" Grid.Column="1"/>
+                            </Grid>
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource RowLabel}" Text="Video format"/>
+                                <StackPanel Grid.Column="1">
+                                    <WrapPanel x:Name="CodecChips"/>
+                                    <TextBlock FontSize="12" Foreground="{StaticResource TextDimBrush}" Margin="0,6,0,0" TextWrapping="Wrap" MaxWidth="560" HorizontalAlignment="Left"
+                                               Text="H.264 plays everywhere. HEVC and AV1 look better at the same size, but some phones and older PCs can't play them."/>
+                                </StackPanel>
+                            </Grid>
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource RowLabel}" Text="Record"/>
+                                <StackPanel Grid.Column="1">
+                                    <WrapPanel x:Name="CaptureChips"/>
+                                    <TextBlock x:Name="CaptureHint" FontSize="12" Foreground="{StaticResource TextDimBrush}" Margin="0,6,0,0" TextWrapping="Wrap" MaxWidth="560" HorizontalAlignment="Left"
+                                               Text="Records only the game's window, on whichever screen it's on. Discord and other windows on top stay out of your clips. If a game can't be recorded this way, Pulse records the whole screen instead."/>
+                                </StackPanel>
+                            </Grid>
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource RowLabel}" Text="Display"/>
+                                <WrapPanel x:Name="MonitorChips" Grid.Column="1"/>
+                            </Grid>
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource RowLabel}" Text="Storage limit"/>
+                                <StackPanel Grid.Column="1">
+                                    <WrapPanel x:Name="LimitChips"/>
+                                    <TextBlock FontSize="12" Foreground="{StaticResource TextDimBrush}" Margin="0,6,0,0" Text="When the folder grows past this, the oldest clips go first. Favorites are never deleted."/>
+                                </StackPanel>
+                            </Grid>
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource RowLabel}" Text="Clips folder"/>
+                                <TextBlock x:Name="FolderText" Grid.Column="1" Style="{StaticResource Mono}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                <Button Grid.Column="2" Style="{StaticResource LinkButton}" Content="Change" Click="Folder_Click"/>
+                            </Grid>
+
+                            <TextBlock Style="{StaticResource CardTitle}" Text="Behaviour" Margin="0,8,0,10"/>
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource RowLabel}" Text="Clip the desktop too, not only games (keeps a replay whenever Pulse is open; off uses nothing outside games)"/>
+                                <CheckBox x:Name="OnlyGamingSwitch" Grid.Column="1" Style="{StaticResource Switch}" Click="Setting_Click"/>
+                            </Grid>
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource RowLabel}" Text="Keep the replay on your drive instead of in memory (Pulse uses almost no memory)"/>
+                                <CheckBox x:Name="DiskSwitch" Grid.Column="1" Style="{StaticResource Switch}" Click="Setting_Click"/>
+                            </Grid>
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource RowLabel}" Text="Keep clipping when the Pulse window is closed (Pulse waits by the clock)"/>
+                                <CheckBox x:Name="TraySwitch" Grid.Column="1" Style="{StaticResource Switch}" Click="Setting_Click"/>
+                            </Grid>
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource RowLabel}" Text="Start with Windows, so clips work without opening Pulse"/>
+                                <CheckBox x:Name="StartupSwitch" Grid.Column="1" Style="{StaticResource Switch}" Click="Startup_Click"/>
+                            </Grid>
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource RowLabel}" Text="Also save game sound and microphone on their own tracks, so either can be muted when trimming"/>
+                                <CheckBox x:Name="SeparateMicSwitch" Grid.Column="1" Style="{StaticResource Switch}" Click="Setting_Click"/>
+                            </Grid>
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource RowLabel}" Text="Input overlay: remember which keys, mouse and controller buttons you press, so clips can show them (keyboard and mouse, Xbox and PlayStation)"/>
+                                <CheckBox x:Name="InputSwitch" Grid.Column="1" Style="{StaticResource Switch}" Click="Setting_Click"/>
+                            </Grid>
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource RowLabel}" Text="Overlay position"/>
+                                <WrapPanel x:Name="InputCornerChips" Grid.Column="1"/>
+                            </Grid>
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource RowLabel}" Text="Overlay style"/>
+                                <WrapPanel x:Name="InputThemeChips" Grid.Column="1" VerticalAlignment="Center"/>
+                                <!-- A preview of the chosen style, over a game-like background -->
+                                <Border Grid.Column="2" CornerRadius="8" Padding="10" Margin="12,0,0,0" ClipToBounds="True">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                            <GradientStop Color="#3A5A78" Offset="0"/><GradientStop Color="#6C7F5A" Offset="0.55"/><GradientStop Color="#C9B489" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                    <Viewbox Height="56" IsHitTestVisible="False">
+                                        <ui:InputOverlayView x:Name="ThemePreview"/>
+                                    </Viewbox>
+                                </Border>
+                            </Grid>
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource RowLabel}" Text="Controller overlay from gamepadviewer"/>
+                                <StackPanel Grid.Column="1">
+                                    <TextBox x:Name="PadViewerBox" HorizontalAlignment="Left" Width="420" LostFocus="PadViewer_LostFocus"/>
+                                    <TextBlock x:Name="PadViewerNote" HorizontalAlignment="Left" FontSize="12" Foreground="{StaticResource TextDimBrush}" Margin="0,6,0,0" TextWrapping="Wrap" MaxWidth="560"
+                                               Text="Paste your gamepadviewer.com link, the same one you'd add to OBS. Clips with a controller then show that overlay instead of Pulse's, in the player and in copies. Leave it empty to use Pulse's."/>
+                                </StackPanel>
+                            </Grid>
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource RowLabel}" Text="Sound sync"/>
+                                <StackPanel Grid.Column="1">
+                                    <WrapPanel x:Name="SyncChips"/>
+                                    <TextBlock HorizontalAlignment="Left" FontSize="12" Foreground="{StaticResource TextDimBrush}" Margin="0,6,0,0" TextWrapping="Wrap" MaxWidth="560"
+                                               Text="Only change this if sound in your clips comes before or after the picture. Later moves the sound back."/>
+                                </StackPanel>
+                            </Grid>
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource RowLabel}" Text="Voice clipping (beta)"/>
+                                <StackPanel Grid.Column="1">
+                                    <TextBox x:Name="VoicePhraseBox" Style="{StaticResource SearchBox}" MaxWidth="260" HorizontalAlignment="Left" LostKeyboardFocus="VoicePhrase_LostFocus"/>
+                                    <TextBlock HorizontalAlignment="Left" x:Name="VoiceText" FontSize="12" Foreground="{StaticResource TextDimBrush}" Margin="0,6,0,0" TextWrapping="Wrap" MaxWidth="560"
+                                               Text="Say the phrase and Pulse saves a clip. Uses Windows' own speech engine on your PC: nothing is sent anywhere, and it only listens for this phrase."/>
+                                </StackPanel>
+                                <CheckBox x:Name="VoiceSwitch" Grid.Column="2" Style="{StaticResource Switch}" Click="Setting_Click"/>
+                            </Grid>
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource RowLabel}" Text="Stretched resolution: play clips stretched to your screen, like in game (for example 1440×1080 on a 16:9 monitor), instead of in a box"/>
+                                <CheckBox x:Name="StretchSwitch" Grid.Column="1" Style="{StaticResource Switch}" Click="Setting_Click"/>
+                            </Grid>
+                            <Grid x:Name="AppTracksRow" Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource RowLabel}" Text="Give the game and every app in your volume mixer (Discord, Spotify, browsers…) its own track, so you can mute any of them in a clip"/>
+                                <CheckBox x:Name="AppTracksSwitch" Grid.Column="1" Style="{StaticResource Switch}" Click="Setting_Click"/>
+                            </Grid>
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource RowLabel}" Text="Record the mouse cursor"/>
+                                <CheckBox x:Name="CursorSwitch" Grid.Column="1" Style="{StaticResource Switch}" Click="Setting_Click"/>
+                            </Grid>
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource RowLabel}" Text="Play a sound when a clip is saved"/>
+                                <CheckBox x:Name="SoundSwitch" Grid.Column="1" Style="{StaticResource Switch}" Click="Setting_Click"/>
+                            </Grid>
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource RowLabel}" Text="Show a small &quot;Clip saved&quot; popup"/>
+                                <CheckBox x:Name="PopupSwitch" Grid.Column="1" Style="{StaticResource Switch}" Click="Setting_Click"/>
+                            </Grid>
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource RowLabel}" Text="Popup position"/>
+                                <WrapPanel x:Name="CornerChips" Grid.Column="1"/>
+                            </Grid>
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource RowLabel}" Text="Open Clips when you come back to Pulse after clipping"/>
+                                <CheckBox x:Name="OpenAfterSwitch" Grid.Column="1" Style="{StaticResource Switch}" Click="Setting_Click"/>
+                            </Grid>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- ═════════ Now clipping (compact, while browsing clips) ═════════ -->
+                <Border x:Name="NowBar" Visibility="Collapsed" Margin="0,18,0,0" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}"
+                        BorderThickness="1" CornerRadius="12" Padding="16,10,10,10">
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <Ellipse x:Name="NowDot" Width="9" Height="9" VerticalAlignment="Center"/>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="12,0,0,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="NowTitle" FontWeight="SemiBold" FontSize="13.5" VerticalAlignment="Center"/>
+                            <Border Background="{StaticResource Surface2Brush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8,2" Margin="14,0,0,0" VerticalAlignment="Center">
+                                <TextBlock x:Name="NowHotkey" FontFamily="{StaticResource MonoFont}" FontSize="12" FontWeight="SemiBold"/>
+                            </Border>
+                            <TextBlock x:Name="NowHint" FontSize="12" Foreground="{StaticResource TextDimBrush}" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal">
+                            <Button x:Name="NowSaveBtn" Style="{StaticResource PrimaryButton}" Padding="14,6" Click="SaveNow_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:LineIcon Kind="record" Width="13.8" Height="13.8"/>
+                                    <TextBlock Text="Save clip now" Margin="8,0,0,0"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <StackPanel x:Name="LibraryPanel">
+                <!-- ═════════ Matches (recaps, like Medal) ═════════ -->
+                <StackPanel x:Name="MatchesPanel" Visibility="Collapsed" Margin="0,28,0,0">
+                    <Grid Margin="0,0,0,12">
+                        <TextBlock Style="{StaticResource H2}" Text="Match recaps"/>
+                        <Button x:Name="MatchFilterClear" Style="{StaticResource LinkButton}" HorizontalAlignment="Right" VerticalAlignment="Center" Content="Show all clips" Visibility="Collapsed" Click="MatchFilterClear_Click"/>
+                    </Grid>
+                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" PanningMode="HorizontalOnly">
+                        <StackPanel x:Name="MatchCards" Orientation="Horizontal" Margin="0,0,0,8"/>
+                    </ScrollViewer>
+                </StackPanel>
+
+                <!-- ═════════ Library ═════════ -->
+                <Grid x:Name="LibraryHeader" Margin="0,28,0,12" Visibility="Collapsed">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock x:Name="LibraryTitle" Style="{StaticResource H2}" Text="All clips"/>
+                        <TextBlock x:Name="LibrarySummary" Foreground="{StaticResource TextDimBrush}" FontSize="13" VerticalAlignment="Bottom" Margin="12,0,0,2"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button x:Name="DeleteSelectedBtn" Style="{StaticResource GhostButton}" Visibility="Collapsed" Margin="0,0,10,0" Click="DeleteSelected_Click"/>
+                        <ToggleButton x:Name="SelectToggle" Style="{StaticResource LinkToggle}" Content="Select" Margin="0,0,16,0" VerticalAlignment="Center" Click="Select_Click"/>
+                        <Button Style="{StaticResource LinkButton}" Content="Open folder" VerticalAlignment="Center" Click="OpenFolder_Click"/>
+                    </StackPanel>
+                </Grid>
+                <!-- Find clips: search, game, favorites, order -->
+                <Grid x:Name="LibraryTools" Margin="0,0,0,14" Visibility="Collapsed">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="260"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <TextBox x:Name="ClipSearch" Style="{StaticResource SearchBox}" Tag="Search clips" TextChanged="ClipFilter_Changed" VerticalAlignment="Top"/>
+                    <WrapPanel x:Name="GameFilterChips" Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
+                    <WrapPanel x:Name="SortChips" Grid.Column="2" VerticalAlignment="Center"/>
+                </Grid>
+                <TextBlock x:Name="LibraryNoMatch" Style="{StaticResource Body}" Visibility="Collapsed" Text="No clips match."/>
+                <TextBlock x:Name="LibraryEmpty" Style="{StaticResource Body}" Visibility="Collapsed"
+                           Text="No clips yet. Start a game and press the hotkey after a good moment."/>
+                <ItemsControl x:Name="ClipGrid" Visibility="Collapsed" Margin="0,0,-18,0">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border x:Name="CardBd" Width="{DynamicResource ClipCardW}" Margin="0,0,18,18" CornerRadius="14" ClipToBounds="True" Cursor="Hand"
+                                    Background="{StaticResource CardFill}" BorderBrush="{StaticResource EdgeBrush}" BorderThickness="1"
+                                    MouseLeftButtonUp="Clip_Click" Tag="{Binding}" RenderTransformOrigin="0.5,0.5">
+                                <Border.RenderTransform><TranslateTransform x:Name="CardLift"/></Border.RenderTransform>
+                                <StackPanel>
+                                    <!-- Picture with the length in the corner; the card's tools show on hover -->
+                                    <Grid Height="{DynamicResource ClipThumbH}" Background="#0B0B0E">
+                                        <Image x:Name="Thumb" Source="{Binding Image}" Stretch="UniformToFill" RenderTransformOrigin="0.5,0.5">
+                                            <Image.RenderTransform><ScaleTransform x:Name="ThumbZoom"/></Image.RenderTransform>
+                                        </Image>
+                                        <Border IsHitTestVisible="False">
+                                            <Border.Background>
+                                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                                    <GradientStop Color="#00000000" Offset="0.55"/>
+                                                    <GradientStop Color="#99000000" Offset="1"/>
+                                                </LinearGradientBrush>
+                                            </Border.Background>
+                                        </Border>
+                                        <Border x:Name="PlayHint" Width="54" Height="54" CornerRadius="27" Background="#E6FF4655" Opacity="0"
+                                                HorizontalAlignment="Center" VerticalAlignment="Center">
+                                            <ui:LineIcon Kind="play" Width="22" Height="22" Foreground="White" Margin="3,0,0,0" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="10" CornerRadius="6" Padding="8,3,8,4" Background="#CC0B0B0E"
+                                                Visibility="{Binding HasDuration, Converter={StaticResource BoolToVis}}">
+                                            <TextBlock Text="{Binding Duration}" FontSize="12.5" FontWeight="SemiBold" Foreground="White"/>
+                                        </Border>
+                                        <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10" CornerRadius="7" Padding="7,4" Background="#CC0B0B0E"
+                                                Visibility="{Binding Clip.Favorite, Converter={StaticResource BoolToVis}}">
+                                            <TextBlock Text="&#xE735;" Style="{StaticResource IconText}" FontSize="12" Foreground="#F5C451"/>
+                                        </Border>
+                                        <StackPanel x:Name="CardTools" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" Opacity="0"
+                                                    Visibility="{Binding DeleteVisibility}">
+                                            <Button Style="{StaticResource IconButton}" Background="#CC0B0B0E" Tag="{Binding}" Click="CardReveal_Click" ToolTip="Show in folder" Margin="0,0,4,0">
+                                                <ui:LineIcon Kind="folder" Width="14" Height="14" Foreground="White"/>
+                                            </Button>
+                                            <Button Style="{StaticResource IconButton}" Background="#CC0B0B0E" Tag="{Binding}" Click="CardFav_Click" ToolTip="Favorite" Margin="0,0,4,0">
+                                                <TextBlock Text="{Binding FavGlyph}" Style="{StaticResource IconText}" FontSize="13" Foreground="White"/>
+                                            </Button>
+                                            <Button Style="{StaticResource IconButton}" Background="#CC0B0B0E" Tag="{Binding}" Click="CardDelete_Click" ToolTip="Delete this clip">
+                                                <ui:LineIcon Kind="cleanup" Width="14" Height="14" Foreground="White"/>
+                                            </Button>
+                                        </StackPanel>
+                                        <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10" Width="24" Height="24" CornerRadius="12" BorderThickness="2" BorderBrush="White"
+                                                Background="{Binding CheckBrush}" Visibility="{Binding SelectVisibility}">
+                                            <TextBlock Text="&#xE73E;" Style="{StaticResource IconText}" FontSize="11" Foreground="#0B0B0E" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding CheckVisibility}"/>
+                                        </Border>
+                                    </Grid>
+                                    <!-- The game's icon, the title (the play, "3K", or the game), then size and when -->
+                                    <Grid Margin="14,13,14,15">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <Border Width="34" Height="34" CornerRadius="9" Margin="0,0,12,0" VerticalAlignment="Center" Visibility="{Binding HasGameIcon}">
+                                            <Border.Background><ImageBrush ImageSource="{Binding GameIcon}" Stretch="UniformToFill"/></Border.Background>
+                                        </Border>
+                                        <Border Width="34" Height="34" CornerRadius="9" Margin="0,0,12,0" VerticalAlignment="Center" Background="{StaticResource IconTileFill}"
+                                                BorderBrush="{StaticResource EdgeBrush}" BorderThickness="1" Visibility="{Binding NoGameIcon}">
+                                            <ui:LineIcon Kind="clips" Width="16" Height="16" Foreground="{StaticResource TextDimBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="&#xE945;" Style="{StaticResource IconText}" FontSize="12" Foreground="{StaticResource WarnBrush}" Margin="0,0,6,0" VerticalAlignment="Center"
+                                                           Visibility="{Binding Clip.Auto, Converter={StaticResource BoolToVis}}" ToolTip="Clipped automatically"/>
+                                                <TextBlock Text="{Binding Clip.Heading}" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis"/>
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding Info}" FontSize="12.5" Foreground="{StaticResource TextDimBrush}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                            <DataTemplate.Triggers>
+                                <Trigger SourceName="CardBd" Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="CardBd" Property="BorderBrush" Value="{StaticResource AccentLineBrush}"/>
+                                    <Trigger.EnterActions><BeginStoryboard><Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="PlayHint" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.18"/>
+                                        <DoubleAnimation Storyboard.TargetName="CardTools" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.18"/>
+                                        <DoubleAnimation Storyboard.TargetName="CardLift" Storyboard.TargetProperty="Y" To="-4" Duration="0:0:0.35"><DoubleAnimation.EasingFunction><ui:SpringEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetName="ThumbZoom" Storyboard.TargetProperty="ScaleX" To="1.04" Duration="0:0:0.5"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetName="ThumbZoom" Storyboard.TargetProperty="ScaleY" To="1.04" Duration="0:0:0.5"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                                    </Storyboard></BeginStoryboard></Trigger.EnterActions>
+                                    <Trigger.ExitActions><BeginStoryboard><Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="PlayHint" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.2"/>
+                                        <DoubleAnimation Storyboard.TargetName="CardTools" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.2"/>
+                                        <DoubleAnimation Storyboard.TargetName="CardLift" Storyboard.TargetProperty="Y" To="0" Duration="0:0:0.35"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetName="ThumbZoom" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.4"/>
+                                        <DoubleAnimation Storyboard.TargetName="ThumbZoom" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.4"/>
+                                    </Storyboard></BeginStoryboard></Trigger.ExitActions>
+                                </Trigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                </StackPanel>
+                <TextBlock Style="{StaticResource Body}" FontSize="12" Foreground="{StaticResource TextFaintBrush}" Margin="0,20,0,0" MaxWidth="760" HorizontalAlignment="Left" TextWrapping="Wrap"
+                           Text="Clips records with FFmpeg (ffmpeg.org, GPL), downloaded on demand and run as a separate program. Recording uses Windows' own screen capture, so it never touches a game and anti-cheat has nothing to flag."/>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- ═════════ Player ═════════ -->
+        <Grid x:Name="PlayerLayer" Grid.ColumnSpan="2" Visibility="Collapsed" Background="#E6080A0F">
+            <Border Style="{StaticResource Card}" Background="{StaticResource Surface2Brush}" Margin="0,10,0,10" MaxWidth="1000" Padding="18">
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                    <Grid Margin="0,0,0,12">
+                        <TextBlock x:Name="PlayerTitle" Style="{StaticResource H2}" TextTrimming="CharacterEllipsis" Margin="0,0,40,0"/>
+                        <TextBox x:Name="RenameBox" Style="{StaticResource SearchBox}" Visibility="Collapsed" Margin="0,0,120,0" KeyDown="RenameBox_KeyDown" LostKeyboardFocus="RenameBox_LostFocus"/>
+                        <Button Style="{StaticResource GhostButton}" Content="Close" HorizontalAlignment="Right" Click="PlayerClose_Click"/>
+                    </Grid>
+                    <Border x:Name="VideoBox" Grid.Row="1" Background="Black" CornerRadius="8" ClipToBounds="True">
+                        <Grid x:Name="VideoGrid" SizeChanged="VideoGrid_SizeChanged">
+                            <MediaElement x:Name="Player" LoadedBehavior="Manual" UnloadedBehavior="Close" ScrubbingEnabled="True"
+                                          MediaOpened="Player_Opened" MediaEnded="Player_Ended" MouseLeftButtonUp="PlayPause_Click" MouseLeftButtonDown="Video_MouseDown"/>
+                            <!-- Input overlay (keys, mouse, controller), the same one burned into copies -->
+                            <Viewbox x:Name="InputBox" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="14" Visibility="Collapsed" IsHitTestVisible="False">
+                                <Grid>
+                                    <ui:InputOverlayView x:Name="InputView"/>
+                                    <Image x:Name="ViewerImage" Visibility="Collapsed" Stretch="None" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                </Grid>
+                            </Viewbox>
+                            <!-- Full screen, in the video's corner like every video player -->
+                            <Button x:Name="FullBtn" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="12" Width="38" Height="38" Cursor="Hand"
+                                    Click="Full_Click" ToolTip="Full screen (F)" FocusVisualStyle="{x:Null}">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="Bd" CornerRadius="10" Background="#990B0C10" BorderBrush="#40FFFFFF" BorderThickness="1">
+                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="#CC2A2926"/></Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                                <TextBlock x:Name="FullGlyph" Text="&#xE740;" Style="{StaticResource IconText}" FontSize="14" Foreground="White"/>
+                            </Button>
+                        </Grid>
+                    </Border>
+                    <!-- Timeline: drag the gradient handles to trim, drag anywhere else to scrub -->
+                    <ui:ClipTimeline x:Name="Timeline" Grid.Row="2" Margin="0,14,0,0"/>
+                    <Grid x:Name="PlayerControls" Grid.Row="3" Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <Button x:Name="PlayBtn" Style="{StaticResource GhostButton}" Width="44" Padding="0,8" Click="PlayPause_Click" ToolTip="Play or pause (Space)">
+                            <TextBlock x:Name="PlayGlyph" Text="&#xE769;" Style="{StaticResource IconText}" FontSize="13"/>
+                        </Button>
+                        <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="TimeText" FontFamily="{StaticResource MonoFont}" FontSize="13"/>
+                            <TextBlock x:Name="SelText" FontSize="12" Foreground="{StaticResource TextDimBrush}" Margin="0,2,0,0"/>
+                        </StackPanel>
+                        <!-- What the dots under the filmstrip mean (kills and deaths) -->
+                        <StackPanel x:Name="MomentsLegend" Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="22,0,0,0" Visibility="Collapsed">
+                            <Ellipse Width="9" Height="9" Fill="#34D399" VerticalAlignment="Center"/>
+                            <TextBlock Text="Kill" FontSize="12" Foreground="{StaticResource TextDimBrush}" Margin="6,0,14,0" VerticalAlignment="Center"/>
+                            <Ellipse Width="9" Height="9" Fill="#F87171" VerticalAlignment="Center"/>
+                            <TextBlock Text="Death" FontSize="12" Foreground="{StaticResource TextDimBrush}" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <!-- Sound to keep in the exported copy -->
+                        <!-- Audio: like a volume mixer for the clip. Mute any sound; you hear it now and copies leave it out -->
+                        <Grid x:Name="AudioPanel" Grid.Column="3" VerticalAlignment="Center">
+                            <Button x:Name="AudioBtn" Style="{StaticResource GhostButton}" Click="AudioBtn_Click" ToolTip="Mute any sound in this clip">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock x:Name="AudioGlyph" Text="&#xE767;" Style="{StaticResource IconText}" FontSize="14"/>
+                                    <TextBlock x:Name="AudioBtnText" Text="Audio" Margin="8,0,6,0"/>
+                                    <TextBlock Text="&#xE70D;" Style="{StaticResource IconText}" FontSize="10" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Popup x:Name="AudioPopup" PlacementTarget="{Binding ElementName=AudioBtn}" Placement="Top" VerticalOffset="-8" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade">
+                                <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="8" MinWidth="230">
+                                    <Border.Effect><DropShadowEffect BlurRadius="24" ShadowDepth="4" Opacity="0.5" Color="Black"/></Border.Effect>
+                                    <StackPanel>
+                                        <TextBlock Text="Click a sound to mute it" FontSize="11" Foreground="{StaticResource TextDimBrush}" Margin="8,4,8,8"/>
+                                        <StackPanel x:Name="AudioRows"/>
+                                    </StackPanel>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                        <StackPanel x:Name="InputPanel" Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,16,0" Visibility="Collapsed"
+                                    ToolTip="Show the keys and buttons you pressed. Saved and Discord copies include it too.">
+                            <ui:LineIcon Kind="keyboard" Width="16.1" Height="16.1" Foreground="{StaticResource TextDimBrush}" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                            <WrapPanel x:Name="InputChips"/>
+                        </StackPanel>
+                    </Grid>
+                    <Grid Grid.Row="4" Margin="0,16,0,0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="FavBtn" Style="{StaticResource GhostButton}" Width="42" Padding="0,9" Margin="0,0,6,0" Click="Fav_Click" ToolTip="Favorite (kept when the storage limit is reached)">
+                                <TextBlock x:Name="FavBtnGlyph" Text="&#xE734;" Style="{StaticResource IconText}" FontSize="14"/>
+                            </Button>
+                            <Button Style="{StaticResource GhostButton}" Width="42" Padding="0,9" Margin="0,0,6,0" Click="Rename_Click" ToolTip="Rename">
+                                <TextBlock Text="&#xE8AC;" Style="{StaticResource IconText}" FontSize="14"/>
+                            </Button>
+                            <Button Style="{StaticResource GhostButton}" Width="42" Padding="0,9" Margin="0,0,6,0" Click="Reveal_Click" ToolTip="Show in folder">
+                                <ui:LineIcon Kind="folder" Width="16.1" Height="16.1"/>
+                            </Button>
+                            <Button Style="{StaticResource GhostButton}" Width="42" Padding="0,9" Margin="0,0,6,0" Click="Delete_Click" ToolTip="Delete (Del)">
+                                <ui:LineIcon Kind="cleanup" Width="16.1" Height="16.1"/>
+                            </Button>
+                            <Border Width="28" Height="28" CornerRadius="14" Margin="6,0,0,0" Background="#14FFFFFF" VerticalAlignment="Center" Cursor="Help"
+                                    ToolTip="Space play · ← → one frame · Shift ← → one second · I / O set start and end · F full screen · Del delete">
+                                <TextBlock Text="?" FontWeight="SemiBold" Foreground="{StaticResource TextDimBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button x:Name="ExportMoreBtn" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Click="ExportMore_Click" ToolTip="Vertical, slow motion, GIF, picture">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE8B9;" Style="{StaticResource IconText}" FontSize="13"/>
+                                    <TextBlock Text="More ways to save" Margin="8,0,0,0"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="SaveCopyBtn" Style="{StaticResource GhostButton}" Content="Save trimmed copy" Click="Trim_Click" Margin="0,0,8,0"/>
+                            <Button x:Name="DiscordBtn" Style="{StaticResource GhostButton}" Click="Discord_Click" Margin="0,0,8,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:LineIcon Kind="share" Width="14.9" Height="14.9"/>
+                                    <TextBlock Text="Discord copy (under 10 MB)" Margin="8,0,0,0"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="LinkBtn" Style="{StaticResource PrimaryButton}" Click="Link_Click"
+                                    ToolTip="High quality, no 10 MB limit. Plays right inside Discord, no Nitro needed. Anyone with the link can watch it for 7 days.">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:LineIcon Kind="link" Width="14.9" Height="14.9"/>
+                                    <TextBlock Text="Share link" Margin="8,0,0,0"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

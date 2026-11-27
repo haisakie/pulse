@@ -1,0 +1,17 @@
+bin/
+obj/
+out/
+pkg/
+dist/
+*.user
+.vs/
+TestResults/
+src/PulseOptimizer/tools/
+src/PulseOptimizer/Assets/Games/
+src/PulseOptimizer/Assets/Matches/
+src/PulseOptimizer/Assets/Drivers/
+
+src/PulseOptimizer/Assets/Mouse/
+.mouse-protocol/
+.mouse-app/
+.mouse-build/
