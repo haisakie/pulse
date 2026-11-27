@@ -19,7 +19,7 @@ jobs:
       - run: npm install --no-audit --no-fund miniflare@4
       - name: A small MP4 to upload
         run: |
-          sudo apt-get install -y -qq ffmpeg > /dev/null
+          sudo apt-get update -qq > /dev/null && sudo apt-get install -y -qq ffmpeg > /dev/null
           ffmpeg -hide_banner -loglevel error -f lavfi -i testsrc2=s=320x240:r=30 -f lavfi -i sine=f=440 -t 3 -c:v libx264 -c:a aac -movflags +faststart -y t.mp4
       - run: node test/test.mjs t.mp4
 
@@ -63,7 +63,7 @@ jobs:
       - name: Share a full-size clip on the live server, watch it, delete it
         if: steps.check.outputs.ok == 'true'
         run: |
-          sudo apt-get install -y -qq ffmpeg > /dev/null
+          sudo apt-get update -qq > /dev/null && sudo apt-get install -y -qq ffmpeg > /dev/null
           ffmpeg -hide_banner -loglevel error -f lavfi -i testsrc2=s=320x240:r=30 -f lavfi -i sine=f=440 -t 3 -c:v libx264 -c:a aac -movflags +faststart -y t.mp4
           url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1)
           node test/live.mjs "$url" t.mp4
