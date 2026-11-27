@@ -49,6 +49,7 @@ jobs:
       - name: Deploy
         if: steps.check.outputs.ok == 'true'
         run: |
+          set -o pipefail
           npx wrangler deploy | tee deploy.log
           url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1)
           echo "### Clip pages are live at $url" >> $GITHUB_STEP_SUMMARY
