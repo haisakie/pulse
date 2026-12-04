@@ -465,7 +465,7 @@ function catboxPage(env, url, video, picture) {
 <meta property="og:video:width" content="${w}">
 <meta property="og:video:height" content="${h}">
 <meta name="twitter:card" content="player">
-<meta name="twitter:title" content="${esc(card)}">
+<meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:player:stream" content="${src}">
 <meta name="twitter:player:stream:content_type" content="video/mp4">
 <meta name="twitter:player:width" content="${w}">
