@@ -10,38 +10,11 @@ internal static class CoreAudio
 {
     public const int Rate = 48000;
 
-    /// <summary>Playback devices that are turned on: Windows' id and the name Windows shows.</summary>
-    public static List<(string Id, string Name)> PlaybackDevices()
-    {
-        var list = new List<(string, string)>();
-        try
-        {
-            var en = (IMMDeviceEnumerator)new MMDeviceEnumerator();
-            if (en.EnumAudioEndpoints(0 /*eRender*/, 1 /*ACTIVE*/, out var col) != 0) return list;
-            col.GetCount(out var n);
-            for (uint i = 0; i < n; i++)
-            {
-                if (col.Item(i, out var d) != 0) continue;
-                d.GetId(out var id);
-                list.Add((id, Name(d) ?? id));
-            }
-        }
-        catch { }
-        return list;
-    }
+    /// <summary>Playback devices that are turned on: Windows' id and the name Windows shows (the same reader Clips uses for microphones).</summary>
+    public static List<(string Id, string Name)> PlaybackDevices() => Pulse.Core.Clips.AudioCapture.PlaybackDevices();
 
     /// <summary>The playback device Windows plays everything on (its id), or null.</summary>
-    public static string DefaultPlayback()
-    {
-        try
-        {
-            var en = (IMMDeviceEnumerator)new MMDeviceEnumerator();
-            if (en.GetDefaultAudioEndpoint(0, 0 /*eConsole*/, out var d) != 0) return null;
-            d.GetId(out var id);
-            return id;
-        }
-        catch { return null; }
-    }
+    public static string DefaultPlayback() => Pulse.Core.Clips.AudioCapture.DefaultPlaybackId();
 
     public static IMMDevice Device(string id)
     {
