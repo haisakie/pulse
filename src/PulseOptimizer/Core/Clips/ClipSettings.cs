@@ -132,6 +132,8 @@ public class ClipSettings
     /// <summary>Clip file name → its title ("3K", "Penta kill"), for clips Pulse saved on its own.</summary>
     public Dictionary<string, string> Titles { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>Names you gave your clips (by file name, without ".mp4"); shown instead of the game's name.</summary>
+    /// <summary>The name shown on your clip links (like a Medal username); empty = anonymous.</summary>
+    public string LinkName { get; set; } = "";
     public Dictionary<string, string> Names { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>Clips shared as links, by clip file name (so sharing the same clip again reuses its link).</summary>
     public Dictionary<string, SharedLink> Links { get; set; } = new(StringComparer.OrdinalIgnoreCase);

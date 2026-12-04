@@ -472,6 +472,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         HighlightsSwitch.IsChecked = S.ValorantHighlights;
         PadViewerBox.Text = S.PadViewerUrl ?? "";
         InstantLinksSwitch.IsChecked = S.InstantLinks;
+        LinkNameBox.Text = S.LinkName ?? "";
         RecapSwitch.IsChecked = S.MatchRecaps;
         OpenAfterSwitch.IsChecked = S.OpenClipsAfterClip;
         FolderText.Text = S.ClipsFolder;
@@ -1586,7 +1587,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
                 steps[1].Detail = Loc.T("Link copied");
                 MainWindow.Instance.Toast(Loc.T("Link copied. It plays as soon as the upload finishes."), ToastKind.Success);
             });
-            var link = await ClipLinks.Share(file, ClipLibrary.ThumbFor(clip.Path), title, clip.Game ?? "", w, h, seconds, progress, cancel.Token, Ready);
+            var link = await ClipLinks.Share(file, ClipLibrary.ThumbFor(clip.Path), title, clip.Game ?? "", w, h, seconds, progress, cancel.Token, Ready, S.LinkName);
             MainWindow.Instance.AllowStepStop(null); // the link exists now
             link.From = from; link.To = to;
             S.Links[key] = link;
@@ -1612,6 +1613,14 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
     }
 
     static void CopyLink(string url) { try { Clipboard.SetText(url); } catch { } }
+
+    void LinkName_Changed(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        var name = LinkNameBox.Text.Trim();
+        if (name == (S.LinkName ?? "")) return;
+        S.LinkName = name;
+        TweakEngine.Save();
+    }
 
     async void Discord_Click(object sender, RoutedEventArgs e)
     {

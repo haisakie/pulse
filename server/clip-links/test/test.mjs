@@ -95,6 +95,13 @@ assert.ok(html.includes("Ace on &lt;Bind&gt;"), "title escaped");
 assert.ok(!html.includes("<Bind>"), "no raw HTML from the title");
 assert.ok(html.includes("Copy link") && html.includes("Download"), "the page's buttons");
 assert.ok(html.includes("Vanta"), "branded");
+assert.ok(html.includes("Ace on &lt;Bind&gt; - Clipped VALORANT with Vanta"), "Medal-style card title");
+{
+  const o = await (await call(`/oembed?url=${encodeURIComponent(`${H}/c/${s.id}`)}`)).json();
+  assert.equal(o.title, "🔥 Ace on <Bind> - Clipped VALORANT with Vanta");
+  assert.ok(o.provider_name.startsWith("Vanta"));
+  assert.equal((await call("/oembed?url=nope")).status, 404);
+}
 
 // ── Watching: whole file, ranges inside a piece, across pieces, open-ended, from the end, past the end ──
 r = await call(`/v/${s.id}.mp4`);

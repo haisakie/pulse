@@ -38,6 +38,7 @@ export default {
       if ((m = p.match(/^\/api\/clips\/([A-Za-z0-9]{8})$/)) && req.method === "DELETE") return clip(env, m[1]).fetch(inner(req, "delete"));
       if ((m = p.match(/^\/api\/clips\/([A-Za-z0-9]{8})\/status$/)) && req.method === "GET") return await status(env, m[1]);
       if ((m = p.match(/^\/c\/([A-Za-z0-9]{8})$/)) && req.method === "GET") return await clipPage(env, m[1], req);
+      if (p === "/oembed" && req.method === "GET") return await oembed(env, url);
       if ((m = p.match(/^\/c\/([a-z0-9]{6})(?:-([a-z0-9]{6}))?$/)) && req.method === "GET") return catboxPage(env, url, m[1], m[2]);
       if ((m = p.match(/^\/v\/([A-Za-z0-9]{8})\.mp4$/)) && (req.method === "GET" || req.method === "HEAD")) return clip(env, m[1]).fetch(inner(req, "video"));
       if ((m = p.match(/^\/t\/([A-Za-z0-9]{8})\.jpg$/)) && req.method === "GET") return clip(env, m[1]).fetch(inner(req, "picture"));
@@ -50,6 +51,8 @@ export default {
 
 const LIMIT_MSG = "Vanta's clip server has reached today's free limit. Try again tomorrow.";
 const APP_NAME = "Vanta";
+const SITE_LINE = "Vanta - Clip what just happened with one key";
+const MARK = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAOXklEQVR4Xu1be4xcZRX/ne/emX10226rxYb4RDSyGCkhgg8qfzQqEQMa2Y2ECLRAFRTKdm1pAd0djBYwKo/yEBUQLITdRHlEQCERUbQiAglSNPiKsbQqDfSx25259zvHnPPdO49l2067s8WEPct0Zndm7v3O+X7nd37n3AswYzM2Y69no8FBca0IQKlE3IrjNGutWvfr3mjkKnlfykjQlsWivPeYVCpAccJH2EMKm/BC3wj5gxHR3l6JFh2Hd/kINJXzRYQoZoeB9jacUS6jDEIEBxEBIIA9q7H9av/EDqJYr36G4eMYHeM9+DSAewYHJS6VKJ3KwvZk+bGP+iA+SRHuIY9xIjSRwrri2scE8IUYHWmKW12a4KJKBX+NHGJhJMLg/AEJr1mgrz0BHsKM+h/9jAWMv1AL17SZ8Qx7Pi/bgFSY9fz2CFs12cPV/z11DsU0xQtxJ/oNQsNXysmugHsrFYxBENkGM8i2Xf8NDtZQoejQiLLGxYm+R+RcmlY+sPQbbc8oREdanA75MQevkkWxw0bRDSFdBxOREyEOYFCPBEQaB9Jdr+dmZ7sfx5hVSXDy4Eq63yms+i6m+8pljBRjdOqBc+ctClk6QDQ3XHg25zV0wXkAaezQ5qh4tv7S29t6BOTHJOBscmhjxQEzKRL02dJUN8TrpoQ01vXbmg3+unakxQJmJQnuVueHhyWyEIkIFYroTxK8RIKChRUQgssO1JDzgDenJZzAwBFVKqiIcO8P1sqCvj7yrSxTuj495te/LgvAODVNuAJ2TjdAJKyRNQD5OjUQkvlv7hmKFdPFJOH/OsGAHvO55yBO6/fICFzfAG1mj0uLMQqa43UkF0jQHA20oGmRO6+IUMhBuFyM3JsKgtOy/W+CnJqzoSFLS1QIp0UxFrK4cU3OjHsCEg2Nrw6G+LBuFvZRhGLKbu1lA7RZfVbfszIiNDwMp1He8DV5JHJYkqYYBRAZnoz2NadyaIWFhz/l6HBaAjvAeLb8Co5dfjNSCgnUAhNa/l3EC7fx70B4H8GNia6trgi6+oJIORUE/4jgo8h1pR4PD63Cx3NfLYnD6kgUDsawKS5kj1ElQ0N4jfvC65wTLCgBehp5IwbBGBGOKs7HEnVec2yq3odjkCzYhiWAWySCURbWYhxqk/3oDmsuh0ethBsyFM0RM3a6GCvqfa0LAEzKKiF+rkSbUo8rijHalTSM8OsrgAUhEKIGg4LzWf4ZN5Ck+Ly+yIM6FcuPQR7Lc9RVU1J3yJJfM1Nz3ZjQNsUCoc+mU1wHp1j31X56XgNaL9sblJRAaKQXrut4xC9t499GwFGeFW4cUiHffVtJzfFQFjOosIFRmeGYpd+mPykZHmifkH939eVyRIHwBAKkhUJ5q6494DzDsj1n5RDMjpxWtmcwjg9t2gQ/MqxkWEvNBqLKc/YTK6gs3l0oovBhV2XXKstOcN6iraXRFpbEzsrpUl3KkUceuFzNvxsJL3WELhGXhHJsKBTTINVKZWRcQ2KoBEqUyv4XlkpUCdneyEuTaulccv7wUrmmEOHCSsI7AcQNu56TX6YzAvx0QVZ2ioDbWilj0fk30suKrP0nRFEqkzVrZB614WkQ3kRAorsUHKnf8fC7/Uk4/0RaKLi5qcd3vnYJrVToK8lPTMc9lSrlA8cxBisJ/ubg2iHOWxnMSSYTlxk6jIpCTuo63O6I8Na4iFP1hEODoYztjw1m35E2fMY5vA2C3UbTGfHlhJylfXgOClW1gQdcRyXhF1wZl6sve+KjSRGgNtwrkXZ3t1wspxQc7kk9FAVaGYJlSsscz34PXGDvMWC590T3VizuHdGE3b+SGMQP3GFH4JcQHEeEUY3sxBWHnDfVFl4GJKhMnsOMU74xGBTfZLufscXkps5rKiy7ku5NPO6KHWYzI812wZRW2PWM8vISaRUKThijJDh2+yFYrAvTgDaLgN5hiYhIDn8Pjhfm40SwS5HFQd1VFV+mQkM1qiEjJWCuZ9y5L+f3GoDMTCanwOokxX9IUAydl/5Xnw6ZJM5REXoETWKtv8s1l5t1Xq0n0ySpx3KCi/NAq/NZEBpa9gB9C4Tis+iZtxYZq3O5u7dz73OgkMPnlpVyThThe2nK20WUEOvmBdlr68qqHKE9M5wTl1CMo5evp783UxLzzwxcKu9wjCeFUKBQ8xrJL8DeTBk2g7+2uvOYseyKy+nWvUE/t33q9b4+5xW+y75N308TPEzk5uhsoHFokpUjjb9p75AWxK7iCHMlwZnZCfd5vrz0kccZAOZDYOWrvsLVmp7qG+IFKTPm+hQPXlHCbZpGfX0NvfCkts8F6amf68lksmCF5raIi/L6q0qwvjLU56VSsk9RZsbp68+XrlIJXkvi5EsJVKaLHhyULhGcxh5j4uFM2VVZ3uAfYlCNCoQEMQE7XYSVWutDGu079ZoIQJDJCqdzr6HnferXxRFmCbPP2+Vaw9SgFnWBOk4Zc8DhVMandEFDJ+y5JIbSR7JzDKcI490MjBmvB4Krlrrq+Ux02HspkZH0unUlU586lmtqSr1PDsgtl8lbFiLuEPyaAGtMwIiqCMixGtR5rhl0IV3MeOyLt2KJ7csENVY9hwhpMvcP4OcgfATATlC10TOBk+V6TQaTJh26ADw1qw0nmNwdsXFQU8TbFAJCeQ0HXHEdlQm4SFmetdzlQ5Gc/OqdDykaSiLw4fXL8AF1frKSqCMvfW9gAMeK4EMi2Klat9b4ZAOOMNrQn1CGbQ1gx+ivyt0mnW+mDDaYaYMTJD53PT3O7K6PFXbiTBvk6VhjK9gwwkgxDFSLSHHOnvM/WMpYJoK2bNipTW9j7c86PeMBQQKgG8D6q66ijUp8+zuLbDoF6lNhaBB06BbMFsKTELxFgPGgQTNWrvYHBlkjLdL5AjDmPY5ZsYH+VV8S89erVsmh5QS/B9Cpas6ypW6bqqUwlD49SwcI/5gzCx8EsGtoSJuO5qDfdBmcaJoKR24Cff5m2s6MARUeCsdXVYLAwfnfVcVVCDjEEU63Yz7akH6WipUKTofwQgLKok1Nnl6KIh+G0NkUXo+rASiIYHWpRDs2bVJq2T/nQ2ofoOW9wg1ny4/UKWa8rALJHJ/AAzY5CihoZ8Ff0gTvHxjBeJi6B+vvR3ua8m9BeCdgFzwy4aNtruqgGl0RIQXhDQTccfV3aOlUxvBNk+BEU21gbW6Ci5mxVRhtuisNztfqtHZx2pvrqK2nWMSJig8dvvT22vRCKhWcKIIe9k51BtW6vTCBrht4aelrE8aLEFyilaMn0ykHYgccAJsm98KddzttFsFljtBpCjFMpWpzuVwZ1oQLpxkZahDzxRPhrNDGhpa3KqjsePn1ODusJkMXCF+5+mraoh1jszV/MjvgFMgtpAL4+jPwgAAfE8H2xmlyXZec8QJrUwUsXjlMT+lxzj9fFhkrqOxVXV+3qtq4y0ZgGqBuOPez9dfSyVOB/gGT4GSpEOgOK7V2G9tn0+RsVlDdzUzBeRJ0kg8jM8O3x5nC6NQBZrjCU4eibPKk4zmbR4jbkVawSr83FejnNmUEqOWEeO3pssYR1nmPbQTENpnNMriOD0JJFOyY5/HeR98OtO/GMyplJUja+sFGoEIbjnEKcgsIuHj9DfStVuy+WksCoGTYp4QGRFsK+BUJjlLC03m8+Z+Nz0gLW6bdHWFBIcGZf3gzfKGCO+Cw1eaOocY37lCo+Sp3nz5kG5Zswv7J3b3ZAZNgvak20OuhfSNUgUe/dW7Z1eVcFOXXLjMkqDweHydcEI/jSwLsEq+b3Nj05N0ehwqiwmhVSc8R9q4prb8va0kA1FQmayqsuJt+w4LriTBPdIQWgqGwD5fZ9TW4mKS845Vd4K4tqn+xg8muSYbWIntk31WpPV+AG2+6iTa2Cvot5YDcNBVUJnc/gzkSYyPBZLJOc+3CfCaS4iTl7S/vci+kgt0RA76Itp0LcVjajjlOjOnDHpNe/Ec7gH8Wd2Px/MOxq1Rqrs9v1lqGgEAoQSb330uvQLAKen0g2/lMKke7K/j3S7vcsyl43Dno6J2cx+45m/HHwij+o2O0ukmzckYbeay5bkOQu62Cfm4tDUB9Kqz8Md0vwJ1gzNdUyHafUsaoF644Z71TIoTER0ZyZVc2paj5rj8Ji43E7rzpVnqw1dCftgCoPTcSZHIhxVoWbFHpSgKvc9JihG6KnfY2CTt4ISM374mRtKO7jgPahbGZYnwFU5S7014FJloJQSZfcB+9KKIOYLbez6K9QgR0OuICExIR9nqrC4QTX0CBI3RkN13pZ7uEMXTzzbSld4py96AHIKQCWKvCl+/DbSL4KcSqQqLXFgqEWR6cCDnPegcXuUrS7jo9UBTWW20wF4wHbrmD7pgu6E9rCmQcLtrsKDF6xmqI22k3XQioqKN1cgkTM2IdAnGaxphjV3PZbtfTz67V47RC7r4mCFCzaXKvRGseoOchuFIE88CcFMDdNjRwLmEg9bGTJMJca4YE3Qx885YN9Gfd/al0es1YS6Tw3k1Ie/4eIOrcgV+I8NEQ98pW4LHEYVTHHWmEjrHZOF4Icwl4aszjxJ4epK2u+ZNZy8vgqy3IZJWwQhjQy+wQ7igSz07J8j1JInSxsLK+VoU1IyNUmY6a/xoFoCaT1zxEG5lxgxPXXWTMtTLokOW/mwfGTbffRU9MN/HV20FIgWC5TO54HLM5xe8Sh/YXO/k+guPRIp/Ezo1hFxYfflzr5e5rRoKNkQ4yec0jtB2CL0cehxS8ixNCwcO9kTldu+Gh6ZG7e7ODhoDccnivWyx3vtzGszd3uZQJ2+/6CZ11MKGf20EgwUbryWRyewWXxIzYA1Gc4Kt6ZXi6a/7/jeU3Ug98VD571klWJF5//w9Q430Ce7tnYMZmbMZmbMZmbLrsf0Qk47GWcqrGAAAAAElFTkSuQmCC";
 const APP_URL = "https://github.com/haisakie/pulse/releases/latest";
 // Link previewers (Discord, Twitter/X, Slack, Telegram, WhatsApp, iMessage...): they read the page once and keep what
 // they saw, so a clip still uploading makes them wait a little for it instead of caching an empty card.
@@ -89,6 +92,7 @@ async function start(req, env) {
     id, size, exp,
     title: clean(body.title, 100),
     game: clean(body.game, 60),
+    author: clean(body.author, 32),
     width: clampInt(body.width, 0, 7680),
     height: clampInt(body.height, 0, 4320),
     seconds: Math.max(0, Math.min(Number(body.seconds) || 0, 6 * 3600)),
@@ -124,10 +128,15 @@ async function clipPage(env, id, req) {
   const title = meta.title || (meta.game ? `${meta.game} clip` : "Clip");
   const w = meta.width || 1920, hgt = meta.height || 1080;
   const facts = [meta.seconds ? fmtTime(meta.seconds) : null, ago(meta.created), meta.done ? expiresIn(meta.exp) : null].filter(Boolean);
+  // Like Medal's cards in Discord: the site line, the clipper's name, then "👊 3K - Clipped VALORANT with Vanta".
+  const card = `${playEmoji(title)}${title}${meta.game ? ` - Clipped ${meta.game} with ${APP_NAME}` : ` - Clipped with ${APP_NAME}`}`;
+  const who = meta.author || "";
   const og = `
-<meta property="og:site_name" content="${APP_NAME}">
-<meta property="og:title" content="${esc(title)}">
-<meta property="og:description" content="${esc([meta.game, ...facts.slice(0, 1)].filter(Boolean).join(" · ") || `Clipped with ${APP_NAME}`)}">
+<link rel="alternate" type="application/json+oembed" href="${b}/oembed?url=${encodeURIComponent(link)}" title="${esc(card)}">
+<meta property="og:site_name" content="${esc(SITE_LINE)}">
+<meta property="og:title" content="${esc(card)}">
+<meta property="og:description" content="${esc(`Watch ${title}${who ? ` by ${who}` : ""}${meta.game ? ` and more ${meta.game} clips` : ""}, clipped with ${APP_NAME}.`)}">${who ? `
+<meta name="author" content="${esc(who)}">` : ""}
 <meta property="og:url" content="${link}">${img ? `
 <meta property="og:image" content="${img}">
 <meta property="og:image:width" content="${w}">
@@ -144,7 +153,7 @@ async function clipPage(env, id, req) {
 <meta property="og:video:width" content="${w}">
 <meta property="og:video:height" content="${hgt}">
 <meta name="twitter:card" content="player">
-<meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:title" content="${esc(card)}">
 <meta name="twitter:player:stream" content="${src}">
 <meta name="twitter:player:stream:content_type" content="video/mp4">
 <meta name="twitter:player:width" content="${w}">
@@ -163,7 +172,7 @@ async function clipPage(env, id, req) {
     <div class="info">
       <h1>${esc(title)}</h1>
       <div class="row">
-        <div class="facts">${meta.game ? `<span class="chip">${esc(meta.game)}</span>` : ""}${facts.map(f => `<span>${esc(f)}</span>`).join(`<i>·</i>`)}</div>
+        <div class="facts">${who ? `<b class="who">${esc(who)}</b><i>·</i>` : ""}${meta.game ? `<span class="chip">${esc(meta.game)}</span>` : ""}${facts.map(f => `<span>${esc(f)}</span>`).join(`<i>·</i>`)}</div>
         <div class="acts">
           <button class="btn" id="copy" type="button">${ICON_LINK}<span>Copy link</span></button>
           ${meta.done ? `<a class="btn" href="${src}" download="${esc(fileName(title))}.mp4">${ICON_DL}<span>Download</span></a>` : ""}
@@ -173,7 +182,7 @@ async function clipPage(env, id, req) {
   </section>
   <aside class="side">
     <div class="card cta">
-      <div class="brand big"><span class="logo"></span>${APP_NAME}</div>
+      <div class="brand big"><img class="mark" src="${MARK}" alt="" width="30" height="30">${APP_NAME}</div>
       <p>Instant replays, auto-clipped kills and links that play right inside Discord. Free.</p>
       <a class="btn primary" href="${APP_URL}">Get ${APP_NAME}</a>
     </div>
@@ -207,6 +216,29 @@ ${meta.done ? "" : `(async function poll() {
 })();`}
 </script>`;
   return page(env, title, body, 200, og + video, meta.done ? "public, max-age=300" : "no-store");
+}
+
+// oEmbed: where Discord reads the name line above the title (the clipper, like Medal's username) and the site.
+async function oembed(env, url) {
+  const m = (url.searchParams.get("url") || "").match(/\/c\/([A-Za-z0-9]{8})(?:[?#].*)?$/);
+  const meta = m ? await clip(env, m[1]).info() : null;
+  if (!meta) return json({ error: "Not found." }, 404);
+  const title = meta.title || (meta.game ? `${meta.game} clip` : "Clip");
+  const o = {
+    version: "1.0", type: "video", provider_name: SITE_LINE, provider_url: APP_URL,
+    title: `${playEmoji(title)}${title}${meta.game ? ` - Clipped ${meta.game} with ${APP_NAME}` : ` - Clipped with ${APP_NAME}`}`,
+    width: meta.width || 1920, height: meta.height || 1080,
+  };
+  if (meta.author) { o.author_name = meta.author; o.author_url = `${base(env)}/c/${m[1]}`; }
+  return new Response(JSON.stringify(o), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=300", ...cors() } });
+}
+
+// The emoji Medal-style cards lead with: a fist for multi-kills, fire for aces and clutches.
+function playEmoji(title) {
+  const t = String(title || "");
+  if (/\bace\b|penta|clutch|1v[2-5]/i.test(t)) return "🔥 ";
+  if (/\b[2-4]k\b|double|triple|quadra|multi/i.test(t)) return "👊 ";
+  return "";
 }
 
 const ICON_LINK = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg>`;
@@ -433,7 +465,7 @@ function catboxPage(env, url, video, picture) {
 <meta property="og:video:width" content="${w}">
 <meta property="og:video:height" content="${h}">
 <meta name="twitter:card" content="player">
-<meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:title" content="${esc(card)}">
 <meta name="twitter:player:stream" content="${src}">
 <meta name="twitter:player:stream:content_type" content="video/mp4">
 <meta name="twitter:player:width" content="${w}">
@@ -465,6 +497,10 @@ function page(env, title, inner, status = 200, headTags = "", cache = null) {
   header { height: 64px; padding: 0 28px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); background: rgba(7,7,11,.7); backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 5; }
   .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: -.02em; font-size: 18px; text-decoration: none; }
   .brand.big { font-size: 22px; }
+  .mark { animation: glow 4.4s ease-in-out infinite; will-change: filter, transform; }
+  @keyframes glow { 0%, 100% { filter: drop-shadow(0 0 4px rgba(139,92,246,.45)); transform: scale(1); } 50% { filter: drop-shadow(0 0 14px rgba(139,92,246,.95)); transform: scale(1.045); } }
+  @media (prefers-reduced-motion: reduce) { .mark { animation: none; } }
+  .who { color: var(--text); font-weight: 600; }
   .logo { width: 26px; height: 26px; border-radius: 8px; background: linear-gradient(135deg, var(--acc), var(--acc2)); box-shadow: 0 0 24px rgba(139,92,246,.5); position: relative; }
   .logo::after { content: ""; position: absolute; inset: 7px 8px 6px; background: var(--bg); clip-path: polygon(0 0, 100% 0, 50% 100%); }
   .btn { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-weight: 600; font-size: 14px; line-height: 1; font-family: inherit; text-decoration: none; cursor: pointer; transition: background .15s, transform .15s, border-color .15s; }
@@ -502,7 +538,7 @@ function page(env, title, inner, status = 200, headTags = "", cache = null) {
   .meta { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 18px; }
   .dl { flex: none; text-decoration: none; padding: 9px 16px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); }
 </style></head>
-<body><header><a class="brand" href="${APP_URL}"><span class="logo"></span>${APP_NAME}</a><a class="btn primary" href="${APP_URL}">Get ${APP_NAME}</a></header>${inner}</body></html>`;
+<body><header><a class="brand" href="${APP_URL}"><img class="mark" src="${MARK}" alt="" width="26" height="26">${APP_NAME}</a><a class="btn primary" href="${APP_URL}">Get ${APP_NAME}</a></header>${inner}</body></html>`;
   return new Response(html, { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": cache || (status === 200 ? "public, max-age=300" : "no-store") } });
 }
 
