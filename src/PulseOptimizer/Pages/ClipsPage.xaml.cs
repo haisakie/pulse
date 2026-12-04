@@ -1211,7 +1211,54 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         // dropped and DropPrep deletes it.
         if (_prepTask != task) return;
         if (file != null) _prepFile = file;
-        else { _prepKey = null; _prepTask = null; _prepCancel = null; }
+        else { _prepKey = null; _prepTask = null; _prepCancel = null; return; }
+        // Like Medal: with "Have links ready" on, the copy goes up right away, so Share link only has to copy it.
+        // Nothing is public until you share it: a link nobody copied is taken down after 3 hours.
+        if (S.InstantLinks && GameSessionService.GameFrameMs <= 0 && (_inputs == null || _inputMode == "off") && _trackOn.All(x => x))
+            StartUploadAhead(key, clip, from, to, seconds);
+    }
+
+    // ───────── upload made ahead ─────────
+    string _upKey;
+    Task<SharedLink> _upTask;
+    CancellationTokenSource _upCancel;
+    double _upProgress;
+
+    void StartUploadAhead(string key, ClipFile clip, double from, double to, double seconds)
+    {
+        if (_upKey == key && _upTask != null) return;
+        CancelUploadAhead();
+        // The upload takes the file made ahead (and deletes it when done).
+        var file = _prepFile;
+        _prepKey = null; _prepTask = null; _prepFile = null; _prepCancel = null;
+        var cts = new CancellationTokenSource();
+        _upKey = key; _upCancel = cts; _upProgress = 0;
+        var name = Path.GetFileName(clip.Path);
+        var title = clip.Heading ?? clip.Game ?? "";
+        var game = clip.Game ?? "";
+        var thumb = ClipLibrary.ThumbFor(clip.Path);
+        var author = S.LinkName;
+        _upTask = Task.Run(async () =>
+        {
+            try
+            {
+                var (w, h) = await ClipLibrary.VideoSize(file);
+                var link = await ClipLinks.Share(file, thumb, title, game, w, h, seconds, new Progress<double>(p => _upProgress = p), cts.Token, null, author);
+                link.From = from; link.To = to; link.Unshared = true; link.MadeUtc = DateTime.UtcNow;
+                await Dispatcher.InvokeAsync(() => { S.Links[name] = link; TweakEngine.Save(); });
+                return link;
+            }
+            catch { return null; }
+            finally { ClipLibrary.DropLinkFile(file); }
+        });
+    }
+
+    void CancelUploadAhead()
+    {
+        // A different part chosen, or the clip closed before it finished: stop it (a finished one stays until the
+        // 3-hour sweep, in case you share it later).
+        if (_upTask is { IsCompleted: false }) _upCancel?.Cancel();
+        _upKey = null; _upTask = null; _upCancel = null;
     }
 
     async Task<string> PrepFile(string clip, double from, double to, double seconds, bool whole, Encoder h264, List<int> tracks, CancellationToken ct)
@@ -1223,6 +1270,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
     /// <summary>Throws away the copy made ahead (another part chosen, clip closed, or used by Get link).</summary>
     void DropPrep()
     {
+        if (_upKey != null && _upKey != LinkKey()) CancelUploadAhead();
         _prepCancel?.Cancel();
         var file = _prepFile;
         var task = _prepTask;
@@ -1513,6 +1561,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         }
         _prepTimer?.Stop();
         DropPrep();
+        CancelUploadAhead();
         ExitFullscreen();
         _openedPath = null;
         _playerTimer.Stop();
@@ -1568,6 +1617,31 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         double from = whole ? 0 : Timeline.Start, to = whole ? 0 : Timeline.End;
         double seconds = whole ? Timeline.Duration : to - from;
         var key = Path.GetFileName(clip.Path);
+        // Already going up (started when you opened the clip): copy the link now, it plays once the last bytes land.
+        if (_upTask != null && _upKey == LinkKey())
+        {
+            var up = _upTask;
+            if (!up.IsCompleted)
+            {
+                var steps0 = new List<ProgressStep> { new("Uploading") };
+                MainWindow.Instance.ShowSteps("Sharing a link", "It started uploading when you opened the clip.", steps0, "");
+                steps0[0].Start();
+                var tick = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
+                tick.Tick += (_, _) => steps0[0].Detail = $"{_upProgress:0%}";
+                tick.Start();
+                var done = await up;
+                tick.Stop();
+                if (done != null) steps0[0].Finish(Loc.T("Done")); else steps0[0].Skip(Loc.T("Didn't finish"));
+                if (done != null)
+                {
+                    done.Unshared = false; TweakEngine.Save();
+                    CopyLink(done.Url);
+                    await MainWindow.Instance.FinishSteps("Link copied", Loc.F("{0} is on your clipboard. Paste it in Discord or anywhere else. It works for 7 days.", done.Url));
+                    return;
+                }
+                MainWindow.Instance.CloseSteps();
+            }
+        }
         if (S.Links.TryGetValue(key, out var had) && !had.Expired && !string.IsNullOrEmpty(had.Id) && Math.Abs(had.From - from) < 0.05 && Math.Abs(had.To - to) < 0.05
             // A link made ahead has every sound track and no inputs drawn on: use it only when that's what's asked for.
             && (!had.Unshared || ((_inputs == null || _inputMode == "off") && _trackOn.All(x => x))))

@@ -526,7 +526,7 @@ public static class ClipLibrary
             foreach (double margin in new[] { 0.88, 0.7, 0.5 })
             {
                 var (rate, height) = LinkQuality(maxBytes * margin, seconds, mbps, srcHeight);
-                (code, err) = await Ffmpeg.Run($"-hide_banner -loglevel error -y {ss}-i \"{clip}\" {OverlayInput(burn)} {t}{VideoArgs(burn, height)} {Encoders.Options(h264, rate, 60, fast: true)} {AudioArgs(audio ?? new[] { 0 })} -movflags +faststart \"{dest}\"", ct, background: background);
+                (code, err) = await Ffmpeg.Run($"-hide_banner -loglevel error -y {ss}-i \"{clip}\" {OverlayInput(burn)} {t}{VideoArgs(burn, height)} {Encoders.Options(h264, rate, 60, fast: !background)} {AudioArgs(audio ?? new[] { 0 })} -movflags +faststart \"{dest}\"", ct, background: background);
                 if (code != 0 || !File.Exists(dest)) break;
                 if (new FileInfo(dest).Length <= maxBytes) return dest;
             }
@@ -549,7 +549,9 @@ public static class ClipLibrary
     /// The most a link copy uses: 12 Mb/s at 1080p60 plays clean in Discord's player (Medal and YouTube stream about
     /// this or less), and the file is about a third the size of a 35 Mb/s recording, so it uploads about three times faster.
     /// </summary>
-    internal const int LinkMaxMbps = 12;
+    /// <summary>8 Mb/s at 1080p60 with the encoder's quality preset (made ahead, so there's time): looks the same in
+    /// Discord's player as 12 did, and uploads in two thirds of the time.</summary>
+    internal const int LinkMaxMbps = 8;
 
     internal static (int Mbps, int Height) LinkQuality(double bytes, double seconds, int clipMbps, int srcHeight)
     {

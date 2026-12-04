@@ -141,7 +141,9 @@ public class ClipSettings
     /// After a game closes, upload its newest clip so Get link is instant. Off by default: it uploads clips you may never
     /// share (taken down after 3 hours if not copied) and uses some upload while it runs.
     /// </summary>
-    public bool InstantLinks { get; set; }
+    public bool InstantLinks { get; set; } = true;
+    /// <summary>"Have links ready" was turned on once for everyone when it became Medal-style (upload when a clip opens).</summary>
+    public bool InstantLinksDefaulted { get; set; }
     /// <summary>The "links are public for 7 days" note was shown and accepted.</summary>
     public bool LinksNoteSeen { get; set; }
 

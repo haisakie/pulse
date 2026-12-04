@@ -83,6 +83,8 @@ public static class ClipsService
 
     public static void Init()
     {
+        // Links work like Medal's now (ready before you press Share): turned on once for everyone, can be turned off.
+        if (!S.InstantLinksDefaulted) { S.InstantLinks = true; S.InstantLinksDefaulted = true; TweakEngine.Save(); }
         try
         {
             int left = Ffmpeg.EndLeftovers();

@@ -6,12 +6,12 @@ namespace PulseOptimizer.Tests;
 public class ClipLinkTests
 {
     [Fact]
-    public void A_30_second_clip_is_1080p_at_12_Mbps_so_it_uploads_fast()
+    public void A_30_second_clip_is_1080p_at_8_Mbps_so_it_uploads_fast()
     {
         var (mbps, height) = ClipLibrary.LinkQuality(190_000_000 * 0.88, 30, 70, 1440);
-        Assert.Equal(12, mbps);         // ~46 MB instead of ~260 MB
+        Assert.Equal(8, mbps);          // ~31 MB instead of ~260 MB
         Assert.Equal(1080, height);
-        Assert.Equal((12, 0), ClipLibrary.LinkQuality(190_000_000 * 0.88, 30, 70, 1080)); // 1080p stays its size
+        Assert.Equal((8, 0), ClipLibrary.LinkQuality(190_000_000 * 0.88, 30, 70, 1080)); // 1080p stays its size
     }
 
     [Fact]
@@ -28,7 +28,7 @@ public class ClipLinkTests
     [Fact]
     public void Never_more_than_the_clip_had()
     {
-        var (mbps, _) = ClipLibrary.LinkQuality(190_000_000 * 0.88, 5, 8, 1080);
-        Assert.Equal(8, mbps);
+        var (mbps, _) = ClipLibrary.LinkQuality(190_000_000 * 0.88, 5, 6, 1080);
+        Assert.Equal(6, mbps);
     }
 }

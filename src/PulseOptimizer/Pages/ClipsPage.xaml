@@ -326,7 +326,7 @@
                             <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                             <TextBlock Style="{StaticResource RowLabel}" Text="Have links ready"/>
                             <TextBlock Grid.Column="1" Style="{StaticResource Body}" FontSize="12" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="460" HorizontalAlignment="Left"
-                                       Text="When you close a game, Vanta uploads your newest clip from it, so Share link copies it instantly. If you don't copy the link within 3 hours, the clip is taken off the server. Uses some upload right after you play."/>
+                                       Text="Like Medal: the clip you open (and your newest clip when a game closes) starts uploading right away, so Share link copies it instantly. Never while a game runs. A link you don't copy within 3 hours is taken off the server."/>
                             <CheckBox x:Name="InstantLinksSwitch" Grid.Column="2" Style="{StaticResource Switch}" Click="Setting_Click"/>
                         </Grid>
                         <Grid Style="{StaticResource Row}">
