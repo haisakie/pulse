@@ -404,6 +404,18 @@ public class ReportTests
     }
 
     [Fact]
+    public void Loading_screens_and_alt_tabbing_dont_make_a_smooth_game_choppy()
+    {
+        var t = new FrameTally();
+        for (int i = 0; i < 9950; i++) t.Add(7.5);   // 133 FPS of play
+        for (int i = 0; i < 80; i++) t.Add(900);     // tabbed out, loading: pauses, not stutter
+        for (int i = 0; i < 20; i++) t.Add(12);
+        var (_, _, avg, low) = t.Result();
+        Assert.InRange(avg, 125, 135);
+        Assert.InRange(low, 75, 135);                 // before: about 7
+    }
+
+    [Fact]
     public void The_week_and_driver_changes_are_worked_out()
     {
         var monday = PlayLog.WeekStart(new DateTime(2026, 11, 4));

@@ -57,6 +57,12 @@ public static class ClipLibrary
     /// older ones (".jpg") are simply remade, a few at a time, as the library opens.
     /// </summary>
     public static string ThumbFor(string clip) => System.IO.Path.Combine(ThumbDir(System.IO.Path.GetDirectoryName(clip)!), System.IO.Path.GetFileNameWithoutExtension(clip) + ".t2.jpg");
+    /// <summary>A picture file with real content (an interrupted or failed one is empty or a few bytes).</summary>
+    internal static bool GoodPicture(string path)
+    {
+        try { return new FileInfo(path) is { Exists: true, Length: > 1500 }; } catch { return false; }
+    }
+
     static string OldThumbFor(string clip) => System.IO.Path.Combine(ThumbDir(System.IO.Path.GetDirectoryName(clip)!), System.IO.Path.GetFileNameWithoutExtension(clip) + ".jpg");
 
     public static List<ClipFile> List(ClipSettings s)
@@ -67,7 +73,8 @@ public static class ClipLibrary
             .Select(f => new ClipFile
             {
                 Path = f.FullName, Created = f.CreationTime, Size = f.Length,
-                Thumbnail = File.Exists(ThumbFor(f.FullName)) ? ThumbFor(f.FullName) : null,
+                // The new picture, else the older one (until it's remade at the play), never an empty file.
+                Thumbnail = GoodPicture(ThumbFor(f.FullName)) ? ThumbFor(f.FullName) : GoodPicture(OldThumbFor(f.FullName)) ? OldThumbFor(f.FullName) : null,
                 Favorite = s.Favorites.Contains(f.Name, StringComparer.OrdinalIgnoreCase),
                 // Auto clips' titles are kept by name without ".mp4" (older ones with it): either finds it.
                 Title = s.Titles.TryGetValue(System.IO.Path.GetFileNameWithoutExtension(f.Name), out var t) || s.Titles.TryGetValue(f.Name, out t) ? t : null,
@@ -148,12 +155,17 @@ public static class ClipLibrary
         double seconds = 0;
         try { seconds = Mp4Seconds(new FileInfo(clip)); } catch { }
         if (at < 0) at = ThumbMoment(seconds, LoadEnd(clip) is DateTime end ? Pulse.Core.Games.MomentLog.ForClip(end, seconds) : null);
-        var ss = Math.Max(0, at).ToString("0.###", CultureInfo.InvariantCulture);
-        var (code, _) = await Ffmpeg.Run($"-hide_banner -loglevel error -y -ss {ss} -i \"{clip}\" -frames:v 1 -vf {SquarePixels},scale=480:-2 -q:v 3 \"{thumb}\"", timeoutMs: 30_000);
-        // Past the end (a length that couldn't be read): the first second, as before.
-        if (code != 0 || !File.Exists(thumb))
-            (code, _) = await Ffmpeg.Run($"-hide_banner -loglevel error -y -ss 1 -i \"{clip}\" -frames:v 1 -vf {SquarePixels},scale=480:-2 -q:v 3 \"{thumb}\"", timeoutMs: 30_000);
-        if (code == 0 && File.Exists(thumb)) { try { File.Delete(OldThumbFor(clip)); } catch { } return thumb; }
+        // The moment first; if that gives no picture (a length read wrong, a seek past the end, a frame that won't
+        // decode), earlier and earlier until one does. A picture only counts when it has real content: an empty
+        // file left by a failed try used to stay as the card's picture, so cards showed black.
+        foreach (var t in new[] { at, at * 0.5, 1.0, 0.0 }.Where(x => x >= 0).Distinct())
+        {
+            try { File.Delete(thumb); } catch { }
+            var ss = t.ToString("0.###", CultureInfo.InvariantCulture);
+            var (code, _) = await Ffmpeg.Run($"-hide_banner -loglevel error -y -ss {ss} -i \"{clip}\" -frames:v 1 -update 1 -vf {SquarePixels},scale=480:-2 -q:v 3 \"{thumb}\"", timeoutMs: 30_000);
+            if (code == 0 && GoodPicture(thumb)) { try { File.Delete(OldThumbFor(clip)); } catch { } return thumb; }
+        }
+        try { File.Delete(thumb); } catch { }
         return null;
     }
 

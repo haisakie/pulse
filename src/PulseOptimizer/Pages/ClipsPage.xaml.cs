@@ -29,7 +29,7 @@ public class ClipVm : Observable
             if (_image == null && !_imageTried && Clip?.Thumbnail != null) { _imageTried = true; _image = ClipsPage.LoadImage(Clip.Thumbnail); }
             return _image;
         }
-        set { _image = value; _imageTried = true; }
+        set { _image = value; _imageTried = true; Raise(); }
     }
     public string Info { get; init; }
 
@@ -696,13 +696,29 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         if (_openWhenLoaded != null && OpenWaiting()) _openWhenLoaded = null;
 
         // Pictures for clips saved by another copy or before thumbnails existed.
-        if (Ffmpeg.Installed && vms.Any(v => v.Clip.Thumbnail == null))
+        // Also older pictures (taken at the first second) are remade at the play, newest clips first, a few at a
+        // time and off the UI thread; each card updates as its picture arrives.
+        static bool Stale(ClipVm v) => v.Clip.Thumbnail == null || !v.Clip.Thumbnail.EndsWith(".t2.jpg", StringComparison.OrdinalIgnoreCase);
+        if (Ffmpeg.Installed && !_thumbsBusy && vms.Any(Stale))
         {
-            foreach (var v in vms.Where(v => v.Clip.Thumbnail == null).Take(30))
-                try { await ClipLibrary.MakeThumbnail(v.Clip.Path); } catch { }
-            if (vms.Any(v => v.Clip.Thumbnail == null && File.Exists(ClipLibrary.ThumbFor(v.Clip.Path)))) LoadLibrary();
+            _thumbsBusy = true;
+            try
+            {
+                foreach (var v in vms.Where(Stale).Take(40).ToList())
+                {
+                    if (GameSessionService.GameFrameMs > 0) break; // never while a game runs
+                    string made = null;
+                    try { made = await Task.Run(() => ClipLibrary.MakeThumbnail(v.Clip.Path)); } catch { }
+                    if (made == null) continue;
+                    v.Clip.Thumbnail = made;
+                    v.Image = LoadImage(made);
+                }
+            }
+            finally { _thumbsBusy = false; }
         }
     }
+
+    bool _thumbsBusy;
 
     // ───────── Match recaps ─────────
 
@@ -1021,9 +1037,24 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         _ = LoadParts(vm.Clip.Path);
     }
 
+    string _openedPath;
+
     async void Player_Opened(object sender, RoutedEventArgs e)
     {
         var d = Player.NaturalDuration.HasTimeSpan ? Player.NaturalDuration.TimeSpan.TotalSeconds : 0;
+        // The same clip opened again (the player moved in or out of full screen, which reopens it): keep the trim
+        // and the place you were at. Before, leaving full screen with Escape reset the trim you'd just made.
+        bool again = _open != null && _openedPath == _open.Clip.Path && Math.Abs(Timeline.Duration - Math.Max(d, 0.1)) < 0.05;
+        if (again)
+        {
+            var (start, end, pos) = (Timeline.Start, Timeline.End, Timeline.Position);
+            UpdateTimes();
+            if (pos > 0.05) Player.Position = TimeSpan.FromSeconds(pos);
+            Timeline.Start = start; Timeline.End = end;
+            if (_playing) Player.Play();
+            return;
+        }
+        _openedPath = _open?.Clip.Path;
         Timeline.Duration = Math.Max(d, 0.1);
         Timeline.Start = 0;
         Timeline.End = Timeline.Duration;
@@ -1483,6 +1514,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         _prepTimer?.Stop();
         DropPrep();
         ExitFullscreen();
+        _openedPath = null;
         _playerTimer.Stop();
         Player.Stop();
         Player.Close();

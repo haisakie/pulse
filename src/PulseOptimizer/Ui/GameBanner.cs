@@ -152,10 +152,12 @@ public sealed class GameBanner : Grid
         if (s.HitchesCounted && s.FrameSeconds > 120)
         {
             double per10 = s.StuttersPer10;
-            return per10 < 5 ? ("Smooth", "GoodBrush") : per10 < 20 ? ("Some stutter", "WarnBrush") : ("Choppy", "BadBrush");
+            // A hitch every minute or so goes unnoticed in play; several a minute is what feels choppy.
+            return per10 < 12 ? ("Smooth", "GoodBrush") : per10 < 40 ? ("Some stutter", "WarnBrush") : ("Choppy", "BadBrush");
         }
+        // Older sessions (their 1% low included loading screens): only call it choppy when even that is very low.
         double ratio = s.AvgFps > 0 ? s.Low1 / s.AvgFps : 0;
-        return ratio >= 0.6 ? ("Smooth", "GoodBrush") : ratio >= 0.4 ? ("Some stutter", "WarnBrush") : ("Choppy", "BadBrush");
+        return ratio >= 0.4 || s.Low1 >= 60 ? ("Smooth", "GoodBrush") : ratio >= 0.2 || s.Low1 >= 30 ? ("Some stutter", "WarnBrush") : ("Choppy", "BadBrush");
     }
 
     UIElement Chip(UIElement value, string label)
