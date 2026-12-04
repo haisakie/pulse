@@ -42,7 +42,10 @@ public sealed class ReplayRecorder : IDisposable
         _ring.KeepSeconds = settings.ReplaySeconds + 2;
         // On disk (the default) the replay lives in a temporary file instead of Pulse's memory, like NVIDIA's.
         if (settings.ReplayOnDisk)
+        {
+            ChunkStore.DeleteLeftovers(Path.Combine(Path.GetTempPath(), "Pulse"));
             _ring.UseDisk(Path.Combine(Path.GetTempPath(), "Pulse", $"replay-{Environment.ProcessId}-{Guid.NewGuid():N}.tmp"));
+        }
         // Memory cap: twice what the bitrate needs for the replay, plus room for sound. Stops runaway growth.
         _ring.MaxBytes = (long)Math.Clamp(settings.BitrateMbps, 2, 150) * 125_000L * (settings.ReplaySeconds + 2) * 2 + (64L << 20);
     }
