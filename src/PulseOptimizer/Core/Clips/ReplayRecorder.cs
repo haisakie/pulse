@@ -74,10 +74,16 @@ public sealed class ReplayRecorder : IDisposable
     /// <summary>Stream-copy options that make a stretched-resolution recording play stretched, or "".</summary>
     async Task<string> StretchFor(string ts)
     {
+        _stretchAspect = 0;
         if (!_s.StretchToScreen || ScreenAspect <= 0) return "";
         var (w, h) = await ClipLibrary.VideoSize(ts);
-        return ClipLibrary.StretchCopyArgs(_encoder.Codec, ClipLibrary.StretchSar(w, h, ScreenAspect));
+        var sar = ClipLibrary.StretchSar(w, h, ScreenAspect);
+        if (sar != null) _stretchAspect = ScreenAspect;
+        return ClipLibrary.StretchCopyArgs(_encoder.Codec, sar);
     }
+
+    /// <summary>The shape the last saved file is shown at (stretched resolution), or 0 when it's shown as recorded.</summary>
+    double _stretchAspect;
 
     /// <summary>
     /// The picture size for a full-screen game when stretched resolutions should play stretched: the screen's own
@@ -420,7 +426,9 @@ public sealed class ReplayRecorder : IDisposable
             ClipLibrary.SaveMarks(mp4, MarksBetween(capStart, capEnd));
             LastRange = (_startAbs + capStart, _startAbs + capEnd);
             LastEnd = startWall + TimeSpan.FromSeconds(capEnd - capStart);
-            return mp4;
+            ClipLibrary.SaveAspect(mp4, _stretchAspect);
+            ClipLibrary.SaveAspect(mp4, _stretchAspect);
+        return mp4;
         }
         finally { try { File.Delete(ts); } catch { } }
     }
@@ -498,7 +506,9 @@ public sealed class ReplayRecorder : IDisposable
             var (code, err) = await Ffmpeg.Run($"-hide_banner -loglevel error -y -i \"{_sessionTs}\" -map 0 -c copy{await StretchFor(_sessionTs)}{TitleArgs(TrackTitles)} -movflags +faststart \"{mp4}\"", default, 30 * 60_000);
             if (code != 0 || !File.Exists(mp4)) throw new InvalidOperationException("FFmpeg couldn't finish the recording: " + err.Trim());
             ClipLibrary.SaveMarks(mp4, marks);
-            return mp4;
+            ClipLibrary.SaveAspect(mp4, _stretchAspect);
+            ClipLibrary.SaveAspect(mp4, _stretchAspect);
+        return mp4;
         }
         finally { try { File.Delete(_sessionTs); } catch { } }
     }
@@ -568,6 +578,7 @@ public sealed class ReplayRecorder : IDisposable
         string ss = Math.Max(0, from).ToString("0.###", CultureInfo.InvariantCulture), len = seconds.ToString("0.###", CultureInfo.InvariantCulture);
         var (code, err) = await Ffmpeg.Run($"-hide_banner -loglevel error -y -ss {ss} -i \"{tape}\" -map 0 -c copy{await StretchFor(tape)} -t {len}{TitleArgs(TrackTitles)} -movflags +faststart \"{mp4}\"", ct, 300_000);
         if (code != 0 || !File.Exists(mp4)) throw new InvalidOperationException("FFmpeg couldn't cut the highlight: " + err.Trim());
+        ClipLibrary.SaveAspect(mp4, _stretchAspect);
         return mp4;
     }
 

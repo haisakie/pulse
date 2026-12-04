@@ -1068,7 +1068,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         // Stretched resolutions (like 1440×1080 on a 16:9 screen): show the clip as wide as it was played.
         _displayAspect = 0;
         FitVideo();
-        var dar = await ClipLibrary.DisplayAspect(path);
+        var dar = await ClipLibrary.ShowAspect(path);
         if (_open?.Clip.Path == path && dar > 0 && Player.NaturalVideoHeight > 0
             && Math.Abs(dar - Player.NaturalVideoWidth / (double)Player.NaturalVideoHeight) > dar * 0.03)
         {
