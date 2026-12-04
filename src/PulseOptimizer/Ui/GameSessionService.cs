@@ -32,7 +32,7 @@ public static class GameSessionService
     public static void Init()
     {
         if (_timer != null) return;
-        GamePowerPlan.End(); // left over from a Pulse that was closed mid-game
+        _ = Task.Run(GamePowerPlan.End); // left over from a Pulse that was closed mid-game
         _ = Task.Run(GameBoost.RecoverAtStart);
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
         _timer.Tick += async (_, _) => await Tick();
@@ -68,15 +68,34 @@ public static class GameSessionService
     /// <summary>A game started (true) or closed (false).</summary>
     public static event Action<bool> GameChanged;
 
+    static bool _ticking;
+
+    /// <summary>
+    /// Runs on the window thread, but everything slow (finding the game, powercfg, PresentMon, saving the session)
+    /// happens on a worker so the app never freezes while a game starts or closes.
+    /// </summary>
     static async Task Tick()
     {
+        if (_ticking) return; // a slow tick is still going; the next one catches up
+        _ticking = true;
+        try { await TickCore(); }
+        catch { }
+        finally { _ticking = false; }
+    }
+
+    static async Task TickCore()
+    {
         bool want = S.GameMode || S.Boost || S.Overlay || R.TrackPlay || Core.Mouse.MouseSettings.WantsGames(TweakEngine.State.Mouse);
-        string game = want ? await Task.Run(GameDetector.RunningGame) : null;
-        int pid = game != null ? GameDetector.GamePid : 0;
+        var (game, pid) = want ? await Task.Run(() => { var g = GameDetector.RunningGame(); return (g, g != null ? GameDetector.GamePid : 0); }) : (null, 0);
 
         if (pid == 0)
         {
-            if (_pid != 0) { EndSession(); StopOverlay(); GamePowerPlan.End(); _ = Task.Run(GameBoost.Stop); }
+            if (_pid != 0)
+            {
+                StopOverlay();
+                var ended = TakeSession();
+                await Task.Run(() => { FileSession(ended); GamePowerPlan.End(); GameBoost.Stop(); });
+            }
             bool was = _pid > 0;
             _pid = 0;
             CurrentGame = null;
@@ -84,24 +103,30 @@ public static class GameSessionService
             return;
         }
         if (pid == _pid) return;
-        EndSession();
+        var old = TakeSession();
+        StopOverlay();
         _pid = pid;
         CurrentGame = game;
         try { GameChanged?.Invoke(true); } catch { }
 
-        if (S.GameMode) GamePowerPlan.Start(); else GamePowerPlan.End();
-        int boostPid = pid;
-        if (S.Boost) _ = Task.Run(() => GameBoost.Start(boostPid)); else _ = Task.Run(GameBoost.Stop);
-        StopOverlay();
-        string name = null;
-        try { using var p = Process.GetProcessById(pid); name = p.ProcessName; } catch { }
-        // The frame counter runs for the overlay, and for the weekly report's FPS when that's on.
-        if (name != null && (S.Overlay || (R.TrackPlay && R.TrackFps))) _frames = LiveFrames.Start(name);
-        if (S.Overlay && _frames != null)
+        bool mode = S.GameMode, boost = S.Boost, overlay = S.Overlay, frames = S.Overlay || (R.TrackPlay && R.TrackFps);
+        var live = await Task.Run(() =>
+        {
+            FileSession(old);
+            if (mode) GamePowerPlan.Start(); else GamePowerPlan.End();
+            if (boost) GameBoost.Start(pid); else GameBoost.Stop();
+            string name = null;
+            try { using var p = Process.GetProcessById(pid); name = p.ProcessName; } catch { }
+            // The frame counter runs for the overlay, and for the weekly report's FPS when that's on.
+            return name != null && frames ? LiveFrames.Start(name) : null;
+        });
+        if (_pid != pid || _shuttingDown) { live?.Dispose(); return; } // the game closed while that was starting
+        _frames = live;
+        if (overlay && _frames != null)
         {
             _overlay = new FpsOverlay(S);
             if (!_hiddenByKey) _overlay.Show();
-            _cpu.Sample();
+            _ = Task.Run(() => _cpu.Sample());
             _overlayTimer.Start();
             RegisterHotkey();
         }
@@ -140,23 +165,42 @@ public static class GameSessionService
     }
 
     /// <summary>The game closed (or Pulse is closing): file the session with its FPS.</summary>
-    static void EndSession()
+    static void EndSession() => FileSession(TakeSession());
+
+    sealed record Ending(Core.Reports.PlaySession S, LiveFrames Frames, Core.Reports.BackgroundUse Bg, bool Boosted);
+
+    /// <summary>The quick part, on the window thread: hand over the session and what measured it.</summary>
+    static Ending TakeSession()
     {
         var s = _session;
         _session = null;
-        if (s == null) return;
+        if (s == null) return null;
         s.End = DateTime.Now;
-        if (_frames != null)
-        {
-            var (frames, secs, avg, low) = _frames.Tally.Result();
-            s.Frames = frames; s.FrameSeconds = secs; s.AvgFps = avg; s.Low1 = low;
-            s.Stutters = _frames.Tally.Stutters();
-            s.HitchesCounted = true;
-            s.Boosted = S.Boost && GameBoost.Active;
-        }
         _bgTimer?.Dispose();
         _bgTimer = null;
-        if (_bg != null) { try { lock (_bg) s.Busy = _bg.Top(); } catch { } _bg = null; }
+        var e = new Ending(s, _frames, _bg, S.Boost && GameBoost.Active);
+        _bg = null;
+        return e;
+    }
+
+    /// <summary>The slow part (tallies, saving, the summary): fine on any thread.</summary>
+    static void FileSession(Ending e)
+    {
+        if (e == null) return;
+        var s = e.S;
+        if (e.Frames != null)
+        {
+            try
+            {
+                var (frames, secs, avg, low) = e.Frames.Tally.Result();
+                s.Frames = frames; s.FrameSeconds = secs; s.AvgFps = avg; s.Low1 = low;
+                s.Stutters = e.Frames.Tally.Stutters();
+                s.HitchesCounted = true;
+                s.Boosted = e.Boosted;
+            }
+            catch { }
+        }
+        if (e.Bg != null) { try { lock (e.Bg) s.Busy = e.Bg.Top(); } catch { } }
         List<Core.Reports.PlaySession> earlier;
         lock (R) earlier = R.Sessions.ToList();
         try { Core.Reports.PlayLog.Add(s); } catch { }
@@ -164,14 +208,14 @@ public static class GameSessionService
         if (R.SummaryAfterGame && !_shuttingDown)
         {
             var sum = Core.Reports.PlayLog.Summary(s, earlier, Loc.T, (fmt, args) => Loc.F(fmt, args));
-            if (sum is { } x) try { TrayIcon.Notify(x.Title, x.Text); } catch { }
+            if (sum is { } x) try { Application.Current?.Dispatcher.BeginInvoke(() => { try { TrayIcon.Notify(x.Title, x.Text); } catch { } }); } catch { }
         }
     }
 
     static async void UpdateOverlay()
     {
         if (_frames == null || _overlay == null || _sampling) return;
-        if (!_frames.Running) { EndSession(); StopOverlay(); _pid = -1; return; }
+        if (!_frames.Running) { var e = TakeSession(); StopOverlay(); _pid = -1; _ = Task.Run(() => FileSession(e)); return; }
         // Hidden with the hotkey: nothing to draw, so read nothing (the frame count for the weekly report carries on).
         if (_hiddenByKey) return;
         var (fps, low, ms) = _frames.Now();
@@ -203,7 +247,9 @@ public static class GameSessionService
     static void StopOverlay()
     {
         _overlayTimer?.Stop();
-        _frames?.Dispose(); _frames = null;
+        // Stopping PresentMon waits for it to exit: done on a worker.
+        var f = _frames; _frames = null;
+        if (f != null) { if (_shuttingDown) f.Dispose(); else _ = Task.Run(f.Dispose); }
         _overlay?.Close(); _overlay = null;
         _gpuSensors?.Dispose(); _gpuSensors = null;
         _gpuLoad?.Dispose(); _gpuLoad = null;

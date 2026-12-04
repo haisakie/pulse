@@ -73,25 +73,52 @@ public static class Motion
     public static void UseHighFrameRate() { }
 
     /// <summary>How long a page takes to settle; its own refresh starts then (see MainWindow.ShowBuilt).</summary>
-    public const int PageSettleMs = 300;
+    public const int PageSettleMs = 380;
 
     /// <summary>
-    /// A page coming in: it glides in from the side it sits on in the menu (dir −1 from the left, +1 from the right,
-    /// 0 rising from just below) and fades up, on a long soft ease-out. While it moves, the page is drawn once into a
-    /// picture on the graphics card and only that picture moves (BitmapCache), so a busy page moves as smoothly as an
-    /// empty one; the picture is dropped when it lands, so text is sharp again.
+    /// A page coming in. It's hidden first and the move starts only once the page has been laid out and drawn once,
+    /// so building the page never eats the first frames of the move (that was the "junky" jump when changing tabs).
+    /// Then it rises a short way from the side it sits on in the menu (dir −1 from above, +1 from below, 0 from just
+    /// below) and fades up on a soft ease-out, drawn as one picture on the graphics card while it moves (BitmapCache).
     /// </summary>
     public static void EnterPage(FrameworkElement host, TranslateTransform t, int dir)
     {
-        if (!Enabled) { host.Opacity = 1; t.X = t.Y = 0; return; }
-        host.CacheMode = new BitmapCache { SnapsToDevicePixels = true, EnableClearType = false, RenderAtScale = 1 };
-        var fade = FromTo(0, 1, 260, Out);
-        host.BeginAnimation(UIElement.OpacityProperty, fade);
-        var slide = FromTo(dir * 40, 0, 520);
         int token = ++_enterToken;
-        slide.Completed += (_, _) => { if (token == _enterToken) host.CacheMode = null; };
-        t.BeginAnimation(TranslateTransform.XProperty, slide);
-        t.BeginAnimation(TranslateTransform.YProperty, FromTo(dir == 0 ? 18 : 0, 0, 520));
+        host.BeginAnimation(UIElement.OpacityProperty, null);
+        t.BeginAnimation(TranslateTransform.XProperty, null);
+        t.BeginAnimation(TranslateTransform.YProperty, null);
+        t.X = 0;
+        if (!Enabled) { host.Opacity = 1; t.Y = 0; host.CacheMode = null; return; }
+        double from = dir < 0 ? -22 : 22;
+        host.Opacity = 0;
+        t.Y = from;
+        bool started = false;
+        void Go()
+        {
+            if (started || token != _enterToken) return;
+            started = true;
+            host.CacheMode = new BitmapCache { SnapsToDevicePixels = true, EnableClearType = false, RenderAtScale = 1 };
+            var fade = FromTo(0, 1, 240, Out);
+            var slide = FromTo(from, 0, 420, new QuinticEase { EasingMode = EasingMode.EaseOut });
+            slide.Completed += (_, _) => { if (token == _enterToken) host.CacheMode = null; };
+            host.BeginAnimation(UIElement.OpacityProperty, fade);
+            t.BeginAnimation(TranslateTransform.YProperty, slide);
+        }
+        // Wait for layout, then for one frame to be drawn, then move. A safety timer starts it anyway after 250 ms.
+        host.Dispatcher.BeginInvoke(() =>
+        {
+            int frames = 0;
+            void OnFrame(object s, EventArgs e)
+            {
+                if (++frames < 2 && token == _enterToken) return;
+                CompositionTarget.Rendering -= OnFrame;
+                Go();
+            }
+            CompositionTarget.Rendering += OnFrame;
+        }, System.Windows.Threading.DispatcherPriority.Loaded);
+        var safety = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+        safety.Tick += (_, _) => { safety.Stop(); Go(); };
+        safety.Start();
     }
 
     static int _enterToken;

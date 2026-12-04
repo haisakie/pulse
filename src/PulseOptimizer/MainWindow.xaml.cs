@@ -717,18 +717,24 @@ public partial class MainWindow : Window
     /// </summary>
     void LogoPulse(bool on, bool intro = false)
     {
+        // Only opacity and scale are animated (both done by the graphics card), never a blur, so the breathing costs
+        // nothing and stays perfectly smooth.
         var ease = new System.Windows.Media.Animation.SineEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseInOut };
-        System.Windows.Media.Animation.DoubleAnimation Breathe(double from, double to, double begin = 0) => new(from, to, TimeSpan.FromSeconds(2.2))
+        System.Windows.Media.Animation.DoubleAnimation Breathe(double from, double to, double begin = 0) => new(from, to, TimeSpan.FromSeconds(2.4))
         {
             AutoReverse = true, RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever, EasingFunction = ease,
             BeginTime = TimeSpan.FromSeconds(begin),
         };
+        void Scale(ScaleTransform t, System.Windows.Media.Animation.AnimationTimeline a, System.Windows.Media.Animation.HandoffBehavior h = System.Windows.Media.Animation.HandoffBehavior.SnapshotAndReplace)
+        {
+            t.BeginAnimation(ScaleTransform.ScaleXProperty, a, h);
+            t.BeginAnimation(ScaleTransform.ScaleYProperty, a, h);
+        }
         if (!on)
         {
-            LogoGlow.BeginAnimation(System.Windows.Media.Effects.DropShadowEffect.BlurRadiusProperty, null);
-            LogoGlow.BeginAnimation(System.Windows.Media.Effects.DropShadowEffect.OpacityProperty, null);
-            LogoScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, null);
-            LogoScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, null);
+            LogoGlowImage.BeginAnimation(OpacityProperty, null);
+            Scale(LogoGlowScale, null);
+            Scale(LogoScale, null);
             return;
         }
         double start = 0;
@@ -736,19 +742,16 @@ public partial class MainWindow : Window
         {
             // In: the mark grows into place with a soft overshoot while its glow flares and settles.
             var back = new System.Windows.Media.Animation.BackEase { Amplitude = 0.35, EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
-            var grow = new System.Windows.Media.Animation.DoubleAnimation(0.6, 1, TimeSpan.FromMilliseconds(900)) { EasingFunction = back };
-            LogoScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, grow);
-            LogoScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, grow);
+            Scale(LogoScale, new System.Windows.Media.Animation.DoubleAnimation(0.6, 1, TimeSpan.FromMilliseconds(900)) { EasingFunction = back });
             LogoMark.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(500)));
-            LogoGlow.BeginAnimation(System.Windows.Media.Effects.DropShadowEffect.OpacityProperty,
-                new System.Windows.Media.Animation.DoubleAnimation(0, 0.95, TimeSpan.FromMilliseconds(700)) { EasingFunction = ease, AutoReverse = false });
+            LogoGlowImage.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(800)) { EasingFunction = ease });
             start = 0.9;
         }
         // After the entrance the glow starts bright and eases down, so the hand-over is seamless.
-        LogoGlow.BeginAnimation(System.Windows.Media.Effects.DropShadowEffect.BlurRadiusProperty, intro ? Breathe(20, 9, start) : Breathe(9, 20, start));
-        LogoGlow.BeginAnimation(System.Windows.Media.Effects.DropShadowEffect.OpacityProperty, intro ? Breathe(0.95, 0.4, start) : Breathe(0.4, 0.95, start), System.Windows.Media.Animation.HandoffBehavior.Compose);
-        LogoScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, Breathe(1, 1.045, start), System.Windows.Media.Animation.HandoffBehavior.Compose);
-        LogoScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, Breathe(1, 1.045, start), System.Windows.Media.Animation.HandoffBehavior.Compose);
+        var compose = System.Windows.Media.Animation.HandoffBehavior.Compose;
+        LogoGlowImage.BeginAnimation(OpacityProperty, intro ? Breathe(1, 0.35, start) : Breathe(0.35, 1, start), compose);
+        Scale(LogoGlowScale, intro ? Breathe(1.12, 0.9, start) : Breathe(0.9, 1.12, start), compose);
+        Scale(LogoScale, Breathe(1, 1.04, start), compose);
     }
 
     void GoLean(bool dropScreens)
