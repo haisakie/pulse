@@ -34,7 +34,7 @@ public partial class HomePage : UserControl, IPage
         if (AppStartup.Set(true))
         {
             StartupCard.Visibility = Visibility.Collapsed;
-            MainWindow.Instance.Toast(Loc.T("Pulse will start with Windows, in the tray."));
+            MainWindow.Instance.Toast(Loc.T("Vanta will start with Windows, in the tray."));
         }
         else MainWindow.Instance.Toast(Loc.T("Windows didn't allow it."), ToastKind.Warning);
     }

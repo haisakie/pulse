@@ -49,7 +49,7 @@ public partial class ValorantPage
         {
             // One line in the top card instead of a card of its own.
             _downloadLabel = Faint((_downloading ? Loc.T("Getting your recent matches…") + " " : "") + (_downloadText ?? Loc.T("Connecting to the Riot Client…")), 11.5, 8);
-            _downloadLabel.ToolTip = Loc.T("Your skills are measured from your last 30 matches, against every player in them. The more matches Pulse has, the more exact your ratings are.");
+            _downloadLabel.ToolTip = Loc.T("Your skills are measured from your last 30 matches, against every player in them. The more matches Vanta has, the more exact your ratings are.");
             top.Children.Add(_downloadLabel);
         }
         if (matches.Count == 0 && _trSearched == null)
@@ -162,7 +162,7 @@ public partial class ValorantPage
     {
         var sp = new StackPanel();
         sp.Children.Add(Heading("No console matches yet"));
-        sp.Children.Add(Dim(Loc.T("Pulse asks Riot for your console matches when it downloads your matches (open VALORANT or the Riot Client on this PC, then come back here). If you've played on console and nothing shows, copy this and send it: it's what Riot answered."), 12.5, 6));
+        sp.Children.Add(Dim(Loc.T("Vanta asks Riot for your console matches when it downloads your matches (open VALORANT or the Riot Client on this PC, then come back here). If you've played on console and nothing shows, copy this and send it: it's what Riot answered."), 12.5, 6));
         var lines = Pulse.Core.Games.Live.ValorantConsole.Probe;
         sp.Children.Add(new Border
         {
@@ -392,7 +392,7 @@ public partial class ValorantPage
         sp.Children.Add(Dim(Loc.T("Riot never shows your MMR (the hidden rating matchmaking uses). This estimates it the way MMR calculators do: from the ranks of the lobbies Riot puts you in, and from how much RR you gain and lose."), 12.5, 4));
         if (e.Side == Tracker.MmrSide.Unknown)
         {
-            sp.Children.Add(Dim(Loc.T("Play a few more competitive matches (and keep VALORANT open so Pulse can read your RR) for an estimate."), 12.5, 10));
+            sp.Children.Add(Dim(Loc.T("Play a few more competitive matches (and keep VALORANT open so Vanta can read your RR) for an estimate."), 12.5, 10));
             return Card2(sp, Color.FromRgb(0xC9, 0xA2, 0xFF));
         }
         var (word, color, explain) = e.Side switch

@@ -103,7 +103,7 @@ public partial class ValorantPage
             var none = new StackPanel();
             none.Children.Add(Dim(_luSide.Length > 0 && mine.Any(l => l.Map == _luMap)
                 ? Loc.F("No {0} lineups for {1} on {2} here. Try both sides.", Loc.T(_luSide).ToLowerInvariant(), _luAgent, _luMap)
-                : Loc.F("No written lineups for {0} on {1} in Pulse yet.", _luAgent, _luMap), 12.5, 0));
+                : Loc.F("No written lineups for {0} on {1} in Vanta yet.", _luAgent, _luMap), 12.5, 0));
             var watch = Btn(Loc.F("Watch {0} lineups on {1}", _luAgent, _luMap), true);
             watch.HorizontalAlignment = HorizontalAlignment.Left;
             watch.Margin = new Thickness(0, 12, 0, 0);

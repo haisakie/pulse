@@ -174,7 +174,7 @@ public sealed class LuaParser
                 Next();
                 return new BreakS(line);
             case Tok.Goto:
-                throw Error("'goto' isn't supported in Pulse's scripts");
+                throw Error("'goto' isn't supported in Vanta's scripts");
             default:
             {
                 var e = SuffixedExpr();

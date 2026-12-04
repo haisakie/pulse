@@ -60,7 +60,7 @@ public static class FixGuides
         f.Steps = new()
         {
             $"Press \"Switch to {hz} Hz\" above. The screen may go black for a second.",
-            "Pulse asks you to keep the new setting. If the screen stays black or looks wrong, don't touch anything: it switches back by itself after 15 seconds.",
+            "Vanta asks you to keep the new setting. If the screen stays black or looks wrong, don't touch anything: it switches back by itself after 15 seconds.",
             $"Prefer to do it yourself? Open {RefreshPath(hw)} and pick {hz} Hz.",
             "In each game, also set the refresh rate (sometimes called \"Refresh Rate\" or \"Max Frame Rate\") to match, because some games keep their own setting.",
         };
@@ -276,7 +276,7 @@ public static class FixGuides
     {
         f.Steps = new()
         {
-            "Open Pulse's Clean up page, tick what you're happy to remove, and press Clean selected.",
+            "Open Vanta's Clean up page, tick what you're happy to remove, and press Clean selected.",
             "Open Settings → System → Storage to see what's taking the space, and use \"Cleanup recommendations\" there too.",
             "Uninstall games you no longer play: Settings → Apps → Installed apps, or right-click the game in Steam → Manage → Uninstall.",
             "Move large games to another drive: in Steam, right-click a game → Properties → Installed Files → Move install folder.",
@@ -288,7 +288,7 @@ public static class FixGuides
     {
         f.Steps = new()
         {
-            "Open Pulse's Startup apps page.",
+            "Open Vanta's Startup apps page.",
             "Turn off apps marked \"Safe to turn off\". They'll still work when you open them yourself.",
             "Keep apps marked \"Keep on\" (anti-cheat, audio, mouse/keyboard software).",
             "For apps marked \"Check first\", look at the publisher. Unknown or unsigned ones are worth a startup check on the Security page.",
@@ -303,9 +303,9 @@ public static class FixGuides
             "Open Windows Security (search for it in Start) → Virus & threat protection.",
             "Under \"Virus & threat protection settings\", press Manage settings and turn Real-time protection on.",
             "Back on the previous screen, under \"Virus & threat protection updates\", press Protection updates → Check for updates.",
-            "Run a Quick scan from Pulse's Security page.",
+            "Run a Quick scan from Vanta's Security page.",
         };
-        f.Confirm = "Pulse's Security page shows \"Protected\".";
+        f.Confirm = "Vanta's Security page shows \"Protected\".";
     }
 
     static void PowerPlan(Finding f, HardwareFacts hw)

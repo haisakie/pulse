@@ -249,7 +249,7 @@ public sealed class ValorantMatches : IDisposable
                     }
                     catch { }
                 }
-                if (shard.Length == 0) { LastLoginProblem = "Pulse couldn't tell which region your account is in. Start VALORANT once, then try again."; continue; }
+                if (shard.Length == 0) { LastLoginProblem = "Vanta couldn't tell which region your account is in. Start VALORANT once, then try again."; continue; }
                 LastLoginProblem = null;
                 SignedIn = root.Str("subject");
                 return new Session(root.Str("subject"), root.Str("accessToken"), root.Str("token"), shard, version, parts[2], parts[3], region);

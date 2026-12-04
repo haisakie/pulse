@@ -149,7 +149,7 @@ public partial class CrosshairPage : UserControl, IPage
         var row = new Grid();
         row.ColumnDefinitions.Add(new ColumnDefinition());
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        _codeBox = new TextBox { Style = (Style)FindResource("SearchBox"), Tag = Loc.T("Paste a VALORANT code (0;P;…) or a Pulse code (PULSE1-…)") };
+        _codeBox = new TextBox { Style = (Style)FindResource("SearchBox"), Tag = Loc.T("Paste a VALORANT code (0;P;…) or a Vanta code (PULSE1-…)") };
         _codeBox.KeyDown += (_, e) => { if (e.Key == Key.Enter) Import(); };
         row.Children.Add(_codeBox);
         var imp = new Button { Style = (Style)FindResource("PrimaryButton"), Content = Loc.T("Import"), Margin = new Thickness(10, 0, 0, 0), Padding = new Thickness(18, 7, 18, 7) };
@@ -180,7 +180,7 @@ public partial class CrosshairPage : UserControl, IPage
         outRow.Children.Add(copy);
         code.Children.Add(outRow);
         // Pulse share codes carry everything, drawn crosshairs too.
-        var share = new Button { Style = (Style)FindResource("LinkButton"), Content = Loc.T("Copy a Pulse share code (keeps every setting, drawn ones too)"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 10, 0, 0) };
+        var share = new Button { Style = (Style)FindResource("LinkButton"), Content = Loc.T("Copy a Vanta share code (keeps every setting, drawn ones too)"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 10, 0, 0) };
         share.Click += (_, _) =>
         {
             var c = PulseCode.Write(St);
@@ -301,7 +301,7 @@ public partial class CrosshairPage : UserControl, IPage
         _codeMsg.Visibility = Visibility.Visible;
         if (s == null)
         {
-            _codeMsg.Text = pulse ? Loc.T("That Pulse code is incomplete. Copy the whole line, starting with PULSE1-.") : Loc.T("That isn't a crosshair code. VALORANT codes start with 0; and Pulse codes with PULSE1-.");
+            _codeMsg.Text = pulse ? Loc.T("That Vanta code is incomplete. Copy the whole line, starting with PULSE1-.") : Loc.T("That isn't a crosshair code. VALORANT codes start with 0; and Vanta codes with PULSE1-.");
             _codeMsg.Foreground = Res("WarnBrush");
             return;
         }
@@ -373,7 +373,7 @@ public partial class CrosshairPage : UserControl, IPage
 
         p.Children.Add(new Border { Height = 1, Background = Res("BorderBrush"), Margin = new Thickness(0, 10, 0, 10) });
         p.Children.Add(new TextBlock { Text = Loc.T("A crosshair for each game"), FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush") });
-        var note = Dim(Loc.T("Pulse switches to it by itself when that game starts."), 11.5);
+        var note = Dim(Loc.T("Vanta switches to it by itself when that game starts."), 11.5);
         note.Margin = new Thickness(0, 2, 0, 8);
         p.Children.Add(note);
         _links = new StackPanel();

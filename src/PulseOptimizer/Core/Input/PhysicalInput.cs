@@ -94,7 +94,7 @@ public sealed class PhysicalInput : IDisposable
         if (_thread != null) return;
         _ready.Reset();
         _heard = false;
-        _thread = new Thread(Loop) { IsBackground = true, Name = "Pulse physical input", Priority = ThreadPriority.AboveNormal };
+        _thread = new Thread(Loop) { IsBackground = true, Name = "Vanta physical input", Priority = ThreadPriority.AboveNormal };
         _thread.Start();
         _ready.Wait(2000);
     }

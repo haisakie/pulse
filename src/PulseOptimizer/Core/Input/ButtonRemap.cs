@@ -83,10 +83,10 @@ public static class ButtonRemap
             if (hook == IntPtr.Zero) { TweakEngine.AddLog("mouse", "Button remaps couldn't start: Windows refused the mouse hook."); return; }
             while (GetMessage(out var msg, IntPtr.Zero, 0, 0) > 0) { TranslateMessage(ref msg); DispatchMessage(ref msg); }
             UnhookWindowsHookEx(hook);
-        }) { IsBackground = true, Name = "Pulse button remaps" };
+        }) { IsBackground = true, Name = "Vanta button remaps" };
         _thread.Start();
         ready.Wait(2000);
-        _sender ??= new Thread(Send) { IsBackground = true, Name = "Pulse button remap output" };
+        _sender ??= new Thread(Send) { IsBackground = true, Name = "Vanta button remap output" };
         if (!_sender.IsAlive) _sender.Start();
     }
 

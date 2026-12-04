@@ -78,7 +78,7 @@ public sealed class GameBanner : Grid
         var last = sessions.FirstOrDefault();
         var week = sessions.Where(s => s.Start >= DateTime.Now.AddDays(-7)).Sum(s => s.Minutes);
         _meta.Text = last == null
-            ? Loc.T("Play it with Pulse running and how it ran shows up here: frame rate, 1% lows and hitches.")
+            ? Loc.T("Play it with Vanta running and how it ran shows up here: frame rate, 1% lows and hitches.")
             : Loc.F("Last played {0}, for {1}.", Ago(last.End), Duration(last.Minutes)) + (week >= 30 ? " " + Loc.F("{0} this week.", Duration(week)) : "");
 
         _stats.Children.Clear();

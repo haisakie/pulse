@@ -71,7 +71,7 @@ public partial class FreshPage : UserControl, IPage
             {
                 st.Baseline = snap;
                 TweakEngine.AddLog("fresh", "Saved a baseline snapshot");
-                MainWindow.Instance.Toast("Baseline saved. Pulse will compare against it from now on.");
+                MainWindow.Instance.Toast("Baseline saved. Vanta will compare against it from now on.");
             }
             else
             {

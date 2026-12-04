@@ -86,7 +86,7 @@ public static class ClipsService
         try
         {
             int left = Ffmpeg.EndLeftovers();
-            if (left > 0) TweakEngine.AddLog("clips", $"Ended {left} recorder(s) an earlier Pulse left running");
+            if (left > 0) TweakEngine.AddLog("clips", $"Ended {left} recorder(s) an earlier Vanta left running");
         }
         catch { }
         if (_timer != null) return;
@@ -286,7 +286,7 @@ public static class ClipsService
             _stalls++;
             if (_stalls >= 5)
             {
-                Set(ClipsState.Problem, "Windows stopped giving Pulse the game's picture. Set the game to borderless or windowed fullscreen in its video settings, then turn Clips off and on.");
+                Set(ClipsState.Problem, "Windows stopped giving Vanta the game's picture. Set the game to borderless or windowed fullscreen in its video settings, then turn Clips off and on.");
                 _stalls = 0;
                 // Each restart makes the game hitch for a moment, so give up for longer each time instead of every 30 s.
                 _giveUps++;
@@ -684,7 +684,7 @@ public static class ClipsService
         if (_hotkeyWindow == null)
         {
             // A message-only window: invisible, never activated, exists only to receive the hotkey.
-            _hotkeyWindow = new HwndSource(new HwndSourceParameters("Pulse clips hotkey") { ParentWindow = new IntPtr(-3), WindowStyle = 0 });
+            _hotkeyWindow = new HwndSource(new HwndSourceParameters("Vanta clips hotkey") { ParentWindow = new IntPtr(-3), WindowStyle = 0 });
             _hotkeyWindow.AddHook((IntPtr hwnd, int msg, IntPtr w, IntPtr l, ref bool handled) =>
             {
                 if (msg == WM_HOTKEY)

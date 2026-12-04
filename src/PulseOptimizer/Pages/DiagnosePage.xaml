@@ -6,7 +6,7 @@
         <StackPanel Margin="0,6,0,40">
             <TextBlock Style="{StaticResource H1}" Text="Diagnose"/>
             <TextBlock Style="{StaticResource Sub}" Margin="0,6,0,0" MaxWidth="760" HorizontalAlignment="Left"
-                       Text="Pulse looks for real problems on this PC first: a monitor stuck at 60 Hz or RAM at its slow default speed is a bigger win than any tweak. Nothing changes until you choose to fix it."/>
+                       Text="Vanta looks for real problems on this PC first: a monitor stuck at 60 Hz or RAM at its slow default speed is a bigger win than any tweak. Nothing changes until you choose to fix it."/>
 
             <!-- Summary + live usage -->
             <Grid Margin="0,22,0,0">
@@ -74,7 +74,7 @@
             </Grid>
 
             <!-- Findings -->
-            <TextBlock x:Name="FindingsHeader" Style="{StaticResource H2}" Text="What Pulse found" Margin="0,28,0,12" Visibility="Collapsed"/>
+            <TextBlock x:Name="FindingsHeader" Style="{StaticResource H2}" Text="What Vanta found" Margin="0,28,0,12" Visibility="Collapsed"/>
             <ItemsControl x:Name="FindingsList">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>

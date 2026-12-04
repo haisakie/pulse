@@ -74,7 +74,7 @@
                     </Border.Background>
                 </Border>
                 <StackPanel VerticalAlignment="Bottom" Margin="44,0,44,38">
-                    <TextBlock x:Name="HeroKicker" Text="Welcome to Pulse" FontSize="13.5" FontWeight="Medium" Foreground="{StaticResource TextDimBrush}"/>
+                    <TextBlock x:Name="HeroKicker" Text="Welcome to Vanta" FontSize="13.5" FontWeight="Medium" Foreground="{StaticResource TextDimBrush}"/>
                     <TextBlock x:Name="HeroTitle" Text="Let's get your PC game-ready" FontFamily="{StaticResource DisplayFont}" FontSize="44" FontWeight="ExtraBold"
                                Foreground="{StaticResource TextBrush}" Margin="0,6,0,0" TextTrimming="CharacterEllipsis" MaxWidth="720" HorizontalAlignment="Left"/>
                     <TextBlock x:Name="HeroMeta" FontSize="14" Foreground="{StaticResource TextDimBrush}" Margin="0,8,0,0" TextWrapping="Wrap" MaxWidth="560" HorizontalAlignment="Left"
@@ -97,7 +97,7 @@
                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <ui:LineIcon Kind="startup" Width="20" Height="20" VerticalAlignment="Center" Margin="0,0,14,0"/>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                        <TextBlock Text="Start Pulse with Windows" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
+                        <TextBlock Text="Start Vanta with Windows" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
                         <TextBlock Text="So clips, macros, your crosshair and match recaps are ready when you play. It starts quietly in the tray." FontSize="12" Foreground="{StaticResource TextDimBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                     </StackPanel>
                     <Button Grid.Column="2" Style="{StaticResource PrimaryButton}" Content="Turn on" Click="StartupOn_Click" Margin="16,0,8,0" VerticalAlignment="Center"/>
@@ -126,7 +126,7 @@
                             <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="6,0,0,0">
                                 <TextBlock x:Name="HealthTitle" Style="{StaticResource H2}" Text="Run a checkup" TextWrapping="Wrap"/>
                                 <TextBlock x:Name="HealthText" Style="{StaticResource Body}" FontSize="13" Margin="0,4,0,0"
-                                           Text="About a minute. Pulse looks for real problems like a monitor stuck at 60 Hz or slow RAM."/>
+                                           Text="About a minute. Vanta looks for real problems like a monitor stuck at 60 Hz or slow RAM."/>
                             </StackPanel>
                         </Grid>
                         <ItemsControl x:Name="IssueList" Margin="0,14,0,0">

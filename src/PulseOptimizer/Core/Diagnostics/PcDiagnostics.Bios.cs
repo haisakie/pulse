@@ -154,7 +154,7 @@ public static partial class PcDiagnostics
                     "Save, then play your games and run a stress test for 30 minutes. If anything crashes or freezes, go back and use 10, or turn Curve Optimizer off.",
                     "Never raise CPU or SoC voltage by hand. On Ryzen 7000/9000 the SoC voltage should stay at 1.3 V or lower.",
                 },
-                Confirm = "Measure a game before and after in Pulse: higher 1% lows and lower CPU temperatures mean it's working.",
+                Confirm = "Measure a game before and after in Vanta: higher 1% lows and lower CPU temperatures mean it's working.",
             };
     }
 }

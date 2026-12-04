@@ -116,7 +116,7 @@ public partial class ValorantPage
                     // Still: someone from your own matches opens with what Pulse already has.
                     var hit = NameBook.Find(text, 50).FirstOrDefault(x => x.Name.Equals(text, StringComparison.OrdinalIgnoreCase));
                     if (hit.Puuid != null && TrackerMatches().Any(m => m.Players.Any(x => x.Id == hit.Puuid))) { OpenLocal(hit.Puuid); return; }
-                    Hint(Loc.T("Player search is off, so Pulse can only show players from your own matches."), "error");
+                    Hint(Loc.T("Player search is off, so Vanta can only show players from your own matches."), "error");
                     return;
                 }
             }
@@ -169,7 +169,7 @@ public partial class ValorantPage
         async Task TurnOnSearch()
         {
             bool ok = await MainWindow.Instance.Confirm(Loc.T("Turn on player search?"),
-                Loc.T("Players from your own matches open without this. Searching anyone else reads that player's rank and recent matches through the Riot Client's login on your PC, the way tracker apps do. It isn't an official Riot feature, and Riot's own rules only let trackers show players who opted in, so it carries a risk to your account, like the live lobby. Pulse saves nothing that identifies the players you search: only anonymous numbers (rank and stats) that make skill comparisons more accurate."),
+                Loc.T("Players from your own matches open without this. Searching anyone else reads that player's rank and recent matches through the Riot Client's login on your PC, the way tracker apps do. It isn't an official Riot feature, and Riot's own rules only let trackers show players who opted in, so it carries a risk to your account, like the live lobby. Vanta saves nothing that identifies the players you search: only anonymous numbers (rank and stats) that make skill comparisons more accurate."),
                 Loc.T("Turn it on"), Loc.T("Cancel"));
             if (!ok) return;
             S.PlayerSearch = true;
@@ -347,8 +347,8 @@ public partial class ValorantPage
         g.ColumnDefinitions.Add(new ColumnDefinition());
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var t = new StackPanel();
-        t.Children.Add(Txt(Loc.F("Pulse has {0} of your matches", have), 13.5, TgText, true));
-        t.Children.Add(Txt(Loc.T("Stats count only the matches Pulse has. Get your older ones from Riot to see all of them (it takes about a second per match)."), 11.5, TgDim)
+        t.Children.Add(Txt(Loc.F("Vanta has {0} of your matches", have), 13.5, TgText, true));
+        t.Children.Add(Txt(Loc.T("Stats count only the matches Vanta has. Get your older ones from Riot to see all of them (it takes about a second per match)."), 11.5, TgDim)
             .Also(x => { x.TextWrapping = TextWrapping.Wrap; x.TextTrimming = TextTrimming.None; }));
         if (_allBusy && _downloadText != null) t.Children.Add(Txt(_downloadText, 11.5, TgYellow).Also(x => x.Margin = new Thickness(0, 4, 0, 0)));
         g.Children.Add(t);

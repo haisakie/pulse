@@ -385,7 +385,7 @@ public static class DataQuality
             if (m.Players.Count != 10 && VMatch.Counts(m.Queue)) issues.Add(new Issue(m, L.F("{0} players instead of 10", m.Players.Count)));
             if (m.Kills.Count > 0 && m.Rounds.All(r => r.Damage.Count == 0)) issues.Add(new Issue(m, L.T("No damage recorded")));
             if (m.Map.Length == 0) issues.Add(new Issue(m, L.T("Map unknown")));
-            if (m.Version < VMatch.CurrentVersion) issues.Add(new Issue(m, L.T("Saved by an older Pulse (no Riot IDs yet); downloaded again next time")));
+            if (m.Version < VMatch.CurrentVersion) issues.Add(new Issue(m, L.T("Saved by an older Vanta (no Riot IDs yet); downloaded again next time")));
         }
         return (ms.Count, issues);
     }

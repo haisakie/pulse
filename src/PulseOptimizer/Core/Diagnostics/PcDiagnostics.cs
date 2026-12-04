@@ -246,7 +246,7 @@ public static partial class PcDiagnostics
                 Id = "ram", Rank = 1, Severity = Severity.Check,
                 Title = "Memory may be running at its slow default speed",
                 Detail = detail + $" That's the standard {ddr} fallback speed used when XMP/EXPO is off.",
-                Fix = "Look up your RAM's rated speed (on the box, the stick's label, or by searching the part number). If it's higher, turn on XMP (Intel) or EXPO (AMD) in your BIOS. Pulse never changes BIOS settings for you.",
+                Fix = "Look up your RAM's rated speed (on the box, the stick's label, or by searching the part number). If it's higher, turn on XMP (Intel) or EXPO (AMD) in your BIOS. Vanta never changes BIOS settings for you.",
                 ActionKey = string.IsNullOrEmpty(part) ? "" : "url:https://www.bing.com/search?q=" + Uri.EscapeDataString(part + " RAM speed"),
                 ActionText = "Look up this RAM",
             };
@@ -332,7 +332,7 @@ ConvertTo-Json -Compress -InputObject @($r)";
                 Id = "dpc", Rank = 2, Severity = Severity.Check,
                 Title = "Drivers are using a lot of CPU time at idle",
                 Detail = $"At idle, drivers used {dpc:0.0}% of CPU time in DPCs and {irq:0.0}% in interrupts (peak {peak:0.0}%). Healthy PCs usually stay well under 2%.",
-                Fix = "A misbehaving driver (network, audio, storage or RGB software are common) can cause stutter and audio pops. Pulse's next version will name the driver; until then, LatencyMon can pinpoint it. Updating chipset, network and audio drivers fixes most cases.",
+                Fix = "A misbehaving driver (network, audio, storage or RGB software are common) can cause stutter and audio pops. Vanta's next version will name the driver; until then, LatencyMon can pinpoint it. Updating chipset, network and audio drivers fixes most cases.",
             };
         else
             yield return new Finding
@@ -424,7 +424,7 @@ ConvertTo-Json -Compress -InputObject @($r)";
         if (r.ValueKind != JsonValueKind.Object || !r.GetProperty("On").GetBoolean())
         {
             yield return new Finding { Id = "defender", Rank = 6, Severity = Severity.Check, Title = "Microsoft Defender isn't active",
-                Detail = "Another antivirus may be in charge.", Fix = "That's fine if you trust your other antivirus. Pulse's scanner uses Defender, so its scans won't run.",
+                Detail = "Another antivirus may be in charge.", Fix = "That's fine if you trust your other antivirus. Vanta's scanner uses Defender, so its scans won't run.",
                 ActionKey = "page:security", ActionText = "Open Security" };
             yield break;
         }

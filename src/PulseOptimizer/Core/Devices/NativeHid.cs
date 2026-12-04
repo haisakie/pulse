@@ -192,7 +192,7 @@ public static class NativeHid
                 _open[c] = (h, fs);
                 if (fs != null && fs.CanRead && c.InputLength > 0) _ = ReadLoop(c, fs);
             }
-            if (_open.Count == 0) throw new InvalidOperationException("Windows didn't let Pulse open this device. Close the maker's app and try again.");
+            if (_open.Count == 0) throw new InvalidOperationException("Windows didn't let Vanta open this device. Close the maker's app and try again.");
         }
 
         async Task ReadLoop(HidCollection c, FileStream fs)

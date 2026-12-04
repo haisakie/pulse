@@ -320,8 +320,8 @@ public sealed partial class BrawlhallaPage
         top.Children.Add(Heading("Matches"));
         var last = BrawlhallaMatches.LastSeen(p.Id);
         top.Children.Add(Dim(me
-            ? Loc.T("Brawlhalla's stats have no match history, so Pulse makes one: while Brawlhalla is open it checks your stats every minute and turns what changed into matches, with your legend, result, KOs, damage and rating change.")
-            : Loc.T("Brawlhalla's stats have no match history, so Pulse makes one: each time you open this player, what changed since last time becomes matches. Set \"This is me\" on your own profile to log yours as you play."), 12.5, 4));
+            ? Loc.T("Brawlhalla's stats have no match history, so Vanta makes one: while Brawlhalla is open it checks your stats every minute and turns what changed into matches, with your legend, result, KOs, damage and rating change.")
+            : Loc.T("Brawlhalla's stats have no match history, so Vanta makes one: each time you open this player, what changed since last time becomes matches. Set \"This is me\" on your own profile to log yours as you play."), 12.5, 4));
         if (me)
         {
             var sw = new WrapPanel { Margin = new Thickness(0, 12, 0, 0) };
@@ -335,7 +335,7 @@ public sealed partial class BrawlhallaPage
         if (_matches.Count == 0)
         {
             yield return Card(Dim(me
-                ? Loc.T("No matches logged yet. Play a match with Brawlhalla open (and Pulse running): it shows up here about a minute after it ends.")
+                ? Loc.T("No matches logged yet. Play a match with Brawlhalla open (and Vanta running): it shows up here about a minute after it ends.")
                 : Loc.T("No matches since you first opened this player. Open them again after they've played."), 12.5, 0));
             yield break;
         }
@@ -350,7 +350,7 @@ public sealed partial class BrawlhallaPage
         tiles.Children.Add(Tile("Damage per game", (_matches.Sum(m => m.Damage) / (double)Math.Max(1, games)).ToString("N0", CultureInfo.CurrentCulture), Loc.F("{0} dealt in all", Short(_matches.Sum(m => m.Damage)))));
         int rating = _matches.Where(m => m.Mode == "1v1").Sum(m => m.RatingChange);
         tiles.Children.Add(Tile("Ranked 1v1", (rating > 0 ? "+" : "") + rating, Loc.T("rating, across logged games"), rating > 0 ? Green : rating < 0 ? Red : null));
-        yield return Card(Section("Logged by Pulse", tiles));
+        yield return Card(Section("Logged by Vanta", tiles));
 
         foreach (var s in all.Take(12))
         {

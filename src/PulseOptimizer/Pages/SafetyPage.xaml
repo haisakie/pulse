@@ -6,7 +6,7 @@
         <StackPanel Margin="0,6,0,40">
             <TextBlock Style="{StaticResource H1}" Text="Undo &amp; restore"/>
             <TextBlock Style="{StaticResource Sub}" Margin="0,6,0,0" MaxWidth="760" HorizontalAlignment="Left"
-                       Text="Pulse saves the exact previous value of everything it changes, so any tweak can be put back precisely. For extra safety it can also create a Windows restore point, which rolls back the whole system."/>
+                       Text="Vanta saves the exact previous value of everything it changes, so any tweak can be put back precisely. For extra safety it can also create a Windows restore point, which rolls back the whole system."/>
 
             <Grid Margin="0,22,0,0">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
@@ -27,7 +27,7 @@
                             <TextBlock Style="{StaticResource H2}" Text="Automatic safety net"/>
                             <TextBlock Style="{StaticResource Body}" Margin="0,6,0,0"
                                        Text="Create a restore point before the first change in each session. Recommended: it takes up to a minute, once."/>
-                            <Button Style="{StaticResource LinkButton}" HorizontalAlignment="Left" Margin="0,12,0,0" Content="Open Pulse's backup folder" Click="OpenData_Click"/>
+                            <Button Style="{StaticResource LinkButton}" HorizontalAlignment="Left" Margin="0,12,0,0" Content="Open Vanta's backup folder" Click="OpenData_Click"/>
                         </StackPanel>
                         <CheckBox x:Name="AutoRp" Grid.Column="1" Style="{StaticResource Switch}" VerticalAlignment="Top" Margin="16,2,0,0" Click="AutoRp_Click"/>
                     </Grid>
@@ -40,7 +40,7 @@
                     <StackPanel>
                         <TextBlock Style="{StaticResource H2}" Text="Open without the admin prompt"/>
                         <TextBlock Style="{StaticResource Body}" Margin="0,6,0,0" TextWrapping="Wrap" MaxWidth="760" HorizontalAlignment="Left"
-                                   Text="Pulse needs admin rights to change system settings, so Windows asks each time you open it. With this on, Pulse opens with them straight away through a Windows Task Scheduler entry. Keep Pulse in a folder only you use (not Downloads) when this is on."/>
+                                   Text="Vanta needs admin rights to change system settings, so Windows asks each time you open it. With this on, Vanta opens with them straight away through a Windows Task Scheduler entry. Keep Vanta in a folder only you use (not Downloads) when this is on."/>
                     </StackPanel>
                     <CheckBox x:Name="NoPromptSwitch" Grid.Column="1" Style="{StaticResource Switch}" VerticalAlignment="Top" Margin="16,2,0,0" Click="NoPrompt_Click"/>
                 </Grid>
@@ -63,9 +63,9 @@
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                         <StackPanel>
-                            <TextBlock Style="{StaticResource H2}" Text="Start Pulse with Windows"/>
+                            <TextBlock Style="{StaticResource H2}" Text="Start Vanta with Windows"/>
                             <TextBlock Style="{StaticResource Body}" Margin="0,6,0,0" TextWrapping="Wrap" MaxWidth="760" HorizontalAlignment="Left"
-                                       Text="Pulse opens a few seconds after you sign in, without the admin prompt, so your clips, macros, crosshair, GPU tune and match recaps are ready before you start a game."/>
+                                       Text="Vanta opens a few seconds after you sign in, without the admin prompt, so your clips, macros, crosshair, GPU tune and match recaps are ready before you start a game."/>
                         </StackPanel>
                         <CheckBox x:Name="StartupSwitch" Grid.Column="1" Style="{StaticResource Switch}" VerticalAlignment="Top" Margin="16,2,0,0" Click="Startup_Click"/>
                     </Grid>
@@ -78,7 +78,7 @@
             </Border>
 
             <Grid Margin="0,28,0,12">
-                <TextBlock Style="{StaticResource H2}" Text="Tweaks Pulse has applied" VerticalAlignment="Center"/>
+                <TextBlock Style="{StaticResource H2}" Text="Tweaks Vanta has applied" VerticalAlignment="Center"/>
                 <Button x:Name="UndoAllBtn" Style="{StaticResource GhostButton}" HorizontalAlignment="Right" Content="Undo everything" Click="UndoAll_Click"/>
             </Grid>
             <TextBlock x:Name="NoneApplied" Style="{StaticResource Body}" Text="Nothing applied yet."/>

@@ -51,7 +51,7 @@ public sealed partial class BrawlhallaPage
     {
         if (BrawlhallaMods.GameDir == null)
         {
-            yield return Card(Section("Customize the game", Dim(Loc.T("Pulse couldn't find Brawlhalla on this PC. Customizing works with the Steam version; install it and open this page again."), 12.5, 0)));
+            yield return Card(Section("Customize the game", Dim(Loc.T("Vanta couldn't find Brawlhalla on this PC. Customizing works with the Steam version; install it and open this page again."), 12.5, 0)));
             yield break;
         }
         if (!Mods.Acknowledged) { yield return Card(ModsNotice()); yield break; }
@@ -104,7 +104,7 @@ public sealed partial class BrawlhallaPage
         og.Children.Add(new TextBlock { Text = Loc.T("Got a look from a friend? Drop the .pulselook file here."), FontSize = 13, Foreground = Res("TextBrush"), VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap });
         var pick = Ghost(Loc.T("Open a look"), () =>
         {
-            var dlg = new Microsoft.Win32.OpenFileDialog { Filter = Loc.T("Pulse looks") + "|*.pulselook" };
+            var dlg = new Microsoft.Win32.OpenFileDialog { Filter = Loc.T("Vanta looks") + "|*.pulselook" };
             if (dlg.ShowDialog() == true) _ = ImportLook(dlg.FileName);
         });
         Grid.SetColumn(pick, 1); og.Children.Add(pick);
@@ -134,12 +134,12 @@ public sealed partial class BrawlhallaPage
             btns.Children.Add(use);
             var share = Ghost(Loc.T("Share"), () =>
             {
-                var dlg = new Microsoft.Win32.SaveFileDialog { Filter = Loc.T("Pulse looks") + "|*.pulselook", FileName = string.Concat(nm.Split(System.IO.Path.GetInvalidFileNameChars())) + ".pulselook" };
+                var dlg = new Microsoft.Win32.SaveFileDialog { Filter = Loc.T("Vanta looks") + "|*.pulselook", FileName = string.Concat(nm.Split(System.IO.Path.GetInvalidFileNameChars())) + ".pulselook" };
                 if (dlg.ShowDialog() != true) return;
                 try
                 {
                     BrawlhallaMods.ExportLook(id, dlg.FileName);
-                    MainWindow.Instance.Toast(Loc.T("Saved. Send the file to a friend: they open it in Pulse's My looks."), ToastKind.Success);
+                    MainWindow.Instance.Toast(Loc.T("Saved. Send the file to a friend: they open it in Vanta's My looks."), ToastKind.Success);
                     System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", "/select,\"" + dlg.FileName + "\"") { UseShellExecute = true });
                 }
                 catch (Exception ex) { MainWindow.Instance.Toast(Loc.F("Couldn't save the look: {0}", ex.Message), ToastKind.Info); }
@@ -200,10 +200,10 @@ public sealed partial class BrawlhallaPage
         }
         var sp = new StackPanel();
         sp.Children.Add(Heading("Before / after video"));
-        sp.Children.Add(Dim(Loc.T("Show off your look: Pulse records a few seconds of the game without your changes, then with them, and puts them together as a tall video for TikTok, Shorts or Reels."), 12.5, 4));
+        sp.Children.Add(Dim(Loc.T("Show off your look: Vanta records a few seconds of the game without your changes, then with them, and puts them together as a tall video for TikTok, Shorts or Reels."), 12.5, 4));
         if (clips is not { Enabled: true })
         {
-            sp.Children.Add(Dim(Loc.T("This uses Pulse's Clips. Turn them on first."), 12.5, 12));
+            sp.Children.Add(Dim(Loc.T("This uses Vanta's Clips. Turn them on first."), 12.5, 12));
             var go = Ghost(Loc.T("Open Clips"), () => MainWindow.Instance.Navigate("clips"));
             go.HorizontalAlignment = HorizontalAlignment.Left;
             go.Margin = new Thickness(0, 10, 0, 0);
@@ -247,7 +247,7 @@ public sealed partial class BrawlhallaPage
         });
         sp.Children.Add(Step("1", "Record before", _clipWait == "before"
             ? Loc.F("The game's own look is back. Open Brawlhalla, play a few seconds, then press {0}. Close the game after.", key)
-            : Loc.T("Pulse puts the game's own look back for a moment, you play a few seconds and clip it."), haveBefore && _clipWait != "before", before));
+            : Loc.T("Vanta puts the game's own look back for a moment, you play a few seconds and clip it."), haveBefore && _clipWait != "before", before));
 
         // 2: after.
         var after = Act(_clipWait == "after" ? "Waiting for your clip…" : haveAfter ? "Record again" : "Record after", haveBefore && !haveAfter, async () =>
@@ -262,12 +262,12 @@ public sealed partial class BrawlhallaPage
         after.IsEnabled &= haveBefore;
         sp.Children.Add(Step("2", "Record after", _clipWait == "after"
             ? Loc.F("Your look is in the game. Open Brawlhalla, play the same thing, then press {0}.", key)
-            : Loc.T("Pulse puts your look in, you play the same few seconds and clip it."), haveAfter && _clipWait != "after", after));
+            : Loc.T("Vanta puts your look in, you play the same few seconds and clip it."), haveAfter && _clipWait != "after", after));
 
         // 3: the video.
         var make = Act(_clipMaking ? "Making it…" : "Make the video", true, async () =>
         {
-            if (!Pulse.Core.Clips.Ffmpeg.Installed) { MainWindow.Instance.Toast(Loc.T("Pulse's video tools aren't installed yet: open Clips once and let them download."), ToastKind.Info); return; }
+            if (!Pulse.Core.Clips.Ffmpeg.Installed) { MainWindow.Instance.Toast(Loc.T("Vanta's video tools aren't installed yet: open Clips once and let them download."), ToastKind.Info); return; }
             _clipMaking = true; Build();
             var folder = clips.ClipsFolder;
             var output = System.IO.Path.Combine(folder, $"Brawlhalla before-after {DateTime.Now:yyyy-MM-dd HH-mm}.mp4");
@@ -301,14 +301,14 @@ public sealed partial class BrawlhallaPage
     {
         var sp = new StackPanel { MaxWidth = 760, HorizontalAlignment = HorizontalAlignment.Left };
         sp.Children.Add(Heading("Before you customize"));
-        sp.Children.Add(Dim(Loc.T("Pulse can put your own pictures on skins, change their colors, recolor effects and theme the maps. Please read this first:"), 13, 8));
+        sp.Children.Add(Dim(Loc.T("Vanta can put your own pictures on skins, change their colors, recolor effects and theme the maps. Please read this first:"), 13, 8));
         foreach (var (title, text, warn) in new[]
         {
-            ("Only you see it", "Pulse changes Brawlhalla's files on this PC. Other players still see your normal skin, colors and maps.", false),
-            ("It's against Brawlhalla's rules", "Blue Mammoth's terms don't allow changing the game's files. Mods like these are widespread and Pulse never touches the game while it runs, but your account is your own risk.", true),
+            ("Only you see it", "Vanta changes Brawlhalla's files on this PC. Other players still see your normal skin, colors and maps.", false),
+            ("It's against Brawlhalla's rules", "Blue Mammoth's terms don't allow changing the game's files. Mods like these are widespread and Vanta never touches the game while it runs, but your account is your own risk.", true),
             ("Recommended: only change skins you own", "That's the rule the modding community follows.", false),
-            ("Everything can be undone", "Pulse keeps an untouched copy of each file before it changes it. Restore originals puts them all back, and so does Steam's Verify integrity of game files.", false),
-            ("Updates undo it, Pulse redoes it", "When Brawlhalla updates, its files go back to normal. Pulse notices and applies your changes again.", false),
+            ("Everything can be undone", "Vanta keeps an untouched copy of each file before it changes it. Restore originals puts them all back, and so does Steam's Verify integrity of game files.", false),
+            ("Updates undo it, Vanta redoes it", "When Brawlhalla updates, its files go back to normal. Vanta notices and applies your changes again.", false),
         })
         {
             var row = new Grid { Margin = new Thickness(0, 12, 0, 0) };
@@ -429,7 +429,7 @@ public sealed partial class BrawlhallaPage
         dg.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var dt = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         dt.Children.Add(new TextBlock { Text = Loc.T("Got a mod from GameBanana? Drop it here"), FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush") });
-        dt.Children.Add(Dim(Loc.T("The .zip you downloaded, or the .swf, .jpg or .png files inside it. Pulse finds where each file goes, keeps the original, and puts it in when you Apply."), 12, 2));
+        dt.Children.Add(Dim(Loc.T("The .zip you downloaded, or the .swf, .jpg or .png files inside it. Vanta finds where each file goes, keeps the original, and puts it in when you Apply."), 12, 2));
         dg.Children.Add(dt);
         var pick = Ghost(Loc.T("Choose mod file"), () =>
         {
@@ -827,7 +827,7 @@ public sealed partial class BrawlhallaPage
         if (_preview == null || key != _previewKey)
             stage.Child = new TextBlock { Text = Loc.T("Drawing the skin…"), FontSize = 12.5, Foreground = Brushes.White, Opacity = 0.7, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         else if (_preview.Count == 0)
-            stage.Child = new TextBlock { Text = Loc.T("Pulse couldn't draw this skin's parts."), FontSize = 12.5, Foreground = Brushes.White, Opacity = 0.7, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            stage.Child = new TextBlock { Text = Loc.T("Vanta couldn't draw this skin's parts."), FontSize = 12.5, Foreground = Brushes.White, Opacity = 0.7, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         else
         {
             // One scale for every part, so a sword looks sword-sized next to the hair.
@@ -861,7 +861,7 @@ public sealed partial class BrawlhallaPage
     {
         var box = new StackPanel();
         box.Children.Add(new TextBlock { Text = Loc.T("Style it for me"), FontSize = 15, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush") });
-        box.Children.Add(Dim(Loc.T("Pick a look and Pulse paints it onto the skin for you. It keeps the skin's outlines and shading, so it still looks like a real skin."), 12.5, 4));
+        box.Children.Add(Dim(Loc.T("Pick a look and Vanta paints it onto the skin for you. It keeps the skin's outlines and shading, so it still looks like a real skin."), 12.5, 4));
         box.Children.Add(Segments(new[] { ("all", "Whole skin"), ("body", "Outfit"), ("weapons", "Weapons"), ("head", "Hair and head") }
             .Select(t => (Loc.T(t.Item2), _styleTarget == t.Item1, (Action)(() => { _styleTarget = t.Item1; Build(); }))))
             .Also(x => x.Margin = new Thickness(0, 12, 0, 0)));
@@ -920,7 +920,7 @@ public sealed partial class BrawlhallaPage
         bool have = File.Exists(System.IO.Path.Combine(folder, "pulse-skin.json"));
         var box = new StackPanel();
         box.Children.Add(new TextBlock { Text = Loc.T("Edit this skin as PNGs"), FontSize = 15, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush") });
-        box.Children.Add(Dim(Loc.T("Pulse saves each part of the skin (hair, body, weapons) as a PNG from your own game files. Paint over them in any editor, save, and load them back. Parts you don't touch stay as they are."), 12.5, 4));
+        box.Children.Add(Dim(Loc.T("Vanta saves each part of the skin (hair, body, weapons) as a PNG from your own game files. Paint over them in any editor, save, and load them back. Parts you don't touch stay as they are."), 12.5, 4));
 
         FrameworkElement Step(string n, string text, Button b)
         {
@@ -950,7 +950,7 @@ public sealed partial class BrawlhallaPage
             }
             try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", "\"" + folder + "\"") { UseShellExecute = true }); } catch { }
         };
-        box.Children.Add(Step("1", have ? "Your PNGs are in Documents › Pulse › Brawlhalla skins." : "Save this skin's parts as PNGs. Pulse opens the folder.", get));
+        box.Children.Add(Step("1", have ? "Your PNGs are in Documents › Vanta › Brawlhalla skins." : "Save this skin's parts as PNGs. Vanta opens the folder.", get));
         box.Children.Add(Step("2", "Paint over them in Paint, Photoshop, Krita or anything else. Keep the file names, and save as PNG.", null));
         var load = new Button { Style = (Style)FindResource("PrimaryButton"), Content = Loc.T("Load my edits"), Padding = new Thickness(16, 7, 16, 7), IsEnabled = have && !_modBusy };
         load.Click += (_, _) =>
@@ -1027,7 +1027,7 @@ public sealed partial class BrawlhallaPage
             _modStatus = null;
             if (pics > 0) MainWindow.Instance.Toast(Loc.F("Put {0} picture(s) on {1} piece(s). Press Apply to put them in the game.", pics, parts), ToastKind.Success);
             if (noMatch.Count > 0) MainWindow.Instance.Toast(Loc.F("{0} didn't match a part of this skin. Rename them to one of the names shown.", string.Join(", ", noMatch.Take(4)) + (noMatch.Count > 4 ? "…" : "")), ToastKind.Info);
-            if (other.Count > 0) MainWindow.Instance.Toast(Loc.T("Some pictures are another skin's own art, saved by Pulse, so they weren't used. Edit them into your own design first."), ToastKind.Info);
+            if (other.Count > 0) MainWindow.Instance.Toast(Loc.T("Some pictures are another skin's own art, saved by Vanta, so they weren't used. Edit them into your own design first."), ToastKind.Info);
         }
         catch (Exception ex) { MainWindow.Instance.Toast(ex.Message, ToastKind.Info); }
         Build();
@@ -1269,7 +1269,7 @@ public sealed partial class BrawlhallaPage
     {
         var sp = new StackPanel();
         sp.Children.Add(Heading("Effect colors"));
-        sp.Children.Add(Dim(Loc.T("Give your effects your own color. Pulse tints each one and keeps its bright highlights, so it still glows."), 12.5, 6));
+        sp.Children.Add(Dim(Loc.T("Give your effects your own color. Vanta tints each one and keeps its bright highlights, so it still glows."), 12.5, 6));
         var effects = BrawlhallaMods.EffectList();
         var allKeys = effects.Select(e => e.Key).ToList();
         // One-click looks: one color for every effect.
@@ -1462,7 +1462,7 @@ public sealed partial class BrawlhallaPage
             cb.Click += (_, _) =>
             {
                 try { set(cb.IsChecked == true); MainWindow.Instance.Toast(Loc.T(cb.IsChecked == true ? "On. It takes effect the next time Brawlhalla starts." : "Off.")); }
-                catch (Exception) { cb.IsChecked = !cb.IsChecked; MainWindow.Instance.Toast(Loc.T("Windows didn't allow that. Run Pulse as administrator and try again."), ToastKind.Info); }
+                catch (Exception) { cb.IsChecked = !cb.IsChecked; MainWindow.Instance.Toast(Loc.T("Windows didn't allow that. Run Vanta as administrator and try again."), ToastKind.Info); }
             };
             row.Children.Add(cb);
             var t = new StackPanel();

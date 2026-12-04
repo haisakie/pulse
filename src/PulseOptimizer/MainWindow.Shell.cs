@@ -183,8 +183,8 @@ public partial class MainWindow
         ["mouse"] = "DPI, polling rate and feel",
         ["guide"] = "What your hardware can run",
         ["security"] = "Malware scan and startup check",
-        ["safety"] = "Every change Pulse made, undoable",
-        ["settings"] = "Language, updates and how Pulse opens",
+        ["safety"] = "Every change Vanta made, undoable",
+        ["settings"] = "Language, updates and how Vanta opens",
     };
 
     System.Windows.Controls.Primitives.Popup _fly;

@@ -6,7 +6,7 @@
         <StackPanel Margin="0,6,0,40">
             <TextBlock Style="{StaticResource H1}" Text="Security"/>
             <TextBlock Style="{StaticResource Sub}" Margin="0,6,0,0" MaxWidth="760" HorizontalAlignment="Left"
-                       Text="Pulse uses Microsoft Defender's engine to scan (it's updated several times a day and already on your PC) and adds a check of every place malware hides to start with Windows. No scanner catches 100% of malware, so the startup check also flags anything unusual for you to review."/>
+                       Text="Vanta uses Microsoft Defender's engine to scan (it's updated several times a day and already on your PC) and adds a check of every place malware hides to start with Windows. No scanner catches 100% of malware, so the startup check also flags anything unusual for you to review."/>
 
             <!-- Status -->
             <Border Style="{StaticResource Card}" Margin="0,22,0,0" ui:Anim.Reveal="True">

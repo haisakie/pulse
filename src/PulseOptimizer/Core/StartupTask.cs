@@ -43,7 +43,7 @@ public static class StartupTask
 <Task version=""1.2"" xmlns=""http://schemas.microsoft.com/windows/2004/02/mit/task"">
   <RegistrationInfo>
     <Author>Pulse</Author>
-    <Description>{E(atSignIn ? "Starts Pulse in the tray when you sign in (turn it off in Pulse: Settings)." : "Lets Pulse open without the admin prompt (turn it off in Pulse: Undo & restore).")}</Description>
+    <Description>{E(atSignIn ? "Starts Vanta in the tray when you sign in (turn it off in Vanta: Settings)." : "Lets Vanta open without the admin prompt (turn it off in Vanta: Undo & restore).")}</Description>
   </RegistrationInfo>{trigger}
   <Principals>
     <Principal id=""Author"">

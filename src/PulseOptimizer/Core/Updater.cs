@@ -72,7 +72,7 @@ public static class Updater
     public static async Task<string> Install(string version, IProgress<(long Got, long Total)> progress, CancellationToken ct = default)
     {
         var exe = Environment.ProcessPath;
-        if (exe == null) return "Couldn't find Pulse's own file.";
+        if (exe == null) return "Couldn't find Vanta's own file.";
         var dir = Path.GetDirectoryName(exe)!;
         // A Pulse started from a leftover download (a swap that couldn't replace Pulse.exe) updates Pulse.exe, not itself.
         var target = InstallTarget(exe);
@@ -116,7 +116,7 @@ public static class Updater
             // finishes it instead of asking the user to download again.
             File.WriteAllText(MarkerFor(dir), $"{version}\n{expected}\n0\n{Path.GetFileName(staged)}");
             StartSwap(staged, target);
-            TweakEngine.AddLog("update", $"Updating Pulse to {version}");
+            TweakEngine.AddLog("update", $"Updating Vanta to {version}");
             return null;
         }
         catch (OperationCanceledException) { return "Cancelled."; }
@@ -157,7 +157,7 @@ public static class Updater
             try { path = p; return new FileStream(p, FileMode.Create, FileAccess.ReadWrite, FileShare.Read); }
             catch (IOException ex) { last = ex; }
         }
-        throw new IOException("Every download name next to Pulse is in use. Restart your PC and try again.", last);
+        throw new IOException("Every download name next to Vanta is in use. Restart your PC and try again.", last);
     }
 
     /// <summary>Set at start-up when this run is the version an update just installed.</summary>
@@ -240,7 +240,7 @@ public static class Updater
         }
         Note(copied ? "Copied" : $"Couldn't replace the file: {last?.Message}");
         try { Process.Start(new ProcessStartInfo(copied ? target : self, "--restarted") { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(target)! }); }
-        catch (Exception ex) { Note("Couldn't start Pulse: " + ex.Message); }
+        catch (Exception ex) { Note("Couldn't start Vanta: " + ex.Message); }
     }
 
     /// <summary>The download left next to Pulse after an update is moved out of the way (to the temp folder).</summary>

@@ -191,12 +191,12 @@ public static class DeadlockMods
         {
             if (!Installed) return;
             if (S.Mods.Count == 0 && Unmanaged().Count == 0 && !S.WideViewWritten) return;
-            if (KeepPatched()) TweakEngine.AddLog("deadlock", "A Deadlock update had turned mods off; Pulse turned them back on.");
+            if (KeepPatched()) TweakEngine.AddLog("deadlock", "A Deadlock update had turned mods off; Vanta turned them back on.");
             if (_watch != null) return;
             _watch = new FileSystemWatcher(Citadel, "gameinfo.gi") { NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Size | NotifyFilters.FileName };
             var timer = new System.Threading.Timer(_ =>
             {
-                try { if (KeepPatched()) TweakEngine.AddLog("deadlock", "A Deadlock update had turned mods off; Pulse turned them back on."); } catch { }
+                try { if (KeepPatched()) TweakEngine.AddLog("deadlock", "A Deadlock update had turned mods off; Vanta turned them back on."); } catch { }
             });
             FileSystemEventHandler later = (_, _) => timer.Change(3000, Timeout.Infinite); // let Steam finish writing
             _watch.Changed += later;
@@ -314,7 +314,7 @@ public static class DeadlockMods
             }
             if (string.IsNullOrEmpty(info?.Name) && mod.Name.Length == 0) mod.Name = Path.GetFileNameWithoutExtension(path);
         }
-        if (mod.Files.Count == 0) { RemoveDir(dir); return (null, "There's no .vpk file in it, so it isn't a Deadlock mod Pulse can install."); }
+        if (mod.Files.Count == 0) { RemoveDir(dir); return (null, "There's no .vpk file in it, so it isn't a Deadlock mod Vanta can install."); }
         mod.Bytes = mod.Files.Sum(f => new FileInfo(Path.Combine(dir, f)).Length);
         S.Mods.Insert(0, mod);
         TweakEngine.Save();

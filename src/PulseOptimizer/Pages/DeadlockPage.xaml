@@ -20,7 +20,7 @@
                     <StackPanel VerticalAlignment="Bottom" Margin="30,0,30,26">
                         <TextBlock Style="{StaticResource H1}" Text="Deadlock"/>
                         <TextBlock x:Name="HeroText" Style="{StaticResource Sub}" Margin="0,6,0,0" MaxWidth="620" HorizontalAlignment="Left" TextWrapping="Wrap"
-                                   Text="Smoother frames, mods from GameBanana, and ready-made macros. Pulse changes only files and settings you can see in Steam and the game's folder, and never touches the running game."/>
+                                   Text="Smoother frames, mods from GameBanana, and ready-made macros. Vanta changes only files and settings you can see in Steam and the game's folder, and never touches the running game."/>
                     </StackPanel>
                 </Grid>
             </Border>

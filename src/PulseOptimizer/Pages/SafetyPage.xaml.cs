@@ -15,7 +15,7 @@ public partial class SafetyPage : UserControl, IPage
     {
         if (NoPromptSwitch.IsChecked == true)
         {
-            if (!Elevation.Enable()) { NoPromptSwitch.IsChecked = false; MainWindow.Instance.Toast("Windows didn't allow it. Pulse will keep asking.", ToastKind.Warning); return; }
+            if (!Elevation.Enable()) { NoPromptSwitch.IsChecked = false; MainWindow.Instance.Toast("Windows didn't allow it. Vanta will keep asking.", ToastKind.Warning); return; }
             TweakEngine.AddLog("app", "Opens without the admin prompt");
         }
         else { Elevation.Disable(); TweakEngine.AddLog("app", "Asks for admin rights again"); }
@@ -37,27 +37,27 @@ public partial class SafetyPage : UserControl, IPage
     {
         var dlg = new Microsoft.Win32.SaveFileDialog
         {
-            Title = Pulse.Ui.Loc.T("Save settings to a file"), FileName = $"Pulse settings {DateTime.Now:yyyy-MM-dd}{SettingsBackup.Extension}",
-            Filter = Pulse.Ui.Loc.T("Pulse settings") + $" (*{SettingsBackup.Extension})|*{SettingsBackup.Extension}", DefaultExt = SettingsBackup.Extension,
+            Title = Pulse.Ui.Loc.T("Save settings to a file"), FileName = $"Vanta settings {DateTime.Now:yyyy-MM-dd}{SettingsBackup.Extension}",
+            Filter = Pulse.Ui.Loc.T("Vanta settings") + $" (*{SettingsBackup.Extension})|*{SettingsBackup.Extension}", DefaultExt = SettingsBackup.Extension,
         };
         if (dlg.ShowDialog() != true) return;
         try
         {
             SettingsBackup.Export(dlg.FileName);
-            MainWindow.Instance.Toast(Pulse.Ui.Loc.F("Saved {0}. Open Pulse on the other PC and choose Restore from a file.", System.IO.Path.GetFileName(dlg.FileName)));
+            MainWindow.Instance.Toast(Pulse.Ui.Loc.F("Saved {0}. Open Vanta on the other PC and choose Restore from a file.", System.IO.Path.GetFileName(dlg.FileName)));
         }
         catch (Exception ex) { MainWindow.Instance.Toast(ex.Message, ToastKind.Warning); }
     }
 
     async void ImportSettings_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new Microsoft.Win32.OpenFileDialog { Title = Pulse.Ui.Loc.T("Restore from a file"), Filter = Pulse.Ui.Loc.T("Pulse settings") + $" (*{SettingsBackup.Extension})|*{SettingsBackup.Extension}", CheckFileExists = true };
+        var dlg = new Microsoft.Win32.OpenFileDialog { Title = Pulse.Ui.Loc.T("Restore from a file"), Filter = Pulse.Ui.Loc.T("Vanta settings") + $" (*{SettingsBackup.Extension})|*{SettingsBackup.Extension}", CheckFileExists = true };
         if (dlg.ShowDialog() != true) return;
         var info = SettingsBackup.Peek(dlg.FileName);
-        if (info == null) { MainWindow.Instance.Toast("That file isn't a Pulse settings backup.", ToastKind.Warning); return; }
+        if (info == null) { MainWindow.Instance.Toast("That file isn't a Vanta settings backup.", ToastKind.Warning); return; }
         var (version, created, crosshairs, macros) = info.Value;
         if (!await MainWindow.Instance.Confirm(Pulse.Ui.Loc.T("Restore these settings?"),
-                Pulse.Ui.Loc.F("Saved {0} from Pulse {1}: {2} crosshairs, {3} macros. They replace the settings here; this PC's tweaks and undo history stay as they are. Pulse restarts to finish.",
+                Pulse.Ui.Loc.F("Saved {0} from Vanta {1}: {2} crosshairs, {3} macros. They replace the settings here; this PC's tweaks and undo history stay as they are. Vanta restarts to finish.",
                     created == DateTime.MinValue ? "?" : created.ToString("g"), version, crosshairs, macros),
                 Pulse.Ui.Loc.T("Restore and restart"), Pulse.Ui.Loc.T("Cancel"))) return;
         var problem = SettingsBackup.Import(dlg.FileName);
@@ -69,7 +69,7 @@ public partial class SafetyPage : UserControl, IPage
             MainWindow.Instance.PrepareForExit();
             MainWindow.Instance.QuitApp();
         }
-        catch { MainWindow.Instance.Toast("Restored. Close and reopen Pulse to finish."); }
+        catch { MainWindow.Instance.Toast("Restored. Close and reopen Vanta to finish."); }
     }
 
     void Tray_Click(object sender, RoutedEventArgs e)
@@ -82,8 +82,8 @@ public partial class SafetyPage : UserControl, IPage
     {
         var st = TweakEngine.State;
         RestoreInfo.Text = st.LastRestorePoint is DateTime d
-            ? $"Pulse last created one {Format.Ago(d)} ({d:MMM d, h:mm tt}). Open System Restore to roll back to it or any other point."
-            : "Pulse hasn't created one yet. Windows may have its own restore points; open System Restore to see them.";
+            ? $"Vanta last created one {Format.Ago(d)} ({d:MMM d, h:mm tt}). Open System Restore to roll back to it or any other point."
+            : "Vanta hasn't created one yet. Windows may have its own restore points; open System Restore to see them.";
         AutoRp.IsChecked = st.Settings.AutoRestorePoint;
         NoPromptSwitch.IsChecked = Elevation.IsOn();
         StartupSwitch.IsChecked = Pulse.Ui.AppStartup.IsOn;
@@ -132,7 +132,7 @@ public partial class SafetyPage : UserControl, IPage
     async void UndoAll_Click(object sender, RoutedEventArgs e)
     {
         var applied = TweakCatalog.All.Where(t => TweakEngine.AppliedByPulse(t)).ToList();
-        if (!await MainWindow.Instance.Confirm($"Undo all {applied.Count} tweaks?", "Every setting goes back to exactly what it was before Pulse changed it.", "Undo everything"))
+        if (!await MainWindow.Instance.Confirm($"Undo all {applied.Count} tweaks?", "Every setting goes back to exactly what it was before Vanta changed it.", "Undo everything"))
             return;
         MainWindow.Instance.ShowBusy("Undoing tweaks", "Restoring each saved value.");
         foreach (var t in applied)

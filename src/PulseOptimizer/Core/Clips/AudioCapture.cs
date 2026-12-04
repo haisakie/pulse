@@ -76,7 +76,7 @@ public sealed class AudioCapture : IDisposable
 
     public void Start()
     {
-        _thread = new Thread(Loop) { IsBackground = true, Name = _pid != 0 ? "Pulse app audio" : _loopback ? "Pulse game audio" : "Pulse mic", Priority = ThreadPriority.AboveNormal };
+        _thread = new Thread(Loop) { IsBackground = true, Name = _pid != 0 ? "Vanta app audio" : _loopback ? "Vanta game audio" : "Vanta mic", Priority = ThreadPriority.AboveNormal };
         _thread.Start();
     }
 

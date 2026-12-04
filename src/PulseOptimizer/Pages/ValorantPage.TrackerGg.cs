@@ -204,7 +204,7 @@ public partial class ValorantPage
         Item("maps", "Maps");
         Item("weapons", "Weapons");
         Item("encounters", "Encounters", isNew: true);
-        if (p.IsYou) Item("insights", "Pulse insights");
+        if (p.IsYou) Item("insights", "Vanta insights");
         Item("crosshairs", "Crosshairs", () => MainWindow.Instance.Navigate("crosshair"));
         Item("lineups", "Lineups", () => ShowTab("lineups"));
         return new Border
@@ -306,8 +306,8 @@ public partial class ValorantPage
             var none = new StackPanel { Margin = new Thickness(18, 22, 18, 24) };
             none.Children.Add(Txt(Loc.T("NO DATA FOUND"), 18, TgText, true, HorizontalAlignment.Center));
             none.Children.Add(Txt(Loc.T(_trAct != "all"
-                ? "Riot shares only the rank, record and peak for earlier acts (in the acts row above), not the matches. Pulse keeps every match you play from now on."
-                : (_trQueue ?? "") == "deathmatch" ? "No Deathmatch games saved yet. Pulse saves them from now on, with your other matches." : "No matches in this playlist yet."), 12, TgDim, false, HorizontalAlignment.Center)
+                ? "Riot shares only the rank, record and peak for earlier acts (in the acts row above), not the matches. Vanta keeps every match you play from now on."
+                : (_trQueue ?? "") == "deathmatch" ? "No Deathmatch games saved yet. Vanta saves them from now on, with your other matches." : "No matches in this playlist yet."), 12, TgDim, false, HorizontalAlignment.Center)
                 .Also(t => { t.TextWrapping = TextWrapping.Wrap; t.TextTrimming = TextTrimming.None; t.TextAlignment = TextAlignment.Center; t.Margin = new Thickness(0, 6, 0, 0); }));
             if (_trAct != "all" || _trQueue != null)
             {
@@ -407,7 +407,7 @@ public partial class ValorantPage
             var g = new Grid();
             var top2 = topId != null ? Tracker.TopPercentOf(topId, raw, p.Console) : double.NaN;
             g.Children.Add(LabelValue(label, value, c, 17, sub: double.IsNaN(top2) ? null : Loc.F("Top {0:0}%", top2), subColor: !double.IsNaN(top2) && top2 <= 25 ? TgWin : TgDim));
-            g.Children.Add(Txt("⋮", 15, TgRed, true, HorizontalAlignment.Right).Also(t => { t.VerticalAlignment = VerticalAlignment.Top; t.ToolTip = double.IsNaN(top2) ? Loc.T("Not ranked: needs more players at this rank.") : Loc.F("Better than {0:0}% of the players in the matches Pulse has seen.", 100 - top2); }));
+            g.Children.Add(Txt("⋮", 15, TgRed, true, HorizontalAlignment.Right).Also(t => { t.VerticalAlignment = VerticalAlignment.Top; t.ToolTip = double.IsNaN(top2) ? Loc.T("Not ranked: needs more players at this rank.") : Loc.F("Better than {0:0}% of the players in the matches Vanta has seen.", 100 - top2); }));
             big.Children.Add(new Border { Background = B(TgCard), CornerRadius = new CornerRadius(4), Padding = new Thickness(12, 9, 10, 9), Margin = new Thickness(0, 0, 8, 0), Child = g });
         }
         Big("Damage/Round", N(o.DamagePerRound, "0.0"), "adr", o.DamagePerRound, TgText);
@@ -447,7 +447,7 @@ public partial class ValorantPage
             Small("4K", o.FourK.ToString(CultureInfo.CurrentCulture));
             Small("Rounds", o.Rounds.ToString("N0", CultureInfo.CurrentCulture));
             Small("Damage", Short(o.Damage));
-            Small("Pulse score", N(ms.Select(m => ScoreOf(m, p.Puuid)).Where(x => !double.IsNaN(x)).DefaultIfEmpty(double.NaN).Average()), tip: "One match's overall impact (0–1000), averaged.");
+            Small("Vanta score", N(ms.Select(m => ScoreOf(m, p.Puuid)).Where(x => !double.IsNaN(x)).DefaultIfEmpty(double.NaN).Average()), tip: "One match's overall impact (0–1000), averaged.");
         }
         body.Children.Add(grid);
         sp.Children.Add(TgBox(body, 14));
@@ -915,10 +915,10 @@ public partial class ValorantPage
         }
         sc.Children.Add(scLine);
         Put(3, sc);
-        var trs = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, ToolTip = Loc.T("Pulse Score: one match's overall impact (0–1000)") };
+        var trs = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, ToolTip = Loc.T("Vanta Score: one match's overall impact (0–1000)") };
         trs.Children.Add(ScoreBadge(score, 24).Also(i => i.Margin = new Thickness(0, 0, 7, 0)));
         var trsT = new StackPanel();
-        trsT.Children.Add(Txt(Loc.T("Pulse"), 10, TgDim));
+        trsT.Children.Add(Txt(Loc.T("Vanta"), 10, TgDim));
         trsT.Children.Add(Txt(N(score), 15, TgText, true));
         trs.Children.Add(trsT);
         Put(4, trs);
@@ -967,7 +967,7 @@ public partial class ValorantPage
             var v = values.ToList();
             grid.Children.Add(TrendChart(title, v, fmt, c, tip).Also(x => x.Margin = new Thickness(0, 0, 12, 12)));
         }
-        Chart("Pulse score", list.Select(m => ScoreOf(m, id)), "0", TgYellow, "One match's overall impact (0–1000). 500 is average.");
+        Chart("Vanta score", list.Select(m => ScoreOf(m, id)), "0", TgYellow, "One match's overall impact (0–1000). 500 is average.");
         Chart("K/D Ratio", totals.Select(t => t.KdRatio), "0.00", TgWin, "Kills per death in each match.");
         Chart("ACS", totals.Select(t => t.Acs), "0", Color.FromRgb(0x4D, 0xA3, 0xFF), "Average combat score in each match.");
         Chart("Damage/Round", totals.Select(t => t.Adr), "0", Color.FromRgb(0xC9, 0xA2, 0xFF), "Damage per round in each match.");

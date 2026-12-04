@@ -155,7 +155,7 @@ public partial class ValorantPage
         body.Children.Add(side);
         Root.Children.Add(Card(body));
         if (!MapGeo.HasMap(_mapName))
-            Root.Children.Add(Card(Faint(Loc.T("This map's layout isn't in this version of Pulse yet, so the dots can't be placed. They will be after the next update."), 12, 0)));
+            Root.Children.Add(Card(Faint(Loc.T("This map's layout isn't in this version of Vanta yet, so the dots can't be placed. They will be after the next update."), 12, 0)));
     }
 
     /// <summary>"Heatmap" or "Your rounds", as two big tabs.</summary>

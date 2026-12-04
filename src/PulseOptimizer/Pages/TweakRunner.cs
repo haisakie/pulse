@@ -12,7 +12,7 @@ public static class TweakRunner
     {
         if (!TweakEngine.State.Settings.AutoRestorePoint || _restorePointThisSession) return;
         W.ShowBusy("Creating a safety restore point",
-            "A Windows restore point lets you roll the whole system back if anything ever goes wrong. Pulse makes one before your first change each session. It can take up to a minute.",
+            "A Windows restore point lets you roll the whole system back if anything ever goes wrong. Vanta makes one before your first change each session. It can take up to a minute.",
             "Creating restore point…");
         var (ok, msg) = await Task.Run(() => TweakEngine.CreateRestorePoint());
         W.HideOverlay();

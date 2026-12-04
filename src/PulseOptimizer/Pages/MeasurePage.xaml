@@ -37,7 +37,7 @@
             <Border x:Name="SetupCard" Style="{StaticResource Card}" Margin="0,22,0,0" Padding="24,20" ui:Anim.Reveal="True">
                 <StackPanel>
                     <TextBlock x:Name="PresentMonMissing" Style="{StaticResource Body}" Foreground="{StaticResource WarnBrush}" Margin="0,0,0,14" Visibility="Collapsed"
-                               Text="The frame-time recorder (PresentMon) is missing. Download Pulse again from the official release so the tools folder is included."/>
+                               Text="The frame-time recorder (PresentMon) is missing. Download Vanta again from the official release so the tools folder is included."/>
 
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="24"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
@@ -75,7 +75,7 @@
                                     <ui:Spinner Width="28" Height="28" Brush="{StaticResource AccentGradient}" HorizontalAlignment="Center"/>
                                     <TextBlock Text="Waiting for a game…" FontWeight="SemiBold" Margin="0,12,0,0" HorizontalAlignment="Center"/>
                                     <TextBlock HorizontalAlignment="Left" Style="{StaticResource Body}" TextAlignment="Center" Margin="0,4,0,0" MaxWidth="300"
-                                               Text="Start the game you want to test. Pulse will find it on its own."/>
+                                               Text="Start the game you want to test. Vanta will find it on its own."/>
                                 </StackPanel>
                             </Border>
 
@@ -113,7 +113,7 @@
                                     <Button Style="{StaticResource LinkButton}" Content="Change" Margin="12,0,0,0" VerticalAlignment="Center" Click="ChangePlan_Click"/>
                                 </StackPanel>
                                 <TextBlock Style="{StaticResource Body}" Margin="36,6,0,0"
-                                           Text="Play the same part of the game each run, like a built-in benchmark. Pulse switches the tweak for you."/>
+                                           Text="Play the same part of the game each run, like a built-in benchmark. Vanta switches the tweak for you."/>
                                 <WrapPanel x:Name="PlanChips" Margin="36,12,0,0" Visibility="Collapsed">
                                     <RadioButton x:Name="ModeQuick" Style="{StaticResource Chip}" GroupName="Mode" Content="Quick · 3 runs each" Checked="Mode_Checked"/>
                                     <RadioButton x:Name="ModeStandard" Style="{StaticResource Chip}" GroupName="Mode" Content="Standard · 5 runs each" IsChecked="True" Checked="Mode_Checked"/>

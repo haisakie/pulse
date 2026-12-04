@@ -73,7 +73,7 @@ public partial class ValorantPage
         Root.Children.Add(CausesCard(report));
         if (report.Abilities.Count > 0) Root.Children.Add(AbilitiesCard(report));
         if (CS.Focus == null && CS.Past.Count > 0) Root.Children.Add(PastFocusCard());
-        Root.Children.Add(Card(Faint(Loc.T("How it works: Pulse reads your own matches from Riot (the same data trackers use), including where all ten players stood at every kill, and counts every number the same way for you and for the other nine players. \"Players in your matches\" are those nine, across all your games here: same rank, same servers. Nothing is sent anywhere."), 11.5, 0)));
+        Root.Children.Add(Card(Faint(Loc.T("How it works: Vanta reads your own matches from Riot (the same data trackers use), including where all ten players stood at every kill, and counts every number the same way for you and for the other nine players. \"Players in your matches\" are those nine, across all your games here: same rank, same servers. Nothing is sent anywhere."), 11.5, 0)));
         AutoDownload();
     }
 
@@ -87,7 +87,7 @@ public partial class ValorantPage
         left.Children.Add(Heading("Your coach"));
         int rounds = matches.Sum(m => m.Rounds.Count);
         left.Children.Add(Dim(matches.Count == 0
-            ? Loc.T("Pulse looks at your matches and tells you the habits that cost you rounds, how to fix them, and whether you did.")
+            ? Loc.T("Vanta looks at your matches and tells you the habits that cost you rounds, how to fix them, and whether you did.")
             : Loc.F("Based on your last {0} matches ({1} rounds) in Competitive, Unrated, Premier and Swiftplay.", matches.Count, rounds), 12.5, 4));
         top.Children.Add(left);
         var get = Btn(_downloading ? "Downloading…" : "Get my recent matches", matches.Count < 3);
@@ -103,7 +103,7 @@ public partial class ValorantPage
         _downloadLabel.Visibility = _downloadText != null ? Visibility.Visible : Visibility.Collapsed;
         sp.Children.Add(_downloadLabel);
         if (matches.Count < 3 && !_downloading)
-            sp.Children.Add(Dim(Loc.T("Open VALORANT (or the Riot Client) and press \"Get my recent matches\". Pulse also adds each match by itself when it ends, as long as Pulse is running."), 12, 10));
+            sp.Children.Add(Dim(Loc.T("Open VALORANT (or the Riot Client) and press \"Get my recent matches\". Vanta also adds each match by itself when it ends, as long as Vanta is running."), 12, 10));
         return Card(sp);
     }
 
@@ -139,7 +139,7 @@ public partial class ValorantPage
         _downloadText = r.Error == "no-client" ? (manual ? Loc.T("Open VALORANT or the Riot Client first, then try again.") : null)
             : r.Error != null ? (manual ? Loc.F("{0}. Try again in a minute.", Loc.T(r.Error)) : null)
             : r.Added > 0 ? Loc.F("Added {0} matches.", r.Added)
-            : r.Scanned > 0 && r.Real < 10 ? Loc.F("Your last {0} games had only {1} Competitive, Unrated, Premier or Swiftplay matches, and Pulse has all of them. Deathmatch and Team Deathmatch don't count: play a few 5v5 matches and they'll show up here.", r.Scanned, r.Real)
+            : r.Scanned > 0 && r.Real < 10 ? Loc.F("Your last {0} games had only {1} Competitive, Unrated, Premier or Swiftplay matches, and Vanta has all of them. Deathmatch and Team Deathmatch don't count: play a few 5v5 matches and they'll show up here.", r.Scanned, r.Real)
             : manual ? Loc.T("You're up to date: every recent match is already here.") : null;
         if (_tab is "coach" or "maps" or "tracker" && (manual || r.Added > 0)) Build();
     }
@@ -152,7 +152,7 @@ public partial class ValorantPage
         sp.Children.Add(Heading("What to work on"));
         if (r.Weaknesses.Count == 0)
         {
-            sp.Children.Add(Dim(Loc.T("Nothing stands out: you're at or above the players in your matches on everything Pulse tracks. To climb, pick the number you'd most like to push and make it this week's focus."), 12.5, 6));
+            sp.Children.Add(Dim(Loc.T("Nothing stands out: you're at or above the players in your matches on everything Vanta tracks. To climb, pick the number you'd most like to push and make it this week's focus."), 12.5, 6));
             var pick = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
             foreach (var f in r.All.OrderBy(f => f.Gap).Take(3))
             {
@@ -271,7 +271,7 @@ public partial class ValorantPage
     {
         var sp = new StackPanel();
         sp.Children.Add(Heading("Why you die"));
-        sp.Children.Add(Dim(Loc.F("Every one of your {0} deaths, filed under its main cause. Pulse works it out from where all ten players stood at that moment.", r.DeathsCounted), 12.5, 4));
+        sp.Children.Add(Dim(Loc.F("Every one of your {0} deaths, filed under its main cause. Vanta works it out from where all ten players stood at that moment.", r.DeathsCounted), 12.5, 4));
         var order = new[] { DeathTag.FirstDeath, DeathTag.Outnumbered, DeathTag.Alone, DeathTag.NoAbility, DeathTag.NotTraded, DeathTag.Outgunned, DeathTag.LastAlive, DeathTag.Traded };
         int max = r.Causes.Values.DefaultIfEmpty(1).Max();
         var g = new Grid { Margin = new Thickness(0, 12, 0, 0) };

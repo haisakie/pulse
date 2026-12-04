@@ -72,8 +72,8 @@ public partial class GpuPage : UserControl
             var sp = new StackPanel();
             sp.Children.Add(Heading("GPU tuning needs an NVIDIA graphics card"));
             sp.Children.Add(Dim(SystemInfo.HasAmd
-                ? Loc.T("Pulse tunes cards through NVIDIA's own driver interface. On an AMD Radeon card, AMD Software: Adrenalin Edition does the same job (Performance → Tuning).")
-                : Loc.T("Pulse tunes cards through NVIDIA's own driver interface, and it didn't find an NVIDIA card (or its driver) on this PC."), 13, 6));
+                ? Loc.T("Vanta tunes cards through NVIDIA's own driver interface. On an AMD Radeon card, AMD Software: Adrenalin Edition does the same job (Performance → Tuning).")
+                : Loc.T("Vanta tunes cards through NVIDIA's own driver interface, and it didn't find an NVIDIA card (or its driver) on this PC."), 13, 6));
             var b = new Button { Style = (Style)FindResource("GhostButton"), Content = Loc.T("Open the guide"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 14, 0, 0), Padding = new Thickness(14, 6, 14, 6) };
             b.Click += (_, _) => MainWindow.Instance.Navigate("guide");
             sp.Children.Add(b);
@@ -197,12 +197,12 @@ public partial class GpuPage : UserControl
             "Some card makers don't cover damage they think came from overclocking. Undervolting (lower power and voltage) is the low-risk direction.",
             "Every chip is different. A setting that works on someone else's card can crash yours, so change one thing at a time and test it."));
 
-        sp.Children.Add(new TextBlock { Text = Loc.T("How Pulse keeps you safe").ToUpper(CultureInfo.CurrentCulture), FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = Res("GoodBrush"), Margin = new Thickness(0, 16, 0, 0) });
+        sp.Children.Add(new TextBlock { Text = Loc.T("How Vanta keeps you safe").ToUpper(CultureInfo.CurrentCulture), FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = Res("GoodBrush"), Margin = new Thickness(0, 16, 0, 0) });
         sp.Children.Add(Bullets(
-            "Pulse only uses the ranges NVIDIA's driver allows, and can't raise voltage past them.",
+            "Vanta only uses the ranges NVIDIA's driver allows, and can't raise voltage past them.",
             "Restarting the PC always puts the card back to stock. Reset to stock does it instantly.",
-            "If the graphics driver resets while a tune is on, Pulse puts the card back to stock and stops applying that tune at startup.",
-            "If Windows didn't shut down normally while a tune was on, Pulse doesn't apply it when it starts again.",
+            "If the graphics driver resets while a tune is on, Vanta puts the card back to stock and stops applying that tune at startup.",
+            "If Windows didn't shut down normally while a tune was on, Vanta doesn't apply it when it starts again.",
             "It uses NVIDIA's own driver interface (the one nvidia-smi uses), so nothing is injected into games and anti-cheat isn't involved."));
 
         if (!S.RisksAccepted)
@@ -341,11 +341,11 @@ public partial class GpuPage : UserControl
         _status = Faint("", 12, 10);
         sp.Children.Add(_status);
 
-        var startup = new CheckBox { Style = (Style)FindResource("Switch"), IsChecked = S.ApplyAtStart, Content = Loc.T("Apply my tune when Pulse starts"), Margin = new Thickness(0, 18, 0, 0) };
+        var startup = new CheckBox { Style = (Style)FindResource("Switch"), IsChecked = S.ApplyAtStart, Content = Loc.T("Apply my tune when Vanta starts"), Margin = new Thickness(0, 18, 0, 0) };
         startup.Checked += async (_, _) =>
         {
             if (!await MainWindow.Instance.Confirm(Loc.T("Apply this tune at startup?"),
-                Loc.T("Only turn this on once the tune has been stable for a few hours of gaming. If Windows crashes or the driver resets while it's on, Pulse turns this off by itself."),
+                Loc.T("Only turn this on once the tune has been stable for a few hours of gaming. If Windows crashes or the driver resets while it's on, Vanta turns this off by itself."),
                 Loc.T("Turn on"), Loc.T("Cancel")))
             { startup.IsChecked = false; return; }
             S.ApplyAtStart = true; TweakEngine.Save();

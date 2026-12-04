@@ -176,7 +176,7 @@ public sealed class PadViewerPage : IDisposable
             page._host = new Window
             {
                 WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false, ShowActivated = false,
-                Focusable = false, Left = -30000, Top = -30000, Width = 1000, Height = 800, Content = page._web, Title = "Pulse controller overlay",
+                Focusable = false, Left = -30000, Top = -30000, Width = 1000, Height = 800, Content = page._web, Title = "Vanta controller overlay",
             };
             page._host.Show();
             Trace?.Invoke("shown");

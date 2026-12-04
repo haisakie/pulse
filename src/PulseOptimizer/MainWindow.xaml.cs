@@ -91,7 +91,7 @@ public partial class MainWindow : Window
 
     void OnLoaded(object sender, RoutedEventArgs e)
     {
-        if (Updater.JustUpdatedTo is string v) Dispatcher.BeginInvoke(() => Toast(Loc.F("Updated to Pulse {0}.", v)), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        if (Updater.JustUpdatedTo is string v) Dispatcher.BeginInvoke(() => Toast(Loc.F("Updated to Vanta {0}.", v)), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         // A short fade in: quick, no zoom.
         Root.Opacity = 0;
         Root.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(140)));
@@ -152,7 +152,7 @@ public partial class MainWindow : Window
     {
         int n = TweakEngine.State.Applied.Count;
         SidebarStatus.Text = n == 0
-            ? "No tweaks applied yet. Backups are kept for everything Pulse changes."
+            ? "No tweaks applied yet. Backups are kept for everything Vanta changes."
             : $"{n} tweak{(n == 1 ? "" : "s")} applied, each with a saved backup.";
     }
 
@@ -620,7 +620,7 @@ public partial class MainWindow : Window
         TweakEngine.Save();
         var target = code == "auto" ? Ui.Loc.FromWindows() : code;
         if (target == Ui.Loc.Current) return;
-        if (await Confirm("Restart Pulse to switch language?", "Pulse shows in this language after a restart.", "Restart now", "Cancel"))
+        if (await Confirm("Restart Vanta to switch language?", "Vanta shows in this language after a restart.", "Restart now", "Cancel"))
         {
             try
             {
@@ -656,7 +656,7 @@ public partial class MainWindow : Window
             if (!_trayHintShown)
             {
                 _trayHintShown = true;
-                Ui.ClipToast.Show(Ui.Loc.T(forClips ? "Pulse is still clipping" : "Your macros are still on"), Ui.Loc.T("It's by the clock. Right-click it to quit."), true);
+                Ui.ClipToast.Show(Ui.Loc.T(forClips ? "Vanta is still clipping" : "Your macros are still on"), Ui.Loc.T("It's by the clock. Right-click it to quit."), true);
             }
             return;
         }
@@ -899,7 +899,7 @@ public partial class MainWindow : Window
         Toast(Loc.T("Checking for updates…"), ToastKind.Info);
         var found = await CheckForUpdate(true);
         if (found == null) Toast(Loc.T("Couldn't check for updates. Check your internet connection and try again."), ToastKind.Warning);
-        else if (found == false) Toast(Loc.F("You have the newest Pulse ({0}).", Updater.CurrentVersion));
+        else if (found == false) Toast(Loc.F("You have the newest Vanta ({0}).", Updater.CurrentVersion));
     }
 
     /// <summary>Shows the update bar when a newer Pulse is out. True: found one; false: up to date; null: couldn't check.</summary>
@@ -913,8 +913,8 @@ public partial class MainWindow : Window
             if (latest == null) return null;
             if (!Updater.IsNewer(latest, Updater.CurrentVersion) || (!manual && latest == st.SkippedVersion)) return false;
             _newVersion = latest;
-            UpdateTitle.Text = Loc.F("Pulse {0} is out", latest);
-            UpdateText.Text = Loc.F("You have {0}. Your settings and clips stay as they are, and Pulse restarts by itself.", Updater.CurrentVersion);
+            UpdateTitle.Text = Loc.F("Vanta {0} is out", latest);
+            UpdateText.Text = Loc.F("You have {0}. Your settings and clips stay as they are, and Vanta restarts by itself.", Updater.CurrentVersion);
             UpdateBar.Visibility = Visibility.Visible;
             return true;
         }

@@ -346,7 +346,7 @@ public sealed class ReplayRecorder : IDisposable
                 }
             }
             catch { }
-        }) { IsBackground = true, Name = "Pulse replay store", Priority = ThreadPriority.AboveNormal };
+        }) { IsBackground = true, Name = "Vanta replay store", Priority = ThreadPriority.AboveNormal };
         store.Start();
         var done = new TaskCompletionSource();
         var read = new Thread(() =>
@@ -365,7 +365,7 @@ public sealed class ReplayRecorder : IDisposable
             }
             catch { }
             finally { queue.CompleteAdding(); store.Join(2000); done.TrySetResult(); }
-        }) { IsBackground = true, Name = "Pulse replay reader", Priority = ThreadPriority.Highest };
+        }) { IsBackground = true, Name = "Vanta replay reader", Priority = ThreadPriority.Highest };
         read.Start();
         return done.Task;
     }

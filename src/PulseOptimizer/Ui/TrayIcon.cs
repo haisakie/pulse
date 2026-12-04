@@ -110,13 +110,13 @@ public static class TrayIcon
         uID = 1,
         uCallbackMessage = WM_APP_TRAY,
         hIcon = _icon,
-        szTip = Loc.T("Pulse: Clips is on"),
+        szTip = Loc.T("Vanta: Clips is on"),
         szInfo = "", szInfoTitle = "",
     };
 
     static HwndSource Create()
     {
-        var w = new HwndSource(new HwndSourceParameters("Pulse tray") { WindowStyle = 0, Width = 0, Height = 0 });
+        var w = new HwndSource(new HwndSourceParameters("Vanta tray") { WindowStyle = 0, Width = 0, Height = 0 });
         // Pulse runs as admin and Explorer doesn't: Windows drops Explorer's messages to an admin window unless they're
         // allowed, which left the icon dead after Explorer restarted (and on some PCs, clicks on it did nothing).
         try
@@ -157,12 +157,12 @@ public static class TrayIcon
             return mi;
         }
         menu.Items.Add(Item("Save clip", () => _ = ClipsService.SaveClip()));
-        menu.Items.Add(Item("Open Pulse", () => OpenRequested?.Invoke()));
+        menu.Items.Add(Item("Open Vanta", () => OpenRequested?.Invoke()));
         var startup = new MenuItem { Header = Loc.T("Start with Windows"), IsCheckable = true, IsChecked = AppStartup.IsOn };
         startup.Click += (_, _) => AppStartup.Set(startup.IsChecked);
         menu.Items.Add(startup);
         menu.Items.Add(new Separator());
-        menu.Items.Add(Item("Quit Pulse", () => QuitRequested?.Invoke()));
+        menu.Items.Add(Item("Quit Vanta", () => QuitRequested?.Invoke()));
         menu.IsOpen = true;
     }
 }

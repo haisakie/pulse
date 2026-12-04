@@ -211,7 +211,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         {
             if (!Ffmpeg.Installed)
             {
-                SetupText.Text = Loc.T("Downloading FFmpeg from Pulse's GitHub release…");
+                SetupText.Text = Loc.T("Downloading FFmpeg from Vanta's GitHub release…");
                 var progress = new Progress<double>(p =>
                 {
                     SetupBar.Width = Math.Max(0, ((FrameworkElement)SetupBar.Parent).ActualWidth * p);
@@ -255,7 +255,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         TweakEngine.AddLog("clips", "Turned off Clips");
         UpdateStatus();
         if (await MainWindow.Instance.Confirm("Remove the recording engine too?",
-                "Clips is off. Your clips stay where they are. You can also delete the FFmpeg download (about 65 MB); Pulse downloads it again if you turn Clips back on.",
+                "Clips is off. Your clips stay where they are. You can also delete the FFmpeg download (about 65 MB); Vanta downloads it again if you turn Clips back on.",
                 "Remove it", "Keep it"))
         {
             Ffmpeg.Uninstall();
@@ -337,8 +337,8 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         string encText = enc == null ? "" : enc.Hardware ? Loc.F("{0} graphics card encoder ({1})", enc.Vendor, CodecName(enc.Codec)) : Loc.T("processor encoder (no graphics card encoder found)");
         // The whole cost, as Task Manager counts it (Pulse + its recorder), so it can be compared with other clippers.
         UsageText.Text = Loc.F(ClipsService.OnDisk
-                ? "{0} s of replay on your drive · Pulse + recorder use {1} of memory · recorder CPU {2}% · {3}"
-                : "{0} s of replay in memory · Pulse + recorder use {1} of memory · recorder CPU {2}% · {3}",
+                ? "{0} s of replay on your drive · Vanta + recorder use {1} of memory · recorder CPU {2}% · {3}"
+                : "{0} s of replay in memory · Vanta + recorder use {1} of memory · recorder CPU {2}% · {3}",
             (int)ClipsService.BufferSeconds, Format.Bytes(ClipsService.TotalMemory), ClipsService.CpuPercent.ToString("0.0", CultureInfo.CurrentCulture), encText);
     }
 
@@ -433,9 +433,9 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         Mark(MonitorChips, S.Monitor.ToString(CultureInfo.InvariantCulture));
         Mark(CaptureChips, S.Capture);
         CaptureHint.Text = Environment.OSVersion.Version.Build < 22000
-            ? Loc.T("Recording just the game's window needs Windows 11. On Windows 10, Pulse records the whole screen.")
+            ? Loc.T("Recording just the game's window needs Windows 11. On Windows 10, Vanta records the whole screen.")
             : S.Capture == "game"
-                ? Loc.T("Records only the game's window, on whichever screen it's on. Discord and other windows on top stay out of your clips. If a game can't be recorded this way, Pulse records the whole screen instead.")
+                ? Loc.T("Records only the game's window, on whichever screen it's on. Discord and other windows on top stay out of your clips. If a game can't be recorded this way, Vanta records the whole screen instead.")
                 : Loc.T("Records everything on the display picked below, including windows on top of the game.");
         Mark(CodecChips, S.Codec);
         var preset = Presets.FirstOrDefault(p => (p.Res == 0 ? "native" : p.Res.ToString(CultureInfo.InvariantCulture)) == S.Resolution && p.Fps == S.Fps && p.Mbps == S.BitrateMbps);
@@ -445,7 +445,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         double ramGb = SystemInfo.TotalRam / 1073741824.0;
         QualityText.Text = Loc.F("{0} · {1} FPS · {2} Mbps", S.Resolution == "native" ? Loc.T("Native resolution") : S.Resolution + "p", S.Fps, S.BitrateMbps) + "\n" +
             (S.ReplayOnDisk
-                ? Loc.F("Your {1} replay takes about {0} on your drive, so Pulse uses almost no memory for it.", Format.Bytes(replayBytes), LengthText(S.ReplaySeconds))
+                ? Loc.F("Your {1} replay takes about {0} on your drive, so Vanta uses almost no memory for it.", Format.Bytes(replayBytes), LengthText(S.ReplaySeconds))
                 : Loc.F("Uses about {0} of memory for your {1} replay. It doesn't cost FPS unless your PC runs low on memory.", Format.Bytes(replayBytes), LengthText(S.ReplaySeconds)));
         bool heavy = !S.ReplayOnDisk && ramGb > 0 && replayBytes > ramGb * 1073741824.0 * (ramGb <= 8.5 ? 0.08 : 0.15);
         QualityText.Foreground = (Brush)FindResource(heavy ? "WarnBrush" : "TextDimBrush");
@@ -566,7 +566,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         if (!ClipsService.SetStartWithWindows(on))
         {
             StartupSwitch.IsChecked = !on;
-            MainWindow.Instance.Toast("Windows didn't allow adding Pulse to startup.", ToastKind.Warning);
+            MainWindow.Instance.Toast("Windows didn't allow adding Vanta to startup.", ToastKind.Warning);
             return;
         }
         S.StartWithWindows = on;
@@ -635,7 +635,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
             ("mark", S.BookmarkModifiers, S.BookmarkKey, S.BookmarkHotkey),
         };
         bool taken = others.Any(o => o.Target != _hotkeyTarget && o.On && o.Mods == mods && o.Key == vk);
-        if (taken) { HotkeyButton(_hotkeyTarget).Content = Loc.T("Already used by another Pulse hotkey"); return; }
+        if (taken) { HotkeyButton(_hotkeyTarget).Content = Loc.T("Already used by another Vanta hotkey"); return; }
         _capturingHotkey = false;
         switch (_hotkeyTarget)
         {
@@ -1523,7 +1523,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         if (!S.LinksNoteSeen)
         {
             if (!await MainWindow.Instance.Confirm(Loc.T("Share clips as links?"),
-                    Loc.T("The clip is uploaded to Pulse's clip server, and anyone with the link can watch it, right inside Discord. Links last 7 days, then the clip is deleted."),
+                    Loc.T("The clip is uploaded to Vanta's clip server, and anyone with the link can watch it, right inside Discord. Links last 7 days, then the clip is deleted."),
                     Loc.T("Share"), Loc.T("Cancel"))) return;
             S.LinksNoteSeen = true;
             TweakEngine.Save();
@@ -1879,7 +1879,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
             PadViewerNote.Text = Loc.T("That isn't a gamepadviewer.com link. Copy the whole link from gamepadviewer, starting with https://gamepadviewer.com/");
             return;
         }
-        PadViewerNote.Text = Loc.T("Paste your gamepadviewer.com link, the same one you'd add to OBS. Clips with a controller then show that overlay instead of Pulse's, in the player and in copies. Leave it empty to use Pulse's.");
+        PadViewerNote.Text = Loc.T("Paste your gamepadviewer.com link, the same one you'd add to OBS. Clips with a controller then show that overlay instead of Vanta's, in the player and in copies. Leave it empty to use Vanta's.");
         if (url == (S.PadViewerUrl ?? "")) return;
         S.PadViewerUrl = url;
         TweakEngine.Save();
@@ -1980,7 +1980,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         try { if (pid > 0) using (var p = Process.GetProcessById(pid)) exe = p.ProcessName; } catch { }
         if (exe == null) { await MainWindow.Instance.Alert("Start a game first", "The test measures the game you're playing, with Clips off and on."); return; }
         if (!await MainWindow.Instance.Confirm("Test what Clips costs",
-                Loc.F("Pulse measures {0} for about 2 minutes: three times with Clips off and three times with it on, taking turns. Keep playing something steady (the same map or a replay) so the runs are comparable.", ClipsService.Game ?? exe), "Start"))
+                Loc.F("Vanta measures {0} for about 2 minutes: three times with Clips off and three times with it on, taking turns. Keep playing something steady (the same map or a replay) so the runs are comparable.", ClipsService.Game ?? exe), "Start"))
             return;
         _costRunning = true;
         CostBtn.IsEnabled = false;

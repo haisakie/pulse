@@ -197,7 +197,7 @@ public static class GameConfigs
     public static void Undo(string gameId)
     {
         if (!TweakEngine.State.GameConfigBackups.TryGetValue(gameId, out var b) || !File.Exists(b.Backup))
-            throw new FileNotFoundException("Pulse's backup of this game's settings is missing.");
+            throw new FileNotFoundException("Vanta's backup of this game's settings is missing.");
         var readOnly = File.Exists(b.File) && File.GetAttributes(b.File).HasFlag(FileAttributes.ReadOnly);
         if (readOnly) File.SetAttributes(b.File, File.GetAttributes(b.File) & ~FileAttributes.ReadOnly);
         File.Copy(b.Backup, b.File, overwrite: true);

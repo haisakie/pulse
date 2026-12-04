@@ -142,7 +142,7 @@ public static partial class LobbyOverlay
         {
             var score = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right };
             score.Children.Add(T(Math.Round(s.Score).ToString(CultureInfo.CurrentCulture), 18, White).Also(t => t.HorizontalAlignment = HorizontalAlignment.Right));
-            score.Children.Add(T(Loc.T("Pulse score"), 9.5, Dim, bold: false).Also(t => t.HorizontalAlignment = HorizontalAlignment.Right));
+            score.Children.Add(T(Loc.T("Vanta score"), 9.5, Dim, bold: false).Also(t => t.HorizontalAlignment = HorizontalAlignment.Right));
             Grid.SetColumn(score, 2);
             who.Children.Add(score);
         }

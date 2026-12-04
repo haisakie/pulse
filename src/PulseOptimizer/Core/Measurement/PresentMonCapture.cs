@@ -55,7 +55,7 @@ public static class PresentMonCapture
     public static CaptureResult Capture(string processName, int seconds, CancellationToken cancel = default)
     {
         if (!Available)
-            return Fail($"PresentMon wasn't found at {ExePath}. Download Pulse again from the official release.");
+            return Fail($"PresentMon wasn't found at {ExePath}. Download Vanta again from the official release.");
         if (!processName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) processName += ".exe";
         if (Process.GetProcessesByName(Path.GetFileNameWithoutExtension(processName)).Length == 0)
             return Fail($"{processName} isn't running. Start the game first.");

@@ -318,7 +318,7 @@ public static class ClipToast
         var logo = new Image { Source = Logo, Width = 16, Height = 16 };
         RenderOptions.SetBitmapScalingMode(logo, BitmapScalingMode.HighQuality);
         brand.Children.Add(logo);
-        brand.Children.Add(new TextBlock { Text = "Pulse", FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = new SolidColorBrush(Color.FromRgb(0xA9, 0xA6, 0xA0)), Margin = new Thickness(5, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
+        brand.Children.Add(new TextBlock { Text = "Vanta", FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = new SolidColorBrush(Color.FromRgb(0xA9, 0xA6, 0xA0)), Margin = new Thickness(5, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
         Grid.SetColumn(brand, 2);
         row.Children.Add(brand);
 

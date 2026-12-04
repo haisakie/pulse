@@ -150,11 +150,11 @@ public partial class App : Application
                 {
                     st.AskedStartWithWindows = true;
                     Core.TweakEngine.Save();
-                    if (!Ui.AppStartup.IsOn && await window.Confirm(Ui.Loc.T("Start Pulse with Windows?"),
-                            Ui.Loc.T("Pulse can open quietly in the tray when you sign in, so your clips, macros, crosshair, GPU tune and match recaps are ready before you start a game. You can change this any time in Settings."),
+                    if (!Ui.AppStartup.IsOn && await window.Confirm(Ui.Loc.T("Start Vanta with Windows?"),
+                            Ui.Loc.T("Vanta can open quietly in the tray when you sign in, so your clips, macros, crosshair, GPU tune and match recaps are ready before you start a game. You can change this any time in Settings."),
                             Ui.Loc.T("Turn on"), Ui.Loc.T("Not now")))
                     {
-                        if (Ui.AppStartup.Set(true)) window.Toast(Ui.Loc.T("Pulse will start with Windows, in the tray."));
+                        if (Ui.AppStartup.Set(true)) window.Toast(Ui.Loc.T("Vanta will start with Windows, in the tray."));
                         else window.Toast(Ui.Loc.T("Windows didn't allow it."), ToastKind.Warning);
                     }
                     await Task.Delay(1500);
@@ -167,8 +167,8 @@ public partial class App : Application
                         Ui.Loc.T("Pulse needs admin rights to change system settings, so Windows asks every time you open it. Pulse can open with them straight away instead, using a Windows Task Scheduler entry. You can turn this off any time in Undo & restore."),
                         Ui.Loc.T("Skip it"), Ui.Loc.T("Keep asking")))
                 {
-                    if (Core.Elevation.Enable()) { Core.TweakEngine.AddLog("app", "Opens without the admin prompt"); window.Toast("Done. Next time Pulse opens without the admin prompt."); }
-                    else window.Toast("Windows didn't allow it. Pulse will keep asking.", ToastKind.Warning);
+                    if (Core.Elevation.Enable()) { Core.TweakEngine.AddLog("app", "Opens without the admin prompt"); window.Toast("Done. Next time Vanta opens without the admin prompt."); }
+                    else window.Toast("Windows didn't allow it. Vanta will keep asking.", ToastKind.Warning);
                 }
             }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         }
@@ -250,7 +250,7 @@ public partial class App : Application
         {
             ev.WaitOne();
             Dispatcher.BeginInvoke(() => window.QuitApp());
-        }) { IsBackground = true, Name = "Pulse takeover listener" };
+        }) { IsBackground = true, Name = "Vanta takeover listener" };
         t.Start();
     }
 
@@ -264,7 +264,7 @@ public partial class App : Application
                 ev.WaitOne();
                 Dispatcher.BeginInvoke(window.ShowFromTray);
             }
-        }) { IsBackground = true, Name = "Pulse show listener" };
+        }) { IsBackground = true, Name = "Vanta show listener" };
         t.Start();
     }
 
@@ -300,7 +300,7 @@ public partial class App : Application
                 var text = System.IO.File.ReadAllText(path);
                 System.IO.File.WriteAllText(path, text[^50_000..]);
             }
-            System.IO.File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {kind} (Pulse {version}, thread {System.Threading.Thread.CurrentThread.Name ?? System.Threading.Thread.CurrentThread.ManagedThreadId.ToString()})\r\n{ex}\r\n\r\n");
+            System.IO.File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {kind} (Vanta {version}, thread {System.Threading.Thread.CurrentThread.Name ?? System.Threading.Thread.CurrentThread.ManagedThreadId.ToString()})\r\n{ex}\r\n\r\n");
         }
         catch { }
     }
@@ -313,6 +313,6 @@ public partial class App : Application
         if (MainWindow is Pulse.MainWindow w && w.IsLoaded)
             _ = w.Alert("Something went wrong", e.Exception.Message + "\n\nNothing was left half-changed: tweaks roll back automatically if they fail.");
         else
-            MessageBox.Show(e.Exception.ToString(), "Pulse");
+            MessageBox.Show(e.Exception.ToString(), "Vanta");
     }
 }

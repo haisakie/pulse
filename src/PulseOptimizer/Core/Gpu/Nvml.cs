@@ -88,7 +88,7 @@ public static class Nvml
     {
         Success => "",
         NotSupported => "This card or driver doesn't allow it.",
-        NoPermission => "Windows didn't give Pulse permission (it needs to run as administrator).",
+        NoPermission => "Windows didn't give Vanta permission (it needs to run as administrator).",
         2 => "That value is outside what the card allows.",
         _ => "The driver said no (code " + code + ").",
     };
