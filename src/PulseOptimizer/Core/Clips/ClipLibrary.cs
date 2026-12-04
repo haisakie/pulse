@@ -359,6 +359,18 @@ public static class ClipLibrary
         return on.Select((x, i) => (x, i)).Where(p => p.x).Select(p => p.i + 1).ToList();
     }
 
+    /// <summary>
+    /// A track with its own volume (per clip, from the editor's mixer), kept in the same list of track numbers every
+    /// export already takes: 100% is the plain track number, anything else adds 1000 × percent.
+    /// </summary>
+    public static int WithGain(int track, double gain)
+    {
+        int pct = (int)Math.Round(Math.Clamp(gain, 0.01, 2.0) * 100);
+        return pct == 100 ? track : track + 1000 * pct;
+    }
+
+    public static (int Track, double Gain) SplitGain(int v) => v < 1000 ? (v, 1.0) : (v % 1000, v / 1000 / 100.0);
+
     /// <summary>FFmpeg options for the sound to keep: a track number, or -1 for none.</summary>
     internal static string AudioArgs(int track) => track < 0 ? "-an" : $"-map 0:a:{track}? -c:a aac -b:a 256k";
 
@@ -369,9 +381,15 @@ public static class ClipLibrary
     internal static string AudioArgs(IReadOnlyList<int> tracks, int inputIndex = 0)
     {
         if (tracks == null || tracks.Count == 0) return "-an";
-        if (tracks.Count == 1) return AudioArgs(tracks[0]);
-        var ins = string.Concat(tracks.Select(t => $"[{inputIndex}:a:{t}]"));
-        return $"-filter_complex \"{ins}amix=inputs={tracks.Count}:duration=longest:dropout_transition=0:normalize=0,alimiter=limit=0.97:level=0[aout]\" -map \"[aout]\" -c:a aac -b:a 256k";
+        var split = tracks.Select(SplitGain).ToList();
+        bool plain = split.All(x => Math.Abs(x.Gain - 1) < 0.001);
+        if (tracks.Count == 1 && plain) return AudioArgs(split[0].Track);
+        // Each source at its own volume, then mixed (a limiter keeps loud parts from crackling).
+        var g = CultureInfo.InvariantCulture;
+        var pre = string.Concat(split.Select((x, k) => $"[{inputIndex}:a:{x.Track}]volume={x.Gain.ToString("0.##", g)}[a{k}];"));
+        var ins = string.Concat(split.Select((_, k) => $"[a{k}]"));
+        var mix = tracks.Count == 1 ? "[a0]alimiter=limit=0.97:level=0[aout]" : $"{ins}amix=inputs={tracks.Count}:duration=longest:dropout_transition=0:normalize=0,alimiter=limit=0.97:level=0[aout]";
+        return $"-filter_complex \"{pre}{mix}\" -map \"[aout]\" -c:a aac -b:a 256k";
     }
 
     /// <summary>Clip length in seconds, read from FFmpeg's own report.</summary>
@@ -510,7 +528,7 @@ public static class ClipLibrary
             bool whole = to <= 0;
             int code = 0; string err = "";
             // One sound track (or none) can be copied as it is; several chosen tracks have to be mixed.
-            string a = audio == null ? "-map 0:a:0?" : audio.Count == 0 ? "" : audio.Count == 1 ? $"-map 0:a:{audio[0]}?" : null;
+            string a = audio == null ? "-map 0:a:0?" : audio.Count == 0 ? "" : audio.Count == 1 && audio[0] < 1000 ? $"-map 0:a:{audio[0]}?" : null;
             // A stretched-resolution clip only marked to show wide (non-square pixels) is re-encoded with square
             // pixels, so Discord, phones and every site show it stretched like in game, not squeezed to 4:3.
             if (whole && burn == null && isH264 && a != null && HasSquarePixels(info))

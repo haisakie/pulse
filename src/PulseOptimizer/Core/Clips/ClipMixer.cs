@@ -27,6 +27,7 @@ public sealed class ClipMixer : IDisposable
     readonly Stopwatch _clock = Stopwatch.StartNew();
     volatile bool _stop;
     int[] _chosen = { 0 };
+    float[] _gains = { 1f };
     double _videoPos, _videoAt; // the picture's position, and when it was reported (on _clock)
     bool _playing;
     double _cursor;              // seconds into the clip of the next sound written
@@ -63,7 +64,9 @@ public sealed class ClipMixer : IDisposable
     /// <summary>Which tracks to hear, mixed (0 = everything as recorded, 1+ = the separate sources). Empty = silence.</summary>
     public void SetChosen(IReadOnlyList<int> tracks)
     {
-        lock (_gate) _chosen = tracks.Where(t => t >= 0 && t < _tracks.Length).ToArray();
+        // Each entry may carry its own volume (ClipLibrary.WithGain).
+        var split = tracks.Select(ClipLibrary.SplitGain).Where(x => x.Track >= 0 && x.Track < _tracks.Length).ToArray();
+        lock (_gate) { _chosen = split.Select(x => x.Track).ToArray(); _gains = split.Select(x => (float)x.Gain).ToArray(); }
     }
 
     /// <summary>The picture's position and whether it's playing (call often, e.g. from the player's timer).</summary>
@@ -102,10 +105,11 @@ public sealed class ClipMixer : IDisposable
 
     void Fill(int index, int[] mix, byte[] read, short[] out16, double ahead)
     {
-        int[] chosen; bool playing; double target;
+        int[] chosen; float[] gains; bool playing; double target;
         lock (_gate)
         {
             chosen = _chosen;
+            gains = _gains;
             playing = _playing;
             target = _videoPos + (playing ? _clock.Elapsed.TotalSeconds - _videoAt : 0) + ahead;
         }
@@ -114,8 +118,10 @@ public sealed class ClipMixer : IDisposable
         {
             if (Math.Abs(_cursor - target) > ResyncSeconds) _cursor = target; // seek, loop or drift: follow the picture
             long first = (long)Math.Round(_cursor * Rate);
-            foreach (var t in chosen)
+            for (int ci = 0; ci < chosen.Length; ci++)
             {
+                int t = chosen[ci];
+                float gain = gains[ci];
                 if (first < 0 || first >= _frames[t]) continue;
                 int frames = (int)Math.Min(BufferFrames, _frames[t] - first);
                 var f = _tracks[t];
@@ -127,7 +133,8 @@ public sealed class ClipMixer : IDisposable
                     if (n <= 0) break;
                     got += n;
                 }
-                for (int s = 0; s < got / 2; s++) mix[s] += (short)(read[2 * s] | (read[2 * s + 1] << 8));
+                if (gain == 1f) for (int s = 0; s < got / 2; s++) mix[s] += (short)(read[2 * s] | (read[2 * s + 1] << 8));
+                else for (int s = 0; s < got / 2; s++) mix[s] += (int)((short)(read[2 * s] | (read[2 * s + 1] << 8)) * gain);
             }
             _cursor += BufferMs / 1000.0;
         }

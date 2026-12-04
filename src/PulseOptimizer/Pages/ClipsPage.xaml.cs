@@ -1214,7 +1214,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         else { _prepKey = null; _prepTask = null; _prepCancel = null; return; }
         // Like Medal: with "Have links ready" on, the copy goes up right away, so Share link only has to copy it.
         // Nothing is public until you share it: a link nobody copied is taken down after 3 hours.
-        if (S.InstantLinks && GameSessionService.GameFrameMs <= 0 && (_inputs == null || _inputMode == "off") && _trackOn.All(x => x))
+        if (S.InstantLinks && GameSessionService.GameFrameMs <= 0 && (_inputs == null || _inputMode == "off") && _trackOn.All(x => x) && AudioUntouched)
             StartUploadAhead(key, clip, from, to, seconds);
     }
 
@@ -1296,8 +1296,8 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
     {
         if (SaveCopyBtn == null) return;
         bool trimmed = Timeline.Start > 0.05 || Timeline.End < Timeline.Duration - 0.05;
-        bool muted = _trackOn.Any(x => !x);
-        SaveCopyBtn.Content = Loc.T(trimmed ? "Save trimmed copy" : muted ? "Save copy without muted sounds" : "Save a copy");
+        bool muted = _trackOn.Any(x => !x) || !AudioUntouched;
+        SaveCopyBtn.Content = Loc.T(trimmed ? "Save trimmed copy" : muted ? "Save copy with your sound mix" : "Save a copy");
     }
 
     static string Clock(double s) => TimeSpan.FromSeconds(Math.Max(0, s)).ToString(s >= 3600 ? @"h\:mm\:ss" : @"m\:ss\.f", CultureInfo.InvariantCulture);
@@ -1339,27 +1339,52 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
     string _partsDir;
     double _lastPos = -1;
 
+    /// <summary>Each source's volume in this clip (0 = muted, 1 = as recorded, up to 1.5), in the order of the rows.</summary>
+    List<double> _trackVol = new();
+    bool AudioUntouched => _trackVol.All(v => Math.Abs(v - 1) < 0.01);
+
+    /// <summary>
+    /// The mixer: one row per source (game, Discord, music, microphone…) with a mute button and a volume slider.
+    /// What you set is what you hear while you watch, and what copies, links and Discord copies keep.
+    /// </summary>
     void BuildTrackToggles()
     {
         var parts = _trackNames.Count >= 2 ? ClipLibrary.SwitchTracks(_trackNames).Select(i => _trackNames[i]).ToList() : _trackNames.Select(_ => "Sound").ToList();
         _trackOn = parts.Select(_ => true).ToList();
+        _trackVol = parts.Select(_ => 1.0).ToList();
         AudioPanel.Visibility = parts.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         AudioRows.Children.Clear();
         for (int i = 0; i < parts.Count; i++)
         {
             int index = i;
-            var icon = new TextBlock { Style = (Style)FindResource("IconText"), FontSize = 14, Width = 22 };
-            var label = new TextBlock { Text = Loc.T(parts[i]), FontWeight = FontWeights.SemiBold, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-            var row = new Button { Style = (Style)FindResource("GhostButton"), HorizontalContentAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 4), BorderThickness = new Thickness(0) };
-            row.Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { icon, label } };
+            var icon = new TextBlock { Style = (Style)FindResource("IconText"), FontSize = 14, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            var mute = new Button { Style = (Style)FindResource("GhostButton"), Width = 34, Height = 30, Padding = new Thickness(0), BorderThickness = new Thickness(0), Content = icon, ToolTip = Loc.T("Mute") };
+            var label = new TextBlock { Text = Loc.T(parts[i]), FontWeight = FontWeights.SemiBold, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Width = 92, TextTrimming = TextTrimming.CharacterEllipsis };
+            var slider = new Slider { Minimum = 0, Maximum = 1.5, Value = 1, Width = 130, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 6, 0), IsMoveToPointEnabled = true, SmallChange = 0.05, LargeChange = 0.1 };
+            var pct = new TextBlock { Width = 40, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center, FontSize = 12, Foreground = (Brush)FindResource("TextDimBrush") };
+            double before = 1;
             void Show()
             {
-                icon.Text = _trackOn[index] ? "\uE767" : "\uE74F";
-                icon.Foreground = _trackOn[index] ? (Brush)FindResource("TextBrush") : (Brush)FindResource("BadBrush");
-                label.Foreground = _trackOn[index] ? (Brush)FindResource("TextBrush") : (Brush)FindResource("TextDimBrush");
-                label.TextDecorations = _trackOn[index] ? null : TextDecorations.Strikethrough;
+                bool on = _trackVol[index] > 0.005;
+                icon.Text = on ? "\uE767" : "\uE74F";
+                icon.Foreground = on ? (Brush)FindResource("TextBrush") : (Brush)FindResource("BadBrush");
+                label.Foreground = on ? (Brush)FindResource("TextBrush") : (Brush)FindResource("TextDimBrush");
+                pct.Text = on ? $"{Math.Round(_trackVol[index] * 100)}%" : Loc.T("Off");
             }
-            row.Click += (_, _) => { _trackOn[index] = !_trackOn[index]; Show(); ApplyAudio(); };
+            void Set(double v)
+            {
+                _trackVol[index] = Math.Round(v * 20) / 20;   // 5% steps
+                _trackOn[index] = _trackVol[index] > 0.005;
+                Show();
+                ApplyAudio();
+            }
+            slider.ValueChanged += (_, e) => { if (Math.Abs(e.NewValue - _trackVol[index]) > 0.001) Set(e.NewValue); };
+            mute.Click += (_, _) =>
+            {
+                if (_trackVol[index] > 0.005) { before = _trackVol[index]; slider.Value = 0; }
+                else slider.Value = before > 0.005 ? before : 1;
+            };
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 2, 0, 2), Children = { mute, label, slider, pct } };
             Show();
             AudioRows.Children.Add(row);
         }
@@ -1368,7 +1393,18 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
 
     /// <summary>Which tracks the exported copy keeps: all of them (track 1, the full mix), some parts mixed, or none.</summary>
     /// <summary>Null (keep the original sound) until the clip's sound tracks are known, so a quick trim is never silent.</summary>
-    List<int> ChosenTracks() => _trackOn.Count == 0 ? null : (_trackNames.Count >= 2 ? ClipLibrary.ChooseTracks(_trackNames, _trackOn) : ClipLibrary.ChooseTracks(_trackNames.Count, _trackOn));
+    List<int> ChosenTracks()
+    {
+        if (_trackOn.Count == 0) return null;
+        var basic = _trackNames.Count >= 2 ? ClipLibrary.ChooseTracks(_trackNames, _trackOn) : ClipLibrary.ChooseTracks(_trackNames.Count, _trackOn);
+        // Only mutes (everything left on at 100%): the plain tracks, so nothing is re-mixed that doesn't need to be.
+        if (_trackVol.Where((v, k) => _trackOn[k]).All(v => Math.Abs(v - 1) < 0.01)) return basic;
+        // Volumes changed: the separate sources, each at its own volume.
+        if (_trackNames.Count < 2) return _trackVol[0] > 0.005 ? new List<int> { ClipLibrary.WithGain(0, _trackVol[0]) } : new List<int>();
+        var parts = ClipLibrary.SwitchTracks(_trackNames);
+        return parts.Select((t, k) => (t, k)).Where(x => x.k < _trackVol.Count && _trackVol[x.k] > 0.005)
+            .Select(x => ClipLibrary.WithGain(x.t, _trackVol[x.k])).ToList();
+    }
 
     void AudioBtn_Click(object sender, RoutedEventArgs e) => AudioPopup.IsOpen = !AudioPopup.IsOpen;
 
@@ -1377,7 +1413,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
     {
         var chosen = ChosenTracks() ?? new List<int> { 0 };
         int muted = _trackOn.Count(x => !x);
-        AudioBtnText.Text = muted == 0 ? Loc.T("Audio") : Loc.F("Audio ({0} muted)", muted);
+        AudioBtnText.Text = muted > 0 ? Loc.F("Audio ({0} muted)", muted) : !AudioUntouched ? Loc.T("Audio (mixed)") : Loc.T("Audio");
         AudioGlyph.Text = chosen.Count == 0 ? "\uE74F" : "\uE767";
         UpdateSaveLabel();
         if (_mixer != null)
@@ -1644,7 +1680,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         }
         if (S.Links.TryGetValue(key, out var had) && !had.Expired && !string.IsNullOrEmpty(had.Id) && Math.Abs(had.From - from) < 0.05 && Math.Abs(had.To - to) < 0.05
             // A link made ahead has every sound track and no inputs drawn on: use it only when that's what's asked for.
-            && (!had.Unshared || ((_inputs == null || _inputMode == "off") && _trackOn.All(x => x))))
+            && (!had.Unshared || ((_inputs == null || _inputMode == "off") && _trackOn.All(x => x) && AudioUntouched)))
         {
             if (had.Unshared) { had.Unshared = false; TweakEngine.Save(); }
             CopyLink(had.Url);
