@@ -1727,7 +1727,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
             if (!up.IsCompleted)
             {
                 var steps0 = new List<ProgressStep> { new("Uploading") };
-                MainWindow.Instance.ShowSteps("Sharing a link", "It started uploading when you opened the clip.", steps0, "");
+                MainWindow.Instance.ShowSteps("Sharing a link", "It started uploading when you opened the clip. Links look slightly below the original clip.", steps0, "");
                 steps0[0].Start();
                 var tick = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
                 tick.Tick += (_, _) => steps0[0].Detail = $"{_upProgress:0%}";
@@ -1768,7 +1768,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         if (h264 == null) return;
         Player.Pause(); _playing = false; PlayGlyph.Text = "";
         var steps = new List<ProgressStep> { new("Getting the clip ready"), new("Uploading") { Weight = 3 } };
-        MainWindow.Instance.ShowSteps("Sharing a link", "Anyone with the link can watch it, right inside Discord. No Nitro needed.", steps, "");
+        MainWindow.Instance.ShowSteps("Sharing a link", "Anyone with the link can watch it, right inside Discord. No Nitro needed. Links look slightly below the original clip.", steps, "");
         using var cancel = new CancellationTokenSource();
         MainWindow.Instance.AllowStepStop(() => cancel.Cancel(), "Cancel", "Cancelling…");
         steps[0].Start();
@@ -1839,7 +1839,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         if (enc == null) return;
         Player.Pause(); _playing = false; PlayGlyph.Text = "";
         var steps = new List<ProgressStep> { new("Shrinking to fit Discord") };
-        MainWindow.Instance.ShowSteps("Making a Discord copy", "1080p, as sharp as fits in 10 MB, made on your graphics card. Clips up to about 20 seconds stay at 60 FPS; longer ones use 30 FPS so they stay 1080p.", steps, "");
+        MainWindow.Instance.ShowSteps("Making a Discord copy", "1080p, as sharp as fits in 10 MB, made on your graphics card. Clips up to about 20 seconds stay at 60 FPS; longer ones use 30 FPS so they stay 1080p. It looks slightly below the original clip.", steps, "");
         steps[0].Start();
         try
         {
