@@ -57,6 +57,12 @@ public static class ClipLibrary
     /// older ones (".jpg") are simply remade, a few at a time, as the library opens.
     /// </summary>
     public static string ThumbFor(string clip) => System.IO.Path.Combine(ThumbDir(System.IO.Path.GetDirectoryName(clip)!), System.IO.Path.GetFileNameWithoutExtension(clip) + ".t2.jpg");
+    /// <summary>A picture file with real content (an interrupted or failed one is empty or a few bytes).</summary>
+    internal static bool GoodPicture(string path)
+    {
+        try { return new FileInfo(path) is { Exists: true, Length: > 1500 }; } catch { return false; }
+    }
+
     static string OldThumbFor(string clip) => System.IO.Path.Combine(ThumbDir(System.IO.Path.GetDirectoryName(clip)!), System.IO.Path.GetFileNameWithoutExtension(clip) + ".jpg");
 
     public static List<ClipFile> List(ClipSettings s)
@@ -67,7 +73,8 @@ public static class ClipLibrary
             .Select(f => new ClipFile
             {
                 Path = f.FullName, Created = f.CreationTime, Size = f.Length,
-                Thumbnail = File.Exists(ThumbFor(f.FullName)) ? ThumbFor(f.FullName) : null,
+                // The new picture, else the older one (until it's remade at the play), never an empty file.
+                Thumbnail = GoodPicture(ThumbFor(f.FullName)) ? ThumbFor(f.FullName) : GoodPicture(OldThumbFor(f.FullName)) ? OldThumbFor(f.FullName) : null,
                 Favorite = s.Favorites.Contains(f.Name, StringComparer.OrdinalIgnoreCase),
                 // Auto clips' titles are kept by name without ".mp4" (older ones with it): either finds it.
                 Title = s.Titles.TryGetValue(System.IO.Path.GetFileNameWithoutExtension(f.Name), out var t) || s.Titles.TryGetValue(f.Name, out t) ? t : null,
@@ -148,12 +155,17 @@ public static class ClipLibrary
         double seconds = 0;
         try { seconds = Mp4Seconds(new FileInfo(clip)); } catch { }
         if (at < 0) at = ThumbMoment(seconds, LoadEnd(clip) is DateTime end ? Pulse.Core.Games.MomentLog.ForClip(end, seconds) : null);
-        var ss = Math.Max(0, at).ToString("0.###", CultureInfo.InvariantCulture);
-        var (code, _) = await Ffmpeg.Run($"-hide_banner -loglevel error -y -ss {ss} -i \"{clip}\" -frames:v 1 -vf {SquarePixels},scale=480:-2 -q:v 3 \"{thumb}\"", timeoutMs: 30_000);
-        // Past the end (a length that couldn't be read): the first second, as before.
-        if (code != 0 || !File.Exists(thumb))
-            (code, _) = await Ffmpeg.Run($"-hide_banner -loglevel error -y -ss 1 -i \"{clip}\" -frames:v 1 -vf {SquarePixels},scale=480:-2 -q:v 3 \"{thumb}\"", timeoutMs: 30_000);
-        if (code == 0 && File.Exists(thumb)) { try { File.Delete(OldThumbFor(clip)); } catch { } return thumb; }
+        // The moment first; if that gives no picture (a length read wrong, a seek past the end, a frame that won't
+        // decode), earlier and earlier until one does. A picture only counts when it has real content: an empty
+        // file left by a failed try used to stay as the card's picture, so cards showed black.
+        foreach (var t in new[] { at, at * 0.5, 1.0, 0.0 }.Where(x => x >= 0).Distinct())
+        {
+            try { File.Delete(thumb); } catch { }
+            var ss = t.ToString("0.###", CultureInfo.InvariantCulture);
+            var (code, _) = await Ffmpeg.Run($"-hide_banner -loglevel error -y -ss {ss} -i \"{clip}\" -frames:v 1 -update 1 -vf {SquarePixels},scale=480:-2 -q:v 3 \"{thumb}\"", timeoutMs: 30_000);
+            if (code == 0 && GoodPicture(thumb)) { try { File.Delete(OldThumbFor(clip)); } catch { } return thumb; }
+        }
+        try { File.Delete(thumb); } catch { }
         return null;
     }
 
@@ -347,6 +359,18 @@ public static class ClipLibrary
         return on.Select((x, i) => (x, i)).Where(p => p.x).Select(p => p.i + 1).ToList();
     }
 
+    /// <summary>
+    /// A track with its own volume (per clip, from the editor's mixer), kept in the same list of track numbers every
+    /// export already takes: 100% is the plain track number, anything else adds 1000 × percent.
+    /// </summary>
+    public static int WithGain(int track, double gain)
+    {
+        int pct = (int)Math.Round(Math.Clamp(gain, 0.01, 2.0) * 100);
+        return pct == 100 ? track : track + 1000 * pct;
+    }
+
+    public static (int Track, double Gain) SplitGain(int v) => v < 1000 ? (v, 1.0) : (v % 1000, v / 1000 / 100.0);
+
     /// <summary>FFmpeg options for the sound to keep: a track number, or -1 for none.</summary>
     internal static string AudioArgs(int track) => track < 0 ? "-an" : $"-map 0:a:{track}? -c:a aac -b:a 256k";
 
@@ -357,9 +381,20 @@ public static class ClipLibrary
     internal static string AudioArgs(IReadOnlyList<int> tracks, int inputIndex = 0)
     {
         if (tracks == null || tracks.Count == 0) return "-an";
-        if (tracks.Count == 1) return AudioArgs(tracks[0]);
-        var ins = string.Concat(tracks.Select(t => $"[{inputIndex}:a:{t}]"));
-        return $"-filter_complex \"{ins}amix=inputs={tracks.Count}:duration=longest:dropout_transition=0:normalize=0,alimiter=limit=0.97:level=0[aout]\" -map \"[aout]\" -c:a aac -b:a 256k";
+        var split = tracks.Select(SplitGain).ToList();
+        bool plain = split.All(x => Math.Abs(x.Gain - 1) < 0.001);
+        if (tracks.Count == 1 && plain) return AudioArgs(split[0].Track);
+        if (plain)
+        {
+            var plainIns = string.Concat(split.Select(x => $"[{inputIndex}:a:{x.Track}]"));
+            return $"-filter_complex \"{plainIns}amix=inputs={tracks.Count}:duration=longest:dropout_transition=0:normalize=0,alimiter=limit=0.97:level=0[aout]\" -map \"[aout]\" -c:a aac -b:a 256k";
+        }
+        // Each source at its own volume, then mixed (a limiter keeps loud parts from crackling).
+        var g = CultureInfo.InvariantCulture;
+        var pre = string.Concat(split.Select((x, k) => $"[{inputIndex}:a:{x.Track}]volume={x.Gain.ToString("0.##", g)}[a{k}];"));
+        var ins = string.Concat(split.Select((_, k) => $"[a{k}]"));
+        var mix = tracks.Count == 1 ? "[a0]alimiter=limit=0.97:level=0[aout]" : $"{ins}amix=inputs={tracks.Count}:duration=longest:dropout_transition=0:normalize=0,alimiter=limit=0.97:level=0[aout]";
+        return $"-filter_complex \"{pre}{mix}\" -map \"[aout]\" -c:a aac -b:a 256k";
     }
 
     /// <summary>Clip length in seconds, read from FFmpeg's own report.</summary>
@@ -498,7 +533,7 @@ public static class ClipLibrary
             bool whole = to <= 0;
             int code = 0; string err = "";
             // One sound track (or none) can be copied as it is; several chosen tracks have to be mixed.
-            string a = audio == null ? "-map 0:a:0?" : audio.Count == 0 ? "" : audio.Count == 1 ? $"-map 0:a:{audio[0]}?" : null;
+            string a = audio == null ? "-map 0:a:0?" : audio.Count == 0 ? "" : audio.Count == 1 && audio[0] < 1000 ? $"-map 0:a:{audio[0]}?" : null;
             // A stretched-resolution clip only marked to show wide (non-square pixels) is re-encoded with square
             // pixels, so Discord, phones and every site show it stretched like in game, not squeezed to 4:3.
             if (whole && burn == null && isH264 && a != null && HasSquarePixels(info))
@@ -514,7 +549,7 @@ public static class ClipLibrary
             foreach (double margin in new[] { 0.88, 0.7, 0.5 })
             {
                 var (rate, height) = LinkQuality(maxBytes * margin, seconds, mbps, srcHeight);
-                (code, err) = await Ffmpeg.Run($"-hide_banner -loglevel error -y {ss}-i \"{clip}\" {OverlayInput(burn)} {t}{VideoArgs(burn, height)} {Encoders.Options(h264, rate, 60, fast: true)} {AudioArgs(audio ?? new[] { 0 })} -movflags +faststart \"{dest}\"", ct, background: background);
+                (code, err) = await Ffmpeg.Run($"-hide_banner -loglevel error -y {ss}-i \"{clip}\" {OverlayInput(burn)} {t}{VideoArgs(burn, height)} {Encoders.Options(h264, rate, 60, fast: !background)} {AudioArgs(audio ?? new[] { 0 })} -movflags +faststart \"{dest}\"", ct, background: background);
                 if (code != 0 || !File.Exists(dest)) break;
                 if (new FileInfo(dest).Length <= maxBytes) return dest;
             }
@@ -537,7 +572,9 @@ public static class ClipLibrary
     /// The most a link copy uses: 12 Mb/s at 1080p60 plays clean in Discord's player (Medal and YouTube stream about
     /// this or less), and the file is about a third the size of a 35 Mb/s recording, so it uploads about three times faster.
     /// </summary>
-    internal const int LinkMaxMbps = 12;
+    /// <summary>8 Mb/s at 1080p60 with the encoder's quality preset (made ahead, so there's time): looks the same in
+    /// Discord's player as 12 did, and uploads in two thirds of the time.</summary>
+    internal const int LinkMaxMbps = 8;
 
     internal static (int Mbps, int Height) LinkQuality(double bytes, double seconds, int clipMbps, int srcHeight)
     {

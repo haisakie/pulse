@@ -162,8 +162,7 @@ public partial class HomePage : UserControl, IPage
         HeroStats.Children.Clear();
         if (last.HasFps)
         {
-            double ratio = last.AvgFps > 0 ? last.Low1 / last.AvgFps : 0;
-            var (word, brush) = ratio >= 0.7 ? ("Smooth", "GoodBrush") : ratio >= 0.5 ? ("Some stutter", "WarnBrush") : ("Choppy", "BadBrush");
+            var (word, brush) = Pulse.Ui.GameBanner.Feel(last);   // the same rule as everywhere else: hitches you'd feel
             HeroStats.Children.Add(Stat(last.AvgFps, Loc.T("average FPS"), 0));
             HeroStats.Children.Add(Stat(last.Low1, Loc.T("1% low"), 90));
             HeroStats.Children.Add(Stat(Loc.T(word), Loc.T("how it felt"), brush));

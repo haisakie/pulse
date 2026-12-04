@@ -326,8 +326,15 @@
                             <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                             <TextBlock Style="{StaticResource RowLabel}" Text="Have links ready"/>
                             <TextBlock Grid.Column="1" Style="{StaticResource Body}" FontSize="12" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="460" HorizontalAlignment="Left"
-                                       Text="When you close a game, Vanta uploads your newest clip from it, so Share link copies it instantly. If you don't copy the link within 3 hours, the clip is taken off the server. Uses some upload right after you play."/>
+                                       Text="Like Medal: the clip you open (and your newest clip when a game closes) starts uploading right away, so Share link copies it instantly. Never while a game runs. A link you don't copy within 3 hours is taken off the server."/>
                             <CheckBox x:Name="InstantLinksSwitch" Grid.Column="2" Style="{StaticResource Switch}" Click="Setting_Click"/>
+                        </Grid>
+                        <Grid Style="{StaticResource Row}">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource RowLabel}" Text="Your name on links"/>
+                            <TextBlock Grid.Column="1" Style="{StaticResource Body}" FontSize="12" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="460" HorizontalAlignment="Left"
+                                       Text="Shown on your clip links and in Discord, like a Medal username. Leave it empty to stay anonymous."/>
+                            <TextBox x:Name="LinkNameBox" Grid.Column="2" Width="180" Style="{StaticResource SearchBox}" Tag="Your name" MaxLength="32" LostKeyboardFocus="LinkName_Changed"/>
                         </Grid>
                         <Grid Style="{StaticResource Row}">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -737,10 +744,10 @@
                                 </StackPanel>
                             </Button>
                             <Popup x:Name="AudioPopup" PlacementTarget="{Binding ElementName=AudioBtn}" Placement="Top" VerticalOffset="-8" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade">
-                                <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="8" MinWidth="230">
+                                <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="8" MinWidth="340">
                                     <Border.Effect><DropShadowEffect BlurRadius="24" ShadowDepth="4" Opacity="0.5" Color="Black"/></Border.Effect>
                                     <StackPanel>
-                                        <TextBlock Text="Click a sound to mute it" FontSize="11" Foreground="{StaticResource TextDimBrush}" Margin="8,4,8,8"/>
+                                        <TextBlock Text="Each sound in this clip: mute it or set its volume" FontSize="11" Foreground="{StaticResource TextDimBrush}" Margin="8,4,8,8"/>
                                         <StackPanel x:Name="AudioRows"/>
                                     </StackPanel>
                                 </Border>

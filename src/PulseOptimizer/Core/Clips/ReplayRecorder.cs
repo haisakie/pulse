@@ -391,9 +391,9 @@ public sealed class ReplayRecorder : IDisposable
         var ts = Path.Combine(Path.GetTempPath(), $"pulse-clip-{Guid.NewGuid():N}.ts");
         try
         {
-            long n;
-            double clipStart = _ring.StartTimeFor(seconds, Now);
-            await using (var f = File.Create(ts)) n = _ring.SaveTo(f, seconds, Now);
+            double now = Now, clipStart = _ring.StartTimeFor(seconds, now);
+            // Writing the replay out (tens of MB) happens on a worker: pressing the key never hitches the app.
+            long n = await Task.Run(() => { using var f = File.Create(ts); return _ring.SaveTo(f, seconds, now); }, ct);
             if (n == 0) throw new InvalidOperationException("There's nothing in the replay yet. It fills up a few seconds after a game starts.");
             var mp4 = UniquePath(folder, name);
             // -t caps the length even if keyframes were far apart (the clip starts at a keyframe, so it's never shorter).
@@ -414,8 +414,8 @@ public sealed class ReplayRecorder : IDisposable
         var ts = Path.Combine(Path.GetTempPath(), $"pulse-shot-{Guid.NewGuid():N}.ts");
         try
         {
-            long n;
-            await using (var f = File.Create(ts)) n = _ring.SaveTo(f, 0.5, Now);
+            double now = Now;
+            long n = await Task.Run(() => { using var f = File.Create(ts); return _ring.SaveTo(f, 0.5, now); }, ct);
             if (n == 0) throw new InvalidOperationException("There's nothing in the replay yet. It fills up a few seconds after a game starts.");
             var png = Path.ChangeExtension(UniquePath(folder, name), ".png");
             var (code, err) = await Ffmpeg.Run($"-hide_banner -loglevel error -y -i \"{ts}\" -an -update 1 \"{png}\"", ct, 60_000);

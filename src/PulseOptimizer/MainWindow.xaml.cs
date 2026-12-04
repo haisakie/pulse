@@ -66,6 +66,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         Instance = this;
         BuildSections();
+        Loaded += (_, _) => LogoPulse(true, intro: true);
         LangLabel.Text = Ui.Loc.Current == "pt-BR" ? "PT" : Ui.Loc.Current.ToUpperInvariant();
         Loaded += OnLoaded;
         StartUpdateChecks();
@@ -709,10 +710,55 @@ public partial class MainWindow : Window
     /// Stops everything only the window needs (live stats, animations) and hands memory back to Windows. With
     /// <paramref name="dropScreens"/> (hidden in the tray) the screens themselves are let go too and rebuilt when Pulse opens.
     /// </summary>
+    /// <summary>
+    /// The logo's glow breathes: a slow, eased swell of light and a hair of scale (sine in and out, so it never
+    /// snaps), like a heartbeat at rest. A short entrance the first time the window shows. It stops while Vanta is
+    /// minimized or in the tray, so it never costs anything next to a game.
+    /// </summary>
+    void LogoPulse(bool on, bool intro = false)
+    {
+        // Only opacity and scale are animated (both done by the graphics card), never a blur, so the breathing costs
+        // nothing and stays perfectly smooth.
+        var ease = new System.Windows.Media.Animation.SineEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseInOut };
+        System.Windows.Media.Animation.DoubleAnimation Breathe(double from, double to, double begin = 0) => new(from, to, TimeSpan.FromSeconds(2.4))
+        {
+            AutoReverse = true, RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever, EasingFunction = ease,
+            BeginTime = TimeSpan.FromSeconds(begin),
+        };
+        void Scale(ScaleTransform t, System.Windows.Media.Animation.AnimationTimeline a, System.Windows.Media.Animation.HandoffBehavior h = System.Windows.Media.Animation.HandoffBehavior.SnapshotAndReplace)
+        {
+            t.BeginAnimation(ScaleTransform.ScaleXProperty, a, h);
+            t.BeginAnimation(ScaleTransform.ScaleYProperty, a, h);
+        }
+        if (!on)
+        {
+            LogoGlowImage.BeginAnimation(OpacityProperty, null);
+            Scale(LogoGlowScale, null);
+            Scale(LogoScale, null);
+            return;
+        }
+        double start = 0;
+        if (intro)
+        {
+            // In: the mark grows into place with a soft overshoot while its glow flares and settles.
+            var back = new System.Windows.Media.Animation.BackEase { Amplitude = 0.35, EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
+            Scale(LogoScale, new System.Windows.Media.Animation.DoubleAnimation(0.6, 1, TimeSpan.FromMilliseconds(900)) { EasingFunction = back });
+            LogoMark.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(500)));
+            LogoGlowImage.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(800)) { EasingFunction = ease });
+            start = 0.9;
+        }
+        // After the entrance the glow starts bright and eases down, so the hand-over is seamless.
+        var compose = System.Windows.Media.Animation.HandoffBehavior.Compose;
+        LogoGlowImage.BeginAnimation(OpacityProperty, intro ? Breathe(1, 0.35, start) : Breathe(0.35, 1, start), compose);
+        Scale(LogoGlowScale, intro ? Breathe(1.12, 0.9, start) : Breathe(0.9, 1.12, start), compose);
+        Scale(LogoScale, Breathe(1, 1.04, start), compose);
+    }
+
     void GoLean(bool dropScreens)
     {
         if (_lean) return;
         _lean = true;
+        LogoPulse(false);
         LiveStats.Updated -= UpdateMini;
         LiveStats.Stop();
         if (dropScreens && Overlay.Visibility != Visibility.Visible) // nothing running in a dialog
@@ -741,6 +787,7 @@ public partial class MainWindow : Window
     {
         if (!_lean) return;
         _lean = false;
+        LogoPulse(true);
         _leanTrim?.Stop();
         LiveStats.Updated += UpdateMini;
         LiveStats.Start();

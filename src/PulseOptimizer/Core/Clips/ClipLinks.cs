@@ -48,12 +48,12 @@ public static class ClipLinks
 
     /// <summary>Uploads <paramref name="file"/> (an H.264 MP4) and returns its link. <paramref name="progress"/> goes 0 → 1.</summary>
     public static async Task<SharedLink> Share(string file, string thumbnail, string title, string game, int width, int height, double seconds,
-        IProgress<double> progress = null, CancellationToken ct = default, Action<string> linkReady = null)
+        IProgress<double> progress = null, CancellationToken ct = default, Action<string> linkReady = null, string author = null)
     {
         long size = new FileInfo(file).Length;
         if (size > MaxBytes) throw new InvalidOperationException("This clip is too long to share as a link. Trim it to a few minutes and try again.");
 
-        var start = await Send<Started>(HttpMethod.Post, "/api/clips", null, Json(new { size, title, game, width, height, seconds }), ct);
+        var start = await Send<Started>(HttpMethod.Post, "/api/clips", null, Json(new { size, title, game, width, height, seconds, author = author ?? "" }), ct);
         // The picture goes first (it's small), so a link pasted while the video uploads already shows it.
         if (thumbnail != null && File.Exists(thumbnail) && new FileInfo(thumbnail).Length < 1_500_000)
             try { await Send<JsonElement>(HttpMethod.Put, $"/api/clips/{start.id}/thumb", start.token, new ByteArrayContent(await File.ReadAllBytesAsync(thumbnail, ct)), ct); } catch (OperationCanceledException) { throw; } catch { }

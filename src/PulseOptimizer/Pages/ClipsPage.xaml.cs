@@ -29,7 +29,7 @@ public class ClipVm : Observable
             if (_image == null && !_imageTried && Clip?.Thumbnail != null) { _imageTried = true; _image = ClipsPage.LoadImage(Clip.Thumbnail); }
             return _image;
         }
-        set { _image = value; _imageTried = true; }
+        set { _image = value; _imageTried = true; Raise(); }
     }
     public string Info { get; init; }
 
@@ -472,6 +472,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         HighlightsSwitch.IsChecked = S.ValorantHighlights;
         PadViewerBox.Text = S.PadViewerUrl ?? "";
         InstantLinksSwitch.IsChecked = S.InstantLinks;
+        LinkNameBox.Text = S.LinkName ?? "";
         RecapSwitch.IsChecked = S.MatchRecaps;
         OpenAfterSwitch.IsChecked = S.OpenClipsAfterClip;
         FolderText.Text = S.ClipsFolder;
@@ -695,13 +696,29 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         if (_openWhenLoaded != null && OpenWaiting()) _openWhenLoaded = null;
 
         // Pictures for clips saved by another copy or before thumbnails existed.
-        if (Ffmpeg.Installed && vms.Any(v => v.Clip.Thumbnail == null))
+        // Also older pictures (taken at the first second) are remade at the play, newest clips first, a few at a
+        // time and off the UI thread; each card updates as its picture arrives.
+        static bool Stale(ClipVm v) => v.Clip.Thumbnail == null || !v.Clip.Thumbnail.EndsWith(".t2.jpg", StringComparison.OrdinalIgnoreCase);
+        if (Ffmpeg.Installed && !_thumbsBusy && vms.Any(Stale))
         {
-            foreach (var v in vms.Where(v => v.Clip.Thumbnail == null).Take(30))
-                try { await ClipLibrary.MakeThumbnail(v.Clip.Path); } catch { }
-            if (vms.Any(v => v.Clip.Thumbnail == null && File.Exists(ClipLibrary.ThumbFor(v.Clip.Path)))) LoadLibrary();
+            _thumbsBusy = true;
+            try
+            {
+                foreach (var v in vms.Where(Stale).Take(40).ToList())
+                {
+                    if (GameSessionService.GameFrameMs > 0) break; // never while a game runs
+                    string made = null;
+                    try { made = await Task.Run(() => ClipLibrary.MakeThumbnail(v.Clip.Path)); } catch { }
+                    if (made == null) continue;
+                    v.Clip.Thumbnail = made;
+                    v.Image = LoadImage(made);
+                }
+            }
+            finally { _thumbsBusy = false; }
         }
     }
+
+    bool _thumbsBusy;
 
     // ───────── Match recaps ─────────
 
@@ -1020,9 +1037,24 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         _ = LoadParts(vm.Clip.Path);
     }
 
+    string _openedPath;
+
     async void Player_Opened(object sender, RoutedEventArgs e)
     {
         var d = Player.NaturalDuration.HasTimeSpan ? Player.NaturalDuration.TimeSpan.TotalSeconds : 0;
+        // The same clip opened again (the player moved in or out of full screen, which reopens it): keep the trim
+        // and the place you were at. Before, leaving full screen with Escape reset the trim you'd just made.
+        bool again = _open != null && _openedPath == _open.Clip.Path && Math.Abs(Timeline.Duration - Math.Max(d, 0.1)) < 0.05;
+        if (again)
+        {
+            var (keepStart, keepEnd, pos) = (Timeline.Start, Timeline.End, Timeline.Position);
+            UpdateTimes();
+            if (pos > 0.05) Player.Position = TimeSpan.FromSeconds(pos);
+            Timeline.Start = keepStart; Timeline.End = keepEnd;
+            if (_playing) Player.Play();
+            return;
+        }
+        _openedPath = _open?.Clip.Path;
         Timeline.Duration = Math.Max(d, 0.1);
         Timeline.Start = 0;
         Timeline.End = Timeline.Duration;
@@ -1179,7 +1211,54 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         // dropped and DropPrep deletes it.
         if (_prepTask != task) return;
         if (file != null) _prepFile = file;
-        else { _prepKey = null; _prepTask = null; _prepCancel = null; }
+        else { _prepKey = null; _prepTask = null; _prepCancel = null; return; }
+        // Like Medal: with "Have links ready" on, the copy goes up right away, so Share link only has to copy it.
+        // Nothing is public until you share it: a link nobody copied is taken down after 3 hours.
+        if (S.InstantLinks && GameSessionService.GameFrameMs <= 0 && (_inputs == null || _inputMode == "off") && _trackOn.All(x => x) && AudioUntouched)
+            StartUploadAhead(key, clip, from, to, seconds);
+    }
+
+    // ───────── upload made ahead ─────────
+    string _upKey;
+    Task<SharedLink> _upTask;
+    CancellationTokenSource _upCancel;
+    double _upProgress;
+
+    void StartUploadAhead(string key, ClipFile clip, double from, double to, double seconds)
+    {
+        if (_upKey == key && _upTask != null) return;
+        CancelUploadAhead();
+        // The upload takes the file made ahead (and deletes it when done).
+        var file = _prepFile;
+        _prepKey = null; _prepTask = null; _prepFile = null; _prepCancel = null;
+        var cts = new CancellationTokenSource();
+        _upKey = key; _upCancel = cts; _upProgress = 0;
+        var name = Path.GetFileName(clip.Path);
+        var title = clip.Heading ?? clip.Game ?? "";
+        var game = clip.Game ?? "";
+        var thumb = ClipLibrary.ThumbFor(clip.Path);
+        var author = S.LinkName;
+        _upTask = Task.Run(async () =>
+        {
+            try
+            {
+                var (w, h) = await ClipLibrary.VideoSize(file);
+                var link = await ClipLinks.Share(file, thumb, title, game, w, h, seconds, new Progress<double>(p => _upProgress = p), cts.Token, null, author);
+                link.From = from; link.To = to; link.Unshared = true; link.MadeUtc = DateTime.UtcNow;
+                await Dispatcher.InvokeAsync(() => { S.Links[name] = link; TweakEngine.Save(); });
+                return link;
+            }
+            catch { return null; }
+            finally { ClipLibrary.DropLinkFile(file); }
+        });
+    }
+
+    void CancelUploadAhead()
+    {
+        // A different part chosen, or the clip closed before it finished: stop it (a finished one stays until the
+        // 3-hour sweep, in case you share it later).
+        if (_upTask is { IsCompleted: false }) _upCancel?.Cancel();
+        _upKey = null; _upTask = null; _upCancel = null;
     }
 
     async Task<string> PrepFile(string clip, double from, double to, double seconds, bool whole, Encoder h264, List<int> tracks, CancellationToken ct)
@@ -1191,6 +1270,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
     /// <summary>Throws away the copy made ahead (another part chosen, clip closed, or used by Get link).</summary>
     void DropPrep()
     {
+        if (_upKey != null && _upKey != LinkKey()) CancelUploadAhead();
         _prepCancel?.Cancel();
         var file = _prepFile;
         var task = _prepTask;
@@ -1216,8 +1296,8 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
     {
         if (SaveCopyBtn == null) return;
         bool trimmed = Timeline.Start > 0.05 || Timeline.End < Timeline.Duration - 0.05;
-        bool muted = _trackOn.Any(x => !x);
-        SaveCopyBtn.Content = Loc.T(trimmed ? "Save trimmed copy" : muted ? "Save copy without muted sounds" : "Save a copy");
+        bool muted = _trackOn.Any(x => !x) || !AudioUntouched;
+        SaveCopyBtn.Content = Loc.T(trimmed ? "Save trimmed copy" : muted ? "Save copy with your sound mix" : "Save a copy");
     }
 
     static string Clock(double s) => TimeSpan.FromSeconds(Math.Max(0, s)).ToString(s >= 3600 ? @"h\:mm\:ss" : @"m\:ss\.f", CultureInfo.InvariantCulture);
@@ -1259,27 +1339,52 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
     string _partsDir;
     double _lastPos = -1;
 
+    /// <summary>Each source's volume in this clip (0 = muted, 1 = as recorded, up to 1.5), in the order of the rows.</summary>
+    List<double> _trackVol = new();
+    bool AudioUntouched => _trackVol.All(v => Math.Abs(v - 1) < 0.01);
+
+    /// <summary>
+    /// The mixer: one row per source (game, Discord, music, microphone…) with a mute button and a volume slider.
+    /// What you set is what you hear while you watch, and what copies, links and Discord copies keep.
+    /// </summary>
     void BuildTrackToggles()
     {
         var parts = _trackNames.Count >= 2 ? ClipLibrary.SwitchTracks(_trackNames).Select(i => _trackNames[i]).ToList() : _trackNames.Select(_ => "Sound").ToList();
         _trackOn = parts.Select(_ => true).ToList();
+        _trackVol = parts.Select(_ => 1.0).ToList();
         AudioPanel.Visibility = parts.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         AudioRows.Children.Clear();
         for (int i = 0; i < parts.Count; i++)
         {
             int index = i;
-            var icon = new TextBlock { Style = (Style)FindResource("IconText"), FontSize = 14, Width = 22 };
-            var label = new TextBlock { Text = Loc.T(parts[i]), FontWeight = FontWeights.SemiBold, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-            var row = new Button { Style = (Style)FindResource("GhostButton"), HorizontalContentAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 4), BorderThickness = new Thickness(0) };
-            row.Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { icon, label } };
+            var icon = new TextBlock { Style = (Style)FindResource("IconText"), FontSize = 14, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            var mute = new Button { Style = (Style)FindResource("GhostButton"), Width = 34, Height = 30, Padding = new Thickness(0), BorderThickness = new Thickness(0), Content = icon, ToolTip = Loc.T("Mute") };
+            var label = new TextBlock { Text = Loc.T(parts[i]), FontWeight = FontWeights.SemiBold, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Width = 92, TextTrimming = TextTrimming.CharacterEllipsis };
+            var slider = new Slider { Minimum = 0, Maximum = 1.5, Value = 1, Width = 130, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 6, 0), IsMoveToPointEnabled = true, SmallChange = 0.05, LargeChange = 0.1 };
+            var pct = new TextBlock { Width = 40, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center, FontSize = 12, Foreground = (Brush)FindResource("TextDimBrush") };
+            double before = 1;
             void Show()
             {
-                icon.Text = _trackOn[index] ? "\uE767" : "\uE74F";
-                icon.Foreground = _trackOn[index] ? (Brush)FindResource("TextBrush") : (Brush)FindResource("BadBrush");
-                label.Foreground = _trackOn[index] ? (Brush)FindResource("TextBrush") : (Brush)FindResource("TextDimBrush");
-                label.TextDecorations = _trackOn[index] ? null : TextDecorations.Strikethrough;
+                bool on = _trackVol[index] > 0.005;
+                icon.Text = on ? "\uE767" : "\uE74F";
+                icon.Foreground = on ? (Brush)FindResource("TextBrush") : (Brush)FindResource("BadBrush");
+                label.Foreground = on ? (Brush)FindResource("TextBrush") : (Brush)FindResource("TextDimBrush");
+                pct.Text = on ? $"{Math.Round(_trackVol[index] * 100)}%" : Loc.T("Off");
             }
-            row.Click += (_, _) => { _trackOn[index] = !_trackOn[index]; Show(); ApplyAudio(); };
+            void Set(double v)
+            {
+                _trackVol[index] = Math.Round(v * 20) / 20;   // 5% steps
+                _trackOn[index] = _trackVol[index] > 0.005;
+                Show();
+                ApplyAudio();
+            }
+            slider.ValueChanged += (_, e) => { if (Math.Abs(e.NewValue - _trackVol[index]) > 0.001) Set(e.NewValue); };
+            mute.Click += (_, _) =>
+            {
+                if (_trackVol[index] > 0.005) { before = _trackVol[index]; slider.Value = 0; }
+                else slider.Value = before > 0.005 ? before : 1;
+            };
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 2, 0, 2), Children = { mute, label, slider, pct } };
             Show();
             AudioRows.Children.Add(row);
         }
@@ -1288,7 +1393,18 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
 
     /// <summary>Which tracks the exported copy keeps: all of them (track 1, the full mix), some parts mixed, or none.</summary>
     /// <summary>Null (keep the original sound) until the clip's sound tracks are known, so a quick trim is never silent.</summary>
-    List<int> ChosenTracks() => _trackOn.Count == 0 ? null : (_trackNames.Count >= 2 ? ClipLibrary.ChooseTracks(_trackNames, _trackOn) : ClipLibrary.ChooseTracks(_trackNames.Count, _trackOn));
+    List<int> ChosenTracks()
+    {
+        if (_trackOn.Count == 0) return null;
+        var basic = _trackNames.Count >= 2 ? ClipLibrary.ChooseTracks(_trackNames, _trackOn) : ClipLibrary.ChooseTracks(_trackNames.Count, _trackOn);
+        // Only mutes (everything left on at 100%): the plain tracks, so nothing is re-mixed that doesn't need to be.
+        if (_trackVol.Where((v, k) => _trackOn[k]).All(v => Math.Abs(v - 1) < 0.01)) return basic;
+        // Volumes changed: the separate sources, each at its own volume.
+        if (_trackNames.Count < 2) return _trackVol[0] > 0.005 ? new List<int> { ClipLibrary.WithGain(0, _trackVol[0]) } : new List<int>();
+        var parts = ClipLibrary.SwitchTracks(_trackNames);
+        return parts.Select((t, k) => (t, k)).Where(x => x.k < _trackVol.Count && _trackVol[x.k] > 0.005)
+            .Select(x => ClipLibrary.WithGain(x.t, _trackVol[x.k])).ToList();
+    }
 
     void AudioBtn_Click(object sender, RoutedEventArgs e) => AudioPopup.IsOpen = !AudioPopup.IsOpen;
 
@@ -1297,7 +1413,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
     {
         var chosen = ChosenTracks() ?? new List<int> { 0 };
         int muted = _trackOn.Count(x => !x);
-        AudioBtnText.Text = muted == 0 ? Loc.T("Audio") : Loc.F("Audio ({0} muted)", muted);
+        AudioBtnText.Text = muted > 0 ? Loc.F("Audio ({0} muted)", muted) : !AudioUntouched ? Loc.T("Audio (mixed)") : Loc.T("Audio");
         AudioGlyph.Text = chosen.Count == 0 ? "\uE74F" : "\uE767";
         UpdateSaveLabel();
         if (_mixer != null)
@@ -1481,7 +1597,9 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         }
         _prepTimer?.Stop();
         DropPrep();
+        CancelUploadAhead();
         ExitFullscreen();
+        _openedPath = null;
         _playerTimer.Stop();
         Player.Stop();
         Player.Close();
@@ -1535,9 +1653,34 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         double from = whole ? 0 : Timeline.Start, to = whole ? 0 : Timeline.End;
         double seconds = whole ? Timeline.Duration : to - from;
         var key = Path.GetFileName(clip.Path);
+        // Already going up (started when you opened the clip): copy the link now, it plays once the last bytes land.
+        if (_upTask != null && _upKey == LinkKey())
+        {
+            var up = _upTask;
+            if (!up.IsCompleted)
+            {
+                var steps0 = new List<ProgressStep> { new("Uploading") };
+                MainWindow.Instance.ShowSteps("Sharing a link", "It started uploading when you opened the clip.", steps0, "");
+                steps0[0].Start();
+                var tick = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
+                tick.Tick += (_, _) => steps0[0].Detail = $"{_upProgress:0%}";
+                tick.Start();
+                var done = await up;
+                tick.Stop();
+                if (done != null) steps0[0].Finish(Loc.T("Done")); else steps0[0].Skip(Loc.T("Didn't finish"));
+                if (done != null)
+                {
+                    done.Unshared = false; TweakEngine.Save();
+                    CopyLink(done.Url);
+                    await MainWindow.Instance.FinishSteps("Link copied", Loc.F("{0} is on your clipboard. Paste it in Discord or anywhere else. It works for 7 days.", done.Url));
+                    return;
+                }
+                MainWindow.Instance.CloseSteps();
+            }
+        }
         if (S.Links.TryGetValue(key, out var had) && !had.Expired && !string.IsNullOrEmpty(had.Id) && Math.Abs(had.From - from) < 0.05 && Math.Abs(had.To - to) < 0.05
             // A link made ahead has every sound track and no inputs drawn on: use it only when that's what's asked for.
-            && (!had.Unshared || ((_inputs == null || _inputMode == "off") && _trackOn.All(x => x))))
+            && (!had.Unshared || ((_inputs == null || _inputMode == "off") && _trackOn.All(x => x) && AudioUntouched)))
         {
             if (had.Unshared) { had.Unshared = false; TweakEngine.Save(); }
             CopyLink(had.Url);
@@ -1586,7 +1729,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
                 steps[1].Detail = Loc.T("Link copied");
                 MainWindow.Instance.Toast(Loc.T("Link copied. It plays as soon as the upload finishes."), ToastKind.Success);
             });
-            var link = await ClipLinks.Share(file, ClipLibrary.ThumbFor(clip.Path), title, clip.Game ?? "", w, h, seconds, progress, cancel.Token, Ready);
+            var link = await ClipLinks.Share(file, ClipLibrary.ThumbFor(clip.Path), title, clip.Game ?? "", w, h, seconds, progress, cancel.Token, Ready, S.LinkName);
             MainWindow.Instance.AllowStepStop(null); // the link exists now
             link.From = from; link.To = to;
             S.Links[key] = link;
@@ -1612,6 +1755,14 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
     }
 
     static void CopyLink(string url) { try { Clipboard.SetText(url); } catch { } }
+
+    void LinkName_Changed(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        var name = LinkNameBox.Text.Trim();
+        if (name == (S.LinkName ?? "")) return;
+        S.LinkName = name;
+        TweakEngine.Save();
+    }
 
     async void Discord_Click(object sender, RoutedEventArgs e)
     {

@@ -108,17 +108,12 @@ public partial class ValorantPage
             var me = TrackerMatches().FirstOrDefault()?.Me;
             // Your own Riot ID: your profile.
             if (me != null && NameBook.Get(me) is { } myName && myName.Equals(text, StringComparison.OrdinalIgnoreCase)) { _trSel = me; _trView = "overview"; Build(); return; }
-            if (!S.PlayerSearch)
+            // PC players are looked up the way web trackers do it, with nothing to turn on. Console (and searching
+            // through the Riot Client, if turned on) still go through the Riot Client.
+            if (!S.PlayerSearch && _trConsole)
             {
                 await TurnOnSearch();
-                if (!S.PlayerSearch)
-                {
-                    // Still: someone from your own matches opens with what Pulse already has.
-                    var hit = NameBook.Find(text, 50).FirstOrDefault(x => x.Name.Equals(text, StringComparison.OrdinalIgnoreCase));
-                    if (hit.Puuid != null && TrackerMatches().Any(m => m.Players.Any(x => x.Id == hit.Puuid))) { OpenLocal(hit.Puuid); return; }
-                    Hint(Loc.T("Player search is off, so Vanta can only show players from your own matches."), "error");
-                    return;
-                }
+                if (!S.PlayerSearch) { Hint(Loc.T("Console search goes through the Riot Client. Turn it on to search console players."), "error"); return; }
             }
             if (_riotOk == false)
             {
@@ -136,7 +131,8 @@ public partial class ValorantPage
             });
             ValorantSearch.Result r;
             bool console = _trConsole;
-            try { r = await Task.Run(() => ValorantSearch.Search(text, progress, default, console)); }
+            bool web = !S.PlayerSearch && !console;
+            try { r = await Task.Run(() => ValorantSearch.Search(text, progress, default, console, web)); }
             catch (Exception ex)
             {
                 TweakEngine.AddLog("valorant", "Tracker search failed: " + ex.GetType().Name + ": " + ex.Message);
@@ -158,7 +154,7 @@ public partial class ValorantPage
                 return;
             }
             // Not signed in to Riot is the usual reason: say it plainly.
-            bool noRiot = r.Error != null && (r.Error.Contains("Riot Client", StringComparison.OrdinalIgnoreCase) || r.Error.Contains("log in", StringComparison.OrdinalIgnoreCase));
+            bool noRiot = !web && r.Error != null && (r.Error.Contains("Riot Client", StringComparison.OrdinalIgnoreCase) || r.Error.Contains("log in", StringComparison.OrdinalIgnoreCase));
             if (noRiot) { _riotOk = false; ShowRiotStatus(); }
             _trStatus = noRiot ? Loc.T(ValorantWeb.Ready || _trConsole
                     ? "You need to be signed in to the Riot Client to search. Open VALORANT (or the Riot Client), sign in, then search again."
@@ -224,8 +220,8 @@ public partial class ValorantPage
 
         var foot = new TextBlock { FontSize = 11.5, Foreground = Res("TextFaintBrush"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
         foot.Inlines.Add(new System.Windows.Documents.Run(Loc.T(S.PlayerSearch
-            ? "Player search is on: any Riot ID can be looked up while you're signed in to the Riot Client. "
-            : "Player search is off: only players from your own matches open. ")));
+            ? "Searching through the Riot Client is on (adds console search and live ranks). "
+            : "Any Riot ID can be looked up, like on tracker sites. Searching through the Riot Client adds console players: ")));
         var toggle = new System.Windows.Documents.Hyperlink(new System.Windows.Documents.Run(Loc.T(S.PlayerSearch ? "Turn it off" : "Turn it on"))) { Foreground = Res("AccentBrush") };
         toggle.Click += async (_, _) =>
         {
@@ -235,7 +231,6 @@ public partial class ValorantPage
         };
         foot.Inlines.Add(toggle);
         sp.Children.Add(foot);
-        if (!_trConsole) sp.Children.Add(WebKeyCard());
         return sp;
     }
 
@@ -303,13 +298,13 @@ public partial class ValorantPage
         var (c, t) = _riotOk switch
         {
             true => (Color.FromRgb(0x3D, 0xDC, 0x84), ValorantMatches.SignedIn is { } me && NameBook.Get(me) is { } n ? Loc.F("Signed in to Riot as {0}", n) : Loc.T("Signed in to Riot")),
-            false => (Color.FromRgb(0xFA, 0xD6, 0x63), Loc.T("Not signed in to Riot: open VALORANT to search players")),
+            false => (Color.FromRgb(0x3D, 0xDC, 0x84), Loc.T("Searching on the web (VALORANT is closed)")),
             _ => (Color.FromRgb(0x8A, 0x8F, 0x98), Loc.T("Checking the Riot Client…")),
         };
         _riotDot.Fill = B(c);
         _riotText.Text = t;
-        _riotText.Foreground = _riotOk == false ? B(c) : Res("TextDimBrush");
-        _riotText.ToolTip = Loc.T("Searching players uses the Riot Client's sign-in on this PC. Nothing is sent anywhere else.");
+        _riotText.Foreground = Res("TextDimBrush");
+        _riotText.ToolTip = Loc.T("Players are looked up like on tracker sites. Your own live rank and matches also come from the Riot Client when it's open.");
     }
 
     /// <summary>Checks the Riot Client sign-in in the background, at most every 20 seconds.</summary>

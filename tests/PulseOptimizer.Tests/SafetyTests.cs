@@ -43,7 +43,7 @@ public class SafetyTests
             "Share link uploads the one clip the user chose to Pulse's own clip server (AppInfo.ClipLinks), only when they click it and after saying it's public, or, with the opt-in Have links ready, their newest clip after a game closes, taken down if not copied in 3 hours (ClipLinks.cs, InstantLinks.cs). " +
             "The Deadlock page reads GameBanana's public Deadlock mod list and downloads the mods the user picks, only from gamebanana.com (GameBanana.cs), " +
             "and reads public hero and build win rates from deadlock-api.com (DeadlockBuilds.cs). " +
-            "The VALORANT tracker can look a Riot ID up on the HenrikDev API (api.henrikdev.xyz) without the Riot Client, only once the user saves their own key (ValorantWeb.cs)",
+            "The VALORANT tracker can look a Riot ID up without the Riot Client, through Vanta's own server or, with the user's own key, the HenrikDev API (api.henrikdev.xyz) (ValorantWeb.cs)",
             "ValorantWeb.cs", "GameBanana.cs", "DeadlockBuilds.cs", "Ffmpeg.cs", "Updater.cs", "LeagueLive.cs", "ValorantMatches.cs", "ValorantLobby.cs", "GuideLive.cs", "ValorantStore.cs", "DriverCheck.cs", "ValorantSearch.cs", "SpeedTest.cs", "DeviceArt.cs", "BrawlhallaApi.cs", "ClipLinks.cs", "ServerPing.cs", "PadViewer.cs");
 
     [Fact]
@@ -146,7 +146,7 @@ public class SafetyTests
         var src = File.ReadAllText(Repo.SourceFiles().Single(f => Path.GetFileName(f) == "ValorantWeb.cs"));
         var urls = Regex.Matches(src, @"https?://[^\s""]+").Select(m => m.Value).Distinct().ToList();
         Assert.All(urls, u => Assert.Matches(@"^https://(api|docs)\.henrikdev\.xyz$", u));
-        Assert.Contains("Ready => Key.Length > 0", src); // only with a key the user saved
+        Assert.Contains("AppInfo.ClipLinks", src);        // otherwise only Vanta's own server
     }
 
     [Fact]

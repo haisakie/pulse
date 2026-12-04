@@ -132,6 +132,8 @@ public class ClipSettings
     /// <summary>Clip file name → its title ("3K", "Penta kill"), for clips Pulse saved on its own.</summary>
     public Dictionary<string, string> Titles { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>Names you gave your clips (by file name, without ".mp4"); shown instead of the game's name.</summary>
+    /// <summary>The name shown on your clip links (like a Medal username); empty = anonymous.</summary>
+    public string LinkName { get; set; } = "";
     public Dictionary<string, string> Names { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>Clips shared as links, by clip file name (so sharing the same clip again reuses its link).</summary>
     public Dictionary<string, SharedLink> Links { get; set; } = new(StringComparer.OrdinalIgnoreCase);
@@ -139,7 +141,9 @@ public class ClipSettings
     /// After a game closes, upload its newest clip so Get link is instant. Off by default: it uploads clips you may never
     /// share (taken down after 3 hours if not copied) and uses some upload while it runs.
     /// </summary>
-    public bool InstantLinks { get; set; }
+    public bool InstantLinks { get; set; } = true;
+    /// <summary>"Have links ready" was turned on once for everyone when it became Medal-style (upload when a clip opens).</summary>
+    public bool InstantLinksDefaulted { get; set; }
     /// <summary>The "links are public for 7 days" note was shown and accepted.</summary>
     public bool LinksNoteSeen { get; set; }
 

@@ -6680,5 +6680,8 @@
  "That isn't a gamepadviewer.com link. Copy the whole link from gamepadviewer, starting with https://gamepadviewer.com/": "Isso não é um link do gamepadviewer.com. Copie o link inteiro do gamepadviewer, começando com https://gamepadviewer.com/",
  "Closing in {0} seconds, or click Close now": "Fecha em {0} segundos, ou clique em Fechar agora",
  "Closing in 1 second, or click Close now": "Fecha em 1 segundo, ou clique em Fechar agora",
- "Stays open while you point at it": "Fica aberto enquanto você aponta para ele"
+ "Stays open while you point at it": "Fica aberto enquanto você aponta para ele",
+ "Save copy with your sound mix": "Salvar cópia com sua mixagem de som",
+ "Each sound in this clip: mute it or set its volume": "Cada som do clipe: silencie ou ajuste o volume",
+ "Audio (mixed)": "Áudio (mixado)"
 }

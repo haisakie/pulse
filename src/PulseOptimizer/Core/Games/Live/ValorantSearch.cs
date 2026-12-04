@@ -31,12 +31,13 @@ public static class ValorantSearch
         return (name, tag);
     }
 
-    public static async Task<Result> Search(string riotId, IProgress<string> progress = null, CancellationToken ct = default, bool console = false)
+    public static async Task<Result> Search(string riotId, IProgress<string> progress = null, CancellationToken ct = default, bool console = false, bool webOnly = false)
     {
         if (ParseRiotId(riotId) is not { } id) return new Result(null, "Type a full Riot ID, like Name#TAG.");
-        string cacheKey = (console ? "console:" : "") + riotId.Trim();
+        string cacheKey = (console ? "console:" : webOnly ? "web:" : "") + riotId.Trim();
         if (Cache.TryGetValue(cacheKey, out var c) && DateTime.UtcNow - c.At < TimeSpan.FromMinutes(10)) return new Result(c.P, null);
-        var s = await ValorantMatches.Login();
+        // Without "search through the Riot Client" turned on, lookups go the web trackers' way: no account risk.
+        var s = webOnly ? null : await ValorantMatches.Login();
         if (s == null)
         {
             // No Riot Client: look them up on the web instead, like tracker sites do (with the user's own free key).

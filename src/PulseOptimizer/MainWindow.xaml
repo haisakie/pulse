@@ -28,22 +28,19 @@
         <Border Grid.Column="0" Grid.RowSpan="3" Background="{StaticResource SidebarFill}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,1,0">
             <DockPanel LastChildFill="True">
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="22,0,0,0" Height="56" VerticalAlignment="Center">
-                    <!-- The Vanta mark, drawn (crisp at any scale): a white V on the violet tile -->
-                    <Grid Width="30" Height="30" VerticalAlignment="Center">
-                        <Border CornerRadius="9" Background="{StaticResource AccentGradient}"/>
-                        <Border CornerRadius="9">
-                            <Border.Background>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                    <GradientStop Color="#40FFFFFF" Offset="0"/>
-                                    <GradientStop Color="#00FFFFFF" Offset="0.55"/>
-                                </LinearGradientBrush>
-                            </Border.Background>
-                        </Border>
-                        <Canvas Width="30" Height="30">
-                            <Path Data="M9 10 L15 21 L21 10" Stroke="White" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
-                        </Canvas>
+                    <!-- The Vanta mark (Figma artwork) with a violet glow that breathes slowly (MainWindow.LogoPulse). The glow is a
+                         pre-made picture whose opacity and size are animated: a live blur effect re-drew every frame and cost smoothness. -->
+                    <Grid Width="26" Height="26" VerticalAlignment="Center">
+                        <Image x:Name="LogoGlowImage" Source="pack://application:,,,/Pulse;component/Assets/vanta-glow.png" Width="52" Height="52" Margin="-13"
+                               Opacity="0.55" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5" RenderOptions.BitmapScalingMode="Linear">
+                            <Image.RenderTransform><ScaleTransform x:Name="LogoGlowScale" ScaleX="1" ScaleY="1"/></Image.RenderTransform>
+                        </Image>
+                        <Image x:Name="LogoMark" Source="pack://application:,,,/Pulse;component/Assets/vanta-mark.png" Width="26" Height="26"
+                               RenderOptions.BitmapScalingMode="HighQuality" RenderTransformOrigin="0.5,0.5">
+                            <Image.RenderTransform><ScaleTransform x:Name="LogoScale" ScaleX="1" ScaleY="1"/></Image.RenderTransform>
+                        </Image>
                     </Grid>
-                    <TextBlock Text="Vanta" FontFamily="{StaticResource DisplayFont}" FontSize="17" FontWeight="Bold" Margin="11,0,0,1" VerticalAlignment="Center"/>
+                    <TextBlock Text="Vanta" FontFamily="{StaticResource DisplayFont}" FontSize="18" FontWeight="Bold" Margin="10,0,0,1" VerticalAlignment="Center"/>
                     <Border x:Name="VersionChip" Margin="7,1,0,0" Padding="6,1,6,2" CornerRadius="6" Background="Transparent" Cursor="Hand"
                             VerticalAlignment="Center" ToolTip="Check for updates" WindowChrome.IsHitTestVisibleInChrome="True"
                             MouseLeftButtonUp="Version_Click" MouseEnter="VersionChip_Hover" MouseLeave="VersionChip_Hover">

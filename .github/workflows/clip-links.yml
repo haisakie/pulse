@@ -31,6 +31,7 @@ jobs:
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      HENRIK_KEY: ${{ secrets.HENRIK_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -54,6 +55,10 @@ jobs:
           url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1)
           echo "### Clip pages are live at $url" >> $GITHUB_STEP_SUMMARY
           echo "::notice::Clip pages are live at $url"
+      - name: The tracker's web key (repository secret HENRIK_KEY), so Vanta users never need one
+        if: steps.check.outputs.ok == 'true'
+        run: |
+          if [ -n "$HENRIK_KEY" ]; then printf '%s' "$HENRIK_KEY" | npx wrangler secret put HENRIK_KEY; else echo "::notice::Add a HenrikDev API key as the repository secret HENRIK_KEY so the tracker works without the Riot Client."; fi
       - name: Old links still open (Catbox videos)
         if: steps.check.outputs.ok == 'true'
         run: |

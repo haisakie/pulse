@@ -95,6 +95,13 @@ assert.ok(html.includes("Ace on &lt;Bind&gt;"), "title escaped");
 assert.ok(!html.includes("<Bind>"), "no raw HTML from the title");
 assert.ok(html.includes("Copy link") && html.includes("Download"), "the page's buttons");
 assert.ok(html.includes("Vanta"), "branded");
+assert.ok(html.includes("Ace on &lt;Bind&gt; - Clipped VALORANT with Vanta"), "Medal-style card title");
+{
+  const o = await (await call(`/oembed?url=${encodeURIComponent(`${H}/c/${s.id}`)}`)).json();
+  assert.equal(o.title, "🔥 Ace on <Bind> - Clipped VALORANT with Vanta");
+  assert.ok(o.provider_name.startsWith("Vanta"));
+  assert.equal((await call("/oembed?url=nope")).status, 404);
+}
 
 // ── Watching: whole file, ranges inside a piece, across pieces, open-ended, from the end, past the end ──
 r = await call(`/v/${s.id}.mp4`);
@@ -156,6 +163,16 @@ assert.match((await r.json()).error, /full right now/);
 assert.equal((await call(`/api/clips/${big.id}`, { method: "DELETE", headers: auth(big.token) })).status, 200);
 r = await call("/api/clips", { method: "POST", body: JSON.stringify({ size: 100 * 1024 * 1024 }), headers: { "CF-Connecting-IP": "198.51.100.2" } });
 assert.equal(r.status, 200, "fits after a delete");
+
+// ── Tracker lookups: refused politely without the server's key, bad requests never reach the API ──
+assert.equal((await call("/api/val/v2/account/Name/TAG")).status, 503);
+{
+  const m2 = make({ HENRIK_KEY: "test" });
+  const bad = await m2.dispatchFetch(H + "/api/val/v1/raw", { method: "POST", body: JSON.stringify({ type: "store", value: "x", region: "na" }) });
+  assert.equal(bad.status, 400);
+  assert.equal((await m2.dispatchFetch(H + "/api/val/v3/anything")).status, 404);
+  await m2.dispose();
+}
 
 // ── Links from before still open, pointing at Catbox ──
 r = await call("/c/ab12cd-ef34gh?s=1280x720&t=Old");

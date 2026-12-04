@@ -83,6 +83,8 @@ public static class ClipsService
 
     public static void Init()
     {
+        // Links work like Medal's now (ready before you press Share): turned on once for everyone, can be turned off.
+        if (!S.InstantLinksDefaulted) { S.InstantLinks = true; S.InstantLinksDefaulted = true; TweakEngine.Save(); }
         try
         {
             int left = Ffmpeg.EndLeftovers();
@@ -108,8 +110,11 @@ public static class ClipsService
     }
 
     /// <summary>Settings changed: restart the recording with them.</summary>
+    static volatile int _generation;
+
     public static void Restart()
     {
+        _generation++;
         StopRecorder();
         _voice?.Dispose(); _voice = null; VoiceError = null;
         _failures = 0;
@@ -126,6 +131,7 @@ public static class ClipsService
 
     public static void Shutdown()
     {
+        _generation++;
         _timer?.Stop();
         // Wait for the recorder to really stop (it used to be stopped in the background, and when Pulse closed right
         // away, for an update for example, the recorder could be left running on its own).
@@ -142,6 +148,7 @@ public static class ClipsService
     /// </summary>
     public static async Task ShutdownAsync(TimeSpan max)
     {
+        _generation++;
         _timer?.Stop();
         var r = _rec;
         _rec = null;
@@ -215,15 +222,15 @@ public static class ClipsService
         if (!Ffmpeg.Installed) { StopRecorder(); Set(ClipsState.NeedsSetup); return; }
         if (Paused) { StopRecorder(); return; } // the "what Clips costs" test is measuring without it
 
-        var game = await Task.Run(GameDetector.RunningGame);
+        // Finding the game and its window reads other processes: never on the window thread.
+        var (game, window) = await Task.Run(() => { var g = GameDetector.RunningGame(); return (g, WantWindow(g)); });
         var had = _game;
         _game = game;
         if (had != null && game == null) try { GameClosed?.Invoke(had); } catch { }
         bool want = !S.OnlyWhileGaming || game != null;
 
         if (!want) { StopRecorder(); Set(ClipsState.WaitingForGame); return; }
-        // Record the game's own window when possible (see ClipSettings.Capture).
-        IntPtr window = WantWindow(game);
+        // Record the game's own window when possible (see ClipSettings.Capture): found above.
         if (_rec != null && _rec.Window != IntPtr.Zero && window != _rec.Window && !_rec.Stalled && _rec.Running)
             StopRecorder(); // the game opened a new window (or a different game started): follow it
         // A game started while the recording was already running (it starts on the desktop when "Clip the desktop too"
@@ -325,8 +332,13 @@ public static class ClipsService
             var encoders = await Encoders.Available();
             var enc = Encoders.Pick(encoders, S.Codec);
             if (enc == null) { Set(ClipsState.Problem, "FFmpeg didn't find a video encoder that works on this PC."); return; }
-            _rec = new ReplayRecorder(S, enc, window, game != null ? GameDetector.GamePid : 0) { ScreenAspect = _screenAspect, VideoLevel = _videoLevel };
-            _rec.Start();
+            int gen = _generation;
+            var rec = new ReplayRecorder(S, enc, window, game != null ? GameDetector.GamePid : 0) { ScreenAspect = _screenAspect, VideoLevel = _videoLevel };
+            // Opening the sound devices and starting FFmpeg takes a moment: done on a worker so the app stays smooth.
+            try { await Task.Run(rec.Start); }
+            catch { _ = Task.Run(rec.Dispose); throw; }
+            if (gen != _generation || _rec != null) { _ = Task.Run(rec.Dispose); return; } // settings changed or Vanta is closing
+            _rec = rec;
             Set(ClipsState.Recording);
         }
         catch (Exception ex)

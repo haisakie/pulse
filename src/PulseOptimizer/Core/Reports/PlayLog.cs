@@ -64,9 +64,15 @@ public sealed class FrameTally
     long _count;
     double _sumMs;
 
+    /// <summary>
+    /// Frames over this long are pauses, not stutter: loading screens, alt-tabbing out, a match ending, the game's
+    /// window minimized. Counting them made the 1% low tiny (7 FPS in a game that ran at 130) and every session "Choppy".
+    /// </summary>
+    public const double PauseMs = 250;
+
     public void Add(double ms)
     {
-        if (ms <= 0 || ms >= 1000) return;
+        if (ms <= 0 || ms >= PauseMs) return;
         lock (_gate)
         {
             _count++;
@@ -80,15 +86,13 @@ public sealed class FrameTally
         lock (_gate)
         {
             if (_count == 0) return (0, 0, 0, 0);
-            long want = Math.Max(1, _count / 100), got = 0;
-            double sum = 0;
-            for (int i = _bins.Length - 1; i >= 0 && got < want; i--)
-            {
-                long take = Math.Min(_bins[i], want - got);
-                sum += take * (i + 0.5) / 2.0;
-                got += take;
-            }
-            return (_count, _sumMs / 1000, 1000.0 * _count / _sumMs, 1000.0 / (sum / got));
+            // 1% low as reviewers (and PresentMon, CapFrameX) report it: the frame rate of the 99th-percentile frame
+            // time, so a handful of one-off spikes can't drag it to single digits.
+            long want = Math.Max(1, _count / 100), seen = 0;
+            int bin = 0;
+            for (int i = _bins.Length - 1; i >= 0; i--) { seen += _bins[i]; if (seen >= want) { bin = i; break; } }
+            double p99 = Math.Max((bin + 0.5) / 2.0, 0.25);
+            return (_count, _sumMs / 1000, 1000.0 * _count / _sumMs, 1000.0 / p99);
         }
     }
 
