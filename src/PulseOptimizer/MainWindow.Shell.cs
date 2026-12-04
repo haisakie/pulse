@@ -99,7 +99,8 @@ public partial class MainWindow
         {
             ShowSection(sec);
             _lastInSection[sec] = (string)rb.Tag;
-            PageTitle.Text = Loc.T(sec.Name) + "   ›   " + (rb.Content as string ?? "");
+            var page = rb.Content as string ?? "";
+            PageTitle.Text = string.Equals(Loc.T(sec.Name), page, StringComparison.CurrentCultureIgnoreCase) ? page : Loc.T(sec.Name) + "   ›   " + page;
         }
         if (rb.ActualHeight == 0) { Dispatcher.BeginInvoke(() => MarkPage(rb), System.Windows.Threading.DispatcherPriority.Loaded); return; }
         var y = rb.TranslatePoint(new Point(0, 0), NavPanel).Y;
