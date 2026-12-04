@@ -515,7 +515,7 @@ public static class ClipLibrary
             else
                 // The keys and clicks are drawn into the picture, so it's encoded again: decoded on the graphics card.
                 args = $"-hide_banner -loglevel error -y -hwaccel auto -ss {f} -i \"{clip}\" {OverlayInput(burn)} -t {d} {VideoArgs(burn, 0, await ShowAspect(clip))} {Encoders.Options(e, mbps, 60)} {AudioArgs(audio ?? new[] { 0 })} -movflags +faststart \"{dest}\"";
-            var (code, err) = await Ffmpeg.Run(args, to - from, progress, ct);
+            var (code, err) = await Ffmpeg.Run(args, to - from, progress, ct, background: true);
             if (code != 0) throw new InvalidOperationException("Trimming didn't work: " + err.Trim());
             return dest;
         }
@@ -770,13 +770,13 @@ public static class ClipLibrary
             for (int attempt = 0; attempt < 3; attempt++)
             {
                 var (h, fps) = DiscordPlan(kbps);
-                string x264 = $"-c:v libx264 -preset medium -b:v {kbps}k -maxrate {kbps * 3 / 2}k -bufsize {kbps * 2}k -pix_fmt yuv420p -x264-params aq-mode=3 -passlogfile \"{log}\"";
+                string x264 = $"-c:v libx264 -preset medium -threads {EncodeThreads} -b:v {kbps}k -maxrate {kbps * 3 / 2}k -bufsize {kbps * 2}k -pix_fmt yuv420p -x264-params aq-mode=3 -passlogfile \"{log}\"";
                 var audio = AudioArgs(audioTracks ?? new[] { 0 }).Replace("-b:a 256k", "-b:a 128k");
                 string input = $"-hide_banner -loglevel error -y -hwaccel auto {cut} -i \"{clip}\" {OverlayInput(burn)} {VideoArgs(burn, h, aspect, fps)}";
                 // Pass 1 (quick: x264 analyses with a fast first pass), then pass 2 writes the file.
-                var (c1, e1) = await Ffmpeg.Run($"{input} {x264} -pass 1 -an -f null NUL", secs, f => progress?.Invoke(f * 0.35), ct);
+                var (c1, e1) = await Ffmpeg.Run($"{input} {x264} -pass 1 -an -f null NUL", secs, f => progress?.Invoke(f * 0.35), ct, background: true);
                 if (c1 != 0) throw new InvalidOperationException("Making the Discord copy didn't work: " + e1.Trim());
-                var (code, err) = await Ffmpeg.Run($"{input} {x264} -pass 2 {audio} -movflags +faststart \"{dest}\"", secs, f => progress?.Invoke(0.35 + f * 0.65), ct);
+                var (code, err) = await Ffmpeg.Run($"{input} {x264} -pass 2 {audio} -movflags +faststart \"{dest}\"", secs, f => progress?.Invoke(0.35 + f * 0.65), ct, background: true);
                 if (code != 0) throw new InvalidOperationException("Making the Discord copy didn't work: " + err.Trim());
                 if (new FileInfo(dest).Length <= DiscordLimitBytes) break;
                 kbps = kbps * 85 / 100; // a little over: once more, a bit smaller
@@ -796,6 +796,9 @@ public static class ClipLibrary
     /// when there isn't room for 60 sharp frames a second (a 30-second clip has about 2.4 Mb/s), it keeps 1080p at
     /// 30 FPS, so every frame gets twice the detail, instead of dropping to a soft 720p. Only very long clips go smaller.
     /// </summary>
+    /// <summary>Encoder threads for copies made on the processor: all but two cores, so the PC keeps some for you.</summary>
+    internal static int EncodeThreads => Math.Max(2, Environment.ProcessorCount - 2);
+
     internal static (int Height, int Fps) DiscordPlan(int kbps) =>
         kbps >= 3500 ? (1080, 60) : kbps >= 1500 ? (1080, 30) : kbps >= 800 ? (720, 30) : (480, 30);
 
