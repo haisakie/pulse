@@ -74,6 +74,7 @@ public class ClipsTests
             ring.UseDisk(file);
             Assert.True(ring.OnDisk);
             ring.Write(Pat(), 0);
+            ring.Write(Packet(0x1000, start: true), 0);
             ring.Write(Packet(TsRing.VideoPid, true, true, fill: 1), 0);
             ChunkStore.DeleteLeftovers(dir);
             Assert.False(File.Exists(stale));
