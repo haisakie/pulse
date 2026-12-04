@@ -686,19 +686,13 @@
                 <Grid>
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                     <Grid Margin="0,0,0,12">
-                        <!-- The clip's name, with a Rename button right next to it (clicking the name works too) -->
-                        <DockPanel x:Name="TitleRow" Margin="0,0,120,0" HorizontalAlignment="Left">
-                            <Button x:Name="RenameBtn" DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Margin="10,0,0,0" Padding="10,5" VerticalAlignment="Center"
-                                    Click="Rename_Click" ToolTip="Name this clip. The name shows in your library and on links.">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE70F;" Style="{StaticResource IconText}" FontSize="12" Margin="0,0,7,0" VerticalAlignment="Center"/>
-                                    <TextBlock x:Name="RenameLabel" Text="Rename" FontSize="12.5" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </Button>
-                            <TextBlock x:Name="PlayerTitle" Style="{StaticResource H2}" TextTrimming="CharacterEllipsis" Cursor="IBeam" VerticalAlignment="Center"
-                                       ToolTip="Click to name this clip" MouseLeftButtonUp="PlayerTitle_Click"/>
-                        </DockPanel>
-                        <TextBox x:Name="RenameBox" Style="{StaticResource SearchBox}" Tag="Name this clip (Enter to save)" MaxLength="80" Visibility="Collapsed" Margin="0,0,120,0" KeyDown="RenameBox_KeyDown" LostKeyboardFocus="RenameBox_LostFocus"/>
+                        <!-- Clip title: one plain box, always there (like Medal's). Type, then Enter or click away to save. -->
+                        <StackPanel HorizontalAlignment="Left" Width="440" Margin="0,0,120,0">
+                            <TextBlock Text="CLIP TITLE" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextFaintBrush}" Margin="2,0,0,5"/>
+                            <TextBox x:Name="RenameBox" Style="{StaticResource SearchBox}" MaxLength="80" FontSize="15"
+                                     KeyDown="RenameBox_KeyDown" LostKeyboardFocus="RenameBox_LostFocus"/>
+                            <TextBlock x:Name="PlayerTitle" Visibility="Collapsed"/>
+                        </StackPanel>
                         <Button Style="{StaticResource GhostButton}" Content="Close" HorizontalAlignment="Right" Click="PlayerClose_Click"/>
                     </Grid>
                     <Border x:Name="VideoBox" Grid.Row="1" Background="Black" CornerRadius="8" ClipToBounds="True">

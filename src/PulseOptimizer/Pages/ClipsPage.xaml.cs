@@ -1254,7 +1254,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         var cts = new CancellationTokenSource();
         _upKey = key; _upCancel = cts; _upProgress = 0;
         var name = Path.GetFileName(clip.Path);
-        var title = clip.Heading ?? clip.Game ?? "";
+        var title = LinkTitle(clip, from, to);
         var game = clip.Game ?? "";
         var thumb = ClipLibrary.ThumbFor(clip.Path);
         var author = S.LinkName;
@@ -1326,6 +1326,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
     void Player_KeyDown(object sender, KeyEventArgs e)
     {
         if (PlayerLayer.Visibility != Visibility.Visible) return;
+        if (e.OriginalSource is TextBox) return; // typing a title: Space, F, I, O and Delete are letters, not shortcuts
         double frame = 1.0 / 60;
         void Step(double by)
         {
@@ -1771,7 +1772,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
             steps[0].Finish(Format.Bytes(new FileInfo(file).Length));
             steps[1].Start();
             var progress = new Progress<double>(p => steps[1].Detail = $"{p:0%}");
-            var title = clip.Heading ?? clip.Game ?? "";   // your name for it, else the play, else the game
+            var title = LinkTitle(clip, from, to);   // your name for it, else the play ("3K"), else the game
             bool early = false;
             void Ready(string url) => Dispatcher.BeginInvoke(() =>
             {
@@ -2306,40 +2307,48 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
 
     // ───────── Rename ─────────
 
-    /// <summary>Clicking the clip's name in the player names it too.</summary>
-    void PlayerTitle_Click(object sender, MouseButtonEventArgs e) => Rename_Click(sender, e);
-
-    /// <summary>The name in the player, and the button beside it ("Name it" until the clip has a name of its own).</summary>
+    /// <summary>The title box shows the clip's own name; with none, the game's name is shown greyed as a hint.</summary>
     void ShowTitle()
     {
         if (_open == null) return;
         PlayerTitle.Text = _open.Clip.Heading;
-        RenameLabel.Text = Loc.T(_open.Clip.CustomName == null ? "Name it" : "Rename");
+        RenameBox.Text = _open.Clip.CustomName ?? "";
+        RenameBox.Tag = _open.Clip.Title ?? _open.Clip.Game ?? Loc.T("Name this clip");
     }
 
-    /// <summary>The pencil on a card: opens the clip with its name ready to type.</summary>
+    /// <summary>The pencil on a card: opens the clip with the title box ready to type in.</summary>
     void CardRename_Click(object sender, RoutedEventArgs e)
     {
         e.Handled = true;
         if ((sender as FrameworkElement)?.Tag is not ClipVm) return;
         Clip_Click(sender, null);
-        Dispatcher.BeginInvoke(() => Rename_Click(sender, e), System.Windows.Threading.DispatcherPriority.Input);
+        Dispatcher.BeginInvoke(() => { RenameBox.Focus(); RenameBox.SelectAll(); }, System.Windows.Threading.DispatcherPriority.Input);
     }
 
-    void Rename_Click(object sender, RoutedEventArgs e)
+    /// <summary>
+    /// The title a link shows, like Medal's: your name for the clip, else the play ("Ace", "3K"), counted from the
+    /// kills in the part being shared, else the game.
+    /// </summary>
+    string LinkTitle(ClipFile clip, double from, double to)
     {
-        if (_open == null) return;
-        RenameBox.Text = _open.Clip.CustomName ?? "";
-        RenameBox.Visibility = Visibility.Visible;
-        TitleRow.Visibility = Visibility.Hidden;
-        RenameBox.Focus();
-        RenameBox.SelectAll();
+        if (clip.CustomName is { Length: > 0 } n) return n;
+        if (clip.Title is { Length: > 0 } t) return t;
+        if (_open?.Clip == clip && Timeline.Moments is { } m)
+        {
+            if (to <= from) to = double.MaxValue;
+            int kills = m.Count(x => x.Kind == "kill" && x.T >= from - 0.05 && x.T <= to + 0.05);
+            if (kills >= 5) return "Ace";
+            if (kills >= 2) return kills + "K";
+        }
+        return clip.Game ?? "";
     }
+
+    void Rename_Click(object sender, RoutedEventArgs e) { RenameBox.Focus(); RenameBox.SelectAll(); }
 
     void RenameBox_KeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Enter) { e.Handled = true; _ = FinishRename(true); }
-        else if (e.Key == Key.Escape) { e.Handled = true; _ = FinishRename(false); }
+        if (e.Key == Key.Enter) { e.Handled = true; _ = FinishRename(true); Keyboard.Focus(PlayerLayer); }
+        else if (e.Key == Key.Escape) { e.Handled = true; ShowTitle(); Keyboard.Focus(PlayerLayer); }
     }
 
     void RenameBox_LostFocus(object sender, KeyboardFocusChangedEventArgs e) => _ = FinishRename(true);
@@ -2348,10 +2357,8 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
 
     async Task FinishRename(bool save)
     {
-        if (_renaming || RenameBox.Visibility != Visibility.Visible) return;
+        if (_renaming) return;
         _renaming = true;
-        RenameBox.Visibility = Visibility.Collapsed;
-        TitleRow.Visibility = Visibility.Visible;
         try
         {
             var text = RenameBox.Text.Trim();
@@ -2364,7 +2371,6 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
             _open.Clip.CustomName = text.Length == 0 ? null : text;
             ShowTitle();
             TweakEngine.Save();
-            MainWindow.Instance.Toast(Loc.T(text.Length == 0 ? "Name cleared" : "Clip named"), ToastKind.Success);
             LoadLibrary();
             await Task.CompletedTask;
         }

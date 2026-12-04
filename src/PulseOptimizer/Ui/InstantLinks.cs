@@ -44,7 +44,10 @@ public static class InstantLinks
             var seconds = await ClipLibrary.Duration(clip);
             file = await ClipLibrary.ForLink(clip, 0, 0, seconds, h264, Math.Max(S.BitrateMbps, 20), ClipLinks.MaxBytes, null, null, default, background: true);
             var (w, h) = await ClipLibrary.VideoSize(file);
-            var title = S.Titles.TryGetValue(Path.GetFileNameWithoutExtension(clip), out var t) ? t : ClipFile.GameOf(Path.GetFileNameWithoutExtension(clip));
+            var key = Path.GetFileNameWithoutExtension(clip);
+            // Your name for the clip first (it can be named while the link is being made), then the play, then the game.
+            var title = S.Names.TryGetValue(key, out var named) && named is { Length: > 0 } ? named
+                : S.Titles.TryGetValue(key, out var t) ? t : ClipFile.GameOf(key);
             var link = await ClipLinks.Share(file, ClipLibrary.ThumbFor(clip), title, ClipFile.GameOf(Path.GetFileNameWithoutExtension(clip)), w, h, seconds, author: S.LinkName);
             link.Unshared = true;
             link.MadeUtc = DateTime.UtcNow;

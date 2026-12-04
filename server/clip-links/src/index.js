@@ -132,7 +132,7 @@ async function clipPage(env, id, req) {
   const w = meta.width || 1920, hgt = meta.height || 1080;
   const facts = [meta.seconds ? fmtTime(meta.seconds) : null, ago(meta.created), meta.done ? expiresIn(meta.exp) : null].filter(Boolean);
   // Like Medal's cards in Discord: the site line, the clipper's name, then "👊 3K - Clipped VALORANT with Vanta".
-  const card = `${playEmoji(title)}${title}${meta.game ? ` - Clipped ${meta.game} with ${APP_NAME}` : ` - Clipped with ${APP_NAME}`}`;
+  const card = cardTitle(meta);
   const who = meta.author || "";
   const og = `
 <link rel="alternate" type="application/json+oembed" href="${b}/oembed?url=${encodeURIComponent(link)}" title="${esc(card)}">
@@ -273,11 +273,21 @@ async function oembed(env, url) {
   const title = meta.title || (meta.game ? `${meta.game} clip` : "Clip");
   const o = {
     version: "1.0", type: "video", provider_name: SITE_LINE, provider_url: APP_URL,
-    title: `${playEmoji(title)}${title}${meta.game ? ` - Clipped ${meta.game} with ${APP_NAME}` : ` - Clipped with ${APP_NAME}`}`,
+    title: cardTitle(meta),
     width: meta.width || 1920, height: meta.height || 1080,
   };
   if (meta.author) { o.author_name = meta.author; o.author_url = clipUrl(env, m[1], meta.title); }
   return new Response(JSON.stringify(o), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=300", ...cors() } });
+}
+
+// The card's title, like Medal's: "👊 3K - Clipped VALORANT with Vanta". A clip with no name of its own (just the
+// game's) says the game once: "Clipped VALORANT with Vanta", not "VALORANT - Clipped VALORANT with Vanta".
+function cardTitle(meta) {
+  const game = meta.game || "";
+  const t = String(meta.title || "").trim();
+  const plain = !t || (game && (t.toLowerCase() === game.toLowerCase() || t.toLowerCase() === `${game} clip`.toLowerCase()));
+  const clipped = game ? `Clipped ${game} with ${APP_NAME}` : `Clipped with ${APP_NAME}`;
+  return plain ? clipped : `${playEmoji(t)}${t} - ${clipped}`;
 }
 
 // The emoji Medal-style cards lead with: a fist for multi-kills, fire for aces and clutches.
