@@ -6,9 +6,12 @@ jobs:
     steps:
       - run: sudo apt-get install -y -qq ffmpeg >/dev/null
       - run: |
-          for id in ksVPSa7C EoWEtsK9 Lv3MrkCy LrayEcS5; do
-            curl -fsS -o $id.mp4 https://vanta.vantaclips.workers.dev/v/$id.mp4 || { echo "$id: gone"; continue; }
-            echo "== $id $(stat -c %s $id.mp4) bytes"
-            ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,profile,level,width,height,r_frame_rate,avg_frame_rate,bit_rate,nb_frames,duration,has_b_frames -of default=nw=1 $id.mp4
-            ffprobe -v error -select_streams v:0 -show_entries packet=pts_time -of csv=p=0 $id.mp4 | sort -g | awk 'NR>1{d=$1-p; c[sprintf("%.1f",d*1000)]++} {p=$1} END{for(k in c) print "  gap " k " ms x" c[k]}' | sort -t'x' -k2 -nr | head -8
+          for id in EoWEtsK9 Lv3MrkCy ksVPSa7C; do
+            curl -fsS -o $id.mp4 https://vanta.vantaclips.workers.dev/v/$id.mp4 || continue
+            # frames that are (almost) the same picture as the one before: repeats, i.e. the motion didn't advance
+            kept=$(ffmpeg -v error -i $id.mp4 -vf mpdecimate=hi=64*4:lo=64*2:frac=0.33:max=0,showinfo -f null - 2>&1 | grep -c "n:")
+            all=$(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 $id.mp4)
+            echo "== $id: $all frames, $kept with new motion"
+            # run lengths of repeats along the clip
+            ffmpeg -v error -i $id.mp4 -vf "mpdecimate=hi=64*4:lo=64*2:frac=0.33:max=0,showinfo" -f null - 2>&1 | grep -o "pts_time:[0-9.]*" | cut -d: -f2 | awk 'NR>1{d=($1-p)*1000; c[sprintf("%.0f",d)]++} {p=$1} END{for(k in c) print "   step " k " ms x" c[k]}' | sort -t'x' -k2 -nr | head -6
           done
