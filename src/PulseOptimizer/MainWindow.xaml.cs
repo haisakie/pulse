@@ -403,6 +403,12 @@ public partial class MainWindow : Window
         double p = StepProgress();
         var elapsed = DateTime.UtcNow - _stepsStarted;
         DialogStepPct.Text = $"{(int)(p * 100)}%";
+        // Only real progress is used to work out the time left. A step that's running but reports no progress
+        // counts as 5% on the bar (so it moves), but guessing from that made "about 28 min left" for a job of seconds.
+        double real = _steps.Sum(s => Math.Max(s.Weight, 0.01) * (s.IsDone || s.IsSkipped ? 1 : s.IsActive ? s.Fraction : 0)) / _steps.Sum(s => Math.Max(s.Weight, 0.01));
+        bool measured = !_steps.Any(s => s.IsActive && s.Fraction <= 0);
+        if (!measured || real < 0.03 || elapsed.TotalSeconds < 2) { DialogStepEta.Text = Ui.Loc.F("Working · {0}", Clock(elapsed)); return; }
+        p = real;
         if (p < 0.03 || elapsed.TotalSeconds < 2) { DialogStepEta.Text = Ui.Loc.F("Working · {0}", Clock(elapsed)) + " · " + Ui.Loc.T("estimating time left…"); return; }
         var left = TimeSpan.FromSeconds(elapsed.TotalSeconds * (1 - p) / p);
         string leftText = left.TotalSeconds < 10 ? Ui.Loc.T("a few seconds left")

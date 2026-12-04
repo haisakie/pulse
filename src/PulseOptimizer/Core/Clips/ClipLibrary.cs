@@ -52,6 +52,51 @@ public static class ClipLibrary
     const long DiscordTargetBytes = DiscordLimitBytes * 92 / 100;
 
     static string ThumbDir(string folder) => System.IO.Path.Combine(folder, ".thumbnails");
+
+    /// <summary>
+    /// Where a clip's own small files live (when it ends, its keys and clicks, its bookmarks): a hidden ".vanta"
+    /// folder next to the clips, so the clips folder shows only clips. Files from before, next to the clip, are moved
+    /// in the first time they're used.
+    /// </summary>
+    public static string SideFile(string clip, string ext)
+    {
+        var folder = System.IO.Path.GetDirectoryName(clip)!;
+        var dir = System.IO.Path.Combine(folder, ".vanta");
+        var path = System.IO.Path.Combine(dir, System.IO.Path.GetFileNameWithoutExtension(clip) + ext);
+        try
+        {
+            if (!Directory.Exists(dir)) HiddenDir(dir);
+            var old = System.IO.Path.ChangeExtension(clip, ext);
+            if (!File.Exists(path) && File.Exists(old)) File.Move(old, path);
+        }
+        catch { }
+        return path;
+    }
+
+    static void HiddenDir(string dir)
+    {
+        var d = Directory.CreateDirectory(dir);
+        try { d.Attributes |= FileAttributes.Hidden; } catch { }
+    }
+
+    /// <summary>Moves every clip's small files (".end", ".input.json", ".marks.json") out of sight into ".vanta".</summary>
+    public static void TidyFolder(string folder)
+    {
+        try
+        {
+            if (!Directory.Exists(folder)) return;
+            foreach (var pattern in new[] { "*.end", "*.input.json", "*.marks.json" })
+                foreach (var f in Directory.EnumerateFiles(folder, pattern))
+                {
+                    var name = System.IO.Path.GetFileName(f);
+                    var ext = pattern[1..];
+                    var clip = System.IO.Path.Combine(folder, name[..^ext.Length] + ".mp4");
+                    SideFile(clip, ext);
+                }
+            if (Directory.Exists(ThumbDir(folder))) try { new DirectoryInfo(ThumbDir(folder)).Attributes |= FileAttributes.Hidden; } catch { }
+        }
+        catch { }
+    }
     /// <summary>
     /// The clip's picture. ".t2" since pictures are taken at the clip's big moment instead of its first second: the
     /// older ones (".jpg") are simply remade, a few at a time, as the library opens.
@@ -65,10 +110,14 @@ public static class ClipLibrary
 
     static string OldThumbFor(string clip) => System.IO.Path.Combine(ThumbDir(System.IO.Path.GetDirectoryName(clip)!), System.IO.Path.GetFileNameWithoutExtension(clip) + ".jpg");
 
+    static readonly HashSet<string> Tidied = new(StringComparer.OrdinalIgnoreCase);
+
     public static List<ClipFile> List(ClipSettings s)
     {
         var folder = s.ClipsFolder;
         if (!Directory.Exists(folder)) return new();
+        // Once per folder per run: the small files from before go into the hidden ".vanta" folder.
+        lock (Tidied) if (Tidied.Add(folder)) System.Threading.Tasks.Task.Run(() => TidyFolder(folder));
         return new DirectoryInfo(folder).GetFiles("*.mp4")
             .Select(f => new ClipFile
             {
@@ -204,7 +253,7 @@ public static class ClipLibrary
 
     // ───────── When the clip ends (for kills and deaths on its timeline) ─────────
 
-    static string EndFor(string clip) => System.IO.Path.ChangeExtension(clip, ".end");
+    static string EndFor(string clip) => SideFile(clip, ".end");
 
     /// <summary>Notes the moment the clip's last frame was recorded (when its key was pressed).</summary>
     public static void SaveEnd(string clip, DateTime end)
@@ -225,7 +274,7 @@ public static class ClipLibrary
 
     // ───────── Bookmarks (a small file next to the clip) ─────────
 
-    static string MarksFor(string clip) => System.IO.Path.ChangeExtension(clip, ".marks.json");
+    static string MarksFor(string clip) => SideFile(clip, ".marks.json");
 
     public static void SaveMarks(string clip, List<double> marks)
     {
@@ -443,7 +492,8 @@ public static class ClipLibrary
     /// Saves the part between <paramref name="from"/> and <paramref name="to"/> as a new clip. It's re-encoded with the
     /// graphics card so the cut is exact to the frame (a plain copy could only cut on keyframes).
     /// </summary>
-    public static async Task<string> Trim(string clip, double from, double to, Encoder e, int mbps, IReadOnlyList<int> audio = null, InputBurn burn = null, CancellationToken ct = default)
+    public static async Task<string> Trim(string clip, double from, double to, Encoder e, int mbps, IReadOnlyList<int> audio = null, InputBurn burn = null,
+        CancellationToken ct = default, bool audioAsRecorded = false, Action<double> progress = null)
     {
         try
         {
@@ -451,7 +501,19 @@ public static class ClipLibrary
             var dest = Sibling(clip, "trimmed");
             var f = from.ToString("0.###", CultureInfo.InvariantCulture);
             var d = (to - from).ToString("0.###", CultureInfo.InvariantCulture);
-            var (code, err) = await Ffmpeg.Run($"-hide_banner -loglevel error -y -ss {f} -i \"{clip}\" {OverlayInput(burn)} -t {d} {VideoArgs(burn, 0)} {Encoders.Options(e, mbps, 60)} {AudioArgs(audio ?? new[] { 0 })} -movflags +faststart \"{dest}\"", ct);
+            string args;
+            if (burn == null)
+            {
+                // Nothing drawn on the picture: the video is copied as it is, not encoded again. It takes seconds
+                // instead of minutes, and it's exactly the recorded quality. (Clips have a keyframe every second; the
+                // copy is marked to start playing exactly where you trimmed.)
+                string sound = audioAsRecorded ? "-map 0:a? -c:a copy" : AudioArgs(audio ?? new[] { 0 });
+                args = $"-hide_banner -loglevel error -y -ss {f} -i \"{clip}\" -t {d} -map 0:v:0 -c:v copy {sound} -map_metadata 0 -movflags +faststart \"{dest}\"";
+            }
+            else
+                // The keys and clicks are drawn into the picture, so it's encoded again: decoded on the graphics card.
+                args = $"-hide_banner -loglevel error -y -hwaccel auto -ss {f} -i \"{clip}\" {OverlayInput(burn)} -t {d} {VideoArgs(burn, 0)} {Encoders.Options(e, mbps, 60)} {AudioArgs(audio ?? new[] { 0 })} -movflags +faststart \"{dest}\"";
+            var (code, err) = await Ffmpeg.Run(args, to - from, progress, ct);
             if (code != 0) throw new InvalidOperationException("Trimming didn't work: " + err.Trim());
             return dest;
         }
@@ -620,17 +682,18 @@ public static class ClipLibrary
     internal static int DiscordVideoKbps(double seconds, long targetBytes = DiscordTargetBytes)
     {
         double totalKbps = targetBytes * 8 / 1000.0 / Math.Max(seconds, 1);
-        return (int)Math.Max(totalKbps - 160 - 32 /*audio and container*/, 150);
+        return (int)Math.Max(totalKbps - 128 - 32 /*audio and container*/, 150);
     }
 
     /// <summary>Re-encodes a copy that fits in a free Discord upload (under 10 MB), lowering the resolution for long clips.</summary>
-    public static async Task<string> ForDiscord(string clip, Encoder e, double from = 0, double to = 0, IReadOnlyList<int> audioTracks = null, InputBurn burn = null, CancellationToken ct = default)
+    public static async Task<string> ForDiscord(string clip, Encoder e, double from = 0, double to = 0, IReadOnlyList<int> audioTracks = null, InputBurn burn = null,
+        CancellationToken ct = default, Action<double> progress = null)
     {
-        try { return await ForDiscordCore(clip, e, from, to, audioTracks, burn, ct); }
+        try { return await ForDiscordCore(clip, e, from, to, audioTracks, burn, ct, progress); }
         finally { burn?.Clean(); }
     }
 
-    static async Task<string> ForDiscordCore(string clip, Encoder e, double from, double to, IReadOnlyList<int> audioTracks, InputBurn burn, CancellationToken ct)
+    static async Task<string> ForDiscordCore(string clip, Encoder e, double from, double to, IReadOnlyList<int> audioTracks, InputBurn burn, CancellationToken ct, Action<double> progress)
     {
         double total = await Duration(clip);
         if (total <= 0) throw new InvalidOperationException("Couldn't read the clip's length.");
@@ -639,7 +702,7 @@ public static class ClipLibrary
         // One Discord copy per clip: the same request again hands back the copy already made, and a different part
         // of the clip replaces it instead of piling up "(Discord) 2", "(Discord) 3"...
         var info = new FileInfo(clip);
-        string key = string.Join("|", Secs(from), Secs(to), string.Join(",", audioTracks ?? new[] { 0 }), burn != null ? "1" : "0", info.Length, info.LastWriteTimeUtc.Ticks);
+        string key = string.Join("|", "x264-2pass", Secs(from), Secs(to), string.Join(",", audioTracks ?? new[] { 0 }), burn != null ? "1" : "0", info.Length, info.LastWriteTimeUtc.Ticks);
         var cache = DiscordCopies();
         LastDiscordReused = false;
         if (cache.TryGetValue(clip, out var made) && made.Length == 2 && made[0] == key && File.Exists(made[1]) && new FileInfo(made[1]).Length is > 0 and <= DiscordLimitBytes)
@@ -650,17 +713,36 @@ public static class ClipLibrary
         var dest = made is { Length: 2 } && File.Exists(made[1]) ? made[1] : DiscordName(clip);
         int kbps = DiscordVideoKbps(secs);
         var cut = $"-ss {from.ToString("0.###", CultureInfo.InvariantCulture)} -t {secs.ToString("0.###", CultureInfo.InvariantCulture)}";
-        for (int attempt = 0; attempt < 3; attempt++)
+        // As close to the full-quality clip as 10 MB allows:
+        //  • x264 at its "slow" preset in two passes: the first looks at the whole clip, the second spends the bits
+        //    where the action is. At these small sizes it looks far cleaner than the graphics card's real-time
+        //    encoder (the card's encoder is built for speed, not for squeezing).
+        //  • at most 60 frames a second: Discord's player shows 60, and a 144 or 240 FPS recording would spend most of
+        //    the bits on frames nobody sees.
+        //  • the size that suits the bitrate (1080p when there's room, else a clean 720p rather than a blocky 1080p).
+        //  • 128 kb/s sound (sounds the same in Discord), leaving more for the picture.
+        var log = Path.Combine(Path.GetTempPath(), "Pulse", "discord-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.GetDirectoryName(log)!);
+        try
         {
-            int h = kbps >= 4500 ? 1080 : kbps >= 2000 ? 720 : 480;
-            string rate = $"-b:v {kbps}k -maxrate {kbps}k -bufsize {kbps * 2}k";
-            // H.264 plays everywhere, including Discord's own player: use the graphics card's H.264 encoder.
-            var codec = e.Hardware ? $"-c:v {H264Of(e)}" : "-c:v libx264 -preset veryfast";
-            var audio = AudioArgs(audioTracks ?? new[] { 0 }).Replace("-b:a 256k", "-b:a 160k");
-            var (code, err) = await Ffmpeg.Run($"-hide_banner -loglevel error -y {cut} -i \"{clip}\" {OverlayInput(burn)} {VideoArgs(burn, h)} {codec} {rate} {audio} -movflags +faststart \"{dest}\"", ct);
-            if (code != 0) throw new InvalidOperationException("Making the Discord copy didn't work: " + err.Trim());
-            if (new FileInfo(dest).Length <= DiscordLimitBytes) break;
-            kbps = kbps * 80 / 100; // the encoder overshot: try again a bit smaller
+            for (int attempt = 0; attempt < 3; attempt++)
+            {
+                int h = kbps >= 3500 ? 1080 : kbps >= 1800 ? 720 : kbps >= 900 ? 540 : 480;
+                string x264 = $"-c:v libx264 -preset slow -b:v {kbps}k -maxrate {kbps * 3 / 2}k -bufsize {kbps * 2}k -fpsmax 60 -pix_fmt yuv420p -x264-params aq-mode=3 -passlogfile \"{log}\"";
+                var audio = AudioArgs(audioTracks ?? new[] { 0 }).Replace("-b:a 256k", "-b:a 128k");
+                string input = $"-hide_banner -loglevel error -y -hwaccel auto {cut} -i \"{clip}\" {OverlayInput(burn)} {VideoArgs(burn, h)}";
+                // Pass 1 (quick: x264 analyses with a fast first pass), then pass 2 writes the file.
+                var (c1, e1) = await Ffmpeg.Run($"{input} {x264} -pass 1 -an -f null NUL", secs, f => progress?.Invoke(f * 0.35), ct);
+                if (c1 != 0) throw new InvalidOperationException("Making the Discord copy didn't work: " + e1.Trim());
+                var (code, err) = await Ffmpeg.Run($"{input} {x264} -pass 2 {audio} -movflags +faststart \"{dest}\"", secs, f => progress?.Invoke(0.35 + f * 0.65), ct);
+                if (code != 0) throw new InvalidOperationException("Making the Discord copy didn't work: " + err.Trim());
+                if (new FileInfo(dest).Length <= DiscordLimitBytes) break;
+                kbps = kbps * 85 / 100; // a little over: once more, a bit smaller
+            }
+        }
+        finally
+        {
+            foreach (var f in Directory.EnumerateFiles(Path.GetDirectoryName(log)!, Path.GetFileName(log) + "*")) try { File.Delete(f); } catch { }
         }
         cache[clip] = new[] { key, dest };
         SaveDiscordCopies(cache);

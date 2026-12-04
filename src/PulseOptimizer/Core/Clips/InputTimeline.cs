@@ -137,7 +137,7 @@ public sealed class InputTimeline
 
     static readonly JsonSerializerOptions Json = new() { DefaultIgnoreCondition = JsonIgnoreCondition.Never };
 
-    public static string FileFor(string clip) => Path.ChangeExtension(clip, ".input.json");
+    public static string FileFor(string clip) => ClipLibrary.SideFile(clip, ".input.json");
 
     public void Save(string clip)
     {

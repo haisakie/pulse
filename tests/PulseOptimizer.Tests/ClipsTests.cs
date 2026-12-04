@@ -61,6 +61,32 @@ public class ClipsTests
     }
 
     [Fact]
+    public void A_replay_on_disk_writes_through_and_cleans_up_after_itself()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "vanta-test-" + Guid.NewGuid().ToString("N"));
+        var file = Path.Combine(dir, $"replay-{Environment.ProcessId}-x.tmp");
+        // A file left by a Vanta that isn't running any more is deleted; this copy's own file is kept while in use.
+        Directory.CreateDirectory(dir);
+        var stale = Path.Combine(dir, "replay-999999-y.tmp");
+        File.WriteAllText(stale, "old");
+        using (var ring = new TsRing())
+        {
+            ring.UseDisk(file);
+            Assert.True(ring.OnDisk);
+            ring.Write(Pat(), 0);
+            ring.Write(Packet(0x1000, start: true), 0);
+            ring.Write(Packet(TsRing.VideoPid, true, true, fill: 1), 0);
+            ChunkStore.DeleteLeftovers(dir);
+            Assert.False(File.Exists(stale));
+            Assert.True(File.Exists(file));
+            using var ms = new MemoryStream();
+            Assert.True(ring.SaveTo(ms, 5, 1) > 0);
+        }
+        Assert.False(File.Exists(file)); // closed: the replay file is gone
+        Directory.Delete(dir, true);
+    }
+
+    [Fact]
     public void Without_timestamps_clip_times_fall_back_to_arrival()
     {
         var ring = new TsRing();

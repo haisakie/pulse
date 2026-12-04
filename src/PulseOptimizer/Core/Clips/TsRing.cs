@@ -20,7 +20,37 @@ public sealed class ChunkStore : IDisposable
     {
         if (tempFile == null) return;
         Directory.CreateDirectory(Path.GetDirectoryName(tempFile)!);
-        _file = new FileStream(tempFile, FileMode.Create, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose | FileOptions.RandomAccess);
+        // Written straight through to the disk. Before, the file was opened "random access" and "delete on close",
+        // and Windows kept the whole replay in memory as file cache it never let go of: the replay was "on disk" but
+        // memory still filled up as you played. Written through, what's cached is clean and Windows hands it back the
+        // moment anything else needs it. The picture is byte for byte the same either way.
+        _file = new FileStream(tempFile, FileMode.Create, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.WriteThrough);
+        _path = tempFile;
+    }
+
+    string _path;
+
+    /// <summary>Replay files left behind by a Vanta that didn't close normally (a crash, a power cut): deleted.</summary>
+    public static void DeleteLeftovers(string folder)
+    {
+        try
+        {
+            if (!Directory.Exists(folder)) return;
+            foreach (var f in Directory.EnumerateFiles(folder, "replay-*.tmp"))
+            {
+                // replay-<process id>-<guid>.tmp: only files of Vanta copies that aren't running any more.
+                var parts = Path.GetFileNameWithoutExtension(f).Split('-');
+                if (parts.Length < 2 || !int.TryParse(parts[1], out var pid)) continue;
+                if (pid == Environment.ProcessId || Running(pid)) continue;
+                try { File.Delete(f); } catch { } // in use: it belongs to a recorder that's still going
+            }
+        }
+        catch { }
+    }
+
+    static bool Running(int pid)
+    {
+        try { using var p = System.Diagnostics.Process.GetProcessById(pid); return !p.HasExited; } catch { return false; }
     }
 
     public int Alloc()
@@ -50,7 +80,14 @@ public sealed class ChunkStore : IDisposable
     /// <summary>Bytes this store keeps in Pulse's memory.</summary>
     public long MemoryBytes => _file == null ? (long)_mem.Count * Size : 0;
 
-    public void Dispose() { try { _file?.Dispose(); } catch { } _file = null; _mem.Clear(); _free.Clear(); }
+    public void Dispose()
+    {
+        try { _file?.Dispose(); } catch { }
+        _file = null;
+        if (_path != null) { try { File.Delete(_path); } catch { } _path = null; }
+        _mem.Clear();
+        _free.Clear();
+    }
 }
 
 /// <summary>

@@ -1679,7 +1679,9 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         try
         {
             var burn = await PrepareInputBurn(_open.Clip.Path, Timeline.Start, Timeline.End);
-            var path = await ClipLibrary.Trim(_open.Clip.Path, Timeline.Start, Timeline.End, enc, Math.Max(S.BitrateMbps, 20), ChosenTracks(), burn);
+            bool asRecorded = _trackOn.All(x => x) && AudioUntouched; // every sound track kept as it was
+            var path = await ClipLibrary.Trim(_open.Clip.Path, Timeline.Start, Timeline.End, enc, Math.Max(S.BitrateMbps, 20), ChosenTracks(), burn,
+                audioAsRecorded: asRecorded, progress: p => Dispatcher.BeginInvoke(() => { steps[0].Fraction = p; steps[0].Detail = $"{p:0%}"; }));
             await ClipLibrary.MakeThumbnail(path, KeptMoment(Timeline.Start, Timeline.End) - Timeline.Start);
             // The copy keeps your name for the clip.
             if (_open.Clip.CustomName is { } nm) { S.Names[Path.GetFileNameWithoutExtension(path)] = nm; TweakEngine.Save(); }
@@ -1824,13 +1826,14 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         if (enc == null) return;
         Player.Pause(); _playing = false; PlayGlyph.Text = "";
         var steps = new List<ProgressStep> { new("Shrinking to fit Discord") };
-        MainWindow.Instance.ShowSteps("Making a Discord copy", "Long clips are made smaller so they stay under 10 MB.", steps, "");
+        MainWindow.Instance.ShowSteps("Making a Discord copy", "Made as sharp as fits in 10 MB: encoded in two passes, at 60 FPS. Shorter clips look closest to the original.", steps, "");
         steps[0].Start();
         try
         {
             bool whole = Timeline.Start <= 0.01 && Timeline.End >= Timeline.Duration - 0.05;
             var burn = await PrepareInputBurn(_open.Clip.Path, whole ? 0 : Timeline.Start, whole ? Timeline.Duration : Timeline.End);
-            var path = await ClipLibrary.ForDiscord(_open.Clip.Path, enc, whole ? 0 : Timeline.Start, whole ? 0 : Timeline.End, ChosenTracks(), burn);
+            var path = await ClipLibrary.ForDiscord(_open.Clip.Path, enc, whole ? 0 : Timeline.Start, whole ? 0 : Timeline.End, ChosenTracks(), burn,
+                progress: p => Dispatcher.BeginInvoke(() => { steps[0].Fraction = p; steps[0].Detail = $"{p:0%}"; }));
             if (!ClipLibrary.LastDiscordReused) await ClipLibrary.MakeThumbnail(path);
             steps[0].Finish(Format.Bytes(new FileInfo(path).Length));
             // Put the file on the clipboard so it can be pasted straight into Discord.

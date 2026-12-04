@@ -161,6 +161,33 @@ public static class Ffmpeg
         WorkingDirectory = Dir,
     };
 
+    /// <summary>
+    /// Runs FFmpeg like <see cref="Run"/>, reporting how far it is (0 to 1) from the output time it has written, so
+    /// progress bars and "time left" are real instead of guessed.
+    /// </summary>
+    public static async Task<(int Code, string Err)> Run(string args, double outputSeconds, Action<double> progress, CancellationToken ct = default, int timeoutMs = 600_000)
+    {
+        if (progress == null || outputSeconds <= 0) return await Run(args, ct, timeoutMs);
+        using var p = Process.Start(Start("-progress pipe:1 -nostats " + args, redirectOut: true))!;
+        var err = p.StandardError.ReadToEndAsync(ct);
+        var read = Task.Run(async () =>
+        {
+            string line;
+            while ((line = await p.StandardOutput.ReadLineAsync()) != null)
+            {
+                // out_time_us=12345678 (microseconds of output written so far)
+                if (line.StartsWith("out_time_us=", StringComparison.Ordinal) && long.TryParse(line.AsSpan(12), out var us) && us > 0)
+                    try { progress(Math.Clamp(us / 1e6 / outputSeconds, 0, 1)); } catch { }
+            }
+        });
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(timeoutMs);
+        try { await p.WaitForExitAsync(timeout.Token); }
+        catch (OperationCanceledException) { try { p.Kill(true); } catch { } throw; }
+        try { await read; } catch { }
+        return (p.ExitCode, await err);
+    }
+
     /// <summary>Runs FFmpeg to completion. Returns (exit code, error text).</summary>
     public static async Task<(int Code, string Err)> Run(string args, CancellationToken ct = default, int timeoutMs = 600_000, bool background = false)
     {
