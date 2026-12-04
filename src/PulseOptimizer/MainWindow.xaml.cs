@@ -144,6 +144,7 @@ public partial class MainWindow : Window
         _setup = new Ui.SetupWizard();
         Grid.SetRow(_setup, 1);
         Grid.SetRowSpan(_setup, 2);
+        Grid.SetColumnSpan(_setup, 2);
         _setup.Closed += () => { Root.Children.Remove(_setup); _setup = null; };
         Root.Children.Insert(Root.Children.IndexOf(Overlay), _setup);
     }

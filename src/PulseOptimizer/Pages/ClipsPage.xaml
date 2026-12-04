@@ -591,7 +591,7 @@
                                                 </LinearGradientBrush>
                                             </Border.Background>
                                         </Border>
-                                        <Border x:Name="PlayHint" Width="54" Height="54" CornerRadius="27" Background="#E6FF4655" Opacity="0"
+                                        <Border x:Name="PlayHint" Width="54" Height="54" CornerRadius="27" Background="#E68B5CF6" Opacity="0"
                                                 HorizontalAlignment="Center" VerticalAlignment="Center">
                                             <ui:LineIcon Kind="play" Width="22" Height="22" Foreground="White" Margin="3,0,0,0" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                         </Border>
