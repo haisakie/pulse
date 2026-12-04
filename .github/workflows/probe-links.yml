@@ -9,9 +9,9 @@ jobs:
           for id in EoWEtsK9 Lv3MrkCy ksVPSa7C; do
             curl -fsS -o $id.mp4 https://vanta.vantaclips.workers.dev/v/$id.mp4 || continue
             # frames that are (almost) the same picture as the one before: repeats, i.e. the motion didn't advance
-            kept=$(ffmpeg -v error -i $id.mp4 -vf mpdecimate=hi=64*4:lo=64*2:frac=0.33:max=0,showinfo -f null - 2>&1 | grep -c "n:")
+            kept=$(ffmpeg -hide_banner -nostats -v info -i $id.mp4 -vf mpdecimate=hi=64*4:lo=64*2:frac=0.33:max=0,showinfo -f null - 2>&1 | grep -c "pts_time:" || true)
             all=$(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 $id.mp4)
             echo "== $id: $all frames, $kept with new motion"
             # run lengths of repeats along the clip
-            ffmpeg -v error -i $id.mp4 -vf "mpdecimate=hi=64*4:lo=64*2:frac=0.33:max=0,showinfo" -f null - 2>&1 | grep -o "pts_time:[0-9.]*" | cut -d: -f2 | awk 'NR>1{d=($1-p)*1000; c[sprintf("%.0f",d)]++} {p=$1} END{for(k in c) print "   step " k " ms x" c[k]}' | sort -t'x' -k2 -nr | head -6
+            ffmpeg -hide_banner -nostats -v info -i $id.mp4 -vf "mpdecimate=hi=64*4:lo=64*2:frac=0.33:max=0,showinfo" -f null - 2>&1 | grep -o "pts_time:[0-9.]*" | cut -d: -f2 | awk 'NR>1{d=($1-p)*1000; c[sprintf("%.0f",d)]++} {p=$1} END{for(k in c) print "   step " k " ms x" c[k]}' | sort -t'x' -k2 -nr | head -6
           done
