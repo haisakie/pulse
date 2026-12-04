@@ -4,6 +4,9 @@ name = "pulse-clips"
 main = "src/index.js"
 compatibility_date = "2025-06-01"
 workers_dev = true
+# Links read vantaclips.dpdns.org/clips/<name>-<id>. The workers.dev address keeps working (the app uploads there,
+# and every link shared before still opens).
+routes = [{ pattern = "vantaclips.dpdns.org", custom_domain = true }]
 
 # Each shared clip is a Durable Object with its own SQLite storage (the free plan's kind); Ledger counts the total.
 [[durable_objects.bindings]]
@@ -29,4 +32,4 @@ CAP_BYTES = "4294967296"
 DAILY_UPLOADS = "40"
 DAILY_BYTES = "2147483648"
 # Set to a custom domain (https://clips.example.com) once there is one; empty = this Worker's own address.
-PUBLIC_URL = ""
+PUBLIC_URL = "https://vantaclips.dpdns.org"
