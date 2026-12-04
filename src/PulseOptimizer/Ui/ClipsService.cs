@@ -85,12 +85,12 @@ public static class ClipsService
     {
         // Links work like Medal's now (ready before you press Share): turned on once for everyone, can be turned off.
         if (!S.InstantLinksDefaulted) { S.InstantLinks = true; S.InstantLinksDefaulted = true; TweakEngine.Save(); }
-        // Links show who clipped them (like Medal): start with the Windows user name; it can be changed on the Clips page.
-        if (!S.LinkNameDefaulted)
+        // The Windows user name was once filled in for links on its own (it's the PC's name, not yours to share):
+        // taken back out, and you're asked for a name (or Anonymous) the next time you share.
+        if (S.LinkNameDefaulted && !S.LinkNameChosen && S.LinkName is { Length: > 0 } n0
+            && string.Equals(n0, Environment.UserName, StringComparison.OrdinalIgnoreCase))
         {
-            S.LinkNameDefaulted = true;
-            if (string.IsNullOrWhiteSpace(S.LinkName))
-                try { var n = Environment.UserName?.Trim(); if (!string.IsNullOrEmpty(n) && n.Length <= 32) S.LinkName = n; } catch { }
+            S.LinkName = "";
             TweakEngine.Save();
         }
         try
