@@ -702,7 +702,7 @@ public static class ClipLibrary
         // One Discord copy per clip: the same request again hands back the copy already made, and a different part
         // of the clip replaces it instead of piling up "(Discord) 2", "(Discord) 3"...
         var info = new FileInfo(clip);
-        string key = string.Join("|", "x264-2pass", Secs(from), Secs(to), string.Join(",", audioTracks ?? new[] { 0 }), burn != null ? "1" : "0", info.Length, info.LastWriteTimeUtc.Ticks);
+        string key = string.Join("|", "x264-2pass-1080", Secs(from), Secs(to), string.Join(",", audioTracks ?? new[] { 0 }), burn != null ? "1" : "0", info.Length, info.LastWriteTimeUtc.Ticks);
         var cache = DiscordCopies();
         LastDiscordReused = false;
         if (cache.TryGetValue(clip, out var made) && made.Length == 2 && made[0] == key && File.Exists(made[1]) && new FileInfo(made[1]).Length is > 0 and <= DiscordLimitBytes)
@@ -727,8 +727,8 @@ public static class ClipLibrary
         {
             for (int attempt = 0; attempt < 3; attempt++)
             {
-                int h = kbps >= 3500 ? 1080 : kbps >= 1800 ? 720 : kbps >= 900 ? 540 : 480;
-                string x264 = $"-c:v libx264 -preset slow -b:v {kbps}k -maxrate {kbps * 3 / 2}k -bufsize {kbps * 2}k -fpsmax 60 -pix_fmt yuv420p -x264-params aq-mode=3 -passlogfile \"{log}\"";
+                var (h, fps) = DiscordPlan(kbps);
+                string x264 = $"-c:v libx264 -preset slow -b:v {kbps}k -maxrate {kbps * 3 / 2}k -bufsize {kbps * 2}k -fpsmax {fps} -pix_fmt yuv420p -x264-params aq-mode=3 -passlogfile \"{log}\"";
                 var audio = AudioArgs(audioTracks ?? new[] { 0 }).Replace("-b:a 256k", "-b:a 128k");
                 string input = $"-hide_banner -loglevel error -y -hwaccel auto {cut} -i \"{clip}\" {OverlayInput(burn)} {VideoArgs(burn, h)}";
                 // Pass 1 (quick: x264 analyses with a fast first pass), then pass 2 writes the file.
@@ -748,6 +748,14 @@ public static class ClipLibrary
         SaveDiscordCopies(cache);
         return dest;
     }
+
+    /// <summary>
+    /// Size and frame rate for a Discord copy at this video bitrate. It stays 1080p as long as it can look sharp:
+    /// when there isn't room for 60 sharp frames a second (a 30-second clip has about 2.4 Mb/s), it keeps 1080p at
+    /// 30 FPS, so every frame gets twice the detail, instead of dropping to a soft 720p. Only very long clips go smaller.
+    /// </summary>
+    internal static (int Height, int Fps) DiscordPlan(int kbps) =>
+        kbps >= 3500 ? (1080, 60) : kbps >= 1500 ? (1080, 30) : kbps >= 800 ? (720, 30) : (480, 30);
 
     /// <summary>True when the last <see cref="ForDiscord"/> handed back a copy made earlier instead of making one.</summary>
     public static bool LastDiscordReused { get; private set; }

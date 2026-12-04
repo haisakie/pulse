@@ -1826,7 +1826,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         if (enc == null) return;
         Player.Pause(); _playing = false; PlayGlyph.Text = "";
         var steps = new List<ProgressStep> { new("Shrinking to fit Discord") };
-        MainWindow.Instance.ShowSteps("Making a Discord copy", "Made as sharp as fits in 10 MB: encoded in two passes, at 60 FPS. Shorter clips look closest to the original.", steps, "");
+        MainWindow.Instance.ShowSteps("Making a Discord copy", "1080p, as sharp as fits in 10 MB (encoded in two passes). Clips up to about 20 seconds stay at 60 FPS; longer ones use 30 FPS so they stay 1080p.", steps, "");
         steps[0].Start();
         try
         {

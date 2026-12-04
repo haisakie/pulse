@@ -440,6 +440,15 @@ public class ClipsTests
     }
 
     [Fact]
+    public void Discord_copies_stay_1080p_for_normal_clips()
+    {
+        Assert.Equal((1080, 60), ClipLibrary.DiscordPlan(ClipLibrary.DiscordVideoKbps(15)));
+        Assert.Equal((1080, 30), ClipLibrary.DiscordPlan(ClipLibrary.DiscordVideoKbps(30)));
+        Assert.Equal((1080, 30), ClipLibrary.DiscordPlan(ClipLibrary.DiscordVideoKbps(45)));
+        Assert.Equal(720, ClipLibrary.DiscordPlan(ClipLibrary.DiscordVideoKbps(60)).Height);
+    }
+
+    [Fact]
     public void Discord_copies_use_the_cards_H264_encoder()
     {
         Assert.Equal("h264_nvenc", ClipLibrary.H264Of(new Encoder("hevc_nvenc", "hevc", "NVIDIA", true)));
