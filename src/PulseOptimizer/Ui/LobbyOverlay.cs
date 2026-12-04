@@ -107,8 +107,8 @@ public static partial class LobbyOverlay
             if (lobby) buttons.Add((Loc.T("Both teams"), false, () => _ = ShowAfter(app)));
         }
         buttons.Add((Loc.T("Close"), false, null));
-        // Long enough to read it (it was gone after 5 seconds); pointing at it holds it.
-        Prompt(app, body, buttons, sum == null ? 25 : 20, width: sum == null ? 300 : 340);
+        // Up for 5 seconds (pointing at it holds it open).
+        Prompt(app, body, buttons, sum == null ? 25 : 5, width: sum == null ? 300 : 340);
     }
 
     static readonly Brush Win = Frozen(new SolidColorBrush(Color.FromRgb(0x3F, 0xD6, 0xB0)));
