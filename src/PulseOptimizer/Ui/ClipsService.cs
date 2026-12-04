@@ -109,7 +109,9 @@ public static class ClipsService
             try
             {
                 var m = Displays.Enumerate().FirstOrDefault(x => x.IsPrimary);
-                if (m?.Native is { Width: > 0, Height: > 0 } n) _screenAspect = n.Width / (double)n.Height;
+                // Only the monitor's own report (EDID): the largest mode Windows offers can be a custom stretched-res
+                // one (1920×1440 on a 1080p panel), and taking that for the screen squeezed 16:9 clips into 4:3.
+                if (m?.EdidNative is { Width: > 0, Height: > 0 } n) _screenAspect = n.Width / (double)n.Height;
             }
             catch { }
             UpdateFill();
@@ -127,7 +129,7 @@ public static class ClipsService
     /// been read, 16:9.
     /// </summary>
     static void UpdateFill() =>
-        ClipLibrary.FillAspect = _screenAspect >= 1 ? _screenAspect : 16 / 9.0;
+        ClipLibrary.FillAspect = ClipLibrary.ScreenShape(_screenAspect);
 
     /// <summary>Settings changed: restart the recording with them.</summary>
     static volatile int _generation;

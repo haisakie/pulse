@@ -714,7 +714,9 @@ public static class ClipLibrary
         try
         {
             var f = SideFile(clip, ".aspect");
-            if (File.Exists(f) && double.TryParse(File.ReadAllText(f).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var a) && a > 0.2 && a < 5) return a;
+            // Only a real screen shape counts: a note of 4:3 came from a screen shape that was misread (a custom
+            // stretched-res mode taken for the monitor) and squeezed 16:9 games into a box.
+            if (File.Exists(f) && double.TryParse(File.ReadAllText(f).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var a) && IsScreenShape(a)) return a;
         }
         catch { }
         return Fill(await DisplayAspect(clip), FillAspect);
@@ -733,6 +735,21 @@ public static class ClipLibrary
     /// of a different shape; else its own (vertical copies stay vertical; unknown stays unknown).
     /// </summary>
     internal static double Fill(double own, double fill) =>
+        Fill2(own, IsScreenShape(fill) ? fill : 16 / 9.0);
+
+    /// <summary>
+    /// A monitor's real shape: 16:10 (1.6) up to 32:9. Gaming monitors and laptops are all in that range; a 4:3 or 5:4
+    /// "screen" is a custom stretched-res mode (like 1920×1440) or a guess from Windows' mode list, not the panel.
+    /// </summary>
+    public static bool IsScreenShape(double aspect) => aspect >= 1.55 && aspect <= 3.7;
+
+    /// <summary>
+    /// The screen shape to make clips for, from what was read of the monitor (its EDID; 0 when unknown): 16:9 when
+    /// unknown or not a real screen shape.
+    /// </summary>
+    public static double ScreenShape(double measured) => IsScreenShape(measured) ? measured : 16 / 9.0;
+
+    static double Fill2(double own, double fill) =>
         own >= 1.0 && fill >= 1.0 && Math.Abs(own - fill) > fill * 0.03 ? fill : own;
 
     internal static double ParseDisplayAspect(string ffmpegOutput)

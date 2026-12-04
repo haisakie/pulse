@@ -90,6 +90,12 @@ public class StretchTests
         Assert.Equal(9 / 16.0, Pulse.Core.Clips.ClipLibrary.Fill(9 / 16.0, wide), 5);    // a vertical copy
         Assert.Equal(0, Pulse.Core.Clips.ClipLibrary.Fill(0, wide));                     // unknown stays unknown
         Assert.Equal(21 / 9.0, Pulse.Core.Clips.ClipLibrary.Fill(16 / 9.0, 21 / 9.0), 5); // an ultrawide screen
+        // a misread "screen" of 4:3 (a custom 1920x1440 mode) never squeezes a 16:9 game: 16:9 is used instead
+        Assert.Equal(wide, Pulse.Core.Clips.ClipLibrary.Fill(1920 / 1080.0, 4 / 3.0), 5);
+        Assert.Equal(wide, Pulse.Core.Clips.ClipLibrary.Fill(4 / 3.0, 1920 / 1440.0), 5);
+        Assert.Equal(wide, Pulse.Core.Clips.ClipLibrary.ScreenShape(0), 5);
+        Assert.Equal(wide, Pulse.Core.Clips.ClipLibrary.ScreenShape(5 / 4.0), 5);
+        Assert.Equal(16 / 10.0, Pulse.Core.Clips.ClipLibrary.ScreenShape(16 / 10.0), 5);
         // and the Discord copy makes it a real 16:9 picture
         Assert.Contains("scale=trunc(ih*1.77778/2)*2:ih,setsar=1", Pulse.Core.Clips.ClipLibrary.SquareFilter(wide));
     }
