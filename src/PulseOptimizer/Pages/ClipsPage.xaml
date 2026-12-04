@@ -676,7 +676,7 @@
                 <Grid>
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                     <Grid Margin="0,0,0,12">
-                        <TextBlock x:Name="PlayerTitle" Style="{StaticResource H2}" TextTrimming="CharacterEllipsis" Margin="0,0,40,0"/>
+                        <TextBlock x:Name="PlayerTitle" Style="{StaticResource H2}" TextTrimming="CharacterEllipsis" Margin="0,0,40,0" Cursor="IBeam" ToolTip="Click to name this clip" MouseLeftButtonUp="PlayerTitle_Click"/>
                         <TextBox x:Name="RenameBox" Style="{StaticResource SearchBox}" Visibility="Collapsed" Margin="0,0,120,0" KeyDown="RenameBox_KeyDown" LostKeyboardFocus="RenameBox_LostFocus"/>
                         <Button Style="{StaticResource GhostButton}" Content="Close" HorizontalAlignment="Right" Click="PlayerClose_Click"/>
                     </Grid>
@@ -757,7 +757,7 @@
                             <Button x:Name="FavBtn" Style="{StaticResource GhostButton}" Width="42" Padding="0,9" Margin="0,0,6,0" Click="Fav_Click" ToolTip="Favorite (kept when the storage limit is reached)">
                                 <TextBlock x:Name="FavBtnGlyph" Text="&#xE734;" Style="{StaticResource IconText}" FontSize="14"/>
                             </Button>
-                            <Button Style="{StaticResource GhostButton}" Width="42" Padding="0,9" Margin="0,0,6,0" Click="Rename_Click" ToolTip="Rename">
+                            <Button Style="{StaticResource GhostButton}" Width="42" Padding="0,9" Margin="0,0,6,0" Click="Rename_Click" ToolTip="Name this clip">
                                 <TextBlock Text="&#xE8AC;" Style="{StaticResource IconText}" FontSize="14"/>
                             </Button>
                             <Button Style="{StaticResource GhostButton}" Width="42" Padding="0,9" Margin="0,0,6,0" Click="Reveal_Click" ToolTip="Show in folder">

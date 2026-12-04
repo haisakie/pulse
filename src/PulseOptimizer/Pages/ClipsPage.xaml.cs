@@ -105,6 +105,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         Timeline.Seek += Timeline_Seek;
         Timeline.SelectionChanged += UpdateTimes;
         Timeline.SelectionChanged += SchedulePrep;
+        Timeline.SelectionChanged += () => { if (Timeline.Start > 0.05 || Timeline.End < Timeline.Duration - 0.05) _thumbDirty = true; };
         Timeline.PreviewMouseLeftButtonUp += Timeline_MouseUp;
         PlayerLayer.PreviewKeyDown += Player_KeyDown;
     }
@@ -994,7 +995,8 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         Timeline.Moments = new();
         MomentsLegend.Visibility = Visibility.Collapsed;
         LoadInputs(vm.Clip.Path);
-        PlayerTitle.Text = vm.Clip.Name;
+        PlayerTitle.Text = vm.Clip.Heading;
+        _thumbDirty = false;
         ShowFavorite(vm.Clip.Favorite);
         Timeline.Strip = null;
         Timeline.Position = 0;
@@ -1454,8 +1456,29 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         Keyboard.Focus(PlayerLayer);
     }
 
+    bool _thumbDirty;
+
+    /// <summary>The picture of the part you kept: its last kill, else three quarters into the kept part.</summary>
+    double KeptMoment(double start, double end)
+    {
+        var inside = (Timeline.Moments ?? new()).Where(m => m.T >= start && m.T <= end).Select(m => (m.T - start, m.Kind)).ToList();
+        return start + ClipLibrary.ThumbMoment(end - start, inside);
+    }
+
     void ClosePlayer()
     {
+        // Trimmed in the editor: the card shows the part you kept, not the start of the recording.
+        if (_thumbDirty && _open != null && Timeline.Duration > 0.5)
+        {
+            _thumbDirty = false;
+            var path = _open.Clip.Path;
+            var at = KeptMoment(Timeline.Start, Timeline.End);
+            _ = Task.Run(async () =>
+            {
+                try { await ClipLibrary.MakeThumbnail(path, at); } catch { }
+                Dispatcher.BeginInvoke(LoadLibrary);
+            });
+        }
         _prepTimer?.Stop();
         DropPrep();
         ExitFullscreen();
@@ -1486,7 +1509,9 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         {
             var burn = await PrepareInputBurn(_open.Clip.Path, Timeline.Start, Timeline.End);
             var path = await ClipLibrary.Trim(_open.Clip.Path, Timeline.Start, Timeline.End, enc, Math.Max(S.BitrateMbps, 20), ChosenTracks(), burn);
-            await ClipLibrary.MakeThumbnail(path);
+            await ClipLibrary.MakeThumbnail(path, KeptMoment(Timeline.Start, Timeline.End) - Timeline.Start);
+            // The copy keeps your name for the clip.
+            if (_open.Clip.CustomName is { } nm) { S.Names[Path.GetFileNameWithoutExtension(path)] = nm; TweakEngine.Save(); }
             steps[0].Finish(Format.Bytes(new FileInfo(path).Length));
             await MainWindow.Instance.FinishSteps("Trimmed copy saved", Loc.F("Saved as {0}. The original is untouched.", Path.GetFileName(path)));
             LoadLibrary();
@@ -1551,7 +1576,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
             steps[0].Finish(Format.Bytes(new FileInfo(file).Length));
             steps[1].Start();
             var progress = new Progress<double>(p => steps[1].Detail = $"{p:0%}");
-            var title = S.Titles.TryGetValue(Path.GetFileNameWithoutExtension(clip.Path), out var t) ? t : clip.Game ?? "";
+            var title = clip.Heading ?? clip.Game ?? "";   // your name for it, else the play, else the game
             bool early = false;
             void Ready(string url) => Dispatcher.BeginInvoke(() =>
             {
@@ -2074,10 +2099,13 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
 
     // ───────── Rename ─────────
 
+    /// <summary>Clicking the clip's name in the player names it too.</summary>
+    void PlayerTitle_Click(object sender, MouseButtonEventArgs e) => Rename_Click(sender, e);
+
     void Rename_Click(object sender, RoutedEventArgs e)
     {
         if (_open == null) return;
-        RenameBox.Text = _open.Clip.Name;
+        RenameBox.Text = _open.Clip.Heading;
         RenameBox.Visibility = Visibility.Visible;
         PlayerTitle.Visibility = Visibility.Hidden;
         RenameBox.Focus();
@@ -2102,16 +2130,19 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         PlayerTitle.Visibility = Visibility.Visible;
         try
         {
-            if (!save || _open == null || RenameBox.Text.Trim() == _open.Clip.Name) return;
-            var old = _open.Clip.Path;
-            ClosePlayer(); // the player holds the file open
-            await Task.Delay(150);
-            var dest = ClipLibrary.Rename(old, RenameBox.Text);
-            var oldName = Path.GetFileName(old);
-            if (S.Favorites.RemoveAll(f => f.Equals(oldName, StringComparison.OrdinalIgnoreCase)) > 0) S.Favorites.Add(Path.GetFileName(dest));
+            var text = RenameBox.Text.Trim();
+            if (!save || _open == null || text == _open.Clip.Heading) return;
+            // The name is kept by Vanta (the file stays where it is, so the player, links and copies keep working).
+            // Clearing it goes back to the game's name.
+            if (text.Length > 80) text = text[..80];
+            if (text.Length == 0) S.Names.Remove(_open.Clip.Name);
+            else S.Names[_open.Clip.Name] = text;
+            _open.Clip.CustomName = text.Length == 0 ? null : text;
+            PlayerTitle.Text = _open.Clip.Heading;
             TweakEngine.Save();
-            MainWindow.Instance.Toast(Loc.T("Renamed"));
+            MainWindow.Instance.Toast(Loc.T(text.Length == 0 ? "Name cleared" : "Clip named"), ToastKind.Success);
             LoadLibrary();
+            await Task.CompletedTask;
         }
         catch (Exception ex) { await MainWindow.Instance.Alert("Couldn't rename the clip", ex.Message); }
         finally { _renaming = false; }
@@ -2274,7 +2305,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
     {
         if (width <= 0) return;
         // width already includes one trailing gap (the grid sticks out 14 px so every card can keep its right margin)
-        const double gap = 18, min = 330;
+        const double gap = 16, min = 250; // Medal-like: two or three cards a row even next to the sidebar
         int cols = Math.Max(1, (int)(width / (min + gap)));
         double w = Math.Floor(width / cols - gap) - 0.5;
         Resources["ClipCardW"] = w;

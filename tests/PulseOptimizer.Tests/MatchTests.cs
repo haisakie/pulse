@@ -217,3 +217,17 @@ public class MomentTests
     public void Stretched_clips_are_shown_at_their_screen_shape(string ffmpeg, double aspect) =>
         Assert.Equal(aspect, Pulse.Core.Clips.ClipLibrary.ParseDisplayAspect(ffmpeg), 3);
 }
+
+public class ClipThumbnailTests
+{
+    [Fact]
+    public void The_picture_is_the_play_not_the_first_second()
+    {
+        // The last kill in the clip, just after it registers.
+        Assert.Equal(22.4, Pulse.Core.Clips.ClipLibrary.ThumbMoment(30, new List<(double, string)> { (10, "kill"), (22, "kill"), (25, "death") }), 3);
+        // No kills known: three quarters in (the key is pressed right after the play).
+        Assert.Equal(45, Pulse.Core.Clips.ClipLibrary.ThumbMoment(60, null), 3);
+        // Never past the end.
+        Assert.Equal(9.6, Pulse.Core.Clips.ClipLibrary.ThumbMoment(10, new List<(double, string)> { (9.9, "kill") }), 3);
+    }
+}
