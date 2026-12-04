@@ -16,5 +16,5 @@ public static class AppInfo
     public const string Website = "https://haisakie.github.io/pulse-web/";
 
     /// <summary>Pulse's clip server (server/clip-links): keeps shared clips for 7 days and gives each a page Discord shows as a player.</summary>
-    public const string ClipLinks = "https://pulse-clips.pulseclips.workers.dev";
+    public const string ClipLinks = "https://vanta.vantaclips.workers.dev";
 }
