@@ -71,6 +71,36 @@ public class ValorantTimingTests
     }
 
     [Fact]
+    public void Kills_early_in_a_round_never_line_up_a_whole_buy_phase_off()
+    {
+        // Round time from the barriers, kills 8 s in. Lining these up with the buy phases instead would put every
+        // marker 30 s off; with kills that early that can't be right, so only the barrier drops are used.
+        var firstBuy = T0.AddSeconds(20);
+        var marks = ValorantMatches.ParseRoundMarks(Log(firstBuy, 4), firstBuy.AddSeconds(500));
+        var kills = new List<(long, long)>();
+        for (int r = 1; r < 4; r++) kills.Add((20_000 + 100_000L * r + 30_000 + 8_000, 8_000));
+        var zero = ValorantMatches.Align(kills, marks, T0.AddSeconds(10));
+        Assert.NotNull(zero);
+        Assert.InRange(Math.Abs((zero.Value - T0).TotalMilliseconds), 0, 50);
+    }
+
+    [Fact]
+    public void One_late_log_line_does_not_pull_the_markers_off()
+    {
+        var firstBuy = T0.AddSeconds(20);
+        var log = Log(firstBuy, 5);
+        // Round 3's buy line was written 400 ms late.
+        var late = firstBuy.AddSeconds(200);
+        log = log.Replace($"[{late:yyyy.MM.dd-HH.mm.ss}:{late:fff}]", $"[{late.AddMilliseconds(400):yyyy.MM.dd-HH.mm.ss}:{late.AddMilliseconds(400):fff}]");
+        var marks = ValorantMatches.ParseRoundMarks(log, firstBuy.AddSeconds(600));
+        var kills = new List<(long, long)>();
+        for (int r = 0; r < 5; r++) kills.Add((20_000 + 100_000L * r + 52_000, 52_000));
+        var zero = ValorantMatches.Align(kills, marks, T0);
+        Assert.NotNull(zero);
+        Assert.InRange(Math.Abs((zero.Value - T0).TotalMilliseconds), 0, 20);
+    }
+
+    [Fact]
     public void Never_uses_a_log_that_does_not_line_up()
     {
         var marks = ValorantMatches.ParseRoundMarks(Log(T0.AddHours(-2), 5), T0.AddHours(-2).AddSeconds(600));

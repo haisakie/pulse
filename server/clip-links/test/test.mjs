@@ -45,11 +45,15 @@ assert.match(s.id, /^[A-Za-z0-9]{8}$/);
 assert.ok(s.token.length >= 32);
 assert.equal(parts.length, 3);
 console.log("uploaded", s.id, s.url);
+// Links read like Medal's: /clips/<name>-<id>; the old /c/<id> form and the bare id still open the same clip.
+assert.ok(s.url.endsWith(`/clips/ace-on-bind-${s.id}`), s.url);
 
 // Not finished yet: the link already works (like Medal) and shows the upload, but has no player tags yet
 {
   const r0 = await call(`/c/${s.id}`);
   assert.equal(r0.status, 200);
+  assert.equal((await call(new URL(s.url).pathname)).status, 200);
+  assert.equal((await call(`/clips/${s.id}`)).status, 200);
   assert.equal(r0.headers.get("cache-control"), "no-store");
   const h0 = await r0.text();
   assert.ok(h0.includes("Uploading"), "shows the upload");
@@ -98,6 +102,8 @@ assert.ok(html.includes("Vanta"), "branded");
 assert.ok(html.includes("Ace on &lt;Bind&gt; - Clipped VALORANT with Vanta"), "Medal-style card title");
 {
   const o = await (await call(`/oembed?url=${encodeURIComponent(`${H}/c/${s.id}`)}`)).json();
+  const o2 = await (await call(`/oembed?url=${encodeURIComponent(s.url)}`)).json();
+  assert.equal(o2.title, o.title);
   assert.equal(o.title, "🔥 Ace on <Bind> - Clipped VALORANT with Vanta");
   assert.ok(o.provider_name.startsWith("Vanta"));
   assert.equal((await call("/oembed?url=nope")).status, 404);

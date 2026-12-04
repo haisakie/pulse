@@ -19,6 +19,8 @@ public sealed class ReplayRecorder : IDisposable
     readonly double _startAbs = InputCapture.NowSeconds;
     /// <summary>The span of the last saved clip or recording, on <see cref="InputCapture.NowSeconds"/>'s clock.</summary>
     public (double From, double To) LastRange { get; private set; }
+    /// <summary>When the last saved clip's final frame was captured, on this PC's clock (for kills on its timeline).</summary>
+    public DateTime? LastEnd { get; private set; }
     readonly CancellationTokenSource _stop = new();
     readonly List<Task> _tasks = new();
     Process _ffmpeg;
@@ -393,15 +395,28 @@ public sealed class ReplayRecorder : IDisposable
         {
             double now = Now, clipStart = _ring.StartTimeFor(seconds, now);
             // Writing the replay out (tens of MB) happens on a worker: pressing the key never hitches the app.
-            long n = await Task.Run(() => { using var f = File.Create(ts); return _ring.SaveTo(f, seconds, now); }, ct);
+            double capStart = clipStart, capEnd = now, len = seconds + 1.5;
+            DateTime startWall = DateTime.Now;
+            long n = await Task.Run(() =>
+            {
+                long written;
+                using (var f = File.Create(ts)) written = _ring.SaveTo(f, seconds, now);
+                // Where the clip really starts and ends in time, by its capture timestamps (not when FFmpeg's output got
+                // here), so the keys and clicks overlay, bookmarks and kills line up with the picture exactly.
+                double at = Now;
+                capStart = _ring.CaptureStartFor(seconds, now, clipStart);
+                capEnd = Math.Min(_ring.LastCapture(at), capStart + len); // -t below caps the length
+                startWall = DateTime.Now - TimeSpan.FromSeconds(Math.Max(0, at - capStart));
+                return written;
+            }, ct);
             if (n == 0) throw new InvalidOperationException("There's nothing in the replay yet. It fills up a few seconds after a game starts.");
             var mp4 = UniquePath(folder, name);
             // -t caps the length even if keyframes were far apart (the clip starts at a keyframe, so it's never shorter).
-            string len = (seconds + 1.5).ToString("0.###", CultureInfo.InvariantCulture);
-            var (code, err) = await Ffmpeg.Run($"-hide_banner -loglevel error -y -i \"{ts}\" -map 0 -c copy{await StretchFor(ts)} -t {len}{TitleArgs(TrackTitles)} -movflags +faststart \"{mp4}\"", ct, 120_000);
+            var (code, err) = await Ffmpeg.Run($"-hide_banner -loglevel error -y -i \"{ts}\" -map 0 -c copy{await StretchFor(ts)} -t {len.ToString("0.###", CultureInfo.InvariantCulture)}{TitleArgs(TrackTitles)} -movflags +faststart \"{mp4}\"", ct, 120_000);
             if (code != 0 || !File.Exists(mp4)) throw new InvalidOperationException("FFmpeg couldn't save the clip: " + err.Trim());
-            ClipLibrary.SaveMarks(mp4, MarksBetween(clipStart, Now));
-            LastRange = (_startAbs + clipStart, _startAbs + Now);
+            ClipLibrary.SaveMarks(mp4, MarksBetween(capStart, capEnd));
+            LastRange = (_startAbs + capStart, _startAbs + capEnd);
+            LastEnd = startWall + TimeSpan.FromSeconds(capEnd - capStart);
             return mp4;
         }
         finally { try { File.Delete(ts); } catch { } }

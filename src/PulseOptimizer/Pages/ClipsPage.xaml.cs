@@ -1012,7 +1012,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         Timeline.Moments = new();
         MomentsLegend.Visibility = Visibility.Collapsed;
         LoadInputs(vm.Clip.Path);
-        PlayerTitle.Text = vm.Clip.Heading;
+        ShowTitle();
         _thumbDirty = false;
         ShowFavorite(vm.Clip.Favorite);
         Timeline.Strip = null;
@@ -1028,6 +1028,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         _playing = true;
         PlayGlyph.Text = "";
         _playerTimer.Start();
+        OverlayEveryFrame(true);
         PlayerLayer.Focusable = true;
         Keyboard.Focus(PlayerLayer);
 
@@ -1047,11 +1048,9 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         bool again = _open != null && _openedPath == _open.Clip.Path && Math.Abs(Timeline.Duration - Math.Max(d, 0.1)) < 0.05;
         if (again)
         {
-            var (keepStart, keepEnd, pos) = (Timeline.Start, Timeline.End, Timeline.Position);
-            UpdateTimes();
-            if (pos > 0.05) Player.Position = TimeSpan.FromSeconds(pos);
+            var (keepStart, keepEnd) = (Timeline.Start, Timeline.End);
             Timeline.Start = keepStart; Timeline.End = keepEnd;
-            if (_playing) Player.Play();
+            ResumePlace();
             return;
         }
         _openedPath = _open?.Clip.Path;
@@ -1101,18 +1100,39 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         _playing = !_playing;
     }
 
+    bool _overlayEveryFrame;
+
+    /// <summary>
+    /// The keys and clicks overlay follows the picture itself, redrawn with every frame the screen shows (it used to
+    /// update ten times a second, so presses showed up to a tenth of a second late and stayed lit too long). Anything
+    /// pressed since the last frame is shown, so a tap shorter than a frame still appears.
+    /// </summary>
+    void UpdateInputOverlay()
+    {
+        if (_inputs == null || _inputMode == "off" || PlayerLayer.Visibility != Visibility.Visible) return;
+        double now = _pendingSeek >= 0 ? _pendingSeek : Player.Position.TotalSeconds;
+        if (Math.Abs(now - _inputShownAt) < 0.0005 && _playing) return; // the picture hasn't moved since the last frame
+        double window = _playing && now > _inputShownAt && now - _inputShownAt < 0.25 ? now - _inputShownAt : 0;
+        var frame = _inputs.Held(now, window);
+        if (!ReferenceEquals(frame, InputView.Frame) && !(frame != null && frame.SameAs(InputView.Frame))) InputView.Frame = frame;
+        if (UseViewer && InputView.Frame != null && !InputView.Frame.SameAs(_viewerWant)) ShowViewer(InputView.Frame);
+        _inputShownAt = now;
+    }
+
+    void OverlayFrame(object sender, EventArgs e) => UpdateInputOverlay();
+
+    /// <summary>Per-frame overlay updates while the player is open (and only then).</summary>
+    void OverlayEveryFrame(bool on)
+    {
+        if (on == _overlayEveryFrame) return;
+        _overlayEveryFrame = on;
+        if (on) CompositionTarget.Rendering += OverlayFrame; else CompositionTarget.Rendering -= OverlayFrame;
+    }
+
     void PlayerTick()
     {
         if (PlayerLayer.Visibility != Visibility.Visible) return;
-        // The overlay follows the picture itself (not the timeline, which updates a tick later), and shows anything
-        // pressed since the last update so short taps don't fall between two updates.
-        if (_inputs != null && _inputMode != "off")
-        {
-            double now = _pendingSeek >= 0 ? _pendingSeek : Player.Position.TotalSeconds;
-            InputView.Frame = _inputs.Held(now, _playing ? Math.Max(1 / 30.0, now - _inputShownAt) : 0);
-            if (UseViewer && !InputView.Frame.SameAs(_viewerWant)) ShowViewer(InputView.Frame);
-            _inputShownAt = now;
-        }
+        if (!_overlayEveryFrame) UpdateInputOverlay();
         SyncParts();
         // Scrubbing: seek at most once per tick, to where the pointer is now, so the picture keeps up smoothly.
         if (_pendingSeek >= 0)
@@ -1120,7 +1140,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
             Player.Position = TimeSpan.FromSeconds(_pendingSeek);
             _pendingSeek = -1;
         }
-        else if (!_scrubbing)
+        else if (!_scrubbing && _resumeAt < 0)
         {
             var p = Player.Position.TotalSeconds;
             if (_playing && p >= Timeline.End) { Player.Position = TimeSpan.FromSeconds(Timeline.Start); p = Timeline.Start; }
@@ -1234,7 +1254,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         var cts = new CancellationTokenSource();
         _upKey = key; _upCancel = cts; _upProgress = 0;
         var name = Path.GetFileName(clip.Path);
-        var title = clip.Heading ?? clip.Game ?? "";
+        var title = LinkTitle(clip, from, to);
         var game = clip.Game ?? "";
         var thumb = ClipLibrary.ThumbFor(clip.Path);
         var author = S.LinkName;
@@ -1306,6 +1326,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
     void Player_KeyDown(object sender, KeyEventArgs e)
     {
         if (PlayerLayer.Visibility != Visibility.Visible) return;
+        if (e.OriginalSource is TextBox) return; // typing a title: Space, F, I, O and Delete are letters, not shortcuts
         double frame = 1.0 / 60;
         void Step(double by)
         {
@@ -1483,9 +1504,35 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
 
     void ToggleFullscreen() { if (_fs == null) EnterFullscreen(); else ExitFullscreen(); }
 
+    // Where the video was when it moved in or out of full screen (moving reopens it at 0:00), and whether it played.
+    double _resumeAt = -1;
+    bool _resumePlaying;
+
+    void RememberPlace()
+    {
+        _resumeAt = _pendingSeek >= 0 ? _pendingSeek : Math.Max(Player.Position.TotalSeconds, Timeline.Position);
+        _resumePlaying = _playing;
+    }
+
+    /// <summary>Back to the remembered place (called when the moved video is ready, and once more when it reopens).</summary>
+    void ResumePlace()
+    {
+        if (_resumeAt < 0) return;
+        var at = Math.Clamp(_resumeAt, 0, Math.Max(0, Timeline.Duration - 0.05));
+        Player.Position = TimeSpan.FromSeconds(at);
+        Timeline.Position = at;
+        if (_resumePlaying) Player.Play(); else Player.Pause();
+        UpdateTimes();
+        // Keep it a moment longer in case the player reopens after this (then it's applied again), then let go.
+        var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1500) };
+        t.Tick += (_, _) => { t.Stop(); _resumeAt = -1; };
+        t.Start();
+    }
+
     void EnterFullscreen()
     {
         if (_fs != null || PlayerLayer.Visibility != Visibility.Visible) return;
+        RememberPlace();
         var owner = Window.GetWindow(this);
         _cardGrid ??= (Grid)PlayerControls.Parent;
 
@@ -1511,6 +1558,8 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         _fs = new Window
         {
             Title = PlayerTitle.Text, Content = root, Background = Brushes.Black,
+            // A new window starts with black text and the system font: use Vanta's, so the time and labels show.
+            Foreground = (Brush)FindResource("TextBrush"), FontFamily = (FontFamily)FindResource("UiFont"), UseLayoutRounding = true,
             WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false, Owner = owner,
             WindowStartupLocation = WindowStartupLocation.Manual,
             // Start inside the Pulse window so maximizing fills the monitor Pulse is on.
@@ -1532,6 +1581,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         FullBtn.ToolTip = Loc.T("Exit full screen (Esc)");
         _fs.Show();
         _fs.Activate();
+        Dispatcher.BeginInvoke(ResumePlace, System.Windows.Threading.DispatcherPriority.Loaded);
         Keyboard.Focus(_fs);
         ShowFsControls();
     }
@@ -1556,6 +1606,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
     void ExitFullscreen()
     {
         if (_fs == null) return;
+        RememberPlace();
         var fs = _fs;
         _fs = null;
         _fsIdle.Stop();
@@ -1570,6 +1621,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         try { fs.Close(); } catch (InvalidOperationException) { /* already closing */ }
         Window.GetWindow(this)?.Activate();
         Keyboard.Focus(PlayerLayer);
+        Dispatcher.BeginInvoke(ResumePlace, System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
     bool _thumbDirty;
@@ -1601,6 +1653,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         ExitFullscreen();
         _openedPath = null;
         _playerTimer.Stop();
+        OverlayEveryFrame(false);
         Player.Stop();
         Player.Close();
         Player.Source = null;
@@ -1719,7 +1772,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
             steps[0].Finish(Format.Bytes(new FileInfo(file).Length));
             steps[1].Start();
             var progress = new Progress<double>(p => steps[1].Detail = $"{p:0%}");
-            var title = clip.Heading ?? clip.Game ?? "";   // your name for it, else the play, else the game
+            var title = LinkTitle(clip, from, to);   // your name for it, else the play ("3K"), else the game
             bool early = false;
             void Ready(string url) => Dispatcher.BeginInvoke(() =>
             {
@@ -1964,7 +2017,11 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         bool left = S.InputCorner.EndsWith("Left"), bottom = S.InputCorner.StartsWith("Bottom");
         InputBox.HorizontalAlignment = left ? HorizontalAlignment.Left : HorizontalAlignment.Right;
         InputBox.VerticalAlignment = bottom ? VerticalAlignment.Bottom : VerticalAlignment.Top;
-        InputBox.Margin = new Thickness(left ? barX + pad : 0, bottom ? 0 : barY + pad, left ? 0 : barX + pad, bottom ? barY + pad : 0);
+        // When there's a black bar above or below the picture with room for it (a stretched or tall clip, full screen
+        // on a 16:10 screen), the overlay sits in the bar and covers nothing of the game (like the minimap).
+        double inBar = barY >= InputBox.Height + 2 * 6 ? Math.Max(6, (barY - InputBox.Height) / 2) : -1;
+        double y = inBar >= 0 ? inBar : barY + pad;
+        InputBox.Margin = new Thickness(left ? barX + pad : 0, bottom ? 0 : y, left ? 0 : barX + pad, bottom ? y : 0);
         InputView.Theme = S.InputTheme;
     }
 
@@ -2250,23 +2307,48 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
 
     // ───────── Rename ─────────
 
-    /// <summary>Clicking the clip's name in the player names it too.</summary>
-    void PlayerTitle_Click(object sender, MouseButtonEventArgs e) => Rename_Click(sender, e);
-
-    void Rename_Click(object sender, RoutedEventArgs e)
+    /// <summary>The title box shows the clip's own name; with none, the game's name is shown greyed as a hint.</summary>
+    void ShowTitle()
     {
         if (_open == null) return;
-        RenameBox.Text = _open.Clip.Heading;
-        RenameBox.Visibility = Visibility.Visible;
-        PlayerTitle.Visibility = Visibility.Hidden;
-        RenameBox.Focus();
-        RenameBox.SelectAll();
+        PlayerTitle.Text = _open.Clip.Heading;
+        RenameBox.Text = _open.Clip.CustomName ?? "";
+        RenameBox.Tag = _open.Clip.Title ?? _open.Clip.Game ?? Loc.T("Name this clip");
     }
+
+    /// <summary>The pencil on a card: opens the clip with the title box ready to type in.</summary>
+    void CardRename_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        if ((sender as FrameworkElement)?.Tag is not ClipVm) return;
+        Clip_Click(sender, null);
+        Dispatcher.BeginInvoke(() => { RenameBox.Focus(); RenameBox.SelectAll(); }, System.Windows.Threading.DispatcherPriority.Input);
+    }
+
+    /// <summary>
+    /// The title a link shows, like Medal's: your name for the clip, else the play ("Ace", "3K"), counted from the
+    /// kills in the part being shared, else the game.
+    /// </summary>
+    string LinkTitle(ClipFile clip, double from, double to)
+    {
+        if (clip.CustomName is { Length: > 0 } n) return n;
+        if (clip.Title is { Length: > 0 } t) return t;
+        if (_open?.Clip == clip && Timeline.Moments is { } m)
+        {
+            if (to <= from) to = double.MaxValue;
+            int kills = m.Count(x => x.Kind == "kill" && x.T >= from - 0.05 && x.T <= to + 0.05);
+            if (kills >= 5) return "Ace";
+            if (kills >= 2) return kills + "K";
+        }
+        return clip.Game ?? "";
+    }
+
+    void Rename_Click(object sender, RoutedEventArgs e) { RenameBox.Focus(); RenameBox.SelectAll(); }
 
     void RenameBox_KeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Enter) { e.Handled = true; _ = FinishRename(true); }
-        else if (e.Key == Key.Escape) { e.Handled = true; _ = FinishRename(false); }
+        if (e.Key == Key.Enter) { e.Handled = true; _ = FinishRename(true); Keyboard.Focus(PlayerLayer); }
+        else if (e.Key == Key.Escape) { e.Handled = true; ShowTitle(); Keyboard.Focus(PlayerLayer); }
     }
 
     void RenameBox_LostFocus(object sender, KeyboardFocusChangedEventArgs e) => _ = FinishRename(true);
@@ -2275,23 +2357,20 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
 
     async Task FinishRename(bool save)
     {
-        if (_renaming || RenameBox.Visibility != Visibility.Visible) return;
+        if (_renaming) return;
         _renaming = true;
-        RenameBox.Visibility = Visibility.Collapsed;
-        PlayerTitle.Visibility = Visibility.Visible;
         try
         {
             var text = RenameBox.Text.Trim();
-            if (!save || _open == null || text == _open.Clip.Heading) return;
+            if (!save || _open == null || text == (_open.Clip.CustomName ?? "")) return;
             // The name is kept by Vanta (the file stays where it is, so the player, links and copies keep working).
             // Clearing it goes back to the game's name.
             if (text.Length > 80) text = text[..80];
             if (text.Length == 0) S.Names.Remove(_open.Clip.Name);
             else S.Names[_open.Clip.Name] = text;
             _open.Clip.CustomName = text.Length == 0 ? null : text;
-            PlayerTitle.Text = _open.Clip.Heading;
+            ShowTitle();
             TweakEngine.Save();
-            MainWindow.Instance.Toast(Loc.T(text.Length == 0 ? "Name cleared" : "Clip named"), ToastKind.Success);
             LoadLibrary();
             await Task.CompletedTask;
         }

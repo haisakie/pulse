@@ -34,6 +34,41 @@ public class ClipsTests
         return p;
     }
 
+    /// <summary>A packet starting a PES packet with a timestamp (seconds), like FFmpeg writes.</summary>
+    static byte[] Timed(int pid, double seconds, bool keyframe = false)
+    {
+        var p = Packet(pid, start: true, keyframe: keyframe);
+        int o = keyframe ? 12 : 4;
+        long pts = (long)Math.Round(seconds * 90000);
+        byte[] pes = { 0, 0, 1, 0xE0, 0, 0, 0x80, 0x80, 5,
+            (byte)(0x21 | ((pts >> 29) & 0x0E)), (byte)(pts >> 22), (byte)(((pts >> 14) & 0xFE) | 1), (byte)(pts >> 7), (byte)(((pts << 1) & 0xFE) | 1) };
+        pes.CopyTo(p, o);
+        return p;
+    }
+
+    [Fact]
+    public void Clip_times_come_from_when_frames_were_captured_not_when_they_arrived()
+    {
+        // Frames arrive late, by a varying amount (encoding, FFmpeg lining up the sound, the pipe). The overlay and
+        // kills must line up with when the picture was captured: the fastest arrival shows the true offset.
+        var ring = new TsRing { KeepSeconds = 60 };
+        ring.Write(Pat(), 1.0);
+        ring.Write(Timed(TsRing.VideoPid, 1.00, keyframe: true), 1.30); // 300 ms late
+        ring.Write(Timed(TsRing.VideoPid, 1.40), 1.45);                  // 50 ms late: the real delay
+        ring.Write(Timed(0x101, 0.98), 1.46);                            // sound from just before the picture
+        Assert.InRange(ring.CaptureStartFor(10, 1.5, -1), 1.029, 1.032); // the clip's 0:00 is the sound's start
+        Assert.InRange(ring.LastCapture(-1), 1.449, 1.452);
+    }
+
+    [Fact]
+    public void Without_timestamps_clip_times_fall_back_to_arrival()
+    {
+        var ring = new TsRing();
+        ring.Write(Packet(TsRing.VideoPid, start: true, keyframe: true), 3);
+        Assert.Equal(3, ring.CaptureStartFor(10, 4, 3));
+        Assert.Equal(4, ring.LastCapture(4));
+    }
+
     [Fact]
     public void Keyframes_are_found_from_the_random_access_flag()
     {

@@ -689,7 +689,13 @@ public sealed class ValorantMatches : IDisposable
             .OrderBy(g => g).Aggregate(new List<double>(), (l, g) => { if (l.Count == 0 || g - l[^1] > 3000) l.Add(g); return l; });
         if (rounds.Count == 0) return null;
         (DateTime Zero, int Votes, double Error) best = default;
-        foreach (var list in new[] { marks.BuyStarts, marks.BarrierDrops })
+        List<DateTime> bestList = null;
+        // Riot's round time counts from the buy phase or from the barriers. Nobody can be killed in the buy phase, so a
+        // kill earlier than 15 s into a round means it counts from the barriers (shorter modes have shorter buy phases): then only the barrier drops are used
+        // (before, both were tried and a near-tie could put every marker a whole buy phase off).
+        long earliest = kills.Min(k => k.RoundMs);
+        var lists = earliest < 15_000 ? new[] { marks.BarrierDrops } : new[] { marks.BuyStarts, marks.BarrierDrops };
+        foreach (var list in lists)
             foreach (var mark in list)
                 foreach (var g in rounds)
                 {
@@ -702,9 +708,24 @@ public sealed class ValorantMatches : IDisposable
                         var near = list.Select(x => Math.Abs((x - expect).TotalMilliseconds)).DefaultIfEmpty(double.MaxValue).Min();
                         if (near <= 1500) { votes++; err += near; }
                     }
-                    if (votes > best.Votes || votes == best.Votes && votes > 0 && err < best.Error) best = (zero, votes, err);
+                    if (votes > best.Votes || votes == best.Votes && votes > 0 && err < best.Error) { best = (zero, votes, err); bestList = list; }
                 }
-        return best.Votes >= Math.Min(2, rounds.Count) ? best.Zero : null;
+        if (best.Votes < Math.Min(2, rounds.Count)) return null;
+        // Fine-tune on every matched round, not just the one the match was found from: the middle value of how far
+        // each round's log line is from where it should be. A log line written a little late can't pull it off, and
+        // markers land on the very frame of the kill.
+        var off = new List<double>();
+        foreach (var r in rounds)
+        {
+            var expect = best.Zero.AddMilliseconds(r);
+            var nearest = bestList.OrderBy(x => Math.Abs((x - expect).TotalMilliseconds)).First();
+            double d = (nearest - expect).TotalMilliseconds;
+            if (Math.Abs(d) <= 1500) off.Add(d);
+        }
+        if (off.Count == 0) return best.Zero;
+        off.Sort();
+        double mid = off.Count % 2 == 1 ? off[off.Count / 2] : (off[off.Count / 2 - 1] + off[off.Count / 2]) / 2;
+        return best.Zero.AddMilliseconds(mid);
     }
 
     /// <summary>
