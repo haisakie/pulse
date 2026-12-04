@@ -41,7 +41,9 @@ internal static class CoreAudio
     /// Sets the volume (0 to 1) of every sound session the given processes have on a device. Windows applies this
     /// before anything else hears the app, so it's how each app's share of the boost is set. Returns how many it set.
     /// </summary>
-    public static int SetAppVolume(string deviceId, ISet<int> pids, float volume)
+    public static int SetAppVolume(string deviceId, ISet<int> pids, float volume) => Sta.Run(() => SetAppVolumeCore(deviceId, pids, volume));
+
+    static int SetAppVolumeCore(string deviceId, ISet<int> pids, float volume)
     {
         int done = 0;
         try
@@ -63,6 +65,50 @@ internal static class CoreAudio
         catch { }
         return done;
     }
+
+    /// <summary>An app with sound on one of the playback devices: its process, program name and friendly name.</summary>
+    public sealed record AppSound(int Pid, string Program, string Name, string DeviceId, string DeviceName, bool Playing);
+
+    /// <summary>
+    /// Every app with sound on any playback device (not only the default one: with Voicemeeter, apps are often sent
+    /// to different inputs). Playing ones first. Vanta itself and Windows' system sounds are left out.
+    /// </summary>
+    public static List<AppSound> AppsWithSound() => Sta.Run(() =>
+    {
+        var list = new List<AppSound>();
+        foreach (var (id, devName) in Pulse.Core.Clips.AudioCapture.PlaybackDevices())
+        {
+            try
+            {
+                var d = Device(id);
+                var iid = typeof(IAudioSessionManager2).GUID;
+                if (d.Activate(ref iid, 23, IntPtr.Zero, out var mgrObj) != 0) continue;
+                if (((IAudioSessionManager2)mgrObj).GetSessionEnumerator(out var sessions) != 0) continue;
+                sessions.GetCount(out int count);
+                for (int i = 0; i < count; i++)
+                {
+                    if (sessions.GetSession(i, out var ctl) != 0 || ctl is not IAudioSessionControl2 c2) continue;
+                    if (c2.GetState(out int state) != 0 || state == 2 /*expired*/) continue;
+                    if (c2.IsSystemSoundsSession() == 0) continue;
+                    if (c2.GetProcessId(out uint pid) != 0 || pid == 0 || pid == Environment.ProcessId) continue;
+                    string program, name;
+                    try
+                    {
+                        using var p = System.Diagnostics.Process.GetProcessById((int)pid);
+                        program = p.ProcessName;
+                        string desc = null;
+                        try { desc = p.MainModule?.FileVersionInfo.FileDescription; } catch { }
+                        name = string.IsNullOrWhiteSpace(desc) ? program : desc.Trim();
+                    }
+                    catch { continue; }
+                    if (program.Equals("audiodg", StringComparison.OrdinalIgnoreCase)) continue;
+                    list.Add(new AppSound((int)pid, program, name.Length > 40 ? name[..40].Trim() : name, id, devName, state == 1));
+                }
+            }
+            catch { }
+        }
+        return list.OrderByDescending(a => a.Playing).ToList();
+    });
 
     public static void Check(int hr) { if (hr < 0) Marshal.ThrowExceptionForHR(hr); }
 

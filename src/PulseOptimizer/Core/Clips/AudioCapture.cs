@@ -35,16 +35,18 @@ public sealed class AudioCapture : IDisposable
     public static AudioCapture Microphone(string deviceId = null) => new(false, 0, deviceId);
 
     /// <summary>The microphones plugged in and turned on, by Windows' id and the name Windows shows.</summary>
-    public static List<(string Id, string Name)> Microphones() => Devices(1 /*eCapture*/);
+    public static List<(string Id, string Name)> Microphones() => Pulse.Core.Audio.Sta.Run(() => Devices(1 /*eCapture*/));
 
     /// <summary>The playback devices turned on (speakers, headsets, VB-Cable, Voicemeeter's inputs...).</summary>
-    public static List<(string Id, string Name)> PlaybackDevices() => Devices(0 /*eRender*/);
+    public static List<(string Id, string Name)> PlaybackDevices() => Pulse.Core.Audio.Sta.Run(() => Devices(0 /*eRender*/));
 
     /// <summary>Why the last device list came back empty, if something went wrong reading it.</summary>
     public static string DeviceError { get; private set; }
 
     /// <summary>The playback device Windows plays everything on, or null.</summary>
-    public static string DefaultPlaybackId()
+    public static string DefaultPlaybackId() => Pulse.Core.Audio.Sta.Run(DefaultPlaybackIdCore);
+
+    static string DefaultPlaybackIdCore()
     {
         try
         {
