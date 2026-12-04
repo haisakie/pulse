@@ -743,7 +743,7 @@ public static class ClipLibrary
         // One Discord copy per clip: the same request again hands back the copy already made, and a different part
         // of the clip replaces it instead of piling up "(Discord) 2", "(Discord) 3"...
         var info = new FileInfo(clip);
-        string key = string.Join("|", "x264-2pass-1080-shape", Secs(from), Secs(to), string.Join(",", audioTracks ?? new[] { 0 }), burn != null ? "1" : "0", info.Length, info.LastWriteTimeUtc.Ticks);
+        string key = string.Join("|", "gpu-1080-shape", Secs(from), Secs(to), string.Join(",", audioTracks ?? new[] { 0 }), burn != null ? "1" : "0", info.Length, info.LastWriteTimeUtc.Ticks);
         var cache = DiscordCopies();
         LastDiscordReused = false;
         if (cache.TryGetValue(clip, out var made) && made.Length == 2 && made[0] == key && File.Exists(made[1]) && new FileInfo(made[1]).Length is > 0 and <= DiscordLimitBytes)
@@ -763,29 +763,64 @@ public static class ClipLibrary
         //    the bits on frames nobody sees.
         //  • the size that suits the bitrate (1080p when there's room, else a clean 720p rather than a blocky 1080p).
         //  • 128 kb/s sound (sounds the same in Discord), leaving more for the picture.
-        var log = Path.Combine(Path.GetTempPath(), "Pulse", "discord-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(Path.GetDirectoryName(log)!);
-        try
+        var audio = AudioArgs(audioTracks ?? new[] { 0 }).Replace("-b:a 256k", "-b:a 128k");
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        string used = null;
+        // On the graphics card's video encoder when there is one: its slowest, best-quality settings with a full
+        // look at the clip first (NVIDIA's multipass), many times faster than the processor and leaving it free.
+        // A 1440p 240 FPS clip took over 20 minutes on the processor.
+        var gpu = e?.Hardware == true ? DiscordGpu(e) : null;
+        if (gpu != null)
         {
-            for (int attempt = 0; attempt < 3; attempt++)
+            try
             {
-                var (h, fps) = DiscordPlan(kbps);
-                string x264 = $"-c:v libx264 -preset medium -threads {EncodeThreads} -b:v {kbps}k -maxrate {kbps * 3 / 2}k -bufsize {kbps * 2}k -pix_fmt yuv420p -x264-params aq-mode=3 -passlogfile \"{log}\"";
-                var audio = AudioArgs(audioTracks ?? new[] { 0 }).Replace("-b:a 256k", "-b:a 128k");
-                string input = $"-hide_banner -loglevel error -y -hwaccel auto {cut} -i \"{clip}\" {OverlayInput(burn)} {VideoArgs(burn, h, aspect, fps)}";
-                // Pass 1 (quick: x264 analyses with a fast first pass), then pass 2 writes the file.
-                var (c1, e1) = await Ffmpeg.Run($"{input} {x264} -pass 1 -an -f null NUL", secs, f => progress?.Invoke(f * 0.35), ct, background: true);
-                if (c1 != 0) throw new InvalidOperationException("Making the Discord copy didn't work: " + e1.Trim());
-                var (code, err) = await Ffmpeg.Run($"{input} {x264} -pass 2 {audio} -movflags +faststart \"{dest}\"", secs, f => progress?.Invoke(0.35 + f * 0.65), ct, background: true);
-                if (code != 0) throw new InvalidOperationException("Making the Discord copy didn't work: " + err.Trim());
-                if (new FileInfo(dest).Length <= DiscordLimitBytes) break;
-                kbps = kbps * 85 / 100; // a little over: once more, a bit smaller
+                for (int attempt = 0; attempt < 3; attempt++)
+                {
+                    var (h, fps) = DiscordPlan(kbps);
+                    string input = $"-hide_banner -loglevel error -y -hwaccel auto {cut} -i \"{clip}\" {OverlayInput(burn)} {VideoArgs(burn, h, aspect, fps)}";
+                    var (code, err) = await Ffmpeg.Run($"{input} {string.Format(CultureInfo.InvariantCulture, gpu, kbps, kbps * 3 / 2, kbps * 2)} -pix_fmt yuv420p {audio} -movflags +faststart \"{dest}\"", secs, f => progress?.Invoke(f), ct);
+                    if (code != 0) throw new InvalidOperationException(err.Trim());
+                    used = H264Of(e);
+                    if (new FileInfo(dest).Length <= DiscordLimitBytes) break;
+                    kbps = kbps * 85 / 100;
+                }
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // That card's encoder refused these settings (an older card): the processor does it instead.
+                TweakEngine.AddLog("clips", "Discord copy on the graphics card didn't work, using the processor: " + ex.Message);
+                used = null;
+                kbps = DiscordVideoKbps(secs);
             }
         }
-        finally
+        if (used == null)
         {
-            foreach (var f in Directory.EnumerateFiles(Path.GetDirectoryName(log)!, Path.GetFileName(log) + "*")) try { File.Delete(f); } catch { }
+            // The processor: x264 in two passes, at low priority on all but two cores so the PC stays usable.
+            var log = Path.Combine(Path.GetTempPath(), "Pulse", "discord-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(Path.GetDirectoryName(log)!);
+            try
+            {
+                for (int attempt = 0; attempt < 3; attempt++)
+                {
+                    var (h, fps) = DiscordPlan(kbps);
+                    string x264 = $"-c:v libx264 -preset faster -threads {EncodeThreads} -b:v {kbps}k -maxrate {kbps * 3 / 2}k -bufsize {kbps * 2}k -pix_fmt yuv420p -x264-params aq-mode=3 -passlogfile \"{log}\"";
+                    string input = $"-hide_banner -loglevel error -y -hwaccel auto {cut} -i \"{clip}\" {OverlayInput(burn)} {VideoArgs(burn, h, aspect, fps)}";
+                    var (c1, e1) = await Ffmpeg.Run($"{input} {x264} -pass 1 -an -f null NUL", secs, f => progress?.Invoke(f * 0.4), ct, background: true);
+                    if (c1 != 0) throw new InvalidOperationException("Making the Discord copy didn't work: " + e1.Trim());
+                    var (code, err) = await Ffmpeg.Run($"{input} {x264} -pass 2 {audio} -movflags +faststart \"{dest}\"", secs, f => progress?.Invoke(0.4 + f * 0.6), ct, background: true);
+                    if (code != 0) throw new InvalidOperationException("Making the Discord copy didn't work: " + err.Trim());
+                    used = "x264";
+                    if (new FileInfo(dest).Length <= DiscordLimitBytes) break;
+                    kbps = kbps * 85 / 100;
+                }
+            }
+            finally
+            {
+                foreach (var f in Directory.EnumerateFiles(Path.GetDirectoryName(log)!, Path.GetFileName(log) + "*")) try { File.Delete(f); } catch { }
+            }
         }
+        // How long it took and how fast it ran, so a slow copy can be looked into.
+        TweakEngine.AddLog("clips", $"Discord copy: {secs:0.#} s of clip in {clock.Elapsed.TotalSeconds:0.#} s with {used} ({Ffmpeg.LastSpeed ?? "?"} speed), {new FileInfo(dest).Length / 1048576.0:0.0} MB");
         cache[clip] = new[] { key, dest };
         SaveDiscordCopies(cache);
         return dest;
@@ -796,6 +831,18 @@ public static class ClipLibrary
     /// when there isn't room for 60 sharp frames a second (a 30-second clip has about 2.4 Mb/s), it keeps 1080p at
     /// 30 FPS, so every frame gets twice the detail, instead of dropping to a soft 720p. Only very long clips go smaller.
     /// </summary>
+    /// <summary>
+    /// The graphics card's H.264 encoder at its best quality for a small file, as an FFmpeg option string with {0}
+    /// the bitrate, {1} the peak and {2} the buffer (kb/s); null for a card it doesn't know.
+    /// </summary>
+    internal static string DiscordGpu(Encoder e) => e.Vendor switch
+    {
+        "NVIDIA" => $"-c:v {H264Of(e)} -preset p7 -tune hq -rc vbr -multipass fullres -b:v {{0}}k -maxrate {{1}}k -bufsize {{2}}k -spatial-aq 1 -aq-strength 8 -rc-lookahead 32 -bf 2",
+        "AMD" => $"-c:v {H264Of(e)} -usage transcoding -quality quality -rc vbr_peak -b:v {{0}}k -maxrate {{1}}k -bufsize {{2}}k",
+        "Intel" => $"-c:v {H264Of(e)} -preset veryslow -look_ahead 1 -b:v {{0}}k -maxrate {{1}}k -bufsize {{2}}k",
+        _ => null,
+    };
+
     /// <summary>Encoder threads for copies made on the processor: all but two cores, so the PC keeps some for you.</summary>
     internal static int EncodeThreads => Math.Max(2, Environment.ProcessorCount - 2);
 
