@@ -154,7 +154,7 @@ public partial class ValorantPage
         if (acts.Count == 0) { acts = ValorantLobby.ActsFromMatches(p.Matches, p.Puuid); fromMatches = acts.Count > 0; }
         if (acts.Count == 0)
             return Flat("Competitive acts", Txt(Loc.T(ValorantLobby.Acts().Count == 0
-                ? "Open VALORANT once and Pulse reads every act: rank, record and peak. After that they show here even when the game is closed."
+                ? "Open VALORANT once and Vanta reads every act: rank, record and peak. After that they show here even when the game is closed."
                 : "No competitive matches saved for this player yet."), 12, TpMuted).Also(t => { t.Margin = new Thickness(12, 10, 12, 12); t.TextWrapping = TextWrapping.Wrap; t.TextTrimming = TextTrimming.None; }));
 
         var cur = acts.FirstOrDefault(a => a.Current) ?? (acts[0].EndUtc > DateTime.UtcNow ? acts[0] : null);
@@ -248,7 +248,7 @@ public partial class ValorantPage
         }
         Grid.SetColumn(grid, 1);
         g.Children.Add(grid);
-        var note = fromMatches ? Loc.T("from Pulse's saved matches · open VALORANT for Riot's full record")
+        var note = fromMatches ? Loc.T("from Vanta's saved matches · open VALORANT for Riot's full record")
             : _trAct != "all" ? Loc.F("{0} acts · the page below shows {1}", acts.Count, sel.Name.Length > 0 ? sel.Name : Loc.T("this act")) : Loc.F("{0} acts", acts.Count);
         return Flat("Competitive acts", g, note);
     }
@@ -309,7 +309,7 @@ public partial class ValorantPage
         }
         Block("What happened", r.Facts, TpInk);
         Block("What it might mean", r.Interpretations, TpGold);
-        sp.Children.Add(Txt(Loc.T(line == null ? "No expectation for this match: it needs 3 earlier matches from this player." : "Facts come straight from Riot's match record; the second list is Pulse's reading of them and can be wrong."), 11.5, TpMuted)
+        sp.Children.Add(Txt(Loc.T(line == null ? "No expectation for this match: it needs 3 earlier matches from this player." : "Facts come straight from Riot's match record; the second list is Vanta's reading of them and can be wrong."), 11.5, TpMuted)
             .Also(t => { t.Margin = new Thickness(12, 10, 12, 12); t.TextWrapping = TextWrapping.Wrap; t.TextTrimming = TextTrimming.None; }));
         return Flat("Match autopsy", sp);
     }

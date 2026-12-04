@@ -114,7 +114,7 @@ public partial class ValorantPage
         catch (Exception ex)
         {
             TweakEngine.AddLog("valorant", "Match page failed: " + ex.GetType().Name + ": " + ex.Message);
-            MatchBody.Content = Txt(Loc.T("This match couldn't be shown. Open VALORANT so Pulse can download it again."), 13, TgDim).Also(t => t.Margin = new Thickness(20));
+            MatchBody.Content = Txt(Loc.T("This match couldn't be shown. Open VALORANT so Vanta can download it again."), 13, TgDim).Also(t => t.Margin = new Thickness(20));
         }
         if (opening || MatchLayer.Visibility != Visibility.Visible)
         {
@@ -304,7 +304,7 @@ public partial class ValorantPage
         int RankOf(SbRow r) => dm ? (_trPeaks.TryGetValue(r.P.Id, out var pk) ? pk.Peak : 0) : r.P.Tier;
         var cols = new (string Key, string Head, string Tip, double W)[]
         {
-            dm ? ("rank", "Peak Rank", "Their highest rank ever", 86) : ("rank", "Match Rank", "Their rank in this match", 86), ("pulse", "Pulse", "Pulse Score: one match's overall impact (0–1000)", 74), ("acs", "ACS", "Average combat score", 58),
+            dm ? ("rank", "Peak Rank", "Their highest rank ever", 86) : ("rank", "Match Rank", "Their rank in this match", 86), ("pulse", "Pulse", "Vanta Score: one match's overall impact (0–1000)", 74), ("acs", "ACS", "Average combat score", 58),
             ("k", "K", "Kills", 44), ("d", "D", "Deaths", 44), ("a", "A", "Assists", 44), ("pm", "+/-", "Kills minus deaths", 48), ("kd", "K/D", "Kills per death", 52),
             ("dd", "DDΔ", "Damage dealt minus taken, per round", 56), ("adr", "ADR", "Damage per round", 60), ("hs", "HS%", "Headshot rate", 54), ("kast", "KAST", "Rounds with a kill, assist, survival or trade", 58),
             ("fk", "FK", "First kills", 42), ("fd", "FD", "First deaths", 42), ("mk", "MK", "Rounds with 3 or more kills", 42),
@@ -372,7 +372,7 @@ public partial class ValorantPage
                 who.IsHitTestVisible = false;
                 Grid.SetRow(who, r); g.Children.Add(who);
                 int pm = t.Kills - t.Deaths;
-                var pulse = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, ToolTip = Loc.T("Pulse Score: one match's overall impact (0–1000)") };
+                var pulse = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, ToolTip = Loc.T("Vanta Score: one match's overall impact (0–1000)") };
                 pulse.Children.Add(ScoreBadge(l.Score, 20).Also(i => i.Margin = new Thickness(0, 0, 7, 0)));
                 pulse.Children.Add(Txt(N(l.Score), 14, TgText, true));
                 var cells = new UIElement[]

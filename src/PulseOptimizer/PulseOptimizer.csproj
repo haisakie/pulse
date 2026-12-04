@@ -18,10 +18,10 @@
     <DebugType>none</DebugType>
 
     <!-- File properties shown in Windows (right-click > Properties > Details). -->
-    <Product>Pulse</Product>
-    <AssemblyTitle>Pulse</AssemblyTitle>
+    <Product>Vanta</Product>
+    <AssemblyTitle>Vanta</AssemblyTitle>
     <Description>Open-source gaming PC companion. Not affiliated with Microsoft or Intel.</Description>
-    <Company>Pulse (open source)</Company>
+    <Company>Vanta (open source)</Company>
     <Copyright>AGPL-3.0-or-later</Copyright>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>

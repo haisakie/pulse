@@ -24,7 +24,7 @@ public partial class ValorantPage : UserControl, IPage
     public ValorantPage()
     {
         InitializeComponent();
-        foreach (var (key, title) in new[] { ("coach", "Coach"), ("tracker", "Tracker"), ("intel", "Intel"), ("maps", "Heatmaps"), ("lineups", "Lineups"), ("store", "Store"), ("vibrance", "Pulse Color"), ("console", "Console"), ("overview", "Lobby & matches") })
+        foreach (var (key, title) in new[] { ("coach", "Coach"), ("tracker", "Tracker"), ("intel", "Intel"), ("maps", "Heatmaps"), ("lineups", "Lineups"), ("store", "Store"), ("vibrance", "Vanta Color"), ("console", "Console"), ("overview", "Lobby & matches") })
             Tabs.Children.Add(TabButton(key, title));
         Unloaded += (_, _) => StopRoundPlay();
     }
@@ -148,7 +148,7 @@ public partial class ValorantPage : UserControl, IPage
         sumRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var sumLeft = new StackPanel();
         sumLeft.Children.Add(Heading("Match summary"));
-        sumLeft.Children.Add(Dim(Loc.T("A few seconds after each match: the result, your numbers, your Pulse score and the one thing that cost you the most rounds (or won them), with a button to open the match."), 12.5, 4));
+        sumLeft.Children.Add(Dim(Loc.T("A few seconds after each match: the result, your numbers, your Vanta score and the one thing that cost you the most rounds (or won them), with a button to open the match."), 12.5, 4));
         sumRow.Children.Add(sumLeft);
         var sumOn = new CheckBox { Style = (Style)FindResource("Switch"), IsChecked = S.PostMatchSummary, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(16, 2, 0, 0) };
         sumOn.Click += (_, _) => { S.PostMatchSummary = sumOn.IsChecked == true; TweakEngine.Save(); };
@@ -173,7 +173,7 @@ public partial class ValorantPage : UserControl, IPage
         title2.Children.Add(Heading("Live smurf warnings"));
         title2.Children.Add(Pill2(Loc.T("Ban risk"), Color.FromRgb(0xFF, 0x5A, 0x4E), 10).Also(b => { b.Margin = new Thickness(10, 0, 0, 0); b.VerticalAlignment = VerticalAlignment.Center; }));
         left2.Children.Add(title2);
-        left2.Children.Add(Dim(Loc.T("While you load into a match, Pulse checks both teams and, only if someone shows smurf signs, puts up a small warning: which agent, which team, and why. You can open both teams' ranks from it. Off unless you turn it on."), 12.5, 4));
+        left2.Children.Add(Dim(Loc.T("While you load into a match, Vanta checks both teams and, only if someone shows smurf signs, puts up a small warning: which agent, which team, and why. You can open both teams' ranks from it. Off unless you turn it on."), 12.5, 4));
         top2.Children.Add(left2);
         bool on = S.LiveLobby && S.LiveLobbyRisksAccepted;
         var sw = new CheckBox { Style = (Style)FindResource("Switch"), IsChecked = on, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(16, 2, 0, 0) };
@@ -207,7 +207,7 @@ public partial class ValorantPage : UserControl, IPage
         sp.Children.Add(Side("Why you might leave it off", Color.FromRgb(0xFF, 0x5A, 0x4E), new[]
         {
             "Riot's rules don't allow apps to scout other players during a match. To do this, Pulse has to ask Riot's servers about the other nine players while the match is starting, using your own login, so Riot can see your account doing it.",
-            "Riot has warned that apps showing hidden information can lead to bans, and some users of rank-checker apps have reported suspensions. Most users have had no problem, but Pulse can't promise yours won't be one of them.",
+            "Riot has warned that apps showing hidden information can lead to bans, and some users of rank-checker apps have reported suspensions. Most users have had no problem, but Vanta can't promise yours won't be one of them.",
             "It's a guess, not proof. Smurf signs come from RR per win, win rate this act and peak rank; a good player on a hot streak can look the same.",
             "Cheating signals need the match's own stats, so they can't show during the match. You get them in the after-match lobby, for free and with no risk.",
         }));

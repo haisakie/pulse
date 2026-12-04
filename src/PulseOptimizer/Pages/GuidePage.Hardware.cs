@@ -78,7 +78,7 @@ public partial class GuidePage
             _hwQuery = box.Text;
             if (box.Text.Trim().Length < 2) return;
             var hits = HardwareDb.Search(box.Text, 8);
-            if (hits.Count == 0) { results.Children.Add(Faint(Loc.T("Nothing by that name in Pulse's list. Try just the model number."), 12, 6)); return; }
+            if (hits.Count == 0) { results.Children.Add(Faint(Loc.T("Nothing by that name in Vanta's list. Try just the model number."), 12, 6)); return; }
             foreach (var h in hits) results.Children.Add(HwResultRow(h));
         }
         box.TextChanged += (_, _) => Fill();
@@ -315,7 +315,7 @@ public partial class GuidePage
         sp.Children.Add(grid);
         sp.Children.Add(PriceSummary());
         if (_myCpu == null || _myGpu == null)
-            sp.Children.Add(Faint(Loc.F("Pulse couldn't find {0} in its list ({1}). Pick the closest one above.", _myCpu == null ? Loc.T("your CPU") : Loc.T("your graphics card"), _myCpu == null ? SystemInfo.Cpu : SystemInfo.GpuText), 11.5, 2));
+            sp.Children.Add(Faint(Loc.F("Vanta couldn't find {0} in its list ({1}). Pick the closest one above.", _myCpu == null ? Loc.T("your CPU") : Loc.T("your graphics card"), _myCpu == null ? SystemInfo.Cpu : SystemInfo.GpuText), 11.5, 2));
         return Card(sp);
     }
 

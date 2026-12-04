@@ -26,7 +26,7 @@ public static class DisplayFixer
         var confirm = win.Confirm($"Keep {hz} Hz?", "", "Keep it", "Go back");
         for (int left = 15; left > 0 && !confirm.IsCompleted; left--)
         {
-            win.SetDialogText($"If the screen looks wrong, wait and Pulse switches back automatically in {left} second{(left == 1 ? "" : "s")}.");
+            win.SetDialogText($"If the screen looks wrong, wait and Vanta switches back automatically in {left} second{(left == 1 ? "" : "s")}.");
             await Task.WhenAny(confirm, Task.Delay(1000));
         }
 

@@ -89,7 +89,7 @@ public partial class DeclutterPage : UserControl, IPage
         _quick.Add(new QuickItem
         {
             Kind = "dism", Name = "Old Windows update files", Glyph = "", SizeOverride = "Checking…",
-            Description = "Older copies of Windows components left behind by updates. Pulse uses Microsoft's own cleanup command (DISM). Updates you have now can still be uninstalled afterwards. Takes 5 to 20 minutes.",
+            Description = "Older copies of Windows components left behind by updates. Vanta uses Microsoft's own cleanup command (DISM). Updates you have now can still be uninstalled afterwards. Takes 5 to 20 minutes.",
             Selected = false,
         });
         long oldWin = await Task.Run(() => DeclutterEngine.WindowsOldSize(token));
@@ -333,7 +333,7 @@ public partial class DeclutterPage : UserControl, IPage
             TweakEngine.AddLog("clean", $"Declutter freed {Format.Bytes(freed)}");
 
             var notes = new List<string>();
-            if (inUse > 0) notes.Add(Loc.F("{0} was in use by open apps, so Pulse left it alone. It usually clears after you restart your PC.", Format.Bytes(inUse)));
+            if (inUse > 0) notes.Add(Loc.F("{0} was in use by open apps, so Vanta left it alone. It usually clears after you restart your PC.", Format.Bytes(inUse)));
             if (recycled > 0) notes.Add(Loc.F("{0} is in the Recycle Bin. Empty it when you're sure, to get that space back too.", Format.Bytes(recycled)));
             if (dismNote.Length > 0) notes.Add(dismNote);
             string title = freed + recycled > 0 ? Loc.F("Freed {0}", Format.Bytes(freed + recycled)) : Loc.T("Nothing could be removed right now");
@@ -423,7 +423,7 @@ public partial class DeclutterPage : UserControl, IPage
         BulkBtn.IsEnabled = false;
         long before = SystemInfo.SystemDrive.AvailableFreeSpace;
         int done = 0, failed = 0;
-        MainWindow.Instance.ShowBusy("Removing apps", "Keep Pulse open until this finishes.");
+        MainWindow.Instance.ShowBusy("Removing apps", "Keep Vanta open until this finishes.");
         foreach (var app in picked)
         {
             MainWindow.Instance.SetBusyStatus($"{done + failed + 1} of {picked.Count}: {app.Name}…");
@@ -447,10 +447,10 @@ public partial class DeclutterPage : UserControl, IPage
     {
         if ((sender as FrameworkElement)?.Tag is not AppEntry app || app.Busy) return;
         var text = app.Leftover
-            ? Loc.T("This program is already deleted. Only its entry in Windows' list of installed programs is left, so Pulse removes just that entry. Pulse saves a backup of it first.")
+            ? Loc.T("This program is already deleted. Only its entry in Windows' list of installed programs is left, so Vanta removes just that entry. Vanta saves a backup of it first.")
             : app.IsStoreApp
             ? $"{(app.Why.Length > 0 ? app.Why + ". " : "")}It's removed for your account and can be reinstalled from the Microsoft Store any time."
-            : $"Pulse runs {app.Name}'s own uninstaller{(app.Wait ? "; follow its steps if it shows a window" : " through Steam")}.";
+            : $"Vanta runs {app.Name}'s own uninstaller{(app.Wait ? "; follow its steps if it shows a window" : " through Steam")}.";
         if (!await MainWindow.Instance.Confirm(app.Leftover ? Loc.F("Remove {0} from the list?", app.Name) : $"Remove {app.Name}?", text, "Remove")) return;
 
         app.Busy = true;
@@ -570,7 +570,7 @@ public partial class DeclutterPage : UserControl, IPage
         if (GoalPanel.Visibility == Visibility.Visible && !_goalBusy)
             GoalStatus.Text = needed == 0
                 ? Loc.F("You already have {0} free.", Format.Bytes(FreeNow))
-                : Loc.F("You have {0} free. To reach your goal, free {1} more. Pulse found {2} you could remove.", Format.Bytes(FreeNow), Format.Bytes(needed), Format.Bytes(available));
+                : Loc.F("You have {0} free. To reach your goal, free {1} more. Vanta found {2} you could remove.", Format.Bytes(FreeNow), Format.Bytes(needed), Format.Bytes(available));
         double frac = needed <= 0 ? 1 : Math.Min(1, picked / (double)needed);
         GoalBar.Width = Math.Max(0, ((FrameworkElement)GoalBar.Parent).ActualWidth * frac);
         GoalProgress.Text = needed == 0 ? "" : picked >= needed

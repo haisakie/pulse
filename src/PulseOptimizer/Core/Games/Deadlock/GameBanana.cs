@@ -102,7 +102,7 @@ public static class GameBanana
         res.EnsureSuccessStatusCode();
         var host = res.RequestMessage?.RequestUri?.Host ?? "";
         if (!(host == "gamebanana.com" || host.EndsWith(".gamebanana.com", StringComparison.Ordinal)))
-            throw new InvalidOperationException("The download came from somewhere other than GameBanana, so Pulse stopped.");
+            throw new InvalidOperationException("The download came from somewhere other than GameBanana, so Vanta stopped.");
         long total = res.Content.Headers.ContentLength ?? file.Bytes;
         Directory.CreateDirectory(Path.GetDirectoryName(path));
         using (var src = await res.Content.ReadAsStreamAsync(ct))

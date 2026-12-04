@@ -48,7 +48,7 @@ public static partial class PcDiagnostics
                     Id = "mon-cable:" + id, Rank = -2, Severity = Severity.Problem,
                     Title = $"Your cable or port is holding {label} back",
                     Detail = $"The monitor says it supports {monitorMaxNative} Hz at {native.Width}×{native.Height}, but Windows only offers up to {maxNative} Hz{conn}.",
-                    Fix = "This almost always means the cable, port or an adapter can't carry the full signal. Pulse can't fix a cable, but the steps below usually solve it in a few minutes.",
+                    Fix = "This almost always means the cable, port or an adapter can't carry the full signal. Vanta can't fix a cable, but the steps below usually solve it in a few minutes.",
                     Facts = { ["conn"] = m.Connection, ["hz"] = monitorMaxNative.ToString(), ["have"] = maxNative.ToString() },
                 });
             }
@@ -76,7 +76,7 @@ public static partial class PcDiagnostics
                 {
                     Id = "mon-vrr:" + id, Rank = 4, Severity = Severity.Check,
                     Title = $"Turn on G-SYNC or FreeSync for {label}",
-                    Detail = "Adaptive sync makes the screen wait for each frame, so you get no tearing without the big delay of regular V-Sync. It's set in the graphics driver, which Windows doesn't report, so Pulse can't see whether it's already on.",
+                    Detail = "Adaptive sync makes the screen wait for each frame, so you get no tearing without the big delay of regular V-Sync. It's set in the graphics driver, which Windows doesn't report, so Vanta can't see whether it's already on.",
                     Fix = "Takes a minute to check. The steps below match your graphics card.",
                     Facts = { ["hz"] = Math.Max(maxHere, cur.Hz).ToString() },
                 });

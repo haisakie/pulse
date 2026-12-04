@@ -28,6 +28,14 @@ public class StartupTaskTests
     }
 
     [Fact]
+    public void The_startup_list_entry_only_asks_the_task_to_start()
+    {
+        // A normal copy from Windows' startup list: quoted path, and the flag that makes it hand over to the task
+        // (never an admin prompt at sign-in, never a loop).
+        Assert.Equal("\"C:\\Games\\Vanta\\Pulse.exe\" --tray --from-startup-list", StartupTask.RunCommand(@"C:\Games\Vanta\Pulse.exe"));
+    }
+
+    [Fact]
     public void Paths_with_special_characters_stay_valid()
     {
         var xml = StartupTask.Xml(@"C:\Users\Tom & Jerry\Pulse.exe", "--tray", true, 10, @"PC\Tom & Jerry");

@@ -26,7 +26,7 @@ public class NvBackup
 public static class NvidiaProfile
 {
     public const string RobloxExe = "robloxplayerbeta.exe";
-    const string PulseProfileName = "Roblox (Pulse)";
+    const string PulseProfileName = "Roblox (Pulse)"; // the NVIDIA profile name already made on PCs (kept)
 
     // NvApiDriverSettings.h
     public const uint PRERENDERLIMIT_ID = 0x007BA09E;    // Low Latency Mode: 1 = On (one frame queued)

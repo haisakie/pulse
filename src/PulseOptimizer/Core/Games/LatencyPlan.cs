@@ -130,7 +130,7 @@ public static class LatencyPlan
             {
                 Id = "refresh", Automatic = atMax, Done = atMax,
                 Title = atMax ? $"Monitor at its highest refresh rate ({monitor.Current.Hz} Hz)" : $"Set your monitor to {max} Hz (it's at {monitor.Current.Hz} Hz)",
-                Detail = atMax ? "Pulse checked this for you." : "The biggest free improvement: more frames reach your eyes sooner.",
+                Detail = atMax ? "Vanta checked this for you." : "The biggest free improvement: more frames reach your eyes sooner.",
                 ActionKey = atMax ? "" : $"refresh:{monitor.DeviceName}|{monitor.Current.Width}|{monitor.Current.Height}|{max}",
                 ActionText = atMax ? "" : $"Switch to {max} Hz",
             });

@@ -249,7 +249,7 @@ public sealed class ValorantMatches : IDisposable
                     }
                     catch { }
                 }
-                if (shard.Length == 0) { LastLoginProblem = "Pulse couldn't tell which region your account is in. Start VALORANT once, then try again."; continue; }
+                if (shard.Length == 0) { LastLoginProblem = "Vanta couldn't tell which region your account is in. Start VALORANT once, then try again."; continue; }
                 LastLoginProblem = null;
                 SignedIn = root.Str("subject");
                 return new Session(root.Str("subject"), root.Str("accessToken"), root.Str("token"), shard, version, parts[2], parts[3], region);
@@ -329,10 +329,30 @@ public sealed class ValorantMatches : IDisposable
         using var doc = await Get(s, $"https://pd.{s.Shard}.a.pvp.net/match-details/v1/matches/{id}");
         if (doc == null) return null;
         var marks = await RoundStarts();
-        MatchEvents.RaiseMoments(KillsAndDeaths(doc.RootElement, s.Puuid, marks));
+        var moments = KillsAndDeaths(doc.RootElement, s.Puuid, marks);
+        MatchEvents.RaiseMoments(moments);
+        if (moments.Count == 0) RetryMoments(doc.RootElement.Clone(), s.Puuid);
         SaveForCoach(doc.RootElement, s.Puuid, marks);
         return Parse(doc.RootElement, s.Puuid, _agents, _maps, "val-" + id);
     }
+
+    /// <summary>
+    /// The round log wasn't complete yet (VALORANT writes it as it goes, and sometimes a little after the match):
+    /// line the kills up again twice more, a minute apart, so they still land exactly where they happened.
+    /// </summary>
+    static void RetryMoments(JsonElement root, string puuid) => _ = Task.Run(async () =>
+    {
+        for (int i = 0; i < 2; i++)
+        {
+            await Task.Delay(TimeSpan.FromSeconds(60));
+            try
+            {
+                var again = KillsAndDeaths(root, puuid, await RoundStarts());
+                if (again.Count > 0) { MatchEvents.RaiseMoments(again); return; }
+            }
+            catch { }
+        }
+    });
 
     /// <summary>A match you just finished was saved (with everyone's names in memory): for the after-match lobby.</summary>
     public static event Action<Pulse.Core.Games.Valorant.VMatch> MatchSaved;
@@ -705,12 +725,18 @@ public sealed class ValorantMatches : IDisposable
                 .SelectMany(r => r.Get("playerStats") is { ValueKind: JsonValueKind.Array } ps ? ps.EnumerateArray() : Enumerable.Empty<JsonElement>())
                 .SelectMany(p => p.Get("kills") is { ValueKind: JsonValueKind.Array } k ? k.EnumerateArray() : Enumerable.Empty<JsonElement>());
         var all = kills.Where(k => k.Get("gameTime") is { ValueKind: JsonValueKind.Number }).ToList();
-        if (ZeroUtc(root, marks) is DateTime z) start = z.ToLocalTime();
+        // Only when the match lines up with VALORANT's own round log. Riot's start time is when the match loaded, not
+        // game time 0 (tens of seconds apart, and not by the same amount each match), so markers placed from it were
+        // always off. No markers is better than markers in the wrong place; the next read (Pulse reads a finished
+        // match again a little later, when the log is complete) puts them in.
+        if (ZeroUtc(root, marks) is not DateTime z) return list;
+        start = z.ToLocalTime();
+        var match = info.Str("matchId");
         foreach (var k in all)
         {
             var when = start.AddMilliseconds(k.Get("gameTime").Value.GetInt64());
-            if (k.Str("killer") == puuid && k.Str("victim") != puuid) list.Add(new Moment(when, Moment.Kill, "VALORANT"));
-            if (k.Str("victim") == puuid) list.Add(new Moment(when, Moment.Death, "VALORANT"));
+            if (k.Str("killer") == puuid && k.Str("victim") != puuid) list.Add(new Moment(when, Moment.Kill, "VALORANT", match));
+            if (k.Str("victim") == puuid) list.Add(new Moment(when, Moment.Death, "VALORANT", match));
         }
         return list;
     }

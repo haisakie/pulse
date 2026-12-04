@@ -80,7 +80,7 @@ public partial class DeadlockPage : UserControl, IPage
             .OrderByDescending(s => s.Start).Take(10).ToList();
         if (sessions.Count == 0)
         {
-            _perf.Children.Add(Text("Play a match or two and your frame rate shows up here: Pulse counts it while you play (Weekly report must be on, and it is by default)."));
+            _perf.Children.Add(Text("Play a match or two and your frame rate shows up here: Vanta counts it while you play (Weekly report must be on, and it is by default)."));
             return;
         }
         double frames = sessions.Sum(s => (double)s.Frames), secs = sessions.Sum(s => s.FrameSeconds);
@@ -149,7 +149,7 @@ public partial class DeadlockPage : UserControl, IPage
         _current = SafeGet();
         if (_current == null)
         {
-            _launch.Children.Add(Text("Steam's settings for your account weren't found, so Pulse can't set Deadlock's launch options. Start Deadlock from Steam once, then open this page again.", top: 6));
+            _launch.Children.Add(Text("Steam's settings for your account weren't found, so Vanta can't set Deadlock's launch options. Start Deadlock from Steam once, then open this page again.", top: 6));
             ShowWideView();
             ShowFpsConfig();
             ShowInGame();
@@ -161,7 +161,7 @@ public partial class DeadlockPage : UserControl, IPage
         _dx11 = SteamLaunch.HasDx11(_current);
         _cap = SteamLaunch.FpsMax(_current);
         (_resW, _resH) = SteamLaunch.Resolution(_current);
-        _launch.Children.Add(Text("Two changes that target stutter, set as Deadlock's launch options in Steam (the same box as Steam → Deadlock → Properties). Pulse keeps anything else you typed there.", top: 6));
+        _launch.Children.Add(Text("Two changes that target stutter, set as Deadlock's launch options in Steam (the same box as Steam → Deadlock → Properties). Vanta keeps anything else you typed there.", top: 6));
 
         var dx = Switch(_dx11, v => { _dx11 = v; ShowPending(); });
         _launch.Children.Add(Row("Use DirectX 11", "Players on many PCs report Vulkan freezing for a second when big ultimates go off. DirectX 11 doesn't.", dx));
@@ -254,7 +254,7 @@ public partial class DeadlockPage : UserControl, IPage
         {
             string err;
             try { err = DeadlockVideo.Apply(); } catch (Exception ex) { err = ex.Message; }
-            MainWindow.Instance.Toast(Loc.T(err ?? "Pulse FPS config is in. Start Deadlock to play with it."), err == null ? ToastKind.Success : ToastKind.Warning);
+            MainWindow.Instance.Toast(Loc.T(err ?? "Vanta FPS config is in. Start Deadlock to play with it."), err == null ? ToastKind.Success : ToastKind.Warning);
             ShowLaunch();
         };
         buttons.Children.Add(apply);
@@ -270,7 +270,7 @@ public partial class DeadlockPage : UserControl, IPage
             };
             buttons.Children.Add(undo);
         }
-        _launch.Children.Add(Row("Pulse FPS config", "More frames and steadier 1% lows, and the game still looks like Deadlock. Pulse turns off what costs the most for the least you'd notice in a fight: ambient occlusion, distance field shadows and reflections, area lights, motion blur, depth of field and V-Sync. Shadows and fog go to low, smoke and sparks draw at half size, and NVIDIA Reflex goes on. Your textures, resolution and upscaling stay as they are. It uses Deadlock's own video settings, not gameinfo.gi, so matchmaking still works.", buttons));
+        _launch.Children.Add(Row("Vanta FPS config", "More frames and steadier 1% lows, and the game still looks like Deadlock. Vanta turns off what costs the most for the least you'd notice in a fight: ambient occlusion, distance field shadows and reflections, area lights, motion blur, depth of field and V-Sync. Shadows and fog go to low, smoke and sparks draw at half size, and NVIDIA Reflex goes on. Your textures, resolution and upscaling stay as they are. It uses Deadlock's own video settings, not gameinfo.gi, so matchmaking still works.", buttons));
     }
 
     /// <summary>Deadlock's own settings that steady the camera and make enemies stand out. The game keeps them; Pulse only points to them.</summary>
@@ -284,7 +284,7 @@ public partial class DeadlockPage : UserControl, IPage
     {
         var v = TweakEngine.State.Vibrance ??= new VibranceSettings();
         var on = Switch(v.Deadlock, x => { v.Deadlock = x; TweakEngine.Save(); VibranceService.Refresh(); ShowLaunch(); });
-        _launch.Children.Add(Row("Make enemies easier to see", "Brighter colour and lifted shadows while Deadlock is the window in front, so enemies stand out from the map. Pulse uses your graphics card's own colour settings, the same ones in NVIDIA or AMD's app, and puts yours back when you leave the game. Nothing in Deadlock's files changes.", on));
+        _launch.Children.Add(Row("Make enemies easier to see", "Brighter colour and lifted shadows while Deadlock is the window in front, so enemies stand out from the map. Vanta uses your graphics card's own colour settings, the same ones in NVIDIA or AMD's app, and puts yours back when you leave the game. Nothing in Deadlock's files changes.", on));
         if (!v.Deadlock) return;
         var looks = new WrapPanel();
         foreach (var (key, name) in new[] { ("pop", "Enemy pop"), ("dark", "See in the dark"), ("crisp", "Crisp") })
@@ -301,7 +301,7 @@ public partial class DeadlockPage : UserControl, IPage
         var card = VibranceService.Card;
         _launch.Children.Add(card != null
             ? Text(Loc.F("Working through your {0} graphics card's vibrance.", card.Card), top: 4, faint: true)
-            : Text("Pulse didn't find a vibrance control on your graphics card (it works with NVIDIA and AMD cards), so only Windows' colour curves change, and Deadlock in fullscreen can ignore those, so you may see little difference.", top: 4, warn: true));
+            : Text("Vanta didn't find a vibrance control on your graphics card (it works with NVIDIA and AMD cards), so only Windows' colour curves change, and Deadlock in fullscreen can ignore those, so you may see little difference.", top: 4, warn: true));
     }
 
     /// <summary>The 4:3 fix: puts the health bar (and shop) back on 4:3, 5:4 and other narrow screens.</summary>
@@ -363,7 +363,7 @@ public partial class DeadlockPage : UserControl, IPage
         open.Click += (_, _) => { try { Process.Start(new ProcessStartInfo("https://deadlockconfig.com/") { UseShellExecute = true }); } catch { } };
         _launch.Children.Add(Row(installed ? "CompLock is installed" : "CompLock performance pack",
             installed
-                ? "The community pack by HoppCX and jcStani is in your game. Pulse leaves its files alone. If Deadlock says it can't start matchmaking because of ConVars in gameinfo.gi, it's the pack's engine settings: verify the game files in Steam and Pulse puts your mods back."
+                ? "The community pack by HoppCX and jcStani is in your game. Vanta leaves its files alone. If Deadlock says it can't start matchmaking because of ConVars in gameinfo.gi, it's the pack's engine settings: verify the game files in Steam and Vanta puts your mods back."
                 : "A community pack by HoppCX and jcStani: a lighter HUD, fewer particle effects and engine settings in gameinfo.gi. Since March 2026 Deadlock won't start matchmaking while those settings are changed, so they only help in bot and private games. The same goes for FPS configs like Optimisationlock.",
             open));
     }
@@ -378,7 +378,7 @@ public partial class DeadlockPage : UserControl, IPage
         bool changed = next != _current;
         _applyLaunch.IsEnabled = changed;
         _pending.Text = changed
-            ? Loc.F("Launch options will be: {0}", next.Length == 0 ? Loc.T("(none)") : next) + (SteamLaunch.SteamRunning ? "\n" + Loc.T("Steam closes for a moment while Pulse saves this (Steam writes over its settings when it closes), then opens again.") : "")
+            ? Loc.F("Launch options will be: {0}", next.Length == 0 ? Loc.T("(none)") : next) + (SteamLaunch.SteamRunning ? "\n" + Loc.T("Steam closes for a moment while Vanta saves this (Steam writes over its settings when it closes), then opens again.") : "")
             : Loc.F("Launch options now: {0}", _current.Length == 0 ? Loc.T("(none)") : _current);
     }
 
@@ -533,7 +533,7 @@ public partial class DeadlockPage : UserControl, IPage
 
         for (int i = 0; i < S.Mods.Count; i++) _mods.Children.Add(ModRow(S.Mods[i], i));
         if (unmanaged.Count > 0)
-            _mods.Children.Add(Text(Loc.F("{0} other mod file(s) in the game's addons folder came from somewhere else (another mod manager, or by hand). Pulse leaves them as they are and numbers its own around them: {1}", unmanaged.Count, string.Join(", ", unmanaged.Take(6)) + (unmanaged.Count > 6 ? "…" : "")), top: 10, faint: true));
+            _mods.Children.Add(Text(Loc.F("{0} other mod file(s) in the game's addons folder came from somewhere else (another mod manager, or by hand). Vanta leaves them as they are and numbers its own around them: {1}", unmanaged.Count, string.Join(", ", unmanaged.Take(6)) + (unmanaged.Count > 6 ? "…" : "")), top: 10, faint: true));
 
         var actions = new WrapPanel { Margin = new Thickness(0, 14, 0, 0) };
         bool inGame = DeadlockMods.InGame();
@@ -556,7 +556,7 @@ public partial class DeadlockPage : UserControl, IPage
         _mods.Children.Add(actions);
         if (!inGame && S.Mods.Count > 0)
             _mods.Children.Add(Text(DeadlockMods.GameRunning ? "Close Deadlock, then put your changes in the game: it reads mods when it starts." : "Your changes aren't in the game yet.", top: 8, warn: true));
-        _mods.Children.Add(Text("Order matters: when two mods change the same thing, the one higher in the list wins. After a Deadlock update, Pulse puts back the line in gameinfo.gi that makes the game read mods.", top: 10, faint: true));
+        _mods.Children.Add(Text("Order matters: when two mods change the same thing, the one higher in the list wins. After a Deadlock update, Vanta puts back the line in gameinfo.gi that makes the game read mods.", top: 10, faint: true));
 
         AllowDrop = true;
         Drop -= OnDrop;
@@ -661,7 +661,7 @@ public partial class DeadlockPage : UserControl, IPage
     void ShowBrowse(bool loading = false, string error = null)
     {
         _browse.Children.Clear();
-        _browse.Children.Add(Text("From GameBanana, where Deadlock's modding community shares its work. Pulse downloads the mod, checks it arrived whole, and keeps a copy so turning it off and on never needs the internet.", top: 6));
+        _browse.Children.Add(Text("From GameBanana, where Deadlock's modding community shares its work. Vanta downloads the mod, checks it arrived whole, and keeps a copy so turning it off and on never needs the internet.", top: 6));
         var bar = new Grid { Margin = new Thickness(0, 12, 0, 0) };
         bar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -778,7 +778,7 @@ public partial class DeadlockPage : UserControl, IPage
             var file = files.Where(f => f.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) || f.Name.EndsWith(".7z", StringComparison.OrdinalIgnoreCase)
                                      || f.Name.EndsWith(".rar", StringComparison.OrdinalIgnoreCase) || f.Name.EndsWith(".vpk", StringComparison.OrdinalIgnoreCase))
                             .OrderByDescending(f => f.Added).FirstOrDefault();
-            if (file == null) { MainWindow.Instance.Toast(Loc.T("This mod has no download Pulse can install. Open its page to see how it's installed."), ToastKind.Info); return; }
+            if (file == null) { MainWindow.Instance.Toast(Loc.T("This mod has no download Vanta can install. Open its page to see how it's installed."), ToastKind.Info); return; }
             tmp = System.IO.Path.Combine(DeadlockMods.Root, "downloads", file.Id + "-" + System.IO.Path.GetFileName(file.Name));
             var progress = new Progress<double>(p => btn.Content = Loc.F("Downloading {0}%", Math.Round(p * 100)));
             await GameBanana.Download(file, tmp, progress, CancellationToken.None);
@@ -829,7 +829,7 @@ public partial class DeadlockPage : UserControl, IPage
             new[] { Tap(KShift), Wait(400), Tap(KSpace) }),
         // Hold to hop: crouch stays held and jump is pressed once per hop. A slide hop costs no stamina; only a jump
         // pressed while still in the air would (that's a double jump), so the gap is longer than a hop's airtime.
-        new("Bunny hop (hold)", "Hold the key to slide hop: Pulse keeps crouch held and jumps once per hop, so you land straight back into a slide. Slide hops cost no stamina. The gap between jumps is longer than a hop in the air, so it shouldn't double jump on flat ground. Start it out of a dash jump or a dash slide, since a slide needs speed, and let go before you drop off a ledge. Try it in the Sandbox first: if it double jumps, make the wait longer in Macros; if you slow down between hops, make it a little shorter.",
+        new("Bunny hop (hold)", "Hold the key to slide hop: Vanta keeps crouch held and jumps once per hop, so you land straight back into a slide. Slide hops cost no stamina. The gap between jumps is longer than a hop in the air, so it shouldn't double jump on flat ground. Start it out of a dash jump or a dash slide, since a slide needs speed, and let go before you drop off a ledge. Try it in the Sandbox first: if it double jumps, make the wait longer in Macros; if you slow down between hops, make it a little shorter.",
             new[] { Down(KCtrl), Tap(KSpace), Wait(800) }, "hold"),
         new("Dash slide", "Dashes and holds crouch, so the dash turns into a slide that keeps your speed while you shoot. 1 stamina.",
             new[] { Tap(KShift), Wait(40), Down(KCtrl), Wait(700), Up(KCtrl) }),
@@ -843,7 +843,7 @@ public partial class DeadlockPage : UserControl, IPage
             new[] { Down(KCtrl), Wait(40), Tap(KSpace), Wait(600), Up(KCtrl) }),
         new("Dash into heavy melee", "Dashes in and holds melee for the heavy lunge, to close the gap on a low enemy. 1 stamina, then melee's own cooldown.",
             new[] { Tap(KShift), Wait(60), Down(KMelee), Wait(450), Up(KMelee) }),
-        new("Bunny hop", "Hold the key to keep slide hopping: crouch stays held and Pulse jumps each time you land, so you chain slides without spending stamina. Start it from a dash jump or a slide. Let go and crouch lets go too. If it jumps in the air (and spends your double jump), make the wait longer; if you skid on the ground between hops, make it shorter.",
+        new("Bunny hop", "Hold the key to keep slide hopping: crouch stays held and Vanta jumps each time you land, so you chain slides without spending stamina. Start it from a dash jump or a slide. Let go and crouch lets go too. If it jumps in the air (and spends your double jump), make the wait longer; if you skid on the ground between hops, make it shorter.",
             new[] { Down(KCtrl), Tap(KSpace), Wait(620) }, "hold"),
     };
 
@@ -875,7 +875,7 @@ public partial class DeadlockPage : UserControl, IPage
             g.Children.Add(add);
             _macros.Children.Add(g);
         }
-        _macros.Children.Add(Text("Valve hasn't said Deadlock bans macros, but it has banned keyboard automation in Counter-Strike 2. You take that risk; Pulse doesn't hide them from the game.", top: 14, warn: true));
+        _macros.Children.Add(Text("Valve hasn't said Deadlock bans macros, but it has banned keyboard automation in Counter-Strike 2. You take that risk; Vanta doesn't hide them from the game.", top: 14, warn: true));
     }
 
     void AddPreset(Preset p)

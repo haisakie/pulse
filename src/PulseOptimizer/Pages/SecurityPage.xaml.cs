@@ -37,7 +37,7 @@ public partial class SecurityPage : UserControl, IPage
             (fg, bg) = (Palette.Warn, Palette.WarnSoft);
             StatusTitle.Text = "Microsoft Defender isn't your active antivirus";
             StatusDetail.Text = s.Products.Count > 0
-                ? $"Windows reports: {string.Join(", ", s.Products)}. That's fine if you trust it, but Pulse's scans use Defender, so they won't run while another antivirus is in charge."
+                ? $"Windows reports: {string.Join(", ", s.Products)}. That's fine if you trust it, but Vanta's scans use Defender, so they won't run while another antivirus is in charge."
                 : "Windows didn't report any active antivirus. Turn Defender back on in Windows Security.";
         }
         else

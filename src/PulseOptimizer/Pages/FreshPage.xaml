@@ -6,7 +6,7 @@
         <StackPanel Margin="0,6,0,40">
             <TextBlock Style="{StaticResource H1}" Text="Keep it fresh"/>
             <TextBlock Style="{StaticResource Sub}" Margin="0,6,0,0" MaxWidth="760" HorizontalAlignment="Left"
-                       Text="PCs rarely slow down because of one thing. They drift: apps add themselves to startup, background processes pile up, and temp files fill the drive. Pulse saves a snapshot of your PC at its best, then shows you exactly what changed since."/>
+                       Text="PCs rarely slow down because of one thing. They drift: apps add themselves to startup, background processes pile up, and temp files fill the drive. Vanta saves a snapshot of your PC at its best, then shows you exactly what changed since."/>
 
             <Grid Margin="0,22,0,0">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="340"/></Grid.ColumnDefinitions>
@@ -17,7 +17,7 @@
                         <TextBlock Style="{StaticResource Label}" Text="Your baseline"/>
                         <TextBlock x:Name="StatusTitle" Style="{StaticResource H2}" Margin="0,8,0,0" Text="No snapshot yet"/>
                         <TextBlock x:Name="StatusText" Style="{StaticResource Body}" Margin="0,6,0,0"
-                                   Text="Save one now, ideally right after you've cleaned up and set Pulse's tweaks, while the PC feels fast. It takes about 30 seconds."/>
+                                   Text="Save one now, ideally right after you've cleaned up and set Vanta's tweaks, while the PC feels fast. It takes about 30 seconds."/>
                         <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
                             <Button x:Name="CheckBtn" Style="{StaticResource PrimaryButton}" Click="Check_Click">
                                 <StackPanel Orientation="Horizontal">
@@ -42,7 +42,7 @@
                             <CheckBox x:Name="WeeklySwitch" Style="{StaticResource Switch}" HorizontalAlignment="Right" Click="Weekly_Click"/>
                         </Grid>
                         <TextBlock x:Name="WeeklyText" Style="{StaticResource Body}" FontSize="13" Margin="0,8,0,0"
-                                   Text="Once a week at noon, Pulse quietly clears temporary files, Windows Update leftovers and crash dumps, then checks for drift. Nothing else changes on its own; you see the results here next time you open Pulse."/>
+                                   Text="Once a week at noon, Vanta quietly clears temporary files, Windows Update leftovers and crash dumps, then checks for drift. Nothing else changes on its own; you see the results here next time you open Pulse."/>
                         <TextBlock Style="{StaticResource Body}" FontSize="12" Margin="0,8,0,0" Foreground="{StaticResource TextFaintBrush}"
                                    Text="Uses Windows Task Scheduler. Turn it off any time and the task is removed."/>
                     </StackPanel>

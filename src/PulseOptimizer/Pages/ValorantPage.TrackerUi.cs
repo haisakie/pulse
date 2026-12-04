@@ -231,8 +231,8 @@ public partial class ValorantPage
         mid.Children.Add(new TextBlock { Text = string.Join(" · ", sub), FontSize = 12, Foreground = Res("TextDimBrush"), Margin = new Thickness(0, 2, 0, 0) });
         if (p.Name.Length == 0 && p.FromYourMatches && p.Matches.Any(m => VStore.Incomplete(m.Id)))
             mid.Children.Add(new TextBlock { Text = Loc.T(mainAgent == null
-                    ? "Saved by an older Pulse that didn't keep Riot IDs or know this agent yet. Open VALORANT and Pulse downloads the match again with both."
-                    : "Saved by an older Pulse that didn't keep Riot IDs. Open VALORANT and Pulse downloads the match again with their name."),
+                    ? "Saved by an older Vanta that didn't keep Riot IDs or know this agent yet. Open VALORANT and Vanta downloads the match again with both."
+                    : "Saved by an older Vanta that didn't keep Riot IDs. Open VALORANT and Vanta downloads the match again with their name."),
                 FontSize = 11.5, Foreground = Res("TextFaintBrush"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 3, 0, 0) });
         var chips = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
         void Chip2(string label, string value)
@@ -592,7 +592,7 @@ public partial class ValorantPage
             get.IsEnabled = !_downloading;
             get.Click += (_, _) => _ = Download(true);
             row.Children.Add(get);
-            row.Children.Add(Faint(_downloadText ?? Loc.F("Pulse has {0} of your matches.", have), 11.5, 0).Also(t => { t.VerticalAlignment = VerticalAlignment.Center; t.Margin = new Thickness(10, 0, 0, 0); }));
+            row.Children.Add(Faint(_downloadText ?? Loc.F("Vanta has {0} of your matches.", have), 11.5, 0).Also(t => { t.VerticalAlignment = VerticalAlignment.Center; t.Margin = new Thickness(10, 0, 0, 0); }));
             sp.Children.Add(row);
         }
         return sp;

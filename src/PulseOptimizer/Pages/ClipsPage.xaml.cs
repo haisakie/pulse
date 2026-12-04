@@ -105,6 +105,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         Timeline.Seek += Timeline_Seek;
         Timeline.SelectionChanged += UpdateTimes;
         Timeline.SelectionChanged += SchedulePrep;
+        Timeline.SelectionChanged += () => { if (Timeline.Start > 0.05 || Timeline.End < Timeline.Duration - 0.05) _thumbDirty = true; };
         Timeline.PreviewMouseLeftButtonUp += Timeline_MouseUp;
         PlayerLayer.PreviewKeyDown += Player_KeyDown;
     }
@@ -211,7 +212,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         {
             if (!Ffmpeg.Installed)
             {
-                SetupText.Text = Loc.T("Downloading FFmpeg from Pulse's GitHub release…");
+                SetupText.Text = Loc.T("Downloading FFmpeg from Vanta's GitHub release…");
                 var progress = new Progress<double>(p =>
                 {
                     SetupBar.Width = Math.Max(0, ((FrameworkElement)SetupBar.Parent).ActualWidth * p);
@@ -255,7 +256,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         TweakEngine.AddLog("clips", "Turned off Clips");
         UpdateStatus();
         if (await MainWindow.Instance.Confirm("Remove the recording engine too?",
-                "Clips is off. Your clips stay where they are. You can also delete the FFmpeg download (about 65 MB); Pulse downloads it again if you turn Clips back on.",
+                "Clips is off. Your clips stay where they are. You can also delete the FFmpeg download (about 65 MB); Vanta downloads it again if you turn Clips back on.",
                 "Remove it", "Keep it"))
         {
             Ffmpeg.Uninstall();
@@ -337,8 +338,8 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         string encText = enc == null ? "" : enc.Hardware ? Loc.F("{0} graphics card encoder ({1})", enc.Vendor, CodecName(enc.Codec)) : Loc.T("processor encoder (no graphics card encoder found)");
         // The whole cost, as Task Manager counts it (Pulse + its recorder), so it can be compared with other clippers.
         UsageText.Text = Loc.F(ClipsService.OnDisk
-                ? "{0} s of replay on your drive · Pulse + recorder use {1} of memory · recorder CPU {2}% · {3}"
-                : "{0} s of replay in memory · Pulse + recorder use {1} of memory · recorder CPU {2}% · {3}",
+                ? "{0} s of replay on your drive · Vanta + recorder use {1} of memory · recorder CPU {2}% · {3}"
+                : "{0} s of replay in memory · Vanta + recorder use {1} of memory · recorder CPU {2}% · {3}",
             (int)ClipsService.BufferSeconds, Format.Bytes(ClipsService.TotalMemory), ClipsService.CpuPercent.ToString("0.0", CultureInfo.CurrentCulture), encText);
     }
 
@@ -433,9 +434,9 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         Mark(MonitorChips, S.Monitor.ToString(CultureInfo.InvariantCulture));
         Mark(CaptureChips, S.Capture);
         CaptureHint.Text = Environment.OSVersion.Version.Build < 22000
-            ? Loc.T("Recording just the game's window needs Windows 11. On Windows 10, Pulse records the whole screen.")
+            ? Loc.T("Recording just the game's window needs Windows 11. On Windows 10, Vanta records the whole screen.")
             : S.Capture == "game"
-                ? Loc.T("Records only the game's window, on whichever screen it's on. Discord and other windows on top stay out of your clips. If a game can't be recorded this way, Pulse records the whole screen instead.")
+                ? Loc.T("Records only the game's window, on whichever screen it's on. Discord and other windows on top stay out of your clips. If a game can't be recorded this way, Vanta records the whole screen instead.")
                 : Loc.T("Records everything on the display picked below, including windows on top of the game.");
         Mark(CodecChips, S.Codec);
         var preset = Presets.FirstOrDefault(p => (p.Res == 0 ? "native" : p.Res.ToString(CultureInfo.InvariantCulture)) == S.Resolution && p.Fps == S.Fps && p.Mbps == S.BitrateMbps);
@@ -445,7 +446,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         double ramGb = SystemInfo.TotalRam / 1073741824.0;
         QualityText.Text = Loc.F("{0} · {1} FPS · {2} Mbps", S.Resolution == "native" ? Loc.T("Native resolution") : S.Resolution + "p", S.Fps, S.BitrateMbps) + "\n" +
             (S.ReplayOnDisk
-                ? Loc.F("Your {1} replay takes about {0} on your drive, so Pulse uses almost no memory for it.", Format.Bytes(replayBytes), LengthText(S.ReplaySeconds))
+                ? Loc.F("Your {1} replay takes about {0} on your drive, so Vanta uses almost no memory for it.", Format.Bytes(replayBytes), LengthText(S.ReplaySeconds))
                 : Loc.F("Uses about {0} of memory for your {1} replay. It doesn't cost FPS unless your PC runs low on memory.", Format.Bytes(replayBytes), LengthText(S.ReplaySeconds)));
         bool heavy = !S.ReplayOnDisk && ramGb > 0 && replayBytes > ramGb * 1073741824.0 * (ramGb <= 8.5 ? 0.08 : 0.15);
         QualityText.Foreground = (Brush)FindResource(heavy ? "WarnBrush" : "TextDimBrush");
@@ -566,7 +567,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         if (!ClipsService.SetStartWithWindows(on))
         {
             StartupSwitch.IsChecked = !on;
-            MainWindow.Instance.Toast("Windows didn't allow adding Pulse to startup.", ToastKind.Warning);
+            MainWindow.Instance.Toast("Windows didn't allow adding Vanta to startup.", ToastKind.Warning);
             return;
         }
         S.StartWithWindows = on;
@@ -635,7 +636,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
             ("mark", S.BookmarkModifiers, S.BookmarkKey, S.BookmarkHotkey),
         };
         bool taken = others.Any(o => o.Target != _hotkeyTarget && o.On && o.Mods == mods && o.Key == vk);
-        if (taken) { HotkeyButton(_hotkeyTarget).Content = Loc.T("Already used by another Pulse hotkey"); return; }
+        if (taken) { HotkeyButton(_hotkeyTarget).Content = Loc.T("Already used by another Vanta hotkey"); return; }
         _capturingHotkey = false;
         switch (_hotkeyTarget)
         {
@@ -994,7 +995,8 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         Timeline.Moments = new();
         MomentsLegend.Visibility = Visibility.Collapsed;
         LoadInputs(vm.Clip.Path);
-        PlayerTitle.Text = vm.Clip.Name;
+        PlayerTitle.Text = vm.Clip.Heading;
+        _thumbDirty = false;
         ShowFavorite(vm.Clip.Favorite);
         Timeline.Strip = null;
         Timeline.Position = 0;
@@ -1454,8 +1456,29 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         Keyboard.Focus(PlayerLayer);
     }
 
+    bool _thumbDirty;
+
+    /// <summary>The picture of the part you kept: its last kill, else three quarters into the kept part.</summary>
+    double KeptMoment(double start, double end)
+    {
+        var inside = (Timeline.Moments ?? new()).Where(m => m.T >= start && m.T <= end).Select(m => (m.T - start, m.Kind)).ToList();
+        return start + ClipLibrary.ThumbMoment(end - start, inside);
+    }
+
     void ClosePlayer()
     {
+        // Trimmed in the editor: the card shows the part you kept, not the start of the recording.
+        if (_thumbDirty && _open != null && Timeline.Duration > 0.5)
+        {
+            _thumbDirty = false;
+            var path = _open.Clip.Path;
+            var at = KeptMoment(Timeline.Start, Timeline.End);
+            _ = Task.Run(async () =>
+            {
+                try { await ClipLibrary.MakeThumbnail(path, at); } catch { }
+                Dispatcher.BeginInvoke(LoadLibrary);
+            });
+        }
         _prepTimer?.Stop();
         DropPrep();
         ExitFullscreen();
@@ -1486,7 +1509,9 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         {
             var burn = await PrepareInputBurn(_open.Clip.Path, Timeline.Start, Timeline.End);
             var path = await ClipLibrary.Trim(_open.Clip.Path, Timeline.Start, Timeline.End, enc, Math.Max(S.BitrateMbps, 20), ChosenTracks(), burn);
-            await ClipLibrary.MakeThumbnail(path);
+            await ClipLibrary.MakeThumbnail(path, KeptMoment(Timeline.Start, Timeline.End) - Timeline.Start);
+            // The copy keeps your name for the clip.
+            if (_open.Clip.CustomName is { } nm) { S.Names[Path.GetFileNameWithoutExtension(path)] = nm; TweakEngine.Save(); }
             steps[0].Finish(Format.Bytes(new FileInfo(path).Length));
             await MainWindow.Instance.FinishSteps("Trimmed copy saved", Loc.F("Saved as {0}. The original is untouched.", Path.GetFileName(path)));
             LoadLibrary();
@@ -1523,7 +1548,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         if (!S.LinksNoteSeen)
         {
             if (!await MainWindow.Instance.Confirm(Loc.T("Share clips as links?"),
-                    Loc.T("The clip is uploaded to Pulse's clip server, and anyone with the link can watch it, right inside Discord. Links last 7 days, then the clip is deleted."),
+                    Loc.T("The clip is uploaded to Vanta's clip server, and anyone with the link can watch it, right inside Discord. Links last 7 days, then the clip is deleted."),
                     Loc.T("Share"), Loc.T("Cancel"))) return;
             S.LinksNoteSeen = true;
             TweakEngine.Save();
@@ -1551,14 +1576,23 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
             steps[0].Finish(Format.Bytes(new FileInfo(file).Length));
             steps[1].Start();
             var progress = new Progress<double>(p => steps[1].Detail = $"{p:0%}");
-            var title = S.Titles.TryGetValue(Path.GetFileNameWithoutExtension(clip.Path), out var t) ? t : clip.Game ?? "";
-            var link = await ClipLinks.Share(file, ClipLibrary.ThumbFor(clip.Path), title, clip.Game ?? "", w, h, seconds, progress, cancel.Token);
+            var title = clip.Heading ?? clip.Game ?? "";   // your name for it, else the play, else the game
+            bool early = false;
+            void Ready(string url) => Dispatcher.BeginInvoke(() =>
+            {
+                // On the clipboard while it uploads (like Medal): paste it now, it turns into the player when it's done.
+                early = true;
+                CopyLink(url);
+                steps[1].Detail = Loc.T("Link copied");
+                MainWindow.Instance.Toast(Loc.T("Link copied. It plays as soon as the upload finishes."), ToastKind.Success);
+            });
+            var link = await ClipLinks.Share(file, ClipLibrary.ThumbFor(clip.Path), title, clip.Game ?? "", w, h, seconds, progress, cancel.Token, Ready);
             MainWindow.Instance.AllowStepStop(null); // the link exists now
             link.From = from; link.To = to;
             S.Links[key] = link;
             TweakEngine.Save();
             steps[1].Finish(Loc.T("Done"));
-            CopyLink(link.Url);
+            if (!early) CopyLink(link.Url);
             TweakEngine.AddLog("clips", $"Shared a link to {key}");
             await MainWindow.Instance.FinishSteps("Link copied", Loc.F("{0} is on your clipboard. Paste it in Discord or anywhere else. It works for 7 days.", link.Url));
         }
@@ -1870,7 +1904,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
             PadViewerNote.Text = Loc.T("That isn't a gamepadviewer.com link. Copy the whole link from gamepadviewer, starting with https://gamepadviewer.com/");
             return;
         }
-        PadViewerNote.Text = Loc.T("Paste your gamepadviewer.com link, the same one you'd add to OBS. Clips with a controller then show that overlay instead of Pulse's, in the player and in copies. Leave it empty to use Pulse's.");
+        PadViewerNote.Text = Loc.T("Paste your gamepadviewer.com link, the same one you'd add to OBS. Clips with a controller then show that overlay instead of Vanta's, in the player and in copies. Leave it empty to use Vanta's.");
         if (url == (S.PadViewerUrl ?? "")) return;
         S.PadViewerUrl = url;
         TweakEngine.Save();
@@ -1971,7 +2005,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         try { if (pid > 0) using (var p = Process.GetProcessById(pid)) exe = p.ProcessName; } catch { }
         if (exe == null) { await MainWindow.Instance.Alert("Start a game first", "The test measures the game you're playing, with Clips off and on."); return; }
         if (!await MainWindow.Instance.Confirm("Test what Clips costs",
-                Loc.F("Pulse measures {0} for about 2 minutes: three times with Clips off and three times with it on, taking turns. Keep playing something steady (the same map or a replay) so the runs are comparable.", ClipsService.Game ?? exe), "Start"))
+                Loc.F("Vanta measures {0} for about 2 minutes: three times with Clips off and three times with it on, taking turns. Keep playing something steady (the same map or a replay) so the runs are comparable.", ClipsService.Game ?? exe), "Start"))
             return;
         _costRunning = true;
         CostBtn.IsEnabled = false;
@@ -2065,10 +2099,13 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
 
     // ───────── Rename ─────────
 
+    /// <summary>Clicking the clip's name in the player names it too.</summary>
+    void PlayerTitle_Click(object sender, MouseButtonEventArgs e) => Rename_Click(sender, e);
+
     void Rename_Click(object sender, RoutedEventArgs e)
     {
         if (_open == null) return;
-        RenameBox.Text = _open.Clip.Name;
+        RenameBox.Text = _open.Clip.Heading;
         RenameBox.Visibility = Visibility.Visible;
         PlayerTitle.Visibility = Visibility.Hidden;
         RenameBox.Focus();
@@ -2093,16 +2130,19 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         PlayerTitle.Visibility = Visibility.Visible;
         try
         {
-            if (!save || _open == null || RenameBox.Text.Trim() == _open.Clip.Name) return;
-            var old = _open.Clip.Path;
-            ClosePlayer(); // the player holds the file open
-            await Task.Delay(150);
-            var dest = ClipLibrary.Rename(old, RenameBox.Text);
-            var oldName = Path.GetFileName(old);
-            if (S.Favorites.RemoveAll(f => f.Equals(oldName, StringComparison.OrdinalIgnoreCase)) > 0) S.Favorites.Add(Path.GetFileName(dest));
+            var text = RenameBox.Text.Trim();
+            if (!save || _open == null || text == _open.Clip.Heading) return;
+            // The name is kept by Vanta (the file stays where it is, so the player, links and copies keep working).
+            // Clearing it goes back to the game's name.
+            if (text.Length > 80) text = text[..80];
+            if (text.Length == 0) S.Names.Remove(_open.Clip.Name);
+            else S.Names[_open.Clip.Name] = text;
+            _open.Clip.CustomName = text.Length == 0 ? null : text;
+            PlayerTitle.Text = _open.Clip.Heading;
             TweakEngine.Save();
-            MainWindow.Instance.Toast(Loc.T("Renamed"));
+            MainWindow.Instance.Toast(Loc.T(text.Length == 0 ? "Name cleared" : "Clip named"), ToastKind.Success);
             LoadLibrary();
+            await Task.CompletedTask;
         }
         catch (Exception ex) { await MainWindow.Instance.Alert("Couldn't rename the clip", ex.Message); }
         finally { _renaming = false; }
@@ -2265,7 +2305,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
     {
         if (width <= 0) return;
         // width already includes one trailing gap (the grid sticks out 14 px so every card can keep its right margin)
-        const double gap = 18, min = 330;
+        const double gap = 16, min = 250; // Medal-like: two or three cards a row even next to the sidebar
         int cols = Math.Max(1, (int)(width / (min + gap)));
         double w = Math.Floor(width / cols - gap) - 0.5;
         Resources["ClipCardW"] = w;

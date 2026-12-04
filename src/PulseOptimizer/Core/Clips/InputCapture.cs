@@ -73,7 +73,7 @@ public sealed class InputCapture : IDisposable
         {
             try
             {
-                _window = new HwndSource(new HwndSourceParameters("Pulse input overlay") { ParentWindow = new IntPtr(-3), WindowStyle = 0 });
+                _window = new HwndSource(new HwndSourceParameters("Vanta input overlay") { ParentWindow = new IntPtr(-3), WindowStyle = 0 });
                 _window.AddHook(WndProc);
                 var devices = new[]
                 {
@@ -86,11 +86,11 @@ public sealed class InputCapture : IDisposable
             }
             finally { ready.Set(); }
             System.Windows.Threading.Dispatcher.Run();
-        }) { IsBackground = true, Name = "Pulse input overlay", Priority = ThreadPriority.AboveNormal };
+        }) { IsBackground = true, Name = "Vanta input overlay", Priority = ThreadPriority.AboveNormal };
         _rawThread.SetApartmentState(ApartmentState.STA);
         _rawThread.Start();
         ready.Wait(3000);
-        _xinput = new Thread(PollXInput) { IsBackground = true, Name = "Pulse controller input", Priority = ThreadPriority.BelowNormal };
+        _xinput = new Thread(PollXInput) { IsBackground = true, Name = "Vanta controller input", Priority = ThreadPriority.BelowNormal };
         _xinput.Start();
     }
 

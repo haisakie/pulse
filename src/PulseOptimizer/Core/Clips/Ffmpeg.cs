@@ -106,7 +106,7 @@ public static class Ffmpeg
             var sums = await sumsResp.Content.ReadAsStringAsync(ct);
             expected = sums.Split('\n').Select(l => l.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries))
                 .FirstOrDefault(p => p.Length == 2 && p[1] == AssetName)?[0]?.ToLowerInvariant() ?? "";
-            if (expected.Length == 0) throw new InvalidOperationException("The release doesn't list FFmpeg's checksum, so Pulse won't use it.");
+            if (expected.Length == 0) throw new InvalidOperationException("The release doesn't list FFmpeg's checksum, so Vanta won't use it.");
         }
 
         using (var resp = await FromAnyHome(http, AssetName, ct))
@@ -131,7 +131,7 @@ public static class Ffmpeg
         if (actual != expected)
         {
             File.Delete(zip);
-            throw new InvalidOperationException("The FFmpeg download didn't match its checksum, so Pulse deleted it. Try again later.");
+            throw new InvalidOperationException("The FFmpeg download didn't match its checksum, so Vanta deleted it. Try again later.");
         }
 
         using (var archive = ZipFile.OpenRead(zip))

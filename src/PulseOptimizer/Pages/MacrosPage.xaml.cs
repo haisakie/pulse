@@ -160,7 +160,7 @@ public partial class MacrosPage : UserControl, IPage, IReleasable
         {
             O.StartWithWindows = false;
             StartupSwitch.IsChecked = false;
-            MainWindow.Instance.Toast("Windows didn't allow adding Pulse to startup.", ToastKind.Warning);
+            MainWindow.Instance.Toast("Windows didn't allow adding Vanta to startup.", ToastKind.Warning);
             return;
         }
         if (on)
@@ -172,7 +172,7 @@ public partial class MacrosPage : UserControl, IPage, IReleasable
             TraySwitch.IsChecked = true;
         }
         MacroService.Save();
-        TweakEngine.AddLog("macro", on ? "Pulse starts with Windows for macros" : "Pulse no longer starts with Windows for macros");
+        TweakEngine.AddLog("macro", on ? "Vanta starts with Windows for macros" : "Vanta no longer starts with Windows for macros");
     }
 
     void AntiCheat_Click(object sender, RoutedEventArgs e)
@@ -181,7 +181,7 @@ public partial class MacrosPage : UserControl, IPage, IReleasable
         if (AntiCheatSwitch.IsChecked == true)
         {
             var ok = MessageBox.Show(Window.GetWindow(this),
-                Loc.T("Only do this for games whose rules allow macros (like League of Legends or Fortnite).\n\nGames with Riot Vanguard, Easy Anti-Cheat, BattlEye or FACEIT can ban accounts for macro input if their rules don't allow it, and Pulse can't tell which games do. You take that risk.\n\nMouse-moving macros still pause in competitive shooters unless you allow that separately.\n\nAllow macros while an anti-cheat is running?"),
+                Loc.T("Only do this for games whose rules allow macros (like League of Legends or Fortnite).\n\nGames with Riot Vanguard, Easy Anti-Cheat, BattlEye or FACEIT can ban accounts for macro input if their rules don't allow it, and Vanta can't tell which games do. You take that risk.\n\nMouse-moving macros still pause in competitive shooters unless you allow that separately.\n\nAllow macros while an anti-cheat is running?"),
                 Loc.T("Allow in games with anti-cheat"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
             if (ok != MessageBoxResult.Yes) { AntiCheatSwitch.IsChecked = false; return; }
         }
@@ -198,7 +198,7 @@ public partial class MacrosPage : UserControl, IPage, IReleasable
         if (ShooterMoveSwitch.IsChecked == true)
         {
             var ok = MessageBox.Show(Window.GetWindow(this),
-                Loc.T("We strongly advise against this, and we don't recommend it.\n\nIn competitive shooters, a macro that moves the mouse is recoil control or aim help. That's unfair to the people you play against, it's against those games' rules, and anti-cheats ban accounts for it, often permanently. Pulse can't protect your account if you turn this on.\n\nKey macros (like lean spam) already work without this.\n\nAllow mouse-moving macros in competitive shooters anyway?"),
+                Loc.T("We strongly advise against this, and we don't recommend it.\n\nIn competitive shooters, a macro that moves the mouse is recoil control or aim help. That's unfair to the people you play against, it's against those games' rules, and anti-cheats ban accounts for it, often permanently. Vanta can't protect your account if you turn this on.\n\nKey macros (like lean spam) already work without this.\n\nAllow mouse-moving macros in competitive shooters anyway?"),
                 Loc.T("Allow mouse movement in competitive shooters (not recommended)"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
             if (ok != MessageBoxResult.Yes) { ShooterMoveSwitch.IsChecked = false; return; }
         }
@@ -466,7 +466,7 @@ public partial class MacrosPage : UserControl, IPage, IReleasable
         if (m.TriggerKey != 0) trigger.Style = (Style)FindResource("PrimaryButton"); // your key, set apart from the keys Pulse presses
         trigger.Margin = new Thickness(0, 4, 14, 4);
         line.Children.Add(trigger);
-        line.Children.Add(Words("Pulse presses"));
+        line.Children.Add(Words("Vanta presses"));
         for (int i = 0; i < keys.Count; i++)
         {
             int at = i;
@@ -508,7 +508,7 @@ public partial class MacrosPage : UserControl, IPage, IReleasable
         if (m.TriggerKey == 0)
             Editor.Children.Add(Note("Click the first box, then press the key or mouse button that starts it.", top: 8, brush: "WarnBrush"));
         else if (keys.Count == 0)
-            Editor.Children.Add(Note("Click + Add, then press the keys Pulse should press, in order.", top: 8));
+            Editor.Children.Add(Note("Click + Add, then press the keys Vanta should press, in order.", top: 8));
         else if (m.TriggerKey == Keys.VK_LBUTTON)
             Editor.Children.Add(Note("Left click as the trigger means the macro starts every time you click. That's usually not what you want: pick a side button instead.", top: 8, brush: "WarnBrush"));
 
@@ -607,7 +607,7 @@ public partial class MacrosPage : UserControl, IPage, IReleasable
             var safe = new CheckBox { Style = (Style)FindResource("Switch"), IsChecked = m.FrameSafe, VerticalAlignment = VerticalAlignment.Center };
             safe.Click += (_, _) => { m.FrameSafe = safe.IsChecked == true; SaveSoon(); };
             inner.Children.Add(Row("Hold keys for a full frame", safe));
-            inner.Children.Add(Indent(Note("Games only check keys once per frame. A key held for less than that can be missed. With this on, while a game runs, Pulse measures its frame time and holds each key and click at least that long (never more than 25 ms).", top: 0)));
+            inner.Children.Add(Indent(Note("Games only check keys once per frame. A key held for less than that can be missed. With this on, while a game runs, Vanta measures its frame time and holds each key and click at least that long (never more than 25 ms).", top: 0)));
         }
         box.Child = inner;
         sp.Children.Add(box);
@@ -870,7 +870,7 @@ public partial class MacrosPage : UserControl, IPage, IReleasable
             stop.Child = sp;
             stop.PreviewMouseLeftButtonDown += (_, e) => { e.Handled = true; ToggleRecord(m); };
             Editor.Children.Add(stop);
-            Editor.Children.Add(Note(Loc.F("Recording. Go to your game or app and press what you want. Click this bar or press {0} to finish. Clicks on Pulse's window aren't recorded.", Loc.T(Keys.Display(O.PanicKey))), top: 0, brush: "AccentBrush"));
+            Editor.Children.Add(Note(Loc.F("Recording. Go to your game or app and press what you want. Click this bar or press {0} to finish. Clicks on Vanta's window aren't recorded.", Loc.T(Keys.Display(O.PanicKey))), top: 0, brush: "AccentBrush"));
         }
         else
         {

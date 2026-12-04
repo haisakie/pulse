@@ -99,7 +99,7 @@ public static class DeadlockVideo
         {
             var text = File.ReadAllText(f);
             var next = With(text, Config);
-            if (next == null) return "Deadlock's settings file looks different from what Pulse knows, so Pulse left it alone.";
+            if (next == null) return "Deadlock's settings file looks different from what Vanta knows, so Vanta left it alone.";
             var b = Backup(f);
             Directory.CreateDirectory(Path.GetDirectoryName(b));
             if (!File.Exists(b)) File.Copy(f, b); // the first copy is the player's own settings

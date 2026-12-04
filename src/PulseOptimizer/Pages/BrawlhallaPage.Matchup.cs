@@ -137,7 +137,7 @@ public sealed partial class BrawlhallaPage
         // Who: a name box, recent opponents, and players found.
         var top = new StackPanel();
         top.Children.Add(Heading("Matchup"));
-        top.Children.Add(Dim(Loc.T("Who are you up against? Type the name from the loading screen. Brawlhalla doesn't tell other apps who you're matched with, so Pulse asks you instead of reading the game."), 12.5, 4));
+        top.Children.Add(Dim(Loc.T("Who are you up against? Type the name from the loading screen. Brawlhalla doesn't tell other apps who you're matched with, so Vanta asks you instead of reading the game."), 12.5, 4));
         var row = new Grid { Margin = new Thickness(0, 12, 0, 0) };
         row.ColumnDefinitions.Add(new ColumnDefinition { MaxWidth = 420 });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -228,7 +228,7 @@ public sealed partial class BrawlhallaPage
         if (odds == null)
         {
             mid.Children.Add(new TextBlock { Text = "–", FontSize = 40, FontWeight = FontWeights.Bold, Foreground = Res("TextDimBrush"), HorizontalAlignment = HorizontalAlignment.Center });
-            mid.Children.Add(Dim(me == null ? (S.MyId > 0 ? Loc.T("Loading your stats…") : Loc.T("Set \"This is me\" on your profile so Pulse knows your rating.")) : Loc.T("Not enough games to tell."), 11.5, 2).Also(t => t.TextAlignment = TextAlignment.Center));
+            mid.Children.Add(Dim(me == null ? (S.MyId > 0 ? Loc.T("Loading your stats…") : Loc.T("Set \"This is me\" on your profile so Vanta knows your rating.")) : Loc.T("Not enough games to tell."), 11.5, 2).Also(t => t.TextAlignment = TextAlignment.Center));
         }
         else
         {

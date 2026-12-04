@@ -205,7 +205,7 @@ public static class BrawlhallaQuick
         var chance = new Border { Background = new SolidColorBrush(Row), CornerRadius = new CornerRadius(9), Padding = new Thickness(12, 9, 12, 10), Margin = new Thickness(0, 10, 0, 0) };
         var cs = new StackPanel();
         if (odds == null)
-            cs.Children.Add(T(S.MyId > 0 ? Loc.T("Not enough games to tell.") : Loc.T("Set \"This is me\" on your Brawlhalla profile in Pulse to see your chance of winning."), 11.5, Dim, false).Also(t => t.TextWrapping = TextWrapping.Wrap));
+            cs.Children.Add(T(S.MyId > 0 ? Loc.T("Not enough games to tell.") : Loc.T("Set \"This is me\" on your Brawlhalla profile in Vanta to see your chance of winning."), 11.5, Dim, false).Also(t => t.TextWrapping = TextWrapping.Wrap));
         else
         {
             double pct = odds.Chance * 100;

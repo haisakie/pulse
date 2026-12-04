@@ -131,6 +131,8 @@ public class ClipSettings
     public List<string> Favorites { get; set; } = new();
     /// <summary>Clip file name → its title ("3K", "Penta kill"), for clips Pulse saved on its own.</summary>
     public Dictionary<string, string> Titles { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Names you gave your clips (by file name, without ".mp4"); shown instead of the game's name.</summary>
+    public Dictionary<string, string> Names { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>Clips shared as links, by clip file name (so sharing the same clip again reuses its link).</summary>
     public Dictionary<string, SharedLink> Links { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>
@@ -173,6 +175,8 @@ public class ClipSettings
     public DateTime WishlistChecked { get; set; }
     /// <summary>VALORANT tracker: searching any Riot ID (off until the user accepts the risk).</summary>
     public bool PlayerSearch { get; set; }
+    /// <summary>A free HenrikDev API key: lets the tracker look players up without the Riot Client, like web trackers.</summary>
+    public string WebApiKey { get; set; } = "";
     /// <summary>Riot IDs searched recently in the tracker, newest first (on this PC only).</summary>
     public List<string> RecentSearches { get; set; } = new();
     /// <summary>Players removed from the Tracker's player row (Riot account ids).</summary>
@@ -181,7 +185,7 @@ public class ClipSettings
     public string GsiToken { get; set; } = "";
 
     public static string DefaultFolder =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "Pulse Clips");
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "Pulse Clips"); // kept: existing clips live here
 
     public string ClipsFolder => string.IsNullOrWhiteSpace(Folder) ? DefaultFolder : Folder;
     public string ScreenshotsFolder => Path.Combine(ClipsFolder, "Screenshots");

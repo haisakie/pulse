@@ -412,7 +412,7 @@ public static class DeclutterEngine
         ("Booking.com", AppAdvice.Safe, "Preinstalled shortcut"),
         ("ExpressVPN", AppAdvice.Check, "Often preinstalled. Keep it if you pay for it"),
         ("Dropbox Promotion", AppAdvice.Safe, "Preinstalled offer"),
-        ("CCleaner", AppAdvice.Check, "Pulse covers cleanup; known to push offers"),
+        ("CCleaner", AppAdvice.Check, "Vanta covers cleanup; known to push offers"),
         ("Driver Booster", AppAdvice.Safe, "Driver updaters often bundle adware; get drivers from the maker instead"),
         ("Driver Easy", AppAdvice.Safe, "Driver updaters often bundle adware; get drivers from the maker instead"),
         ("Advanced SystemCare", AppAdvice.Safe, "System 'optimizers' like this mostly apply placebo tweaks"),

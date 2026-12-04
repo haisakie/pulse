@@ -99,8 +99,8 @@ public partial class MeasurePage : UserControl, IPage
         var total = (runs * 2 + 1) * (secs + 15) / 60.0;
         if (!await MainWindow.Instance.Confirm($"Test “{t.Title}” in {g.Title}?",
                 $"{runs * 2 + 1} runs of {secs} seconds, about {total:0} minutes including switching back and forth. " +
-                (t.HasRestartNote ? "This tweak needs a restart, so Pulse records all 'off' runs first, then asks you to restart, then records the 'on' runs. Pulse picks the test back up after the restart."
-                                  : "Pulse turns the tweak off and on between runs automatically."),
+                (t.HasRestartNote ? "This tweak needs a restart, so Vanta records all 'off' runs first, then asks you to restart, then records the 'on' runs. Vanta picks the test back up after the restart."
+                                  : "Vanta turns the tweak off and on between runs automatically."),
                 "Start"))
             return;
         if (!t.GateStatus.Met && !await MainWindow.Instance.Confirm("This PC may not benefit", t.GateStatus.Why + "\n\nTest it anyway?", "Test anyway"))
@@ -156,7 +156,7 @@ public partial class MeasurePage : UserControl, IPage
         if (_test.NeedsRestartBeforeNext)
         {
             StepTitle.Text = "Restart needed";
-            StepText.Text = "All 'off' runs are done. Restart now: Pulse turns the tweak on first, then picks this test up when you reopen it after the restart.";
+            StepText.Text = "All 'off' runs are done. Restart now: Vanta turns the tweak on first, then picks this test up when you reopen it after the restart.";
             RecordBtn.Visibility = Visibility.Collapsed;
             RestartBtn.Visibility = Visibility.Visible;
             return;
@@ -166,7 +166,7 @@ public partial class MeasurePage : UserControl, IPage
         StepTitle.Text = n.WarmUp
             ? "Warm-up run (not counted) · tweak off"
             : $"Run {measuredIndex} of {_test.MeasuredRunsTotal} · tweak {(n.Side == Side.Before ? "OFF" : "ON")}";
-        StepText.Text = $"Press Record, then switch to {game} within 10 seconds and play. Pulse records {_test.Seconds} seconds and beeps when done.";
+        StepText.Text = $"Press Record, then switch to {game} within 10 seconds and play. Vanta records {_test.Seconds} seconds and beeps when done.";
     }
 
     async void Record_Click(object sender, RoutedEventArgs e)
@@ -222,10 +222,10 @@ public partial class MeasurePage : UserControl, IPage
 
     async void Restart_Click(object sender, RoutedEventArgs e)
     {
-        if (!await MainWindow.Instance.Confirm("Restart now?", "Save anything you have open first. Pulse will turn the tweak on and restart in a few seconds.", "Restart"))
+        if (!await MainWindow.Instance.Confirm("Restart now?", "Save anything you have open first. Vanta will turn the tweak on and restart in a few seconds.", "Restart"))
             return;
         await Task.Run(() => { _test.PrepareNext(); _test.MarkRestartRequested(); });
-        Process.Start(new ProcessStartInfo("shutdown", "/r /t 5 /c \"Pulse: restarting to finish a measurement\"") { UseShellExecute = false, CreateNoWindow = true });
+        Process.Start(new ProcessStartInfo("shutdown", "/r /t 5 /c \"Vanta: restarting to finish a measurement\"") { UseShellExecute = false, CreateNoWindow = true });
     }
 
     void Finish_Click(object sender, RoutedEventArgs e)
@@ -288,7 +288,7 @@ public partial class MeasurePage : UserControl, IPage
         ResultNote.Text = rec.Verdict switch
         {
             nameof(Verdict.Helped) => "Keep it: it measurably helped in this game on this PC.",
-            nameof(Verdict.Hurt) => "Pulse recommends undoing it.",
+            nameof(Verdict.Hurt) => "Vanta recommends undoing it.",
             _ => "It didn't make a measurable difference here. Undo it to keep your PC closer to Windows' defaults, or keep it if you prefer.",
         };
         KeepBtn.Style = (Style)FindResource(rec.Verdict == nameof(Verdict.Helped) ? "PrimaryButton" : "GhostButton");

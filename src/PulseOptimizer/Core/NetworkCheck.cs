@@ -110,7 +110,7 @@ public static class NetworkCheck
     public static string Verdict(PingStats router, PingStats server, bool wifi)
     {
         if (router == null || !router.Answered)
-            return "Pulse couldn't reach your router, so it can't test your network. If games disconnect, restart the router.";
+            return "Vanta couldn't reach your router, so it can't test your network. If games disconnect, restart the router.";
         bool homeBad = router.LossPercent >= 5 || router.JitterMs >= 15 || router.AvgMs >= 20;
         if (homeBad)
             return wifi

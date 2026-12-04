@@ -93,7 +93,7 @@
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,0,32,0">
                                     <TextBlock Text="Stutter detective" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
-                                    <TextBlock x:Name="StutterText" Text="Start a game and play normally. Pulse watches for 30 seconds and tells you what's most likely causing the stutters." FontSize="12.5" LineHeight="19" Foreground="{StaticResource TextDimBrush}" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left" Margin="0,4,0,0"/>
+                                    <TextBlock x:Name="StutterText" Text="Start a game and play normally. Vanta watches for 30 seconds and tells you what's most likely causing the stutters." FontSize="12.5" LineHeight="19" Foreground="{StaticResource TextDimBrush}" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left" Margin="0,4,0,0"/>
                                     <TextBlock HorizontalAlignment="Left" x:Name="StutterDetail" Visibility="Collapsed" FontSize="12.5" Foreground="{StaticResource TextDimBrush}" Margin="0,8,0,0" TextWrapping="Wrap" MaxWidth="640"/>
                                 </StackPanel>
                                 <Button x:Name="StutterBtn" Grid.Column="1" Style="{StaticResource GhostButton}" VerticalAlignment="Center" Content="Find my stutters" Click="Stutter_Click" Padding="18,9"/>
@@ -121,7 +121,7 @@
                 <!-- Supported games that aren't on this PC -->
                 <Grid x:Name="OtherHeader" Margin="0,18,0,0">
                     <StackPanel>
-                        <TextBlock Style="{StaticResource H2}" Text="More games Pulse has checklists for"/>
+                        <TextBlock Style="{StaticResource H2}" Text="More games Vanta has checklists for"/>
                         <TextBlock x:Name="OtherCount" Style="{StaticResource Body}" Margin="0,2,0,0"/>
                     </StackPanel>
                     <ToggleButton x:Name="OtherToggle" Style="{StaticResource LinkToggle}" Content="Show" HorizontalAlignment="Right" VerticalAlignment="Center" Click="OtherToggle_Click"/>
@@ -176,7 +176,7 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
                 <TextBlock Style="{StaticResource Body}" FontSize="12" Foreground="{StaticResource TextFaintBrush}" Margin="0,6,0,0"
-                           Text="A hand-picked list that works offline. Pulse only looks at which games are installed; it doesn't track what you play. View opens the store page in your browser."/>
+                           Text="A hand-picked list that works offline. Vanta only looks at which games are installed; it doesn't track what you play. View opens the store page in your browser."/>
             </StackPanel>
         </ScrollViewer>
 
@@ -302,7 +302,7 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                             <TextBlock Style="{StaticResource Body}" FontSize="12" Foreground="{StaticResource TextFaintBrush}"
-                                       Text="Menu names can move when a game updates. If a setting isn't where Pulse says, look in the game's Video or Graphics settings."/>
+                                       Text="Menu names can move when a game updates. If a setting isn't where Vanta says, look in the game's Video or Graphics settings."/>
                         </StackPanel>
                     </Border>
 
@@ -360,7 +360,7 @@
                     <StackPanel>
                         <TextBlock Style="{StaticResource H2}" Text="Add a game"/>
                         <TextBlock Style="{StaticResource Body}" Margin="0,4,0,14"
-                                   Text="Games Pulse found on this PC. Added games get the general low-delay checklist and the delay check, under their own name."/>
+                                   Text="Games Vanta found on this PC. Added games get the general low-delay checklist and the delay check, under their own name."/>
                         <TextBox x:Name="PickerSearch" Style="{StaticResource SearchBox}" Tag="Search your games" TextChanged="PickerSearch_Changed" Margin="0,0,0,10"/>
                     </StackPanel>
                     <Grid Grid.Row="1">

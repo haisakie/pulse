@@ -46,8 +46,18 @@ assert.ok(s.token.length >= 32);
 assert.equal(parts.length, 3);
 console.log("uploaded", s.id, s.url);
 
-// Not finished yet: no page
-assert.equal((await call(`/c/${s.id}`)).status, 404);
+// Not finished yet: the link already works (like Medal) and shows the upload, but has no player tags yet
+{
+  const r0 = await call(`/c/${s.id}`);
+  assert.equal(r0.status, 200);
+  assert.equal(r0.headers.get("cache-control"), "no-store");
+  const h0 = await r0.text();
+  assert.ok(h0.includes("Uploading"), "shows the upload");
+  assert.ok(!h0.includes('property="og:video"'), "no player before the video is all there");
+  const st = await (await call(`/api/clips/${s.id}/status`)).json();
+  assert.equal(st.done, false);
+  assert.ok(st.progress > 0.9 && st.progress < 1, `progress ${st.progress}`);
+}
 // A part sent again (after a dropped connection) just replaces itself
 {
   const p2 = mp4.subarray(s.partSize, 2 * s.partSize);
@@ -70,8 +80,11 @@ r = await call(`/t/${s.id}.jpg`);
 assert.equal(r.status, 200);
 assert.equal(Buffer.from(await r.arrayBuffer()).compare(jpg), 0);
 
+assert.deepEqual(await (await call(`/api/clips/${s.id}/status`)).json(), { done: true, progress: 1 });
+assert.equal((await call("/api/clips/zzzzzzzz/status")).status, 404);
+
 // ── The page Discord reads ──
-r = await call(`/c/${s.id}`);
+r = await call(`/c/${s.id}`, { headers: { "User-Agent": "Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)" } });
 assert.equal(r.status, 200);
 const html = await r.text();
 assert.match(html, new RegExp(`<meta property="og:video" content="${H}/v/${s.id}.mp4">`));
@@ -80,6 +93,8 @@ assert.match(html, /<meta property="og:video:width" content="1920">/);
 assert.match(html, new RegExp(`<meta property="og:image" content="${H}/t/${s.id}.jpg">`));
 assert.ok(html.includes("Ace on &lt;Bind&gt;"), "title escaped");
 assert.ok(!html.includes("<Bind>"), "no raw HTML from the title");
+assert.ok(html.includes("Copy link") && html.includes("Download"), "the page's buttons");
+assert.ok(html.includes("Vanta"), "branded");
 
 // ── Watching: whole file, ranges inside a piece, across pieces, open-ended, from the end, past the end ──
 r = await call(`/v/${s.id}.mp4`);

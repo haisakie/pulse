@@ -16,8 +16,10 @@ public class ClipFile
     /// <summary>"3K", "Penta kill"… for clips Pulse saved on its own; null otherwise.</summary>
     public string Title { get; set; }
     public bool Auto => !string.IsNullOrEmpty(Title);
-    /// <summary>What the library card shows in bold: the play ("3K") or the game.</summary>
-    public string Heading => string.IsNullOrEmpty(Title) ? Game : Title;
+    /// <summary>The name you gave the clip (null until you name it).</summary>
+    public string CustomName { get; set; }
+    /// <summary>What the library card shows in bold: your name for it, else the play ("3K"), else the game.</summary>
+    public string Heading => !string.IsNullOrWhiteSpace(CustomName) ? CustomName : string.IsNullOrEmpty(Title) ? Game : Title;
     /// <summary>The game part of the name ("VALORANT 2026-11-04 01-30-22" → "VALORANT").</summary>
     public string Game => GameOf(Name);
 
@@ -50,7 +52,12 @@ public static class ClipLibrary
     const long DiscordTargetBytes = DiscordLimitBytes * 92 / 100;
 
     static string ThumbDir(string folder) => System.IO.Path.Combine(folder, ".thumbnails");
-    public static string ThumbFor(string clip) => System.IO.Path.Combine(ThumbDir(System.IO.Path.GetDirectoryName(clip)!), System.IO.Path.GetFileNameWithoutExtension(clip) + ".jpg");
+    /// <summary>
+    /// The clip's picture. ".t2" since pictures are taken at the clip's big moment instead of its first second: the
+    /// older ones (".jpg") are simply remade, a few at a time, as the library opens.
+    /// </summary>
+    public static string ThumbFor(string clip) => System.IO.Path.Combine(ThumbDir(System.IO.Path.GetDirectoryName(clip)!), System.IO.Path.GetFileNameWithoutExtension(clip) + ".t2.jpg");
+    static string OldThumbFor(string clip) => System.IO.Path.Combine(ThumbDir(System.IO.Path.GetDirectoryName(clip)!), System.IO.Path.GetFileNameWithoutExtension(clip) + ".jpg");
 
     public static List<ClipFile> List(ClipSettings s)
     {
@@ -62,7 +69,9 @@ public static class ClipLibrary
                 Path = f.FullName, Created = f.CreationTime, Size = f.Length,
                 Thumbnail = File.Exists(ThumbFor(f.FullName)) ? ThumbFor(f.FullName) : null,
                 Favorite = s.Favorites.Contains(f.Name, StringComparer.OrdinalIgnoreCase),
-                Title = s.Titles.TryGetValue(f.Name, out var t) ? t : null,
+                // Auto clips' titles are kept by name without ".mp4" (older ones with it): either finds it.
+                Title = s.Titles.TryGetValue(System.IO.Path.GetFileNameWithoutExtension(f.Name), out var t) || s.Titles.TryGetValue(f.Name, out t) ? t : null,
+                CustomName = s.Names.TryGetValue(System.IO.Path.GetFileNameWithoutExtension(f.Name), out var nm) ? nm : null,
                 Seconds = Mp4Seconds(f),
             })
             .OrderByDescending(c => c.Created).ToList();
@@ -126,13 +135,36 @@ public static class ClipLibrary
     }
 
     /// <summary>Makes a small picture from 1 second into the clip (hidden .thumbnails folder next to the clips).</summary>
-    public static async Task<string> MakeThumbnail(string clip)
+    /// <summary>
+    /// The clip's picture, taken where the play is (not its first second, which is usually walking around): at
+    /// <paramref name="at"/> seconds when given (the editor passes the kept part's moment), else at the last kill in
+    /// the clip, else about three quarters in (you press the key right after the play, so it's near the end).
+    /// </summary>
+    public static async Task<string> MakeThumbnail(string clip, double at = -1)
     {
         var thumb = ThumbFor(clip);
         Directory.CreateDirectory(System.IO.Path.GetDirectoryName(thumb)!);
         try { File.SetAttributes(System.IO.Path.GetDirectoryName(thumb)!, FileAttributes.Hidden | FileAttributes.Directory); } catch { }
-        var (code, _) = await Ffmpeg.Run($"-hide_banner -loglevel error -y -ss 1 -i \"{clip}\" -frames:v 1 -vf {SquarePixels},scale=480:-2 -q:v 4 \"{thumb}\"", timeoutMs: 30_000);
-        return code == 0 && File.Exists(thumb) ? thumb : null;
+        double seconds = 0;
+        try { seconds = Mp4Seconds(new FileInfo(clip)); } catch { }
+        if (at < 0) at = ThumbMoment(seconds, LoadEnd(clip) is DateTime end ? Pulse.Core.Games.MomentLog.ForClip(end, seconds) : null);
+        var ss = Math.Max(0, at).ToString("0.###", CultureInfo.InvariantCulture);
+        var (code, _) = await Ffmpeg.Run($"-hide_banner -loglevel error -y -ss {ss} -i \"{clip}\" -frames:v 1 -vf {SquarePixels},scale=480:-2 -q:v 3 \"{thumb}\"", timeoutMs: 30_000);
+        // Past the end (a length that couldn't be read): the first second, as before.
+        if (code != 0 || !File.Exists(thumb))
+            (code, _) = await Ffmpeg.Run($"-hide_banner -loglevel error -y -ss 1 -i \"{clip}\" -frames:v 1 -vf {SquarePixels},scale=480:-2 -q:v 3 \"{thumb}\"", timeoutMs: 30_000);
+        if (code == 0 && File.Exists(thumb)) { try { File.Delete(OldThumbFor(clip)); } catch { } return thumb; }
+        return null;
+    }
+
+    /// <summary>Where in a clip its picture is taken (seconds): the last kill, else three quarters in.</summary>
+    internal static double ThumbMoment(double seconds, IReadOnlyList<(double T, string Kind)> moments)
+    {
+        if (seconds <= 0) return 1;
+        var kill = moments?.Where(m => m.Kind == Pulse.Core.Games.Moment.Kill && m.T >= 0 && m.T <= seconds).Select(m => m.T).DefaultIfEmpty(-1).Max() ?? -1;
+        // Just after the kill registers, so the kill feed and hit marker are on screen.
+        double at = kill >= 0 ? kill + 0.4 : seconds * 0.75;
+        return Math.Clamp(at, 0, Math.Max(0, seconds - 0.4));
     }
 
     public static string StripFor(string clip) => System.IO.Path.Combine(ThumbDir(System.IO.Path.GetDirectoryName(clip)!), System.IO.Path.GetFileNameWithoutExtension(clip) + ".strip.jpg");
@@ -467,7 +499,9 @@ public static class ClipLibrary
             int code = 0; string err = "";
             // One sound track (or none) can be copied as it is; several chosen tracks have to be mixed.
             string a = audio == null ? "-map 0:a:0?" : audio.Count == 0 ? "" : audio.Count == 1 ? $"-map 0:a:{audio[0]}?" : null;
-            if (whole && burn == null && isH264 && a != null)
+            // A stretched-resolution clip only marked to show wide (non-square pixels) is re-encoded with square
+            // pixels, so Discord, phones and every site show it stretched like in game, not squeezed to 4:3.
+            if (whole && burn == null && isH264 && a != null && HasSquarePixels(info))
             {
                 (code, err) = await Ffmpeg.Run($"-hide_banner -loglevel error -y -i \"{clip}\" -map 0:v:0 {a} -c copy -movflags +faststart \"{dest}\"", ct, background: background);
                 // Kept as it is only when it's already about the size a link copy would be (a light clip): a 70 Mb/s
@@ -489,6 +523,13 @@ public static class ClipLibrary
         }
         catch { try { File.Delete(dest); } catch { } throw; }
         finally { burn?.Clean(); }
+    }
+
+    /// <summary>True unless FFmpeg's description of the clip shows a sample aspect ratio other than 1:1.</summary>
+    internal static bool HasSquarePixels(string ffmpegInfo)
+    {
+        var m = Regex.Match(ffmpegInfo ?? "", @"Video:.*?SAR (\d+):(\d+)");
+        return !m.Success || m.Groups[1].Value == m.Groups[2].Value || m.Groups[1].Value == "0";
     }
 
     /// <summary>Video bitrate (Mb/s) and height (0 = the clip's own) for a link file of at most <paramref name="bytes"/>.</summary>

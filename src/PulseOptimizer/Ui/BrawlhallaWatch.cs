@@ -47,7 +47,7 @@ public static class BrawlhallaWatch
     static void RegisterKey()
     {
         if (_keyWindow != null) return;
-        _keyWindow = new HwndSource(new HwndSourceParameters("Pulse Brawlhalla hotkey") { Width = 0, Height = 0, WindowStyle = 0, ParentWindow = new IntPtr(-3) /* message-only */ });
+        _keyWindow = new HwndSource(new HwndSourceParameters("Vanta Brawlhalla hotkey") { Width = 0, Height = 0, WindowStyle = 0, ParentWindow = new IntPtr(-3) /* message-only */ });
         _keyWindow.AddHook((IntPtr h, int msg, IntPtr w, IntPtr l, ref bool handled) =>
         {
             if (msg == 0x0312 && w.ToInt32() == KeyId)

@@ -211,7 +211,7 @@ public static class Hid
                 _open[c] = fs;
                 if (c.InputLength > 0) _ = ReadLoop(c, fs);
             }
-            if (_open.Count == 0) throw new IOException("Windows didn't let Pulse open this device's settings channel.");
+            if (_open.Count == 0) throw new IOException("Windows didn't let Vanta open this device's settings channel.");
         }
 
         /// <summary>

@@ -139,7 +139,7 @@ public sealed class AimPage : UserControl, IPage
         var top = new Grid { Margin = new Thickness(0, 6, 0, 0) };
         top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         top.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        top.Children.Add(Text("Pulse looks at how you aimed in each KovaaK's run and tells you what to work on. It reads the run's stats file and, while KovaaK's is the window in front, your mouse: movement and clicks, never keys. It all stays on this PC."));
+        top.Children.Add(Text("Vanta looks at how you aimed in each KovaaK's run and tells you what to work on. It reads the run's stats file and, while KovaaK's is the window in front, your mouse: movement and clicks, never keys. It all stays on this PC."));
         var sw = new CheckBox { Style = Res<Style>("Switch"), IsChecked = S.ReadMouse, VerticalAlignment = VerticalAlignment.Center };
         sw.Checked += (_, _) => { S.ReadMouse = true; TweakEngine.Save(); };
         sw.Unchecked += (_, _) => { S.ReadMouse = false; TweakEngine.Save(); };
@@ -153,8 +153,8 @@ public sealed class AimPage : UserControl, IPage
         if (_reviews.Count == 0)
         {
             _coach.Children.Add(Text(KovaaksStats.Folder(S) == null
-                ? "The coach works with KovaaK's. Once Pulse finds it, play a challenge run and the review shows up here."
-                : "Play a challenge run in KovaaK's with Pulse open and the review shows up here a moment after it ends.", top: 12));
+                ? "The coach works with KovaaK's. Once Vanta finds it, play a challenge run and the review shows up here."
+                : "Play a challenge run in KovaaK's with Vanta open and the review shows up here a moment after it ends.", top: 12));
             return;
         }
 
@@ -179,9 +179,9 @@ public sealed class AimPage : UserControl, IPage
             _coach.Children.Add(Text(Loc.F("Also in this run: {0}.", string.Join(Loc.T(", "), repeated.Select(f => Loc.T(f.Title).ToLower(CultureInfo.CurrentCulture)))), top: 8));
         if (!last.HadMouse)
             _coach.Children.Add(Text(S.ReadMouse
-                ? "This one is from the stats file only: Pulse wasn't reading your mouse during the run. Play a run with Pulse open for the full breakdown of your flicks, clicks and tracking."
+                ? "This one is from the stats file only: Vanta wasn't reading your mouse during the run. Play a run with Vanta open for the full breakdown of your flicks, clicks and tracking."
                 : "This one is from the stats file only. Turn on reading your mouse (top right) for the full breakdown of your flicks, clicks and tracking.", top: 10, faint: true));
-        _coach.Children.Add(Text("Pulse sees your mouse, not the targets: it works out where each target was from the click that killed it. The rules come from Voltaic's guides and aim research, so treat them as a coach's eye, not a verdict, and go by what keeps coming back.", top: 12, faint: true));
+        _coach.Children.Add(Text("Vanta sees your mouse, not the targets: it works out where each target was from the click that killed it. The rules come from Voltaic's guides and aim research, so treat them as a coach's eye, not a verdict, and go by what keeps coming back.", top: 12, faint: true));
     }
 
     TextBlock Heading(string s) => new() { Text = s, FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = B("TextBrush"), Margin = new Thickness(0, 16, 0, 0) };
@@ -238,7 +238,7 @@ public sealed class AimPage : UserControl, IPage
         _sens.Children.Clear();
         if (_sensCard != null) _sensCard.Visibility = _sensMatches.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         if (_sensMatches.Count == 0) return;
-        _sens.Children.Add(Text("Training transfers best when a flick turns you as far in KovaaK's as in your game. Pulse compares your newest KovaaK's run with the sensitivity your games have saved; your mouse is the same, so DPI doesn't matter here.", top: 6));
+        _sens.Children.Add(Text("Training transfers best when a flick turns you as far in KovaaK's as in your game. Vanta compares your newest KovaaK's run with the sensitivity your games have saved; your mouse is the same, so DPI doesn't matter here.", top: 6));
         foreach (var m in _sensMatches)
         {
             bool same = Math.Abs(m.Ratio - 1) <= 0.05;
@@ -316,7 +316,7 @@ public sealed class AimPage : UserControl, IPage
         if (_runs.Count == 0)
         {
             _progress.Children.Add(Text(kovaaks == null && aimlab == null
-                ? "Pulse didn't find KovaaK's or Aim Lab on this PC. Play a scenario in either one and your scores show up here. If KovaaK's is installed somewhere Pulse doesn't look, pick its stats folder."
+                ? "Vanta didn't find KovaaK's or Aim Lab on this PC. Play a scenario in either one and your scores show up here. If KovaaK's is installed somewhere Vanta doesn't look, pick its stats folder."
                 : _loading ? "Reading your scores…" : "No scores yet. Play a scenario in KovaaK's (a challenge, not free play) or Aim Lab and it shows up here within a few seconds.", top: 6));
             if (kovaaks == null) _progress.Children.Add(PickFolder());
             return;
@@ -490,7 +490,7 @@ public sealed class AimPage : UserControl, IPage
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         g.Children.Add(new TextBlock
         {
-            Text = Loc.F("When a shooter starts, Pulse offers a 10-minute warm-up: clicking the notification copies the code for {0} and opens KovaaK's. Not if you trained in the last 3 hours.", Loc.T(S.WarmupName)),
+            Text = Loc.F("When a shooter starts, Vanta offers a 10-minute warm-up: clicking the notification copies the code for {0} and opens KovaaK's. Not if you trained in the last 3 hours.", Loc.T(S.WarmupName)),
             FontSize = 12.5, Foreground = B("TextDimBrush"), TextWrapping = TextWrapping.Wrap, MaxWidth = 680, HorizontalAlignment = HorizontalAlignment.Left,
         });
         var sw = new CheckBox { Style = Res<Style>("Switch"), IsChecked = S.WarmupPrompt, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(20, 0, 0, 0) };

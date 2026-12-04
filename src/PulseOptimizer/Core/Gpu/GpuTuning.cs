@@ -164,7 +164,7 @@ public static class GpuTuning
             if (!lost && a.CoreOffset == 0 && a.PowerPercent != 100 && Range() is { CanPower: true } lim
                 && Nvml.EnforcedLimit(d, out var mw) == Nvml.Success && Math.Abs(mw / 1000.0 - lim.DefaultW) < 1) lost = true;
             if (!lost) return;
-            OnUnstable("Your graphics driver reset while the GPU tune was on, so the last change went too far. Pulse put the card back to stock and won't apply that tune at startup. Back off one step and test again.");
+            OnUnstable("Your graphics driver reset while the GPU tune was on, so the last change went too far. Vanta put the card back to stock and won't apply that tune at startup. Back off one step and test again.");
         }
         catch { }
     }
@@ -221,7 +221,7 @@ public static class GpuTuning
                 {
                     S.ApplyAtStart = false;
                     TweakEngine.Save();
-                    Notice = "Windows didn't shut down normally while your GPU tune was on, so Pulse didn't apply it this time. If the PC crashed, that tune is probably too far.";
+                    Notice = "Windows didn't shut down normally while your GPU tune was on, so Vanta didn't apply it this time. If the PC crashed, that tune is probably too far.";
                     TweakEngine.AddLog("gpu", "GPU tune not applied at startup after an unexpected shutdown");
                 }
                 DeleteMarker();
@@ -233,7 +233,7 @@ public static class GpuTuning
             {
                 S.ApplyAtStart = false;
                 TweakEngine.Save();
-                Notice = "Your graphics card changed, so Pulse didn't apply the tune made for the old one.";
+                Notice = "Your graphics card changed, so Vanta didn't apply the tune made for the old one.";
                 return;
             }
             var problems = Apply(S);

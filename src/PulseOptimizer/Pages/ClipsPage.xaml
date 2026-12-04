@@ -118,13 +118,13 @@
                     <StackPanel>
                         <TextBlock Text="Never miss the play again." FontFamily="{StaticResource DisplayFont}" FontSize="28" FontWeight="Bold"/>
                         <TextBlock Style="{StaticResource Body}" Margin="0,8,0,0" MaxWidth="640" HorizontalAlignment="Left" FontSize="14"
-                                   Text="Pulse keeps the last moments of your game ready. One key saves them as a clip, in full quality, without the ads, accounts and background apps other clippers bring."/>
+                                   Text="Vanta keeps the last moments of your game ready. One key saves them as a clip, in full quality, without the ads, accounts and background apps other clippers bring."/>
                         <UniformGrid Columns="2" Margin="0,22,0,0">
                             <Border Style="{StaticResource Card}" Margin="0,0,8,8" Padding="18,14">
                                 <StackPanel>
                                     <ui:LineIcon Kind="diagnose" Width="20.7" Height="20.7" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Left"/>
                                     <TextBlock Style="{StaticResource CardTitle}" Margin="0,10,0,0" Text="Your graphics card does the work"/>
-                                    <TextBlock Style="{StaticResource Body}" FontSize="13" Margin="0,3,0,0" Text="Recording uses the video chip built into your graphics card (NVIDIA, AMD or Intel), not the part that runs your game. Pulse shows exactly what it uses."/>
+                                    <TextBlock Style="{StaticResource Body}" FontSize="13" Margin="0,3,0,0" Text="Recording uses the video chip built into your graphics card (NVIDIA, AMD or Intel), not the part that runs your game. Vanta shows exactly what it uses."/>
                                 </StackPanel>
                             </Border>
                             <Border Style="{StaticResource Card}" Margin="8,0,0,8" Padding="18,14">
@@ -138,7 +138,7 @@
                                 <StackPanel>
                                     <TextBlock Text="&#xE72E;" Style="{StaticResource IconText}" FontSize="18" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Left"/>
                                     <TextBlock Style="{StaticResource CardTitle}" Margin="0,10,0,0" Text="No account, no ads, no feed"/>
-                                    <TextBlock Style="{StaticResource Body}" FontSize="13" Margin="0,3,0,0" Text="Clips stay on your PC in one folder. Pulse only runs the replay while a game is open, and it's fully off the rest of the time."/>
+                                    <TextBlock Style="{StaticResource Body}" FontSize="13" Margin="0,3,0,0" Text="Clips stay on your PC in one folder. Vanta only runs the replay while a game is open, and it's fully off the rest of the time."/>
                                 </StackPanel>
                             </Border>
                             <Border Style="{StaticResource Card}" Margin="8,8,0,0" Padding="18,14">
@@ -157,7 +157,7 @@
                                 </StackPanel>
                             </Button>
                             <TextBlock HorizontalAlignment="Left" Style="{StaticResource Body}" FontSize="12" Foreground="{StaticResource TextFaintBrush}" VerticalAlignment="Center" Margin="18,0,0,0" MaxWidth="440" TextWrapping="Wrap"
-                                       Text="Pulse downloads FFmpeg, the open-source video engine, once (about 65 MB) from its own GitHub release and checks it before use. That's the only time Clips goes online."/>
+                                       Text="Vanta downloads FFmpeg, the open-source video engine, once (about 65 MB) from its own GitHub release and checks it before use. That's the only time Clips goes online."/>
                         </StackPanel>
                         <!-- Download progress -->
                         <StackPanel x:Name="SetupPanel" Margin="0,18,0,0" Visibility="Collapsed">
@@ -319,14 +319,14 @@
                             <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                             <TextBlock Style="{StaticResource RowLabel}" Text="VALORANT highlights"/>
                             <TextBlock Grid.Column="1" Style="{StaticResource Body}" FontSize="12" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="460" HorizontalAlignment="Left"
-                                       Text="VALORANT doesn't share kills while you play, so Pulse keeps each match in a temporary file and, when it ends, clips your aces, 4Ks, 3Ks and clutches (1v2 or harder) using Riot's match data. The file is deleted right after. It needs free space while the match runs: about 18 GB an hour at 40 Mbps."/>
+                                       Text="VALORANT doesn't share kills while you play, so Vanta keeps each match in a temporary file and, when it ends, clips your aces, 4Ks, 3Ks and clutches (1v2 or harder) using Riot's match data. The file is deleted right after. It needs free space while the match runs: about 18 GB an hour at 40 Mbps."/>
                             <CheckBox x:Name="HighlightsSwitch" Grid.Column="2" Style="{StaticResource Switch}" Click="Setting_Click"/>
                         </Grid>
                         <Grid Style="{StaticResource Row}">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                             <TextBlock Style="{StaticResource RowLabel}" Text="Have links ready"/>
                             <TextBlock Grid.Column="1" Style="{StaticResource Body}" FontSize="12" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="460" HorizontalAlignment="Left"
-                                       Text="When you close a game, Pulse uploads your newest clip from it, so Share link copies it instantly. If you don't copy the link within 3 hours, the clip is taken off the server. Uses some upload right after you play."/>
+                                       Text="When you close a game, Vanta uploads your newest clip from it, so Share link copies it instantly. If you don't copy the link within 3 hours, the clip is taken off the server. Uses some upload right after you play."/>
                             <CheckBox x:Name="InstantLinksSwitch" Grid.Column="2" Style="{StaticResource Switch}" Click="Setting_Click"/>
                         </Grid>
                         <Grid Style="{StaticResource Row}">
@@ -369,7 +369,7 @@
                                 <StackPanel Grid.Column="1">
                                     <WrapPanel x:Name="CaptureChips"/>
                                     <TextBlock x:Name="CaptureHint" FontSize="12" Foreground="{StaticResource TextDimBrush}" Margin="0,6,0,0" TextWrapping="Wrap" MaxWidth="560" HorizontalAlignment="Left"
-                                               Text="Records only the game's window, on whichever screen it's on. Discord and other windows on top stay out of your clips. If a game can't be recorded this way, Pulse records the whole screen instead."/>
+                                               Text="Records only the game's window, on whichever screen it's on. Discord and other windows on top stay out of your clips. If a game can't be recorded this way, Vanta records the whole screen instead."/>
                                 </StackPanel>
                             </Grid>
                             <Grid Style="{StaticResource Row}">
@@ -395,22 +395,22 @@
                             <TextBlock Style="{StaticResource CardTitle}" Text="Behaviour" Margin="0,8,0,10"/>
                             <Grid Style="{StaticResource Row}">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                <TextBlock Style="{StaticResource RowLabel}" Text="Clip the desktop too, not only games (keeps a replay whenever Pulse is open; off uses nothing outside games)"/>
+                                <TextBlock Style="{StaticResource RowLabel}" Text="Clip the desktop too, not only games (keeps a replay whenever Vanta is open; off uses nothing outside games)"/>
                                 <CheckBox x:Name="OnlyGamingSwitch" Grid.Column="1" Style="{StaticResource Switch}" Click="Setting_Click"/>
                             </Grid>
                             <Grid Style="{StaticResource Row}">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                <TextBlock Style="{StaticResource RowLabel}" Text="Keep the replay on your drive instead of in memory (Pulse uses almost no memory)"/>
+                                <TextBlock Style="{StaticResource RowLabel}" Text="Keep the replay on your drive instead of in memory (Vanta uses almost no memory)"/>
                                 <CheckBox x:Name="DiskSwitch" Grid.Column="1" Style="{StaticResource Switch}" Click="Setting_Click"/>
                             </Grid>
                             <Grid Style="{StaticResource Row}">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                <TextBlock Style="{StaticResource RowLabel}" Text="Keep clipping when the Pulse window is closed (Pulse waits by the clock)"/>
+                                <TextBlock Style="{StaticResource RowLabel}" Text="Keep clipping when the Vanta window is closed (Vanta waits by the clock)"/>
                                 <CheckBox x:Name="TraySwitch" Grid.Column="1" Style="{StaticResource Switch}" Click="Setting_Click"/>
                             </Grid>
                             <Grid Style="{StaticResource Row}">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                <TextBlock Style="{StaticResource RowLabel}" Text="Start with Windows, so clips work without opening Pulse"/>
+                                <TextBlock Style="{StaticResource RowLabel}" Text="Start with Windows, so clips work without opening Vanta"/>
                                 <CheckBox x:Name="StartupSwitch" Grid.Column="1" Style="{StaticResource Switch}" Click="Startup_Click"/>
                             </Grid>
                             <Grid Style="{StaticResource Row}">
@@ -450,7 +450,7 @@
                                 <StackPanel Grid.Column="1">
                                     <TextBox x:Name="PadViewerBox" HorizontalAlignment="Left" Width="420" LostFocus="PadViewer_LostFocus"/>
                                     <TextBlock x:Name="PadViewerNote" HorizontalAlignment="Left" FontSize="12" Foreground="{StaticResource TextDimBrush}" Margin="0,6,0,0" TextWrapping="Wrap" MaxWidth="560"
-                                               Text="Paste your gamepadviewer.com link, the same one you'd add to OBS. Clips with a controller then show that overlay instead of Pulse's, in the player and in copies. Leave it empty to use Pulse's."/>
+                                               Text="Paste your gamepadviewer.com link, the same one you'd add to OBS. Clips with a controller then show that overlay instead of Vanta's, in the player and in copies. Leave it empty to use Vanta's."/>
                                 </StackPanel>
                             </Grid>
                             <Grid Style="{StaticResource Row}">
@@ -468,7 +468,7 @@
                                 <StackPanel Grid.Column="1">
                                     <TextBox x:Name="VoicePhraseBox" Style="{StaticResource SearchBox}" MaxWidth="260" HorizontalAlignment="Left" LostKeyboardFocus="VoicePhrase_LostFocus"/>
                                     <TextBlock HorizontalAlignment="Left" x:Name="VoiceText" FontSize="12" Foreground="{StaticResource TextDimBrush}" Margin="0,6,0,0" TextWrapping="Wrap" MaxWidth="560"
-                                               Text="Say the phrase and Pulse saves a clip. Uses Windows' own speech engine on your PC: nothing is sent anywhere, and it only listens for this phrase."/>
+                                               Text="Say the phrase and Vanta saves a clip. Uses Windows' own speech engine on your PC: nothing is sent anywhere, and it only listens for this phrase."/>
                                 </StackPanel>
                                 <CheckBox x:Name="VoiceSwitch" Grid.Column="2" Style="{StaticResource Switch}" Click="Setting_Click"/>
                             </Grid>
@@ -504,7 +504,7 @@
                             </Grid>
                             <Grid Style="{StaticResource Row}">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                <TextBlock Style="{StaticResource RowLabel}" Text="Open Clips when you come back to Pulse after clipping"/>
+                                <TextBlock Style="{StaticResource RowLabel}" Text="Open Clips when you come back to Vanta after clipping"/>
                                 <CheckBox x:Name="OpenAfterSwitch" Grid.Column="1" Style="{StaticResource Switch}" Click="Setting_Click"/>
                             </Grid>
                         </StackPanel>
@@ -591,7 +591,7 @@
                                                 </LinearGradientBrush>
                                             </Border.Background>
                                         </Border>
-                                        <Border x:Name="PlayHint" Width="54" Height="54" CornerRadius="27" Background="#E6FF4655" Opacity="0"
+                                        <Border x:Name="PlayHint" Width="54" Height="54" CornerRadius="27" Background="#E68B5CF6" Opacity="0"
                                                 HorizontalAlignment="Center" VerticalAlignment="Center">
                                             <ui:LineIcon Kind="play" Width="22" Height="22" Foreground="White" Margin="3,0,0,0" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                         </Border>
@@ -676,7 +676,7 @@
                 <Grid>
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                     <Grid Margin="0,0,0,12">
-                        <TextBlock x:Name="PlayerTitle" Style="{StaticResource H2}" TextTrimming="CharacterEllipsis" Margin="0,0,40,0"/>
+                        <TextBlock x:Name="PlayerTitle" Style="{StaticResource H2}" TextTrimming="CharacterEllipsis" Margin="0,0,40,0" Cursor="IBeam" ToolTip="Click to name this clip" MouseLeftButtonUp="PlayerTitle_Click"/>
                         <TextBox x:Name="RenameBox" Style="{StaticResource SearchBox}" Visibility="Collapsed" Margin="0,0,120,0" KeyDown="RenameBox_KeyDown" LostKeyboardFocus="RenameBox_LostFocus"/>
                         <Button Style="{StaticResource GhostButton}" Content="Close" HorizontalAlignment="Right" Click="PlayerClose_Click"/>
                     </Grid>
@@ -721,9 +721,9 @@
                         </StackPanel>
                         <!-- What the dots under the filmstrip mean (kills and deaths) -->
                         <StackPanel x:Name="MomentsLegend" Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="22,0,0,0" Visibility="Collapsed">
-                            <Ellipse Width="9" Height="9" Fill="#34D399" VerticalAlignment="Center"/>
+                            <Ellipse Width="9" Height="9" Fill="#10B981" VerticalAlignment="Center"/>
                             <TextBlock Text="Kill" FontSize="12" Foreground="{StaticResource TextDimBrush}" Margin="6,0,14,0" VerticalAlignment="Center"/>
-                            <Ellipse Width="9" Height="9" Fill="#F87171" VerticalAlignment="Center"/>
+                            <Ellipse Width="9" Height="9" Fill="#EF4444" VerticalAlignment="Center"/>
                             <TextBlock Text="Death" FontSize="12" Foreground="{StaticResource TextDimBrush}" Margin="6,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                         <!-- Sound to keep in the exported copy -->
@@ -757,7 +757,7 @@
                             <Button x:Name="FavBtn" Style="{StaticResource GhostButton}" Width="42" Padding="0,9" Margin="0,0,6,0" Click="Fav_Click" ToolTip="Favorite (kept when the storage limit is reached)">
                                 <TextBlock x:Name="FavBtnGlyph" Text="&#xE734;" Style="{StaticResource IconText}" FontSize="14"/>
                             </Button>
-                            <Button Style="{StaticResource GhostButton}" Width="42" Padding="0,9" Margin="0,0,6,0" Click="Rename_Click" ToolTip="Rename">
+                            <Button Style="{StaticResource GhostButton}" Width="42" Padding="0,9" Margin="0,0,6,0" Click="Rename_Click" ToolTip="Name this clip">
                                 <TextBlock Text="&#xE8AC;" Style="{StaticResource IconText}" FontSize="14"/>
                             </Button>
                             <Button Style="{StaticResource GhostButton}" Width="42" Padding="0,9" Margin="0,0,6,0" Click="Reveal_Click" ToolTip="Show in folder">

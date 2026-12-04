@@ -43,8 +43,9 @@ public partial class MainWindow
         {
             if (child is TextBlock header)
             {
-                header.Visibility = Visibility.Collapsed;
+                // The sidebar shows every section's pages under its name (like ExitLag's), so the headers stay.
                 cur = new Section(SectionName(header.Text), new());
+                header.Text = Loc.T(cur.Name).ToUpper(System.Globalization.CultureInfo.CurrentCulture);
                 _sections.Add(cur);
             }
             else if (child is RadioButton rb && cur != null)
@@ -82,31 +83,15 @@ public partial class MainWindow
     {
         if (sec == null || sec == _shownSection) return;
         _shownSection = sec;
-        foreach (var (rb, s) in _sectionOf) rb.Visibility = s == sec ? Visibility.Visible : Visibility.Collapsed;
+        // Every page stays listed in the sidebar; the section only decides the keyboard shortcuts and the header.
         if (_sectionTab.TryGetValue(sec, out var tab) && tab.IsChecked != true) { _suppressNav = true; tab.IsChecked = true; _suppressNav = false; }
-        // One-page sections (Home, Clips) have no row of pages: the content moves up.
-        bool many = sec.Pages.Count > 1;
-        // The row keeps its height even when a section has one page, so pages never jump up or down by its height
-        // when you switch sections (that jump made switching look choppy).
-        SubNavRow.Visibility = many ? Visibility.Visible : Visibility.Hidden;
-        SubNavHeight.Height = new GridLength(50);
-        NavScroll.ScrollToHorizontalOffset(0);
-        MoveDockHighlight(tab);
-        if (many)
-        {
-            int i = 0;
-            foreach (var rb in sec.Pages)
-            {
-                var t = new TranslateTransform();
-                rb.RenderTransform = t;
-                rb.BeginAnimation(OpacityProperty, Motion.FromTo(0, 1, 300, Motion.Out, i * 28));
-                t.BeginAnimation(TranslateTransform.YProperty, Motion.FromTo(-8, 0, 520, Motion.Glide, i * 28));
-                i++;
-            }
-        }
+        SubNavRow.Visibility = Visibility.Collapsed;
+        SubNavHeight.Height = new GridLength(0);
     }
 
-    /// <summary>Opens the open page's section and slides the red underline under it.</summary>
+    bool _navPlaced;
+
+    /// <summary>Slides the sidebar's violet pill to the open page (it stretches a little on the way, like a spring).</summary>
     void MarkPage(RadioButton rb)
     {
         if (rb == null) return;
@@ -114,13 +99,19 @@ public partial class MainWindow
         {
             ShowSection(sec);
             _lastInSection[sec] = (string)rb.Tag;
+            var page = rb.Content as string ?? "";
+            PageTitle.Text = string.Equals(Loc.T(sec.Name), page, StringComparison.CurrentCultureIgnoreCase) ? page : Loc.T(sec.Name) + "   ›   " + page;
         }
-        NavPanel.UpdateLayout();
-        var x = rb.TranslatePoint(new Point(0, 0), NavPanel).X;
-        double w = Math.Max(16, rb.ActualWidth - 24);
-        if (rb.Visibility != Visibility.Visible || SubNavRow.Visibility != Visibility.Visible) return;
-        NavHighlightT.BeginAnimation(TranslateTransform.XProperty, Motion.To(x + 12, 560, Motion.Snap));
-        NavHighlight.BeginAnimation(WidthProperty, Motion.To(w, 560, Motion.Snap));
+        if (rb.ActualHeight == 0) { Dispatcher.BeginInvoke(() => MarkPage(rb), System.Windows.Threading.DispatcherPriority.Loaded); return; }
+        var y = rb.TranslatePoint(new Point(0, 0), NavPanel).Y;
+        NavHighlight.Height = rb.ActualHeight;
+        if (!_navPlaced)
+        {
+            _navPlaced = true;
+            NavHighlightT.Y = y;
+            NavHighlight.BeginAnimation(OpacityProperty, Motion.To(1, 260, Motion.Out));
+        }
+        else NavHighlightT.BeginAnimation(TranslateTransform.YProperty, Motion.To(y, 520, Motion.Snap));
         rb.BringIntoView();
     }
 
@@ -183,8 +174,8 @@ public partial class MainWindow
         ["mouse"] = "DPI, polling rate and feel",
         ["guide"] = "What your hardware can run",
         ["security"] = "Malware scan and startup check",
-        ["safety"] = "Every change Pulse made, undoable",
-        ["settings"] = "Language, updates and how Pulse opens",
+        ["safety"] = "Every change Vanta made, undoable",
+        ["settings"] = "Language, updates and how Vanta opens",
     };
 
     System.Windows.Controls.Primitives.Popup _fly;
@@ -366,6 +357,7 @@ public partial class MainWindow
             .ToList();
         _search = new Grid { Background = new SolidColorBrush(Color.FromArgb(0xA0, 0x05, 0x05, 0x07)) };
         Grid.SetRowSpan(_search, 3);
+        Grid.SetColumnSpan(_search, 2);
         _search.MouseLeftButtonDown += (_, e) => { if (e.OriginalSource == _search) CloseSearch(); };
         var card = new Border
         {

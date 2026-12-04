@@ -91,7 +91,7 @@ public partial class MainWindow : Window
 
     void OnLoaded(object sender, RoutedEventArgs e)
     {
-        if (Updater.JustUpdatedTo is string v) Dispatcher.BeginInvoke(() => Toast(Loc.F("Updated to Pulse {0}.", v)), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        if (Updater.JustUpdatedTo is string v) Dispatcher.BeginInvoke(() => Toast(Loc.F("Updated to Vanta {0}.", v)), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         // A short fade in: quick, no zoom.
         Root.Opacity = 0;
         Root.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(140)));
@@ -144,6 +144,7 @@ public partial class MainWindow : Window
         _setup = new Ui.SetupWizard();
         Grid.SetRow(_setup, 1);
         Grid.SetRowSpan(_setup, 2);
+        Grid.SetColumnSpan(_setup, 2);
         _setup.Closed += () => { Root.Children.Remove(_setup); _setup = null; };
         Root.Children.Insert(Root.Children.IndexOf(Overlay), _setup);
     }
@@ -152,7 +153,7 @@ public partial class MainWindow : Window
     {
         int n = TweakEngine.State.Applied.Count;
         SidebarStatus.Text = n == 0
-            ? "No tweaks applied yet. Backups are kept for everything Pulse changes."
+            ? "No tweaks applied yet. Backups are kept for everything Vanta changes."
             : $"{n} tweak{(n == 1 ? "" : "s")} applied, each with a saved backup.";
     }
 
@@ -620,7 +621,7 @@ public partial class MainWindow : Window
         TweakEngine.Save();
         var target = code == "auto" ? Ui.Loc.FromWindows() : code;
         if (target == Ui.Loc.Current) return;
-        if (await Confirm("Restart Pulse to switch language?", "Pulse shows in this language after a restart.", "Restart now", "Cancel"))
+        if (await Confirm("Restart Vanta to switch language?", "Vanta shows in this language after a restart.", "Restart now", "Cancel"))
         {
             try
             {
@@ -656,17 +657,34 @@ public partial class MainWindow : Window
             if (!_trayHintShown)
             {
                 _trayHintShown = true;
-                Ui.ClipToast.Show(Ui.Loc.T(forClips ? "Pulse is still clipping" : "Your macros are still on"), Ui.Loc.T("It's by the clock. Right-click it to quit."), true);
+                Ui.ClipToast.Show(Ui.Loc.T(forClips ? "Vanta is still clipping" : "Your macros are still on"), Ui.Loc.T("It's by the clock. Right-click it to quit."), true);
             }
             return;
         }
+        // Every real close goes through QuitApp, so the window, the tray menu and a newer copy taking over all end
+        // Pulse the same way: nothing left running with no window and no icon.
+        if (!_exiting && !_sessionEnding)
+        {
+            e.Cancel = true;
+            QuitApp();
+            return;
+        }
         base.OnClosing(e);
-        Ui.ClipsService.Shutdown();
-        Ui.MacroService.Shutdown();
-        Ui.MatchService.Shutdown();
-        Ui.GameSessionService.Shutdown();
-        Ui.TrayIcon.Hide();
-        Application.Current.Shutdown();
+        if (_sessionEnding) StopServicesNow();
+    }
+
+    bool _exiting, _sessionEnding;
+    /// <summary>True from the moment Pulse starts quitting: a second launch waits for it instead of asking it to show.</summary>
+    public bool Exiting => _exiting;
+
+    /// <summary>Stops every background service right away (Windows is signing out: there's no time to wait).</summary>
+    static void StopServicesNow()
+    {
+        try { Ui.ClipsService.Shutdown(); } catch { }
+        try { Ui.MacroService.Shutdown(); } catch { }
+        try { Ui.MatchService.Shutdown(); } catch { }
+        try { Ui.GameSessionService.Shutdown(); } catch { }
+        try { Ui.TrayIcon.Hide(); } catch { }
     }
 
     /// <summary>Brings the window back from the tray (or from a second launch of Pulse).</summary>
@@ -742,6 +760,7 @@ public partial class MainWindow : Window
 
     public void ShowFromTray()
     {
+        if (_exiting) return; // quitting: a closed window can't be shown again (that used to throw and leave Pulse stuck)
         LeaveLean();
         Show();
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
@@ -750,13 +769,29 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Windows is signing out or shutting down: let the window close instead of hiding in the tray.</summary>
-    public void PrepareForExit() => _quitting = true;
+    public void PrepareForExit() { _quitting = true; _sessionEnding = true; }
 
-    /// <summary>Closes Pulse for real, including Clips.</summary>
-    public void QuitApp()
+    /// <summary>
+    /// Closes Pulse for real, including Clips, from the window, the tray's Quit or a newer copy taking over. The icon and
+    /// the window go at once; the recorder stops off the UI thread; then the app exits. If anything hangs, a watchdog
+    /// ends the process, so Quit always quits (before, an error while closing left Pulse running invisibly, and the next
+    /// launch only poked that stuck copy).
+    /// </summary>
+    public async void QuitApp()
     {
-        _quitting = true;
-        Close();
+        if (_exiting) return;
+        _exiting = _quitting = true;
+        App.MarkExiting();
+        try { Ui.TrayIcon.Hide(); } catch { }
+        try { Hide(); } catch { }
+        _ = Task.Delay(TimeSpan.FromSeconds(90)).ContinueWith(_ => Environment.Exit(0));
+        try { await Ui.ClipsService.ShutdownAsync(TimeSpan.FromSeconds(75)); } catch { }
+        try { Ui.MacroService.Shutdown(); } catch { }
+        try { Ui.MatchService.Shutdown(); } catch { }
+        try { Ui.GameSessionService.Shutdown(); } catch { }
+        try { Close(); } catch { }
+        try { Application.Current.Shutdown(); }
+        catch { Environment.Exit(0); }
     }
 
     void ShowClipsPill()
@@ -865,7 +900,7 @@ public partial class MainWindow : Window
         Toast(Loc.T("Checking for updates…"), ToastKind.Info);
         var found = await CheckForUpdate(true);
         if (found == null) Toast(Loc.T("Couldn't check for updates. Check your internet connection and try again."), ToastKind.Warning);
-        else if (found == false) Toast(Loc.F("You have the newest Pulse ({0}).", Updater.CurrentVersion));
+        else if (found == false) Toast(Loc.F("You have the newest Vanta ({0}).", Updater.CurrentVersion));
     }
 
     /// <summary>Shows the update bar when a newer Pulse is out. True: found one; false: up to date; null: couldn't check.</summary>
@@ -879,8 +914,8 @@ public partial class MainWindow : Window
             if (latest == null) return null;
             if (!Updater.IsNewer(latest, Updater.CurrentVersion) || (!manual && latest == st.SkippedVersion)) return false;
             _newVersion = latest;
-            UpdateTitle.Text = Loc.F("Pulse {0} is out", latest);
-            UpdateText.Text = Loc.F("You have {0}. Your settings and clips stay as they are, and Pulse restarts by itself.", Updater.CurrentVersion);
+            UpdateTitle.Text = Loc.F("Vanta {0} is out", latest);
+            UpdateText.Text = Loc.F("You have {0}. Your settings and clips stay as they are, and Vanta restarts by itself.", Updater.CurrentVersion);
             UpdateBar.Visibility = Visibility.Visible;
             return true;
         }

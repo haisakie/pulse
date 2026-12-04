@@ -34,7 +34,7 @@ public class ClipTimeline : FrameworkElement
     public List<double> Markers { get => _markers; set { _markers = value ?? new(); InvalidateVisual(); } }
 
     List<(double T, string Kind)> _moments = new();
-    const double LaneTop = StripTop + StripH + 8, LaneH = 18;
+    const double LaneTop = StripTop + StripH + 6, LaneH = 18;
 
     /// <summary>Kills and deaths in the clip (seconds, "kill"/"death"), drawn in a lane under the filmstrip.</summary>
     public List<(double T, string Kind)> Moments
@@ -48,9 +48,14 @@ public class ClipTimeline : FrameworkElement
         }
     }
 
-    static readonly Brush KillFill = Freeze(new SolidColorBrush(Color.FromRgb(0x34, 0xD3, 0x99)));
-    static readonly Brush DeathFill = Freeze(new SolidColorBrush(Color.FromRgb(0xF8, 0x71, 0x71)));
+    static readonly Brush KillFill = Freeze(new SolidColorBrush(Color.FromRgb(0x10, 0xB9, 0x81)));
+    static readonly Brush DeathFill = Freeze(new SolidColorBrush(Color.FromRgb(0xEF, 0x44, 0x44)));
+    static readonly Brush BadgeShadow = Freeze(new SolidColorBrush(Color.FromArgb(0x66, 0, 0, 0)));
+    static readonly Pen BadgeRing = FreezePen(new Pen(new SolidColorBrush(Color.FromArgb(0x40, 0xFF, 0xFF, 0xFF)), 1));
+    static readonly Pen KillLine = FreezePen(new Pen(new SolidColorBrush(Color.FromArgb(0xE6, 0x34, 0xD3, 0x99)), 2));
+    static readonly Pen DeathLine = FreezePen(new Pen(new SolidColorBrush(Color.FromArgb(0xE6, 0xF8, 0x71, 0x71)), 2));
     static Brush Freeze(Brush b) { b.Freeze(); return b; }
+    static Pen FreezePen(Pen p) { p.Freeze(); return p; }
 
     /// <summary>The user scrubbed to a time (seconds).</summary>
     public event Action<double> Seek;
@@ -134,45 +139,45 @@ public class ClipTimeline : FrameworkElement
             dc.DrawGeometry(amber, null, g);
         }
 
-        // Kills (green, crosshair) and deaths (red, cross) in their own lane, like Medal's.
+        // Kills and deaths: a thin coloured line through the filmstrip at the exact moment, and a small badge under it
+        // (crosshair for a kill, cross for a death; a quick multi-kill is one badge with its count), like Medal's.
         if (_moments.Count > 0)
         {
-            var mark = new Pen(Brushes.White, 1.6); mark.Freeze();
-            var tick = new Pen(new SolidColorBrush(Color.FromArgb(0x55, 0xFF, 0xFF, 0xFF)), 1); tick.Freeze();
-            // Kills or deaths closer than a marker's width are drawn as one marker with a count (a quick double, an ace).
+            var glyph = new Pen(Brushes.White, 1.5) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }; glyph.Freeze();
             var groups = new List<(double X, string Kind, int Count)>();
             foreach (var (t, kind) in _moments.Where(x => x.T >= 0 && x.T <= Duration).OrderBy(x => x.T))
             {
                 double x0 = X(t);
-                if (groups.Count > 0 && groups[^1].Kind == kind && x0 - groups[^1].X < 14) groups[^1] = (groups[^1].X, kind, groups[^1].Count + 1);
+                if (groups.Count > 0 && groups[^1].Kind == kind && x0 - groups[^1].X < 16) groups[^1] = (groups[^1].X, kind, groups[^1].Count + 1);
                 else groups.Add((x0, kind, 1));
             }
-            var countFace = new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
+            var countFace = new Typeface((FontFamily)TryFindResource("UiFont") ?? new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
             double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
-            foreach (var (xg, kind, count) in groups)
+            foreach (var (xm, kind, count) in groups)
             {
-                double xm = xg, cy = LaneTop + LaneH / 2;
                 bool kill = kind == "kill";
-                if (count > 1)
-                {
-                    var ft = new FormattedText("×" + count, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, countFace, 10, Brushes.White, dpi);
-                    dc.DrawText(ft, new Point(xm + 10, cy - ft.Height / 2));
-                }
-                dc.DrawLine(tick, new Point(xm, StripTop + StripH - 6), new Point(xm, LaneTop + 1));
-                dc.DrawEllipse(kill ? KillFill : DeathFill, null, new Point(xm, cy), 8, 8);
+                var fill = kill ? KillFill : DeathFill;
+                dc.DrawLine(kill ? KillLine : DeathLine, new Point(xm, StripTop + 3), new Point(xm, StripTop + StripH - 3));
+                FormattedText num = count > 1 ? new FormattedText(count.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture, FlowDirection.LeftToRight, countFace, 10.5, Brushes.White, dpi) : null;
+                double w = num == null ? 18 : 18 + num.Width + 4, h = 18, top = LaneTop;
+                var badge = new Rect(xm - w / 2, top, w, h);
+                dc.DrawRoundedRectangle(BadgeShadow, null, new Rect(badge.X, badge.Y + 1.5, badge.Width, badge.Height), h / 2, h / 2);
+                dc.DrawRoundedRectangle(fill, BadgeRing, badge, h / 2, h / 2);
+                double gx = badge.Left + 9, cy = top + h / 2;
                 if (kill)
                 {
-                    dc.DrawEllipse(null, mark, new Point(xm, cy), 3.6, 3.6);
-                    dc.DrawLine(mark, new Point(xm - 6, cy), new Point(xm - 3.6, cy));
-                    dc.DrawLine(mark, new Point(xm + 3.6, cy), new Point(xm + 6, cy));
-                    dc.DrawLine(mark, new Point(xm, cy - 6), new Point(xm, cy - 3.6));
-                    dc.DrawLine(mark, new Point(xm, cy + 3.6), new Point(xm, cy + 6));
+                    dc.DrawEllipse(null, glyph, new Point(gx, cy), 3.2, 3.2);
+                    dc.DrawLine(glyph, new Point(gx - 5.5, cy), new Point(gx - 3.2, cy));
+                    dc.DrawLine(glyph, new Point(gx + 3.2, cy), new Point(gx + 5.5, cy));
+                    dc.DrawLine(glyph, new Point(gx, cy - 5.5), new Point(gx, cy - 3.2));
+                    dc.DrawLine(glyph, new Point(gx, cy + 3.2), new Point(gx, cy + 5.5));
                 }
                 else
                 {
-                    dc.DrawLine(mark, new Point(xm - 3.5, cy - 3.5), new Point(xm + 3.5, cy + 3.5));
-                    dc.DrawLine(mark, new Point(xm + 3.5, cy - 3.5), new Point(xm - 3.5, cy + 3.5));
+                    dc.DrawLine(glyph, new Point(gx - 3.2, cy - 3.2), new Point(gx + 3.2, cy + 3.2));
+                    dc.DrawLine(glyph, new Point(gx + 3.2, cy - 3.2), new Point(gx - 3.2, cy + 3.2));
                 }
+                if (num != null) dc.DrawText(num, new Point(gx + 7, cy - num.Height / 2));
             }
         }
 

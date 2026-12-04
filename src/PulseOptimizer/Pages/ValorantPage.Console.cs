@@ -23,7 +23,7 @@ public partial class ValorantPage
         var s = ConsoleSet;
         var sp = new StackPanel();
         sp.Children.Add(Heading("Your crosshair on console"));
-        sp.Children.Add(Dim(Loc.T("Console VALORANT can import crosshair codes too. On PC, go to Settings › Crosshair and press Export, then paste the code here. Pulse shows it in short pieces that are easy to type."), 12.5, 4));
+        sp.Children.Add(Dim(Loc.T("Console VALORANT can import crosshair codes too. On PC, go to Settings › Crosshair and press Export, then paste the code here. Vanta shows it in short pieces that are easy to type."), 12.5, 4));
         var box = new TextBox { Style = (Style)FindResource("SearchBox"), Tag = "0;P;c;5;…", Text = s.CrosshairCode, Margin = new Thickness(0, 12, 0, 0), FontSize = 13 };
         var shown = new StackPanel();
         void Show()

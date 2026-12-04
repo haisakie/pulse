@@ -313,7 +313,7 @@ ConvertTo-Json -Compress -InputObject ([pscustomobject]@{ Name = [string]$a.Name
             Fix = (nvidia ? "To check: NVIDIA Control Panel → System Information → \"Resizable BAR: Yes\". "
                   : intel ? "Intel Arc cards rely on it heavily. "
                   : "To check: AMD Software → Performance → Tuning, look for Smart Access Memory. ") +
-                  "If it's off, update your motherboard BIOS and turn on \"Above 4G Decoding\" and \"Re-Size BAR\" in the BIOS. Pulse never changes BIOS settings.",
+                  "If it's off, update your motherboard BIOS and turn on \"Above 4G Decoding\" and \"Re-Size BAR\" in the BIOS. Vanta never changes BIOS settings.",
             ActionKey = nvidia ? "url:https://www.nvidia.com/en-gb/geforce/news/geforce-rtx-30-series-resizable-bar-support" : "",
             ActionText = "NVIDIA's guide",
         };
@@ -348,7 +348,7 @@ ConvertTo-Json -Compress -InputObject ([pscustomobject]@{ Name = [string]$a.Name
             Id = "hvci", Rank = 7, Severity = Severity.Ok,
             Title = on ? "Memory Integrity is on" : "Memory Integrity is off",
             Detail = on
-                ? "This Windows security feature blocks malicious drivers. Microsoft's gaming guidance says gamers can turn it off while playing for better performance, but the PC is more exposed to threats while it's off. Pulse won't change it for you."
+                ? "This Windows security feature blocks malicious drivers. Microsoft's gaming guidance says gamers can turn it off while playing for better performance, but the PC is more exposed to threats while it's off. Vanta won't change it for you."
                 : "This Windows security feature is off. If you turned it off for gaming, consider turning it back on when you're done.",
             ActionKey = "settings:windowsdefender://coreisolation", ActionText = "Open Core isolation",
         };

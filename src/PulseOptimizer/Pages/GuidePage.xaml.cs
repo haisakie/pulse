@@ -66,7 +66,7 @@ public partial class GuidePage : UserControl, IPage
         bool live = GuideLive.FreshThisRun;
         FreshText.Text = live ? F("Live · updated {0}", when) : F("Offline copy · updated {0}", when);
         FreshDot.Fill = new SolidColorBrush(live && days <= 7 ? Green : live ? Amber : Grey);
-        FreshText.ToolTip = T("Pulse downloads the latest prices and news from its website each time you open the guide. Prices are US prices from public trackers. No brand pays to be in this guide, and links have no affiliate codes.");
+        FreshText.ToolTip = T("Vanta downloads the latest prices and news from its website each time you open the guide. Prices are US prices from public trackers. No brand pays to be in this guide, and links have no affiliate codes.");
     }
 
     FrameworkElement TabButton(string key, string title)
@@ -307,7 +307,7 @@ public partial class GuidePage : UserControl, IPage
         var actions = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 0) };
         if (!string.IsNullOrEmpty(t.PulsePage))
         {
-            var go = new Button { Style = (Style)FindResource("PrimaryButton"), Content = T(t.PulseAction ?? "Open in Pulse"), Padding = new Thickness(14, 6, 14, 6), Margin = new Thickness(0, 0, 14, 0) };
+            var go = new Button { Style = (Style)FindResource("PrimaryButton"), Content = T(t.PulseAction ?? "Open in Vanta"), Padding = new Thickness(14, 6, 14, 6), Margin = new Thickness(0, 0, 14, 0) };
             var page = t.PulsePage;
             go.Click += (_, _) => MainWindow.Instance.Navigate(page);
             actions.Children.Add(go);

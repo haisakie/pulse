@@ -56,7 +56,7 @@ public sealed class ClipMixer : IDisposable
             Marshal.WriteInt32(_headers[i], 8, BufferFrames * BytesPerFrame);
             waveOutPrepareHeader(_wave, _headers[i], HeaderSize);
         }
-        _thread = new Thread(Loop) { IsBackground = true, Name = "Pulse clip sound", Priority = ThreadPriority.AboveNormal };
+        _thread = new Thread(Loop) { IsBackground = true, Name = "Vanta clip sound", Priority = ThreadPriority.AboveNormal };
         _thread.Start();
     }
 

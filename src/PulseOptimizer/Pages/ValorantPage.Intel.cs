@@ -35,7 +35,7 @@ public partial class ValorantPage
 
         var head = new StackPanel();
         head.Children.Add(Heading("Intel"));
-        head.Children.Add(Dim(Loc.F("Pulse's own models over your {0} saved matches. They're estimates from match data Riot shares, not Riot's private numbers; each one says how sure it is.", ms.Count), 12.5, 4));
+        head.Children.Add(Dim(Loc.F("Vanta's own models over your {0} saved matches. They're estimates from match data Riot shares, not Riot's private numbers; each one says how sure it is.", ms.Count), 12.5, 4));
         var chips = new WrapPanel { Margin = new Thickness(0, 12, 0, 0) };
         foreach (var (key, label) in new[] { ("rating", "Rating & forecast"), ("matchmaking", "Matchmaking"), ("opponents", "Opponents"), ("performance", "Performance"),
             ("agents", "Agents"), ("maps", "Maps"), ("sessions", "Sessions"), ("teammates", "Teammates"), ("career", "Career"), ("improve", "Improvement"),
@@ -95,7 +95,7 @@ public partial class ValorantPage
         sp.Children.Add(top);
         sp.Children.Add(new Border { Height = 1, Background = B(TpLine) });
         sp.Children.Add(MmrChart(e));
-        sp.Children.Add(Note(Loc.F("Pulse's own estimate (model v{0}), not Riot's hidden MMR, which is private. Built from {1} matches ({2} skipped: too few ranked enemies). Highest estimate: {3}. The shaded band is the uncertainty.", MmrModel.Version, e.Used, e.Skipped, Rank(e.Peak / 100.0 - 0.5))));
+        sp.Children.Add(Note(Loc.F("Vanta's own estimate (model v{0}), not Riot's hidden MMR, which is private. Built from {1} matches ({2} skipped: too few ranked enemies). Highest estimate: {3}. The shaded band is the uncertainty.", MmrModel.Version, e.Used, e.Skipped, Rank(e.Peak / 100.0 - 0.5))));
         Root.Children.Add(Flat("Hidden MMR estimate", sp));
 
         // Forecast and what-if.
@@ -156,7 +156,7 @@ public partial class ValorantPage
         fc.Children.Add(Note(Loc.F("{0} Starting from {1} {2} RR. Win chance {3:0}% (your last {4} competitive matches, {5} won, pulled toward 50%). {6} 3,000 simulated futures; a range of what could happen, not a promise. *Radiant also needs a leaderboard spot, so that number is an upper limit.",
             whatIf ? Loc.T("What-if: these are your numbers, not your history.") : Loc.T("From your history."),
             ValorantMatches.RankName(tier), rr, inputs.WinChance * 100, baseIn.Games, baseIn.Wins,
-            baseIn.RrAssumed ? Loc.F("RR per win and loss assumed at {0:0} and {1:0} (Pulse hasn't read yours yet).", inputs.RrWin, inputs.RrLoss) : Loc.F("RR per win {0:0}, per loss {1:0}, from your recent games.", inputs.RrWin, inputs.RrLoss))));
+            baseIn.RrAssumed ? Loc.F("RR per win and loss assumed at {0:0} and {1:0} (Vanta hasn't read yours yet).", inputs.RrWin, inputs.RrLoss) : Loc.F("RR per win {0:0}, per loss {1:0}, from your recent games.", inputs.RrWin, inputs.RrLoss))));
         Root.Children.Add(Flat("Rank forecast", fc));
 
         // RR efficiency.
@@ -223,7 +223,7 @@ public partial class ValorantPage
         var sp = new StackPanel();
         sp.Children.Add(Table(new[] { "", "Matches", "Lobby", "Enemies", "Teammates", "Enemy range", "Team − enemy", "Tougher lobbies", "Expected win", "Actual win" },
             new double[] { 0, 64, 100, 100, 100, 170, 90, 100, 90, 80 }, rows));
-        sp.Children.Add(Note("Ranks are the ones players had in each match; unranked players are left out. Team − enemy: tiers between your team's average and the enemies'. Tougher lobbies: enemies at least one tier above you. Expected win: from the two teams' ranks with Pulse's rating formula. Opponents' peak ranks need a Riot lookup per player, so they aren't included here."));
+        sp.Children.Add(Note("Ranks are the ones players had in each match; unranked players are left out. Team − enemy: tiers between your team's average and the enemies'. Tougher lobbies: enemies at least one tier above you. Expected win: from the two teams' ranks with Vanta's rating formula. Opponents' peak ranks need a Riot lookup per player, so they aren't included here."));
         Root.Children.Add(Flat("Matchmaking quality", sp));
     }
 
@@ -315,7 +315,7 @@ public partial class ValorantPage
         // Fingerprint radar and consistency, side by side.
         var fp = Fingerprint.Of(ms, me);
         var con = Consistency.Of(ms, me);
-        var left = Flat("Skill fingerprint", new StackPanel().Also(s => { s.Children.Add(Radar(fp)); s.Children.Add(Note("Percentiles against every player-match Pulse has seen where it has 20 or more (solid labels); fixed ranges otherwise (marked *). Grey axes don't have enough data yet.")); }));
+        var left = Flat("Skill fingerprint", new StackPanel().Also(s => { s.Children.Add(Radar(fp)); s.Children.Add(Note("Percentiles against every player-match Vanta has seen where it has 20 or more (solid labels); fixed ranges otherwise (marked *). Grey axes don't have enough data yet.")); }));
         FrameworkElement right;
         if (con == null) right = Wait("Consistency", "Needs 5 matches.");
         else
@@ -323,7 +323,7 @@ public partial class ValorantPage
             var cs = new StackPanel();
             var cg = new UniformGrid { Columns = 2 };
             cg.Children.Add(Stat("Consistency index", N(con.Index), con.Index >= 60 ? TpUp : con.Index >= 35 ? TpInk : TpDown, Loc.T(con.Index >= 60 ? "steady" : con.Index >= 35 ? "some swings" : "big swings")));
-            cg.Children.Add(Stat("Pulse Score spread", "±" + N(con.Sd), TpInk, Loc.F("average {0:0}", con.Mean)));
+            cg.Children.Add(Stat("Vanta Score spread", "±" + N(con.Sd), TpInk, Loc.F("average {0:0}", con.Mean)));
             cg.Children.Add(Stat("Exceptional games", N(con.ExceptionalPct) + "%", TpGold, Loc.T("750 or more")));
             cg.Children.Add(Stat("Poor games", N(con.PoorPct) + "%", TpDown, Loc.T("under 300")));
             cs.Children.Add(cg);
@@ -375,7 +375,7 @@ public partial class ValorantPage
         var sp = new StackPanel();
         sp.Children.Add(Table(new[] { "Agent", "Matches", "Win %", "K/D", "ACS", "ADR", "KAST", "HS%", "FB diff /100", "Attack impact", "Defense impact", "Score", "Spread", "Best game", "Best map" },
             new double[] { 0, 60, 56, 50, 46, 46, 50, 46, 80, 84, 88, 50, 56, 66, 90 }, rows));
-        sp.Children.Add(Note("Ranked by Pulse Score pulled toward your overall average until an agent has more games ((n × agent + 5 × overall) / (n + 5)), so two lucky games don't top the list. Attack and defense impact: kills × 150 plus damage, per round."));
+        sp.Children.Add(Note("Ranked by Vanta Score pulled toward your overall average until an agent has more games ((n × agent + 5 × overall) / (n + 5)), so two lucky games don't top the list. Attack and defense impact: kills × 150 plus damage, per round."));
         Root.Children.Add(Flat("Agent performance", sp));
 
         var recs = new List<string>();
@@ -404,7 +404,7 @@ public partial class ValorantPage
         foreach (var r in recs) rs.Children.Add(Txt("• " + r, 12.5, TpBody).Also(t => { t.Margin = new Thickness(12, 4, 12, 4); t.TextWrapping = TextWrapping.Wrap; t.TextTrimming = TextTrimming.None; }));
         Root.Children.Add(Flat("Agent picks", rs));
         if (Tracker.TierList(VStore.All) is { Count: >= 4 } tiers) Root.Children.Add(TierListCard(tiers, VStore.All.Count(m => VMatch.Counts(m.Queue))));
-        Root.Children.Add(Faint(Loc.T("An agent leaderboard across every Pulse user needs a Pulse server that collects matches; Pulse keeps everything on your PC, so the tier list above is from your own lobbies."), 11.5, 0));
+        Root.Children.Add(Faint(Loc.T("An agent leaderboard across every Vanta user needs a Vanta server that collects matches; Vanta keeps everything on your PC, so the tier list above is from your own lobbies."), 11.5, 0));
     }
 
     void IntelMaps(List<VMatch> ms, string me)
@@ -454,7 +454,7 @@ public partial class ValorantPage
         var top = new UniformGrid { Columns = 4 };
         top.Children.Add(Stat("Sessions", s.Sessions.ToString(CultureInfo.CurrentCulture), TpInk, Loc.F("{0:0.0} matches each on average", s.AvgLength)));
         top.Children.Add(Stat("Suggested session length", s.SuggestedLength > 0 ? Loc.F("{0} matches", s.SuggestedLength) : "–", TpGold, s.SuggestedLength > 0 ? Loc.T("before your score tends to drop") : Loc.T("needs 3 sessions of each length")));
-        top.Children.Add(Stat("After 2 losses in a row", N(s.AfterLossStreak), double.IsNaN(s.AfterLossStreak) ? TpMuted : s.AfterLossStreak < s.Overall - 40 ? TpDown : TpInk, Loc.F("Pulse Score, {0} times · your average {1:0}", s.AfterLossN, s.Overall)));
+        top.Children.Add(Stat("After 2 losses in a row", N(s.AfterLossStreak), double.IsNaN(s.AfterLossStreak) ? TpMuted : s.AfterLossStreak < s.Overall - 40 ? TpDown : TpInk, Loc.F("Vanta Score, {0} times · your average {1:0}", s.AfterLossN, s.Overall)));
         top.Children.Add(Stat("First match after a break", N(s.AfterBreak), TpInk, Loc.F("{0} times", s.AfterBreakN)));
         var sp = new StackPanel();
         sp.Children.Add(top);
@@ -464,7 +464,7 @@ public partial class ValorantPage
             Txt(x.Matches.ToString(CultureInfo.CurrentCulture), 12.5, x.Matches >= 3 ? TpBody : TpMuted),
             Txt(N(x.Score), 12.5, TpInk, true), Txt(N(x.Kd, "0.00"), 12.5, KdColor(x.Kd)), Txt(N(x.WinPct) + "%", 12.5, x.WinPct >= 50 ? TpUp : TpDown),
         });
-        sp.Children.Add(Table(new[] { "", "Matches", "Pulse Score", "K/D", "Win %" }, new double[] { 0, 70, 90, 60, 60 }, rows));
+        sp.Children.Add(Table(new[] { "", "Matches", "Vanta Score", "K/D", "Win %" }, new double[] { 0, 70, 90, 60, 60 }, rows));
         sp.Children.Add(Note("A session is matches less than 45 minutes apart. These are patterns in your results, not proof of fatigue or tilt: a drop late in sessions can also come from tougher lobbies or a different mood. Positions with fewer than 3 matches are greyed."));
         Root.Children.Add(Flat("Sessions and performance", sp));
     }
@@ -498,13 +498,13 @@ public partial class ValorantPage
         var g = new UniformGrid { Columns = 4 };
         var bestAct = acts.Where(a => a.Tier >= 3).OrderByDescending(a => a.Tier).ThenByDescending(a => a.WinPct).FirstOrDefault();
         g.Children.Add(Stat("Highest rank", acts.Count > 0 ? ValorantMatches.RankName(Math.Max(acts.Max(a => a.Peak), acts.Max(a => a.Tier))) : "–", TpGold, bestAct != null ? Loc.F("best act: {0}", bestAct.Name) : Loc.T("open VALORANT to read your acts")));
-        g.Children.Add(Stat("Highest estimated skill", Rank(c.PeakMmr / 100.0 - 0.5), TpInk, Loc.T("Pulse's estimate")));
+        g.Children.Add(Stat("Highest estimated skill", Rank(c.PeakMmr / 100.0 - 0.5), TpInk, Loc.T("Vanta's estimate")));
         g.Children.Add(Stat("Best agent", c.BestAgent.Length > 0 ? c.BestAgent : "–"));
         g.Children.Add(Stat("Best map", c.BestMap.Length > 0 ? c.BestMap : "–"));
         g.Children.Add(Stat("Longest win streak", c.LongestWin.ToString(CultureInfo.CurrentCulture), TpUp));
         g.Children.Add(Stat("Longest losing streak", c.LongestLoss.ToString(CultureInfo.CurrentCulture), TpDown));
         g.Children.Add(Stat("Current streak", c.CurrentStreak > 0 ? Loc.F("{0} wins", c.CurrentStreak) : c.CurrentStreak < 0 ? Loc.F("{0} losses", -c.CurrentStreak) : "–", c.CurrentStreak >= 0 ? TpUp : TpDown));
-        g.Children.Add(Stat("Improvement", double.IsNaN(c.ImprovementPer10) ? "–" : Signed(c.ImprovementPer10), SignColor(c.ImprovementPer10), Loc.T("Pulse Score per 10 matches (trend)")));
+        g.Children.Add(Stat("Improvement", double.IsNaN(c.ImprovementPer10) ? "–" : Signed(c.ImprovementPer10), SignColor(c.ImprovementPer10), Loc.T("Vanta Score per 10 matches (trend)")));
         Root.Children.Add(Flat("Career", g));
         if (acts.Count > 0)
         {
@@ -547,7 +547,7 @@ public partial class ValorantPage
         var wl = r.WinVsLoss.Select(x => new UIElement[] { Txt(Loc.T(x.Stat), 12.5, TpInk, true), Txt(N(x.Wins, "0.0"), 12.5, TpUp), Txt(N(x.Losses, "0.0"), 12.5, TpDown) });
         Root.Children.Add(Flat("In wins vs in losses", Table(new[] { "Stat", "Wins", "Losses" }, new double[] { 0, 90, 90 }, wl)));
         var bt = r.ByTime.Select(x => new UIElement[] { Txt(x.Hours, 12.5, TpInk, true), Txt(N(x.Score)), Txt(x.N.ToString(CultureInfo.CurrentCulture), 12.5, TpMuted) });
-        Root.Children.Add(Flat("When you play best", Table(new[] { "Time of day", "Pulse Score", "Matches" }, new double[] { 0, 100, 80 }, bt)));
+        Root.Children.Add(Flat("When you play best", Table(new[] { "Time of day", "Vanta Score", "Matches" }, new double[] { 0, 100, 80 }, bt)));
         // The plan: the declines and the coach's top weaknesses.
         var plan = new List<string>();
         foreach (var c in r.Changes.Where(c => c.Worse)) plan.Add(Loc.F("{0} has dropped from {1:0.0} to {2:0.0}: look at a few of your recent losses in Death review for the pattern.", Loc.T(c.Stat), c.Before, c.Now));
@@ -647,7 +647,7 @@ public partial class ValorantPage
             ("Clutch %", oa.ClutchPct, ob.ClutchPct, "0", true),
             ("Consistency", ca?.Index ?? double.NaN, cb?.Index ?? double.NaN, "0", true),
             ("Opponent-adjusted ACS", adjA.Adjusted, adjB.Adjusted, "0", true),
-            ("Pulse Score", a.Score, b2.Score, "0", true),
+            ("Vanta Score", a.Score, b2.Score, "0", true),
         };
         var rows = lines.Select(l =>
         {
@@ -696,15 +696,15 @@ public partial class ValorantPage
             ("Head-to-head (v1)", "Kills on and deaths to each opponent from the kill feed. Reliable after 3 matches. Difficulty: their combat score against their lobby × (1 + 0.05 × tiers above you)."),
             ("Expected vs actual (v1)", "From earlier matches only: your last 20 averaged, pulled toward those lobbies' averages ((n × you + 3 × lobbies) / (n + 3)), × (1 + 0.05 × (your estimated skill − enemies' rank, in tiers)), × your record on that agent (shrunk). Accuracy shown as typical miss and Brier score."),
             ("Opponent-adjusted ACS (v1)", "ACS × (1 + 0.05 × (enemies' average tier − yours)), limited to ±30%."),
-            ("Pulse Score", "Six numbers from one match (ACS 30%, KAST 20%, damage delta 20%, ADR 15%, opening duels 10%, trades 5%), each as a z-score against every player-match Pulse has seen (typical VALORANT spreads until there are 200), then placed as a percentile ×10."),
-            ("Skill fingerprint (v1)", "Eleven axes 0–100: percentiles against Pulse's player-matches where there are 20+, fixed ranges otherwise (marked *)."),
-            ("Consistency index (v1)", "100 − 0.4 × the spread (standard deviation) of your Pulse Scores; needs 5 matches."),
+            ("Vanta Score", "Six numbers from one match (ACS 30%, KAST 20%, damage delta 20%, ADR 15%, opening duels 10%, trades 5%), each as a z-score against every player-match Vanta has seen (typical VALORANT spreads until there are 200), then placed as a percentile ×10."),
+            ("Skill fingerprint (v1)", "Eleven axes 0–100: percentiles against Vanta's player-matches where there are 20+, fixed ranges otherwise (marked *)."),
+            ("Consistency index (v1)", "100 − 0.4 × the spread (standard deviation) of your Vanta Scores; needs 5 matches."),
             ("Sessions (v1)", "Matches less than 45 minutes apart form a session. Averages by position in the session; after 2 losses in a row; after a day's break. Correlation only."),
             ("Teammates (v1)", "Win rate together against the win chance both teams' ranks predicted. Needs 3 matches together."),
             ("Agents and maps (v1)", "Per-agent and per-map numbers from your matches; agent ranking pulled toward your overall until there are games: (n × agent + 5 × overall) / (n + 5). Maps need 3 matches."),
-            ("Smurf chance", "Win rate (act or Pulse's matches), K/D, account level, KAST, and RR per win from Riot. One sign alone is capped at 40%."),
-            ("Cheating signals", "K/D, headshot rate, clutches, win rate and a new account, each against players at the same rank where Pulse has 15+, and levels almost nobody honest reaches. Few rounds lowers it; one sign alone is capped at 25%. Statistics can't prove cheating."),
-            ("Not possible from Riot's data", "Time-to-kill (Riot records the kill, not when the damage started); app-wide leaderboards and community libraries (need a Pulse server collecting data); opponents' peak ranks (a lookup per player)."),
+            ("Smurf chance", "Win rate (act or Vanta's matches), K/D, account level, KAST, and RR per win from Riot. One sign alone is capped at 40%."),
+            ("Cheating signals", "K/D, headshot rate, clutches, win rate and a new account, each against players at the same rank where Vanta has 15+, and levels almost nobody honest reaches. Few rounds lowers it; one sign alone is capped at 25%. Statistics can't prove cheating."),
+            ("Not possible from Riot's data", "Time-to-kill (Riot records the kill, not when the damage started); app-wide leaderboards and community libraries (need a Vanta server collecting data); opponents' peak ranks (a lookup per player)."),
         };
         var sp = new StackPanel();
         foreach (var (name, how) in items)

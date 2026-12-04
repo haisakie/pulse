@@ -32,7 +32,7 @@ public sealed class HotkeyHook : IDisposable
 
     public bool Start()
     {
-        _thread = new Thread(Loop) { IsBackground = true, Name = "Pulse hotkeys", Priority = ThreadPriority.Highest };
+        _thread = new Thread(Loop) { IsBackground = true, Name = "Vanta hotkeys", Priority = ThreadPriority.Highest };
         _thread.Start();
         _ready.Wait(3000);
         return Works;

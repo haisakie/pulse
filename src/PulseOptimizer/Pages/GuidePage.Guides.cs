@@ -70,7 +70,7 @@ public partial class GuidePage
     UIElement Library()
     {
         var root = new StackPanel();
-        root.Children.Add(Intro("Step-by-step guides", "Detailed walkthroughs for the changes that make the biggest difference. Tick steps off as you go; Pulse remembers where you got to."));
+        root.Children.Add(Intro("Step-by-step guides", "Detailed walkthroughs for the changes that make the biggest difference. Tick steps off as you go; Vanta remembers where you got to."));
         if (G.Guides.Length == 0)
         {
             root.Children.Add(Card(Dim(T("Guides will appear here after the next guide update."), 13, 0)));

@@ -150,7 +150,7 @@ public sealed class SetupWizard : Grid
         {
             int at = _steps.IndexOf(real[i]);
             bool on = at == _step, past = at < _step;
-            var label = real[i] switch { "launch" => "Opening Pulse", "games" => "Your games", "check" => "Check your PC", "tweaks" => "Tweaks", _ => "You" };
+            var label = real[i] switch { "launch" => "Opening Vanta", "games" => "Your games", "check" => "Check your PC", "tweaks" => "Tweaks", _ => "You" };
             var sp = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 18, 0) };
             sp.Children.Add(new Border
             {
@@ -190,15 +190,15 @@ public sealed class SetupWizard : Grid
 
     void Welcome()
     {
-        Head("Welcome to Pulse", "Two minutes to set Pulse up for your PC and your games. Every step can be skipped, and nothing changes without your click.", "Let's go");
+        Head("Welcome to Vanta", "Two minutes to set Vanta up for your PC and your games. Every step can be skipped, and nothing changes without your click.", "Let's go");
         var sp = new StackPanel { Margin = new Thickness(0, 6, 0, 0) };
         foreach (var (n, title, text) in new[]
         {
-            ("1", "Choose how Pulse opens", "Start with Windows, skip the admin prompt, a desktop shortcut."),
-            ("2", "Pick your games", "Pulse finds the games on this PC. Tell it which ones you play."),
+            ("1", "Choose how Vanta opens", "Start with Windows, skip the admin prompt, a desktop shortcut."),
+            ("2", "Pick your games", "Vanta finds the games on this PC. Tell it which ones you play."),
             ("3", "Check your PC", "A one-minute scan for what's holding it back: memory speed, drivers, power settings and more."),
             ("4", "Apply the safe tweaks", "Only the documented ones that fit this PC, each backed up and undoable."),
-            ("5", "Tell Pulse who you are", "So your stats and matches open straight away."),
+            ("5", "Tell Vanta who you are", "So your stats and matches open straight away."),
         })
             sp.Children.Add(Row(n, title, text));
         _body.Content = sp;
@@ -233,11 +233,11 @@ public sealed class SetupWizard : Grid
     /// </summary>
     void Launch()
     {
-        Head("How do you want Pulse to open?", "Set it once and Pulse is just there. You can change any of these later in Settings.", _launchBusy ? "Setting up…" : "Continue");
+        Head("How do you want Vanta to open?", "Set it once and Vanta is just there. You can change any of these later in Settings.", _launchBusy ? "Setting up…" : "Continue");
         var sp = new StackPanel { Margin = new Thickness(0, 4, 0, 0) };
-        sp.Children.Add(Option("Start with Windows", "Pulse opens quietly in the tray when you sign in, so clips, your crosshair, macros and the GPU tune are ready before you play. Light: it waits in the background.",
+        sp.Children.Add(Option("Start with Windows", "Vanta opens quietly in the tray when you sign in, so clips, your crosshair, macros and the GPU tune are ready before you play. Light: it waits in the background.",
             _launchStart, v => _launchStart = v));
-        sp.Children.Add(Option("Open without the admin prompt", "Pulse needs admin rights to change system settings, so Windows asks every time it opens. With this on, it opens straight away (a Windows Task Scheduler entry you can remove in Undo & restore).",
+        sp.Children.Add(Option("Open without the admin prompt", "Vanta needs admin rights to change system settings, so Windows asks every time it opens. With this on, it opens straight away (a Windows Task Scheduler entry you can remove in Undo & restore).",
             _launchNoPrompt, v => _launchNoPrompt = v));
         sp.Children.Add(Option("Desktop shortcut", "One click to open Pulse. It's also in the Start menu and Windows search either way.",
             _launchDesktop, v => _launchDesktop = v));
@@ -314,7 +314,7 @@ public sealed class SetupWizard : Grid
 
     void Games()
     {
-        Head("Which games do you play?", "The ones on this PC are picked already. Pulse uses this to point you to the right settings, trackers and fixes.", "Next");
+        Head("Which games do you play?", "The ones on this PC are picked already. Vanta uses this to point you to the right settings, trackers and fixes.", "Next");
         var sp = new StackPanel();
         if (_games == null) { sp.Children.Add(Dim(Loc.T("Looking for games on this PC…"))); _body.Content = sp; return; }
         var known = _games.Where(g => !g.Game.IsAddTile && g.Game.Id != "other" && !g.Game.IsCustom).ToList();
@@ -325,7 +325,7 @@ public sealed class SetupWizard : Grid
             sp.Children.Add(Caption(Loc.F("On this PC ({0})", installed.Count)));
             sp.Children.Add(Tiles(installed));
         }
-        else sp.Children.Add(Dim(Loc.T("Pulse didn't find any games it knows on this PC. Pick the ones you play below.")));
+        else sp.Children.Add(Dim(Loc.T("Vanta didn't find any games it knows on this PC. Pick the ones you play below.")));
         var more = new Button { Style = (Style)Application.Current.FindResource("LinkButton"), Content = _showAllGames ? Loc.T("Hide other games") : Loc.F("Show {0} more games", rest.Count), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 10, 0, 6) };
         more.Click += (_, _) => { _showAllGames = !_showAllGames; Render(); };
         if (rest.Count > 0) sp.Children.Add(more);
@@ -419,7 +419,7 @@ public sealed class SetupWizard : Grid
             sp.Children.Add(row);
         }
         if (problems + checks > 0)
-            sp.Children.Add(Dim(Loc.T("Step-by-step fixes for each one are on the Diagnose page. Pulse will open it when setup is done.")).Also(d => d.Margin = new Thickness(0, 16, 0, 0)));
+            sp.Children.Add(Dim(Loc.T("Step-by-step fixes for each one are on the Diagnose page. Vanta will open it when setup is done.")).Also(d => d.Margin = new Thickness(0, 16, 0, 0)));
         _body.Content = sp;
     }
 
@@ -444,7 +444,7 @@ public sealed class SetupWizard : Grid
             _body.Content = new TextBlock { Text = Loc.T("All the recommended tweaks for this PC are already on."), FontSize = 15, Foreground = Res("GoodBrush"), TextWrapping = TextWrapping.Wrap };
             return;
         }
-        Head("Apply the recommended tweaks", "The safe, documented settings that fit this PC. Pulse makes a restore point first and backs up each change. Untick any you'd rather leave.", "Skip this step");
+        Head("Apply the recommended tweaks", "The safe, documented settings that fit this PC. Vanta makes a restore point first and backs up each change. Untick any you'd rather leave.", "Skip this step");
         var sp = new StackPanel();
         var apply = new Button { Style = (Style)Application.Current.FindResource("PrimaryButton"), Content = _applying ? Loc.T("Applying…") : Loc.F("Apply the {0} ticked tweaks", _tweakPicked.Count), IsEnabled = !_applying, HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(20, 9, 20, 10) };
         var status = new TextBlock { FontSize = 12.5, Foreground = Res("TextDimBrush"), Margin = new Thickness(0, 8, 0, 14) };
@@ -490,12 +490,12 @@ public sealed class SetupWizard : Grid
 
     void You()
     {
-        Head("Tell Pulse who you are", "So your stats, matches and after-match summaries are yours from the start.", "Next");
+        Head("Tell Vanta who you are", "So your stats, matches and after-match summaries are yours from the start.", "Next");
         var sp = new StackPanel();
         if (_picked.Contains("valorant"))
         {
             sp.Children.Add(Caption("VALORANT"));
-            sp.Children.Add(Dim(Loc.T("Nothing to do: Pulse finds your account through the Riot Client while it's open, so your tracker and match summaries are yours automatically.")));
+            sp.Children.Add(Dim(Loc.T("Nothing to do: Vanta finds your account through the Riot Client while it's open, so your tracker and match summaries are yours automatically.")));
         }
         if (_picked.Contains("brawlhalla"))
         {
@@ -503,14 +503,14 @@ public sealed class SetupWizard : Grid
             var s = TweakEngine.State.Brawlhalla ??= new BrawlhallaSettings();
             if (s.MyId > 0)
             {
-                sp.Children.Add(new TextBlock { Text = Loc.F("You're {0}. Pulse logs your matches while Brawlhalla is open.", s.MyName is { Length: > 0 } n ? n : s.MyId.ToString(CultureInfo.InvariantCulture)), FontSize = 13.5, Foreground = Res("GoodBrush"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
+                sp.Children.Add(new TextBlock { Text = Loc.F("You're {0}. Vanta logs your matches while Brawlhalla is open.", s.MyName is { Length: > 0 } n ? n : s.MyId.ToString(CultureInfo.InvariantCulture)), FontSize = 13.5, Foreground = Res("GoodBrush"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
                 var change = new Button { Style = (Style)Application.Current.FindResource("LinkButton"), Content = Loc.T("That's not me"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6, 0, 0) };
                 change.Click += (_, _) => { s.MyId = 0; s.MyName = null; TweakEngine.Save(); Render(); };
                 sp.Children.Add(change);
             }
             else
             {
-                sp.Children.Add(Dim(Loc.T("Your Brawlhalla name (if you play ranked) or your Brawlhalla ID (in game: Inventory, Profile). Pulse then logs your matches and shows a summary after each one.")));
+                sp.Children.Add(Dim(Loc.T("Your Brawlhalla name (if you play ranked) or your Brawlhalla ID (in game: Inventory, Profile). Vanta then logs your matches and shows a summary after each one.")));
                 var row = new Grid { Margin = new Thickness(0, 10, 0, 0) };
                 row.ColumnDefinitions.Add(new ColumnDefinition { MaxWidth = 380 });
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });

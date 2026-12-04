@@ -43,7 +43,7 @@ public static class StartupTask
 <Task version=""1.2"" xmlns=""http://schemas.microsoft.com/windows/2004/02/mit/task"">
   <RegistrationInfo>
     <Author>Pulse</Author>
-    <Description>{E(atSignIn ? "Starts Pulse in the tray when you sign in (turn it off in Pulse: Settings)." : "Lets Pulse open without the admin prompt (turn it off in Pulse: Undo & restore).")}</Description>
+    <Description>{E(atSignIn ? "Starts Vanta in the tray when you sign in (turn it off in Vanta: Settings)." : "Lets Vanta open without the admin prompt (turn it off in Vanta: Undo & restore).")}</Description>
   </RegistrationInfo>{trigger}
   <Principals>
     <Principal id=""Author"">
@@ -94,6 +94,38 @@ public static class StartupTask
         }
         catch (Exception ex) { TweakEngine.AddLog("app", $"Couldn't create \"{name}\": {ex.Message}"); return false; }
         finally { try { File.Delete(file); } catch { } }
+    }
+
+    const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    /// <summary>The name of the backup entry in Windows' own startup list (Settings → Apps → Startup).</summary>
+    public const string RunName = "Vanta";
+
+    /// <summary>
+    /// A second way to start at sign-in, in Windows' own startup list. On some PCs the Task Scheduler entry never fires
+    /// (group policy, a cleaner app removing it, Task Scheduler's service delayed), and "start with Windows" quietly did
+    /// nothing. This entry starts a normal copy, which only asks the task to start the admin copy (never an admin prompt
+    /// at sign-in) and exits; if the task already started it, the copy sees it running and exits.
+    /// </summary>
+    public static void SetRunEntry(bool on, string exe)
+    {
+        try
+        {
+            if (on && !string.IsNullOrEmpty(exe)) Reg.Set(Microsoft.Win32.RegistryHive.CurrentUser, RunKey, RunName, RunCommand(exe), Microsoft.Win32.RegistryValueKind.String);
+            else Reg.Delete(Microsoft.Win32.RegistryHive.CurrentUser, RunKey, RunName);
+        }
+        catch (Exception ex) { TweakEngine.AddLog("app", "Couldn't update Windows' startup list: " + ex.Message); }
+    }
+
+    internal static string RunCommand(string exe) => $"\"{exe}\" --tray --from-startup-list";
+
+    public static bool RunEntryOk(string exe) =>
+        string.Equals(Reg.Get(Microsoft.Win32.RegistryHive.CurrentUser, RunKey, RunName) as string, RunCommand(exe), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Starts the sign-in task now (works without admin rights: Windows lets you run your own tasks).</summary>
+    public static bool RunNow(string name)
+    {
+        try { return Shell.Run(Schtasks, $"/Run /TN \"{name}\"", 15_000).Code == 0; }
+        catch { return false; }
     }
 
     public static void Delete(string name) => Shell.Run(Schtasks, $"/Delete /F /TN \"{name}\"", 30_000);

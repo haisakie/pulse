@@ -133,7 +133,7 @@ public static class GHubApi
         // ── things only Logitech hardware has: accepted, nothing happens ──
         foreach (var name in new[] { "SetBacklightColor", "OutputLCDMessage", "ClearLCD", "SetSteeringWheelProperty" })
             vm.Register(name, _ => none);
-        vm.Register("PlayMacro", a => { io.Log($"PlayMacro(\"{(a.Length > 0 ? LuaInterpreter.ToStr(a[0]) : "")}\") isn't available: G Hub's recorded macros live in G Hub. Use a Pulse sequence macro instead."); return none; });
+        vm.Register("PlayMacro", a => { io.Log($"PlayMacro(\"{(a.Length > 0 ? LuaInterpreter.ToStr(a[0]) : "")}\") isn't available: G Hub's recorded macros live in G Hub. Use a Vanta sequence macro instead."); return none; });
         vm.Register("PressMacro", vm.Globals.Get("PlayMacro") is Builtin pm ? a => pm.Call(vm, a) : _ => none);
         vm.Register("ReleaseMacro", _ => none);
         vm.Register("AbortMacro", _ => none);

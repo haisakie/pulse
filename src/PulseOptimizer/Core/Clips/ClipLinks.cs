@@ -38,7 +38,7 @@ public static class ClipLinks
     /// <summary>The server takes clips up to 200 MB; link copies are made to fit a little under that.</summary>
     public const long MaxBytes = 190_000_000;
     /// <summary>Parts uploaded at the same time.</summary>
-    const int Parallel = 3;
+    const int Parallel = 4;
 
     static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMinutes(15) };
     static ClipLinks() => Http.DefaultRequestHeaders.UserAgent.ParseAdd($"Pulse/{Ffmpeg.AppVersion}");
@@ -48,12 +48,17 @@ public static class ClipLinks
 
     /// <summary>Uploads <paramref name="file"/> (an H.264 MP4) and returns its link. <paramref name="progress"/> goes 0 → 1.</summary>
     public static async Task<SharedLink> Share(string file, string thumbnail, string title, string game, int width, int height, double seconds,
-        IProgress<double> progress = null, CancellationToken ct = default)
+        IProgress<double> progress = null, CancellationToken ct = default, Action<string> linkReady = null)
     {
         long size = new FileInfo(file).Length;
         if (size > MaxBytes) throw new InvalidOperationException("This clip is too long to share as a link. Trim it to a few minutes and try again.");
 
         var start = await Send<Started>(HttpMethod.Post, "/api/clips", null, Json(new { size, title, game, width, height, seconds }), ct);
+        // The picture goes first (it's small), so a link pasted while the video uploads already shows it.
+        if (thumbnail != null && File.Exists(thumbnail) && new FileInfo(thumbnail).Length < 1_500_000)
+            try { await Send<JsonElement>(HttpMethod.Put, $"/api/clips/{start.id}/thumb", start.token, new ByteArrayContent(await File.ReadAllBytesAsync(thumbnail, ct)), ct); } catch (OperationCanceledException) { throw; } catch { }
+        // The link works from now on (its page shows the upload, then the player), like Medal's: hand it out right away.
+        try { linkReady?.Invoke(start.url); } catch { }
         // Three parts go up at once: one connection rarely fills an upload line (each part waits for the server's answer
         // before the next starts), and the server stores parts in any order.
         int count = (int)((size + start.partSize - 1) / start.partSize);
@@ -112,8 +117,6 @@ public static class ClipLinks
             throw;
         }
 
-        if (thumbnail != null && File.Exists(thumbnail) && new FileInfo(thumbnail).Length < 3 * 1024 * 1024)
-            try { await Send<JsonElement>(HttpMethod.Put, $"/api/clips/{start.id}/thumb", start.token, new ByteArrayContent(await File.ReadAllBytesAsync(thumbnail, ct)), ct); } catch { }
         progress?.Report(1);
         return new SharedLink { Id = start.id, Url = start.url, Token = start.token, Expires = start.expires.ToUniversalTime() };
     }

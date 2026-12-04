@@ -153,7 +153,7 @@ public static class CrosshairService
         UnregisterHotkey(keepHidden: true);
         _registered = (S.Hotkey, S.CycleHotkey);
         if (!S.Hotkey && !S.CycleHotkey) { _hiddenByKey = false; return; }
-        _hotkeyWindow = new HwndSource(new HwndSourceParameters("Pulse crosshair hotkey") { Width = 0, Height = 0, WindowStyle = 0, ParentWindow = new IntPtr(-3) /* message-only */ });
+        _hotkeyWindow = new HwndSource(new HwndSourceParameters("Vanta crosshair hotkey") { Width = 0, Height = 0, WindowStyle = 0, ParentWindow = new IntPtr(-3) /* message-only */ });
         _hotkeyWindow.AddHook((IntPtr h, int msg, IntPtr w, IntPtr l, ref bool handled) =>
         {
             if (msg == 0x0312 && w.ToInt32() == HotkeyId)
@@ -209,7 +209,7 @@ sealed class CrosshairWindow : Window
     {
         WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent;
         Topmost = true; ShowInTaskbar = false; ShowActivated = false; ResizeMode = ResizeMode.NoResize;
-        Focusable = false; IsHitTestVisible = false; Width = 64; Height = 64; Title = "Pulse crosshair";
+        Focusable = false; IsHitTestVisible = false; Width = 64; Height = 64; Title = "Vanta crosshair";
         Content = _visual;
         SourceInitialized += (_, _) =>
         {

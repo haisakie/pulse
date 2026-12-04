@@ -105,7 +105,7 @@ public partial class MousePage
         {
             Text = message ?? (_found.Count == 0
                 ? Loc.T("No supported device found. Plug in your mouse (or its receiver) and scan again. Close your mouse's own app if it's open: it can hold on to the mouse.")
-                : Loc.T("Devices Pulse can talk to. Pick one to change its settings.")),
+                : Loc.T("Devices Vanta can talk to. Pick one to change its settings.")),
             FontSize = 12.5, Foreground = Res("TextDimBrush"), Margin = new Thickness(0, 4, 0, 18), TextWrapping = TextWrapping.Wrap,
         });
         var grid = new WrapPanel();
@@ -118,7 +118,7 @@ public partial class MousePage
         DevicesView.Children.Add(remaps);
         DevicesView.Children.Add(new TextBlock
         {
-            Text = Loc.T("Device support comes from OpenMouse's open-source drivers (about 60 brands). Changes are saved on the device itself, so they work everywhere, even without Pulse running."),
+            Text = Loc.T("Device support comes from OpenMouse's open-source drivers (about 60 brands). Changes are saved on the device itself, so they work everywhere, even without Vanta running."),
             FontSize = 11, Foreground = Res("TextFaintBrush"), Margin = new Thickness(0, 14, 0, 0), TextWrapping = TextWrapping.Wrap, MaxWidth = 720, HorizontalAlignment = HorizontalAlignment.Left,
         });
     }
@@ -407,7 +407,7 @@ public partial class MousePage
                 case "performance": PerformanceTab(right); break;
                 case "buttons":
                     if (HasButtons) right.Children.Add(Panel(Loc.T("On the mouse"), ButtonsPanel()));
-                    right.Children.Add(Panel(HasButtons ? Loc.T("In Pulse") : Loc.T("Buttons"), RemapPanel()));
+                    right.Children.Add(Panel(HasButtons ? Loc.T("In Vanta") : Loc.T("Buttons"), RemapPanel()));
                     break;
                 case "lighting": right.Children.Add(Panel(Loc.T("Lighting"), LightingPanel())); break;
                 case "profiles": right.Children.Add(Panel(Loc.T("Game profiles"), ProfilesPanel())); break;
@@ -589,7 +589,7 @@ public partial class MousePage
         void Fill(string listening = null)
         {
             sp.Children.Clear();
-            sp.Children.Add(Note(Loc.T("Give the middle and side buttons another job. Works with any mouse while Pulse is running, in every app and game. Saved in Pulse, not on the mouse.")));
+            sp.Children.Add(Note(Loc.T("Give the middle and side buttons another job. Works with any mouse while Vanta is running, in every app and game. Saved in Vanta, not on the mouse.")));
             var remaps = Profiles.Remaps ??= new();
             foreach (var (button, label) in new[] { ("middle", "Middle button"), ("back", "Back (mouse 4)"), ("forward", "Forward (mouse 5)") })
             {
@@ -658,7 +658,7 @@ public partial class MousePage
         var modes = List("modes");
         bool writeOnly = l.TryGetProperty("writeOnly", out var wo) && wo.ValueKind == JsonValueKind.True;
         var sp = new StackPanel();
-        if (writeOnly) sp.Children.Add(Note(Loc.T("This mouse can't report its lighting back, so this shows what Pulse last set.")));
+        if (writeOnly) sp.Children.Add(Note(Loc.T("This mouse can't report its lighting back, so this shows what Vanta last set.")));
         var mode = new ComboBox { Width = 200, HorizontalAlignment = HorizontalAlignment.Left };
         foreach (var md in modes) mode.Items.Add(md);
         mode.SelectedItem = Text("mode") ?? modes[0];
@@ -715,7 +715,7 @@ public partial class MousePage
         bool canDpi = _methods.Contains("setDpi") || _methods.Contains("setDpiStageValue");
         bool canHz = _methods.Contains("setPollingRate") && !Hint("pollingReadOnly");
         var sp = new StackPanel();
-        sp.Children.Add(Note(Loc.T("Pulse switches your mouse when a game starts, and back when it closes. Leave a box empty to keep that setting as it is.")));
+        sp.Children.Add(Note(Loc.T("Vanta switches your mouse when a game starts, and back when it closes. Leave a box empty to keep that setting as it is.")));
         void Save() { Core.TweakEngine.Save(); GameSessionService.Refresh(); }
 
         FrameworkElement Line(string title, MouseProfile p, Action remove)
@@ -830,7 +830,7 @@ public partial class MousePage
     FrameworkElement Diagnostics()
     {
         var sp = new StackPanel();
-        sp.Children.Add(Note(Loc.T("If something doesn't work, copy this and send it: it shows what Pulse asked the device and what came back.")));
+        sp.Children.Add(Note(Loc.T("If something doesn't work, copy this and send it: it shows what Vanta asked the device and what came back.")));
         var lines = MouseHost.RecentLog();
         var text = $"{_current?.Name} {_current?.VendorId:X4}:{_current?.ProductId:X4} score {_current?.Score}\n{string.Join("\n", lines)}";
         sp.Children.Add(new Border

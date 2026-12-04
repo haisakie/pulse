@@ -254,10 +254,10 @@ public static class RobloxBoost
     public static string WhyNotFound()
     {
         if (StoreVersion())
-            return "You have the Microsoft Store version of Roblox. Windows locks its files, so Pulse can't apply settings to it. Install Roblox from roblox.com (it can sit next to the Store version), press Play once, then turn this on.";
+            return "You have the Microsoft Store version of Roblox. Windows locks its files, so Vanta can't apply settings to it. Install Roblox from roblox.com (it can sit next to the Store version), press Play once, then turn this on.";
         if (RobloxUser.IsDifferentAccount)
-            return "Pulse couldn't find Roblox for the Windows account that's logged in. Pulse is running as a different administrator account, so it looked in your account's folders, but Roblox isn't there. Open roblox.com on this account, press Play once so Roblox finishes installing, then try again.";
-        return "Pulse couldn't find RobloxPlayerBeta.exe in any Roblox folder for this Windows account. Open roblox.com, press Play once so Roblox finishes installing, then try again.";
+            return "Vanta couldn't find Roblox for the Windows account that's logged in. Vanta is running as a different administrator account, so it looked in your account's folders, but Roblox isn't there. Open roblox.com on this account, press Play once so Roblox finishes installing, then try again.";
+        return "Vanta couldn't find RobloxPlayerBeta.exe in any Roblox folder for this Windows account. Open roblox.com, press Play once so Roblox finishes installing, then try again.";
     }
 
     /// <summary>The Play button's current commands: the player's own registration, then the machine-wide one.</summary>
@@ -425,7 +425,7 @@ public static class RobloxBoost
     {
         RegisterKeys(Settings);
         Settings.LaunchThroughPulse = true;
-        TweakEngine.AddLog("roblox", "Roblox now launches through Pulse");
+        TweakEngine.AddLog("roblox", "Roblox now launches through Vanta");
     }
 
     static void RegisterKeys(RobloxSettings settings)

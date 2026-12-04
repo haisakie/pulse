@@ -67,7 +67,7 @@
                 <StackPanel>
                     <TextBlock Style="{StaticResource H2}" Text="Free up to a goal"/>
                     <TextBlock Style="{StaticResource Body}" Margin="0,4,0,0" MaxWidth="720" HorizontalAlignment="Left"
-                               Text="Pick how much free space you want. Pulse shows what's taking up the room, biggest first. You tick what goes; nothing is removed until you confirm, and you can cancel at any time."/>
+                               Text="Pick how much free space you want. Vanta shows what's taking up the room, biggest first. You tick what goes; nothing is removed until you confirm, and you can cancel at any time."/>
                     <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
                         <TextBlock Text="I want" VerticalAlignment="Center" Foreground="{StaticResource TextDimBrush}" Margin="0,0,10,0"/>
                         <WrapPanel x:Name="GoalChips" VerticalAlignment="Center"/>
@@ -252,7 +252,7 @@
             <Button x:Name="ShowMoreBtn" Style="{StaticResource GhostButton}" HorizontalAlignment="Center" Margin="0,8,0,0" Click="ShowMore_Click" Visibility="Collapsed"/>
 
             <TextBlock Style="{StaticResource Body}" FontSize="12" Foreground="{StaticResource TextFaintBrush}" Margin="0,18,0,0" MaxWidth="760" HorizontalAlignment="Left"
-                       Text="Freeing space doesn't make a PC faster on its own, but a nearly full drive does slow Windows and game updates down. Pulse never touches the WinSxS folder by hand; Microsoft warns that can break Windows."/>
+                       Text="Freeing space doesn't make a PC faster on its own, but a nearly full drive does slow Windows and game updates down. Vanta never touches the WinSxS folder by hand; Microsoft warns that can break Windows."/>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

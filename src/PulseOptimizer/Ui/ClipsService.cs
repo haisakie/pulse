@@ -86,7 +86,7 @@ public static class ClipsService
         try
         {
             int left = Ffmpeg.EndLeftovers();
-            if (left > 0) TweakEngine.AddLog("clips", $"Ended {left} recorder(s) an earlier Pulse left running");
+            if (left > 0) TweakEngine.AddLog("clips", $"Ended {left} recorder(s) an earlier Vanta left running");
         }
         catch { }
         if (_timer != null) return;
@@ -116,6 +116,8 @@ public static class ClipsService
         _stalls = 0;
         _screenOnly = IntPtr.Zero;
         _videoLevel = 0;
+        _levelHadPicture = false;
+        _noPicture = 0;
         _giveUps = 0;
         _retryAfter = default;
         RegisterHotkey();
@@ -130,13 +132,40 @@ public static class ClipsService
         var r = _rec;
         _rec = null;
         try { r?.Dispose(); } catch { }
-        if (_input != null) { InputCapture.Release(); _input = null; }
-        _hook?.Dispose(); _hook = null;
-        _voice?.Dispose(); _voice = null;
+        ReleaseHooks();
+    }
+
+    /// <summary>
+    /// Quitting from the window or the tray: the hotkeys and hooks are let go at once on the UI thread, and the recorder
+    /// is stopped off it (finishing a long recording can take a while, and the UI thread used to freeze for all of it,
+    /// so Quit from the tray looked like it did nothing). Waits at most <paramref name="max"/>.
+    /// </summary>
+    public static async Task ShutdownAsync(TimeSpan max)
+    {
+        _timer?.Stop();
+        var r = _rec;
+        _rec = null;
+        try { ReleaseHooks(); } catch { }
+        if (r == null) return;
+        var stop = Task.Run(() => { try { r.Dispose(); } catch { } });
+        await Task.WhenAny(stop, Task.Delay(max));
+    }
+
+    static void ReleaseHooks()
+    {
+        try { if (_input != null) { InputCapture.Release(); _input = null; } } catch { }
+        try { _hook?.Dispose(); } catch { }
+        _hook = null;
+        try { _voice?.Dispose(); } catch { }
+        _voice = null;
         if (_hotkeyWindow != null)
         {
-            foreach (var id in new[] { HotkeyId, QuickId, ShotId, SessionId, MarkId }) UnregisterHotKey(_hotkeyWindow.Handle, id);
-            _hotkeyWindow.Dispose();
+            try
+            {
+                foreach (var id in new[] { HotkeyId, QuickId, ShotId, SessionId, MarkId }) UnregisterHotKey(_hotkeyWindow.Handle, id);
+                _hotkeyWindow.Dispose();
+            }
+            catch { }
             _hotkeyWindow = null;
         }
     }
@@ -207,7 +236,10 @@ public static class ClipsService
         }
 
         // A new game starts at the fastest way of recording again (what failed for one game may work for the next).
-        if (game != _levelGame) { _levelGame = game; _videoLevel = 0; _momentary = 0; }
+        if (game != _levelGame) { _levelGame = game; _videoLevel = 0; _momentary = 0; _levelHadPicture = false; _noPicture = 0; }
+        // Remember that this way of recording gave a picture for this game: a later stall is the game changing display
+        // mode (loading a match, switching to a stretched resolution), never a reason to record worse.
+        if (_rec != null && _rec.HadVideo) _levelHadPicture = true;
         if (_rec != null && (_rec.Stalled || !_rec.Running) && !_rec.HadVideo && IsMomentary(_rec.LastError) && _momentary < 6)
         {
             _momentary++;
@@ -218,8 +250,21 @@ public static class ClipsService
             _retryAfter = DateTime.Now.AddSeconds(5);
             return;
         }
+        if (_rec != null && (_rec.Stalled || !_rec.Running) && !_rec.HadVideo && _videoLevel < 2
+            && (_levelHadPicture ? _stalls < 5 : ++_noPicture < 3))
+        {
+            if (_levelHadPicture) _stalls++;
+            // No picture yet, but this way worked before for this game (or it's only the first tries): the game is
+            // probably switching display mode. Same quality again shortly. (Before, one miss here dropped the
+            // recording to a slower, lower-quality path for the rest of the game: clips "randomly" got worse.)
+            TweakEngine.AddLog("clips", $"No picture for a moment at video level {_videoLevel}; trying again the same way");
+            StopRecorder();
+            _retryAfter = DateTime.Now.AddSeconds(3);
+            return;
+        }
         if (_rec != null && (_rec.Stalled || !_rec.Running) && !_rec.HadVideo && _videoLevel < 2)
         {
+            _noPicture = 0;
             // No picture at all at this quality (some drivers or window sizes don't take the fastest path, which
             // used to leave Balanced and High recording nothing): try the next, more compatible way.
             TweakEngine.AddLog("clips", $"No picture at video level {_videoLevel}: {_rec.LastError}");
@@ -241,13 +286,21 @@ public static class ClipsService
             _stalls++;
             if (_stalls >= 5)
             {
-                Set(ClipsState.Problem, "Windows stopped giving Pulse the game's picture. Set the game to borderless or windowed fullscreen in its video settings, then turn Clips off and on.");
+                Set(ClipsState.Problem, "Windows stopped giving Vanta the game's picture. Set the game to borderless or windowed fullscreen in its video settings, then turn Clips off and on.");
                 _stalls = 0;
                 // Each restart makes the game hitch for a moment, so give up for longer each time instead of every 30 s.
                 _giveUps++;
                 _retryAfter = DateTime.Now.AddSeconds(Math.Min(30 * (1 << Math.Min(_giveUps - 1, 5)), 600));
                 return;
             }
+        }
+        else if (_rec != null && _rec.Running && !_rec.Stalled && (_stretchSeen = _rec.StretchChanged ? _stretchSeen + 1 : 0) >= 2)
+        {
+            _stretchSeen = 0;
+            // The game switched to (or from) full screen at a stretched resolution: follow it, so the clip looks
+            // exactly like the game did, without black bars and without anything to set up.
+            TweakEngine.AddLog("clips", "The game changed resolution; recording follows it");
+            StopRecorder();
         }
         else if (_rec != null && _rec.Running)
         {
@@ -285,6 +338,9 @@ public static class ClipsService
     }
 
     static string _levelGame;
+    static bool _levelHadPicture;
+    static int _stretchSeen; // ticks in a row the game's screen shape differed from the recording's (6 s: not a blip)
+    static int _noPicture;
     static string _appTracksFor;
     static int _momentary;
 
@@ -628,7 +684,7 @@ public static class ClipsService
         if (_hotkeyWindow == null)
         {
             // A message-only window: invisible, never activated, exists only to receive the hotkey.
-            _hotkeyWindow = new HwndSource(new HwndSourceParameters("Pulse clips hotkey") { ParentWindow = new IntPtr(-3), WindowStyle = 0 });
+            _hotkeyWindow = new HwndSource(new HwndSourceParameters("Vanta clips hotkey") { ParentWindow = new IntPtr(-3), WindowStyle = 0 });
             _hotkeyWindow.AddHook((IntPtr hwnd, int msg, IntPtr w, IntPtr l, ref bool handled) =>
             {
                 if (msg == WM_HOTKEY)
@@ -703,7 +759,9 @@ public static class ClipsService
             var st = TweakEngine.State;
             bool on = st.Settings.StartWithWindows || st.Clips?.StartWithWindows == true || st.MacroOptions?.StartWithWindows == true;
             var exe = Environment.ProcessPath;
-            if (!on || string.IsNullOrEmpty(exe) || StartupTask.IsHealthy(TaskName, exe)) return;
+            if (!on || string.IsNullOrEmpty(exe)) return;
+            if (!StartupTask.RunEntryOk(exe)) StartupTask.SetRunEntry(true, exe);
+            if (StartupTask.IsHealthy(TaskName, exe)) return;
             if (StartupTask.Register(TaskName, StartupTask.Xml(exe, "--tray", atSignIn: true)))
                 TweakEngine.AddLog("app", "Fixed the start-with-Windows entry (it was missing, pointed at an old copy, or had Windows' battery and 3-day limits)");
         }
@@ -720,8 +778,13 @@ public static class ClipsService
                     || TweakEngine.State.Settings.StartWithWindows)) return true;
         var exe = Environment.ProcessPath;
         StartupTask.Delete(OldTaskName); // the name from before the rename
-        if (!on) { StartupTask.Delete(TaskName); return true; }
-        return !string.IsNullOrEmpty(exe) && StartupTask.Register(TaskName, StartupTask.Xml(exe, "--tray", atSignIn: true));
+        if (!on) { StartupTask.Delete(TaskName); StartupTask.SetRunEntry(false, null); return true; }
+        if (string.IsNullOrEmpty(exe)) return false;
+        bool task = StartupTask.Register(TaskName, StartupTask.Xml(exe, "--tray", atSignIn: true));
+        // Both: the task starts Pulse with admin rights, the startup-list entry makes sure it happens even when the
+        // task doesn't fire. Either one working is enough.
+        StartupTask.SetRunEntry(true, exe);
+        return task || StartupTask.RunEntryOk(exe);
     }
 }
 

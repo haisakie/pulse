@@ -63,7 +63,7 @@ public static class AimRoutines
         ("Pick the right difficulty", "Choose scenarios that push you without being far too hard: way-too-hard scenarios build bad habits. If a routine feels easy, move up a level."),
         ("One main routine, then your weak spot", "Keep one main routine so your scores compare day to day, and add 10 to 15 minutes on what you're worst at."),
         ("Test yourself weekly", "Play your benchmarks once a week, each scenario 5 to 10 times, and go by the average. One lucky run says little."),
-        ("Raise your worst day", "Consistency beats peaks: aim for your worst day to be better than last week's worst. Pulse shows the worst of your last 5 runs for that."),
+        ("Raise your worst day", "Consistency beats peaks: aim for your worst day to be better than last week's worst. Vanta shows the worst of your last 5 runs for that."),
         ("Stay loose", "Most players grip too hard without noticing. Spend 5 to 10 minutes a day on any scenario focusing only on staying relaxed. Binding shoot to the spacebar for a run shows how light the mouse should feel."),
         ("Settings", "25 to 35 cm per 360 suits most players (20 to 40 is the usual range), DPI between 800 and 3200, and at least 103 field of view in the trainer."),
         ("Stuck?", "If scores stop moving after hours of practice, something basic is usually off: setup, posture, grip or settings. Fix that before playing more."),

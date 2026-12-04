@@ -179,7 +179,7 @@ public partial class GamesPage : UserControl, IPage
     {
         var g = _current;
         if (g?.Custom == null) return;
-        if (!await MainWindow.Instance.Confirm($"Remove {g.Name} from your games?", "Only Pulse's list changes. The game itself stays installed.", "Remove")) return;
+        if (!await MainWindow.Instance.Confirm($"Remove {g.Name} from your games?", "Only Vanta's list changes. The game itself stays installed.", "Remove")) return;
         TweakEngine.State.CustomGames.RemoveAll(c => c.Name == g.Custom.Name && c.Exe == g.Custom.Exe);
         TweakEngine.State.GameChecklist.Remove(g.Game.Id);
         TweakEngine.Save();
@@ -250,7 +250,7 @@ public partial class GamesPage : UserControl, IPage
                 : (Suggestions.ForGenre(key, names), "");
         });
         SuggestBecause.Text = key == "foryou"
-            ? (because.Length > 0 ? because + ", you might like these." : "Install a game and Pulse will tailor this. Meanwhile, some great free ones:")
+            ? (because.Length > 0 ? because + ", you might like these." : "Install a game and Vanta will tailor this. Meanwhile, some great free ones:")
             : $"Well-reviewed {(key == "free" ? "free" : key)} games you don't have yet.";
         SuggestList.ItemsSource = list;
     }
@@ -284,9 +284,9 @@ public partial class GamesPage : UserControl, IPage
         var mon = _monitor != null ? $" and {_monitor.Current.Hz} Hz monitor" : "";
         PlanIntro.Text = g.Game.IsGeneric
             ? $"General steps for {(g.Game.IsCustom ? g.Name : "any game")}, for your {gpu}{mon}. {g.Game.Note}"
-            : $"For your {gpu}{mon}. Tick each step as you do it; Pulse remembers your progress.";
+            : $"For your {gpu}{mon}. Tick each step as you do it; Vanta remembers your progress.";
         CheckIntro.Text = g.Game.Id == "other"
-            ? "Start the game, press Check delay, and play for 30 seconds. Pulse finds the running game itself."
+            ? "Start the game, press Check delay, and play for 30 seconds. Vanta finds the running game itself."
             : $"Start {g.Name}, press Check delay, then play normally for 30 seconds. Do it before and after the checklist to see the difference.";
 
         ShowLastCheck();
@@ -375,15 +375,15 @@ public partial class GamesPage : UserControl, IPage
         if (path == null)
         {
             AutoTitle.Text = "Apply the pro settings for me";
-            AutoText.Text = $"Start {_current.Name} once and close it, so it creates its settings file. Then Pulse can set the pro video settings for you.";
+            AutoText.Text = $"Start {_current.Name} once and close it, so it creates its settings file. Then Vanta can set the pro video settings for you.";
             AutoBtn.IsEnabled = false;
             return;
         }
         AutoBtn.IsEnabled = true;
         AutoTitle.Text = undo ? "Pro settings applied" : "Apply the pro settings for me";
         AutoText.Text = undo
-            ? $"Pulse changed {TweakEngine.State.GameConfigBackups[p.GameId].Count} video settings in {_current.Name}. Undo puts your old settings back exactly."
-            : $"Pulse writes the video and performance settings from the step below straight into {_current.Name}. Your sensitivity, keybinds and crosshair are never touched.";
+            ? $"Vanta changed {TweakEngine.State.GameConfigBackups[p.GameId].Count} video settings in {_current.Name}. Undo puts your old settings back exactly."
+            : $"Vanta writes the video and performance settings from the step below straight into {_current.Name}. Your sensitivity, keybinds and crosshair are never touched.";
         AutoBtnText.Text = undo ? "Check again" : "Apply";
     }
 
@@ -397,7 +397,7 @@ public partial class GamesPage : UserControl, IPage
 
         if (LatencyPlan.RunningExes().Overlaps(g.Game.Exes))
         {
-            await MainWindow.Instance.Alert($"Close {g.Name} first", $"{g.Name} saves its settings when it closes, which would overwrite Pulse's changes. Close it completely, then press Apply again.");
+            await MainWindow.Instance.Alert($"Close {g.Name} first", $"{g.Name} saves its settings when it closes, which would overwrite Vanta's changes. Close it completely, then press Apply again.");
             return;
         }
 
@@ -407,7 +407,7 @@ public partial class GamesPage : UserControl, IPage
         var changes = p.Plan(text);
         if (changes.Count == 0)
         {
-            await MainWindow.Instance.Alert("Already set", $"{g.Name}'s settings already match the pro settings Pulse can apply." + (p.Note.Length > 0 ? "\n\n" + p.Note : ""));
+            await MainWindow.Instance.Alert("Already set", $"{g.Name}'s settings already match the pro settings Vanta can apply." + (p.Note.Length > 0 ? "\n\n" + p.Note : ""));
             return;
         }
 
@@ -415,7 +415,7 @@ public partial class GamesPage : UserControl, IPage
         var ok = await MainWindow.Instance.Confirm($"Change {g.Name}'s video settings?",
             $"This changes {changes.Count} of {g.Name}'s video and performance settings:\n\n{lines}\n\n" +
             "Your sensitivity, keybinds, crosshair, audio and field of view are NOT changed. " +
-            "Pulse saves a copy of your current settings first, and Undo puts them back exactly." +
+            "Vanta saves a copy of your current settings first, and Undo puts them back exactly." +
             (p.Note.Length > 0 ? "\n\n" + p.Note : ""), "Change settings");
         if (!ok) return;
 
@@ -439,7 +439,7 @@ public partial class GamesPage : UserControl, IPage
             await MainWindow.Instance.Alert($"Close {g.Name} first", "Close the game completely, then press Undo again.");
             return;
         }
-        if (!await MainWindow.Instance.Confirm($"Put {g.Name}'s settings back?", "Pulse restores the settings file exactly as it was before it applied the pro settings. Any video changes you made in the game since then are replaced too.", "Restore")) return;
+        if (!await MainWindow.Instance.Confirm($"Put {g.Name}'s settings back?", "Vanta restores the settings file exactly as it was before it applied the pro settings. Any video changes you made in the game since then are replaced too.", "Restore")) return;
         try
         {
             await Task.Run(() => GameConfigs.Undo(g.Game.Id));
@@ -466,14 +466,14 @@ public partial class GamesPage : UserControl, IPage
         if (_checking || _current == null) return;
         if (!PresentMonCapture.Available)
         {
-            await MainWindow.Instance.Alert("The delay recorder is missing", "PresentMon wasn't found next to Pulse. Download Pulse again from the official release so the tools folder is included.");
+            await MainWindow.Instance.Alert("The delay recorder is missing", "PresentMon wasn't found next to Pulse. Download Vanta again from the official release so the tools folder is included.");
             return;
         }
         var exe = await Task.Run(() => FindRunningExe());
         if (exe == null)
         {
             await MainWindow.Instance.Alert($"Start {(_current.Game.Id == "other" ? "your game" : _current.Name)} first",
-                "Pulse records the delay while the game is running. Start it, get into a match or the practice range, then press Check delay again.");
+                "Vanta records the delay while the game is running. Start it, get into a match or the practice range, then press Check delay again.");
             return;
         }
 
@@ -659,7 +659,7 @@ public partial class GamesPage : UserControl, IPage
         var hk = Toggle("Ctrl+Shift+O shows or hides it", () => Session.OverlayHotkey, v => { Session.OverlayHotkey = v; Changed(); });
         hk.Margin = new Thickness(0, 10, 0, 0);
         left.Children.Add(hk);
-        var note = new TextBlock { Text = Loc.T("CPU temperature isn't shown: Windows only gives it to apps that install a kernel driver, which anti-cheats flag. Pulse doesn't."), FontSize = 11.5, Foreground = (Brush)FindResource("TextFaintBrush"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0) };
+        var note = new TextBlock { Text = Loc.T("CPU temperature isn't shown: Windows only gives it to apps that install a kernel driver, which anti-cheats flag. Vanta doesn't."), FontSize = 11.5, Foreground = (Brush)FindResource("TextFaintBrush"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0) };
         left.Children.Add(note);
         grid.Children.Add(left);
 
@@ -681,7 +681,7 @@ public partial class GamesPage : UserControl, IPage
                 : r.HitchChange >= 0.15
                     ? Loc.F("{0}: no fewer hitches with Boost ({1} games with it, {2} without). It may not help on this PC.", r.Game, r.With, r.Without)
                     : Loc.F("{0}: about the same with and without Boost ({1} and {2} games).", r.Game, r.With, r.Without));
-        if (Session.Boost && lines.Count == 0) lines.Add(Loc.T("Play a few games with it on: Pulse compares your hitches with and without it here."));
+        if (Session.Boost && lines.Count == 0) lines.Add(Loc.T("Play a few games with it on: Vanta compares your hitches with and without it here."));
         BoostText.Text = string.Join("\n", lines);
         BoostText.Visibility = lines.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }

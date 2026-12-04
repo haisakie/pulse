@@ -98,13 +98,13 @@ public partial class RobloxPage : UserControl, IPage
         if (on && !await Task.Run(() => RobloxBoost.Installed))
         {
             LaunchSwitch.IsChecked = false;
-            await MainWindow.Instance.Alert("Pulse can't find Roblox", RobloxBoost.WhyNotFound());
+            await MainWindow.Instance.Alert("Vanta can't find Roblox", RobloxBoost.WhyNotFound());
             UpdateStatus();
             return;
         }
         var other = on ? RobloxBoost.ForeignLauncher() : null;
         if (other != null && !await MainWindow.Instance.Confirm(Pulse.Ui.Loc.F("{0} has Roblox's Play button", other),
-                Pulse.Ui.Loc.F("{0} rewrites Roblox's settings every time it starts Roblox, so Pulse's settings can't work alongside it. Pulse can take over the Play button and start Roblox itself; turning this off later gives the Play button back to {0}.", other), "Use Pulse"))
+                Pulse.Ui.Loc.F("{0} rewrites Roblox's settings every time it starts Roblox, so Vanta's settings can't work alongside it. Vanta can take over the Play button and start Roblox itself; turning this off later gives the Play button back to {0}.", other), "Use Vanta"))
         {
             LaunchSwitch.IsChecked = false;
             return;
@@ -133,7 +133,7 @@ public partial class RobloxPage : UserControl, IPage
         TweakEngine.AddLog("roblox", $"Applied Roblox settings to {n} version{(n == 1 ? "" : "s")}");
         MainWindow.Instance.Toast(S.LaunchThroughPulse
             ? "Applied. They'll stay applied after Roblox updates."
-            : "Applied. Turn on Launch through Pulse so they survive Roblox updates.");
+            : "Applied. Turn on Launch through Vanta so they survive Roblox updates.");
     }
 
     async void Gpu_Click(object sender, RoutedEventArgs e)
@@ -159,14 +159,14 @@ public partial class RobloxPage : UserControl, IPage
     {
         S.GameMode = GameModeSwitch.IsChecked == true;
         RobloxBoost.Save();
-        if (S.GameMode && !S.LaunchThroughPulse) MainWindow.Instance.Toast("Turn on Launch through Pulse too, so game mode starts when you press Play.", ToastKind.Info);
+        if (S.GameMode && !S.LaunchThroughPulse) MainWindow.Instance.Toast("Turn on Launch through Vanta too, so game mode starts when you press Play.", ToastKind.Info);
     }
 
     void AutoClean_Click(object sender, RoutedEventArgs e)
     {
         S.AutoClean = AutoCleanSwitch.IsChecked == true;
         RobloxBoost.Save();
-        if (S.AutoClean && !S.LaunchThroughPulse) MainWindow.Instance.Toast("Turn on Launch through Pulse too, so the cleanup runs before Roblox starts.", ToastKind.Info);
+        if (S.AutoClean && !S.LaunchThroughPulse) MainWindow.Instance.Toast("Turn on Launch through Vanta too, so the cleanup runs before Roblox starts.", ToastKind.Info);
     }
 
     // ───────── Custom font ─────────
@@ -262,7 +262,7 @@ public partial class RobloxPage : UserControl, IPage
     {
         var last = RobloxBoost.LastPlace;
         PlaceText.Text = last == null
-            ? Pulse.Ui.Loc.T("Launch a game through Pulse once and it shows up here.")
+            ? Pulse.Ui.Loc.T("Launch a game through Vanta once and it shows up here.")
             : Pulse.Ui.Loc.F("Last game you launched: place {0}", last);
         PlaceChips.Children.Clear();
         if (last != null)
@@ -433,7 +433,7 @@ public partial class RobloxPage : UserControl, IPage
 
         // Short list: the rows people recognise, then a count for the rest (an imported file can hold dozens).
         var shown = list.Where(x => !x.Name.StartsWith("Ultra Low") && !x.Name.StartsWith("Max pre-rendered")).ToList();
-        var lines = list.Count == 0 ? Pulse.Ui.Loc.T("•  Nothing: Pulse's earlier changes are put back.")
+        var lines = list.Count == 0 ? Pulse.Ui.Loc.T("•  Nothing: Vanta's earlier changes are put back.")
             : string.Join("\n", shown.Take(6).Select(x => $"•  {Pulse.Ui.Loc.T(x.Name)}"))
               + (shown.Count > 6 ? "\n" + Pulse.Ui.Loc.F("•  and {0} more", shown.Count - 6) : "");
         int shared = list.Count == 0 ? 0 : await Task.Run(NvidiaProfile.AppsInRobloxProfile);
@@ -489,9 +489,9 @@ public partial class RobloxPage : UserControl, IPage
         if (nip.Use.Count == 0) { await MainWindow.Instance.Alert("Nothing to use in that file", "Every setting in it is hardware-specific or applies to the whole PC, so there's nothing to set for Roblox."); return; }
 
         var file = Path.GetFileName(dlg.FileName);
-        var text = Pulse.Ui.Loc.F("Pulse will use {0} settings from {1}, for Roblox only.", nip.Use.Count, file);
+        var text = Pulse.Ui.Loc.F("Vanta will use {0} settings from {1}, for Roblox only.", nip.Use.Count, file);
         if (!nip.ForRoblox && nip.ProfileName.Length > 0)
-            text += "\n\n" + Pulse.Ui.Loc.F("The file was made for NVIDIA's \"{0}\" profile. Pulse applies it to Roblox only, so your other games don't change.", nip.ProfileName);
+            text += "\n\n" + Pulse.Ui.Loc.F("The file was made for NVIDIA's \"{0}\" profile. Vanta applies it to Roblox only, so your other games don't change.", nip.ProfileName);
         if (nip.Skipped > 0)
             text += "\n\n" + Pulse.Ui.Loc.F("Left out {0} that don't belong in one game's profile: SLI, Optimus and 3D Vision switches, settings for the whole PC, and unnamed IDs.", nip.Skipped);
         text += "\n\n" + Pulse.Ui.Loc.T("Undo puts Roblox's old values back.");

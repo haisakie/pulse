@@ -178,6 +178,6 @@ public static class StartupManager
         var t = text.ToLowerInvariant();
         foreach (var (match, kind, advice) in Known)
             if (t.Contains(match)) return (kind, advice);
-        return ("Unknown", "Not a program Pulse recognizes. Check the publisher below; if it's unsigned or you don't recognize it, run the startup check on the Security page.");
+        return ("Unknown", "Not a program Vanta recognizes. Check the publisher below; if it's unsigned or you don't recognize it, run the startup check on the Security page.");
     }
 }

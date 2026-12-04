@@ -35,6 +35,11 @@ public static class TrayIcon
 
     [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern bool Shell_NotifyIcon(int msg, ref NOTIFYICONDATA data);
     [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int RegisterWindowMessage(string name);
+    /// <summary>Explorer sends this when the taskbar comes back (Explorer restarted or crashed): icons must be added again.</summary>
+    static readonly int TaskbarCreated = RegisterWindowMessage("TaskbarCreated");
+    [DllImport("user32.dll")] static extern bool ChangeWindowMessageFilterEx(IntPtr hwnd, int msg, int action, IntPtr changeInfo);
+    const int MSGFLT_ALLOW = 1;
     [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern int ExtractIconEx(string file, int index, IntPtr[] large, IntPtr[] small, int count);
 
     static HwndSource _window;
@@ -105,15 +110,29 @@ public static class TrayIcon
         uID = 1,
         uCallbackMessage = WM_APP_TRAY,
         hIcon = _icon,
-        szTip = Loc.T("Pulse: Clips is on"),
+        szTip = Loc.T("Vanta: Clips is on"),
         szInfo = "", szInfoTitle = "",
     };
 
     static HwndSource Create()
     {
-        var w = new HwndSource(new HwndSourceParameters("Pulse tray") { WindowStyle = 0, Width = 0, Height = 0 });
+        var w = new HwndSource(new HwndSourceParameters("Vanta tray") { WindowStyle = 0, Width = 0, Height = 0 });
+        // Pulse runs as admin and Explorer doesn't: Windows drops Explorer's messages to an admin window unless they're
+        // allowed, which left the icon dead after Explorer restarted (and on some PCs, clicks on it did nothing).
+        try
+        {
+            if (TaskbarCreated != 0) ChangeWindowMessageFilterEx(w.Handle, TaskbarCreated, MSGFLT_ALLOW, IntPtr.Zero);
+            ChangeWindowMessageFilterEx(w.Handle, WM_APP_TRAY, MSGFLT_ALLOW, IntPtr.Zero);
+        }
+        catch { }
         w.AddHook((IntPtr hwnd, int msg, IntPtr wp, IntPtr lp, ref bool handled) =>
         {
+            if (msg == TaskbarCreated && TaskbarCreated != 0)
+            {
+                // The icon vanished with the old taskbar: put it back, or Pulse would keep running with no way to reach it.
+                if (_shown) { _shown = false; Show(); }
+                return IntPtr.Zero;
+            }
             if (msg == WM_APP_TRAY)
             {
                 int ev = lp.ToInt32() & 0xFFFF;
@@ -138,12 +157,12 @@ public static class TrayIcon
             return mi;
         }
         menu.Items.Add(Item("Save clip", () => _ = ClipsService.SaveClip()));
-        menu.Items.Add(Item("Open Pulse", () => OpenRequested?.Invoke()));
+        menu.Items.Add(Item("Open Vanta", () => OpenRequested?.Invoke()));
         var startup = new MenuItem { Header = Loc.T("Start with Windows"), IsCheckable = true, IsChecked = AppStartup.IsOn };
         startup.Click += (_, _) => AppStartup.Set(startup.IsChecked);
         menu.Items.Add(startup);
         menu.Items.Add(new Separator());
-        menu.Items.Add(Item("Quit Pulse", () => QuitRequested?.Invoke()));
+        menu.Items.Add(Item("Quit Vanta", () => QuitRequested?.Invoke()));
         menu.IsOpen = true;
     }
 }

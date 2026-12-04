@@ -371,7 +371,7 @@ public static class BrawlhallaMods
             using (var fs = File.Create(path)) enc.Save(fs);
             sheet.Parts[name] = new SheetPart(part, Sha(path));
         }
-        if (sheet.Parts.Count == 0) throw new InvalidDataException(Ui.Loc.T("Pulse couldn't draw this skin's parts."));
+        if (sheet.Parts.Count == 0) throw new InvalidDataException(Ui.Loc.T("Vanta couldn't draw this skin's parts."));
         File.WriteAllText(Path.Combine(dir, SkinManifest), JsonSerializer.Serialize(sheet, new JsonSerializerOptions { WriteIndented = true }));
         return dir;
     }
@@ -681,7 +681,7 @@ public static class BrawlhallaMods
     {
         if (new FileInfo(path).Length > 250_000_000) throw new InvalidDataException(Ui.Loc.T("That look file is too big."));
         using var zip = System.IO.Compression.ZipFile.OpenRead(path);
-        var entry = zip.GetEntry("look.json") ?? throw new InvalidDataException(Ui.Loc.T("That isn't a Pulse look file."));
+        var entry = zip.GetEntry("look.json") ?? throw new InvalidDataException(Ui.Loc.T("That isn't a Vanta look file."));
         BhLook look;
         using (var r = new StreamReader(entry.Open())) look = JsonSerializer.Deserialize<BhLook>(r.ReadToEnd()) ?? throw new InvalidDataException(Ui.Loc.T("That isn't a Pulse look file."));
         var styles = new List<SharedStyle>();
@@ -1133,7 +1133,7 @@ public static class BrawlhallaMods
             }
         }
         else if (ModTypes.Contains(ext)) files.Add((Path.GetFileName(path), File.ReadAllBytes(path)));
-        else throw new InvalidDataException(Ui.Loc.T("Pulse installs mods as .zip, .swf, .jpg or .png files."));
+        else throw new InvalidDataException(Ui.Loc.T("Vanta installs mods as .zip, .swf, .jpg or .png files."));
 
         var game = GameFiles();
         var mod = new BhInstalled { Name = Path.GetFileNameWithoutExtension(path) };
@@ -1461,7 +1461,7 @@ public static class BrawlhallaMods
         foreach (var rel in TouchedFiles())
         {
             try { ApplyFile(rel); }
-            catch (UnauthorizedAccessException) { return Ui.Loc.T("Windows didn't let Pulse change Brawlhalla's files. Run Pulse as administrator and try again."); }
+            catch (UnauthorizedAccessException) { return Ui.Loc.T("Windows didn't let Vanta change Brawlhalla's files. Run Vanta as administrator and try again."); }
             catch (Exception ex) { problems.Add($"{rel}: {ex.Message}"); }
         }
         TweakEngine.Save();

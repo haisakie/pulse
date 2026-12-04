@@ -11,7 +11,9 @@ namespace Pulse.Core;
 /// </summary>
 public static class StartMenu
 {
-    public const string ShortcutName = "Pulse.lnk";
+    public const string ShortcutName = "Vanta.lnk";
+    /// <summary>The name before the rename to Vanta: moved to the new name (so Windows Search says Vanta), never left twice.</summary>
+    const string OldShortcutName = "Pulse.lnk";
 
     public static string ShortcutPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), ShortcutName);
 
@@ -24,10 +26,18 @@ public static class StartMenu
     /// <summary>Creates the desktop shortcut, or fixes it if Pulse.exe moved.</summary>
     public static bool EnsureDesktop() => Ensure(DesktopPath);
 
-    public static bool DesktopExists => File.Exists(DesktopPath);
+    public static bool DesktopExists => File.Exists(DesktopPath) || File.Exists(Path.Combine(Path.GetDirectoryName(DesktopPath)!, OldShortcutName));
 
     static bool Ensure(string path)
     {
+        // The shortcut from before the rename: if it's ours (it opens a Pulse.exe), it's replaced by the Vanta one.
+        try
+        {
+            var old = Path.Combine(Path.GetDirectoryName(path)!, OldShortcutName);
+            var t = Target(old);
+            if (t != null && Path.GetFileName(t).Equals("Pulse.exe", StringComparison.OrdinalIgnoreCase)) File.Delete(old);
+        }
+        catch { }
         try
         {
             var exe = Environment.ProcessPath;
@@ -39,7 +49,7 @@ public static class StartMenu
             link.SetPath(exe);
             link.SetWorkingDirectory(Path.GetDirectoryName(exe)!);
             link.SetIconLocation(exe, 0);
-            link.SetDescription("Pulse");
+            link.SetDescription("Vanta");
             ((IPersistFile)link).Save(path, true);
             Marshal.FinalReleaseComObject(link);
             return true;
@@ -52,8 +62,11 @@ public static class StartMenu
     {
         try
         {
-            var t = Target(ShortcutPath);
-            if (t != null && Path.GetFileName(t).Equals("Pulse.exe", StringComparison.OrdinalIgnoreCase)) File.Delete(ShortcutPath);
+            foreach (var lnk in new[] { ShortcutPath, Path.Combine(Path.GetDirectoryName(ShortcutPath)!, OldShortcutName) })
+            {
+                var t = Target(lnk);
+                if (t != null && Path.GetFileName(t).Equals("Pulse.exe", StringComparison.OrdinalIgnoreCase)) File.Delete(lnk);
+            }
         }
         catch { }
     }

@@ -139,7 +139,7 @@ public partial class ValorantPage
         top.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var left = new StackPanel();
         left.Children.Add(Heading("Wishlist"));
-        left.Children.Add(Dim(Loc.T("Add skins you want. After each store refresh, while the Riot Client is open, Pulse checks your store and Night Market and tells you when one is there."), 12.5, 4));
+        left.Children.Add(Dim(Loc.T("Add skins you want. After each store refresh, while the Riot Client is open, Vanta checks your store and Night Market and tells you when one is there."), 12.5, 4));
         top.Children.Add(left);
         var alerts = new CheckBox { Style = (Style)FindResource("Switch"), IsChecked = S.WishlistAlerts, Content = Loc.T("Notify me"), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(16, 2, 0, 0), Foreground = Res("TextBrush") };
         alerts.Click += (_, _) => { S.WishlistAlerts = alerts.IsChecked == true; TweakEngine.Save(); };

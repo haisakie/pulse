@@ -99,7 +99,7 @@ public sealed class MacroEngine : IDisposable
         _stop = false;
         Phys.Start();
         lock (_trig) _trig.Clear();
-        _super = new Thread(Supervise) { IsBackground = true, Name = "Pulse macros", Priority = ThreadPriority.AboveNormal };
+        _super = new Thread(Supervise) { IsBackground = true, Name = "Vanta macros", Priority = ThreadPriority.AboveNormal };
         _super.Start();
         Changed?.Invoke("on");
     }
@@ -267,7 +267,7 @@ public sealed class MacroEngine : IDisposable
         readonly Func<double> _frameMs;
         public Runner(MacroDef def, WindowsInput sink, bool oneShot, Func<double> frameMs) { _def = def; Sink = sink; _oneShot = oneShot; _frameMs = frameMs; }
 
-        public void Start() => new Thread(Body) { IsBackground = true, Name = "Pulse macro: " + _def.Name, Priority = ThreadPriority.Highest }.Start();
+        public void Start() => new Thread(Body) { IsBackground = true, Name = "Vanta macro: " + _def.Name, Priority = ThreadPriority.Highest }.Start();
 
         public void Stop() => Sink.Stopped = true;
 
@@ -390,7 +390,7 @@ public sealed class MacroEngine : IDisposable
         public void Start()
         {
             Alive = true;
-            _thread = new Thread(Body, 16 * 1024 * 1024) { IsBackground = true, Name = "Pulse script: " + _def.Name, Priority = ThreadPriority.Highest }; // deep Lua recursion needs room
+            _thread = new Thread(Body, 16 * 1024 * 1024) { IsBackground = true, Name = "Vanta script: " + _def.Name, Priority = ThreadPriority.Highest }; // deep Lua recursion needs room
             _thread.Start();
         }
 

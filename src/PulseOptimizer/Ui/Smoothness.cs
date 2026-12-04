@@ -31,9 +31,9 @@ public static class Smoothness
         }
         catch { }
         int tier = RenderCapability.Tier >> 16;
-        Write($"--- Pulse {Core.Clips.Ffmpeg.AppVersion} started. Drawing: {(tier == 2 ? "graphics card" : tier == 1 ? "partly graphics card" : "CPU only (software)")}; " +
+        Write($"--- Vanta {Core.Clips.Ffmpeg.AppVersion} started. Drawing: {(tier == 2 ? "graphics card" : tier == 1 ? "partly graphics card" : "CPU only (software)")}; " +
               $"screen {RefreshRate()} Hz; Windows {Environment.OSVersion.Version}; {Environment.ProcessorCount} threads");
-        var watch = new Thread(Watchdog) { IsBackground = true, Name = "Pulse smoothness watch", Priority = ThreadPriority.BelowNormal };
+        var watch = new Thread(Watchdog) { IsBackground = true, Name = "Vanta smoothness watch", Priority = ThreadPriority.BelowNormal };
         watch.Start();
         // Every piece of work the window does, timed: anything over 60 ms is written down with what it was.
         _ui.Hooks.OperationStarted += (_, e) => _started[e.Operation] = Stopwatch.GetTimestamp();

@@ -92,7 +92,7 @@ public sealed class MouseHost : IDisposable
 
     MouseHost(string script)
     {
-        _thread = new Thread(() => Loop(script)) { IsBackground = true, Name = "Pulse mouse" };
+        _thread = new Thread(() => Loop(script)) { IsBackground = true, Name = "Vanta mouse" };
         _thread.Start();
     }
 

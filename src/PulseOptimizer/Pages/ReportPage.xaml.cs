@@ -77,7 +77,7 @@ public partial class ReportPage : UserControl, IPage
         if (games.Count == 0)
         {
             sp.Children.Add(Dim(R.TrackPlay
-                ? Loc.T("No games played this week yet. Pulse counts your play time (and FPS, if that's on) by itself while you play.")
+                ? Loc.T("No games played this week yet. Vanta counts your play time (and FPS, if that's on) by itself while you play.")
                 : Loc.T("Play time tracking is off. Turn it on below to get a weekly report."), 12.5, 12));
             return Card(sp);
         }
@@ -179,7 +179,7 @@ public partial class ReportPage : UserControl, IPage
     {
         var sp = new StackPanel();
         sp.Children.Add(Heading("Did your tweaks help?"));
-        sp.Children.Add(Dim(Loc.T("Your games right before you last applied tweaks in Pulse, against the ones after. Real games vary a lot (maps, fights, who's on screen), so small differences mean little; a few more games make it surer."), 12.5, 4));
+        sp.Children.Add(Dim(Loc.T("Your games right before you last applied tweaks in Vanta, against the ones after. Real games vary a lot (maps, fights, who's on screen), so small differences mean little; a few more games make it surer."), 12.5, 4));
         foreach (var c in changes.OrderByDescending(c => c.SessionsAfter))
         {
             var row = new StackPanel { Margin = new Thickness(0, 14, 0, 0) };
@@ -219,7 +219,7 @@ public partial class ReportPage : UserControl, IPage
             if (c.Worse)
                 row.Children.Add(Dim(c.What == "driver"
                     ? Loc.T("If it keeps happening, a clean reinstall of the driver often fixes it (see the PC guide's clean driver guide), or go back to the previous driver until the next one is out.")
-                    : Loc.T("Windows updates sometimes reset graphics settings: check Game Mode, Hardware-accelerated GPU scheduling and your power plan, or run Pulse's Diagnose."), 12, 6));
+                    : Loc.T("Windows updates sometimes reset graphics settings: check Game Mode, Hardware-accelerated GPU scheduling and your power plan, or run Vanta's Diagnose."), 12, 6));
             if (c.SessionsAfter < 4) row.Children.Add(Faint(Loc.F("Based on {0} sessions since the update; a few more will make it surer.", c.SessionsAfter), 11.5, 4));
             sp.Children.Add(row);
         }
@@ -314,7 +314,7 @@ public partial class ReportPage : UserControl, IPage
     FrameworkElement SettingsCard()
     {
         var sp = new StackPanel();
-        sp.Children.Add(Heading("What Pulse keeps"));
+        sp.Children.Add(Heading("What Vanta keeps"));
         sp.Children.Add(Row("Count play time", "Which game you play and for how long. Kept on this PC only, 13 weeks back.", R.TrackPlay, v => { R.TrackPlay = v; GameSessionService.Refresh(); }));
         sp.Children.Add(Row("Count FPS while you play", "Uses the same frame counter as the overlay (PresentMon), quietly in the background while a game runs. Very light, but you can turn it off.", R.TrackFps, v => { R.TrackFps = v; GameSessionService.Refresh(); }));
         sp.Children.Add(Row("Show a summary when a game closes", "Your frame rate, hitches and how it compares with your last games, as a small Windows notification.", R.SummaryAfterGame, v => R.SummaryAfterGame = v));

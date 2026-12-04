@@ -33,7 +33,7 @@ public static class StutterCheck
     /// <summary>The plain-words verdict. <paramref name="busy"/> is each background app's CPU use (% of one core) per second of the capture.</summary>
     public static (string Verdict, string Detail) Explain(List<Hitch> hitches, double seconds, Dictionary<string, double[]> busy)
     {
-        if (hitches.Count == 0) return ("Smooth: no stutters found.", "Every frame arrived close to on time while Pulse was watching.");
+        if (hitches.Count == 0) return ("Smooth: no stutters found.", "Every frame arrived close to on time while Vanta was watching.");
         double perMinute = hitches.Count / Math.Max(seconds, 1) * 60;
         string how = Ui.Loc.F("{0} stutters in {1} s (worst {2} ms).", hitches.Count, Math.Round(seconds), Math.Round(hitches.Max(h => h.Ms)));
 

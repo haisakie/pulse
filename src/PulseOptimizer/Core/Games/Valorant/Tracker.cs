@@ -54,6 +54,9 @@ public sealed class Profile
     public List<string> PendingIds = new();
     public int HistoryNext;
     public bool HistoryEnd;
+    /// <summary>Looked up on the web (HenrikDev API) instead of through the Riot Client, and the player's region there.</summary>
+    public bool Web;
+    public string Region;
 }
 
 /// <summary>
@@ -572,9 +575,9 @@ public static class Tracker
         // Win rate in the matches Pulse sees (when the account's act win rate didn't already count).
         if (!actWinCounted && t.Matches >= 8)
         {
-            if (t.WinPct >= 75) { score += 40; signs.Add(Pulse.Ui.Loc.F("Won {0:0}% of the {1} matches Pulse saw", t.WinPct, t.Matches)); }
-            else if (t.WinPct >= 65) { score += 25; signs.Add(Pulse.Ui.Loc.F("Won {0:0}% of the {1} matches Pulse saw", t.WinPct, t.Matches)); }
-            else if (t.WinPct >= 58) { score += 10; signs.Add(Pulse.Ui.Loc.F("Won {0:0}% of the {1} matches Pulse saw", t.WinPct, t.Matches)); }
+            if (t.WinPct >= 75) { score += 40; signs.Add(Pulse.Ui.Loc.F("Won {0:0}% of the {1} matches Vanta saw", t.WinPct, t.Matches)); }
+            else if (t.WinPct >= 65) { score += 25; signs.Add(Pulse.Ui.Loc.F("Won {0:0}% of the {1} matches Vanta saw", t.WinPct, t.Matches)); }
+            else if (t.WinPct >= 58) { score += 10; signs.Add(Pulse.Ui.Loc.F("Won {0:0}% of the {1} matches Vanta saw", t.WinPct, t.Matches)); }
         }
         if (t.Matches >= 5)
         {

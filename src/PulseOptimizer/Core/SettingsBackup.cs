@@ -79,7 +79,7 @@ public static class SettingsBackup
             using var zip = ZipFile.OpenRead(path);
             var info = JsonNode.Parse(Read(zip, InfoEntry) ?? "{}");
             var text = Read(zip, SettingsEntry);
-            if ((string)info?["app"] != "Pulse" || text == null) return "That file isn't a Pulse settings backup.";
+            if ((string)info?["app"] != "Pulse" || text == null) return "That file isn't a Vanta settings backup.";
             // Pictures and sounds were saved under the old PC's data folder: point them at this one.
             var oldDir = (string)info["dataDir"];
             if (!string.IsNullOrEmpty(oldDir)) text = text.Replace(JsonEncodedText.Encode(oldDir).ToString(), JsonEncodedText.Encode(TweakEngine.DataDir).ToString());

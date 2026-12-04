@@ -38,7 +38,7 @@ public class InstantLinksTests
         var now = new DateTime(2026, 11, 26, 12, 0, 0, DateTimeKind.Utc);
         var links = new Dictionary<string, Pulse.Core.Clips.SharedLink>(StringComparer.OrdinalIgnoreCase)
         {
-            ["shared.mp4"] = new() { Id = "a", Expires = now.AddDays(5) },
+            ["shared.mp4"] = new() { Id = "a", Expires = DateTime.UtcNow.AddDays(5) },   // Expired reads the real clock
             ["old ready.mp4"] = new() { Id = "b", Unshared = true, MadeUtc = now.AddHours(-4), Expires = now.AddDays(6) },
             ["new ready.mp4"] = new() { Id = "c", Unshared = true, MadeUtc = now.AddHours(-1), Expires = now.AddDays(6) },
         };

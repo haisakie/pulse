@@ -22,10 +22,10 @@ public partial class ValorantPage
     {
         var s = ColorSet;
         var sp = new StackPanel();
-        sp.Children.Add(Heading("Pulse Color"));
-        sp.Children.Add(Dim(Loc.T("Looks made for VALORANT, so enemies are easier to spot. Pulse puts your look on only while the game is in front, and puts your own colours back when you leave it."), 12.5, 4));
+        sp.Children.Add(Heading("Vanta Color"));
+        sp.Children.Add(Dim(Loc.T("Looks made for VALORANT, so enemies are easier to spot. Vanta puts your look on only while the game is in front, and puts your own colours back when you leave it."), 12.5, 4));
 
-        var on = new CheckBox { Style = (Style)FindResource("Switch"), IsChecked = s.Enabled, Content = Loc.T("Use Pulse Color in VALORANT"), Margin = new Thickness(0, 16, 0, 0), Foreground = Res("TextBrush") };
+        var on = new CheckBox { Style = (Style)FindResource("Switch"), IsChecked = s.Enabled, Content = Loc.T("Use Vanta Color in VALORANT"), Margin = new Thickness(0, 16, 0, 0), Foreground = Res("TextBrush") };
         on.Checked += (_, _) => { s.Enabled = true; TweakEngine.Save(); VibranceService.Refresh(); };
         on.Unchecked += (_, _) => { s.Enabled = false; TweakEngine.Save(); VibranceService.Refresh(); };
         sp.Children.Add(on);
@@ -78,8 +78,8 @@ public partial class ValorantPage
         // Preview on the player's own screenshot.
         var pv = new StackPanel();
         pv.Children.Add(Heading("Preview"));
-        pv.Children.Add(Dim(_colorShot != null ? Loc.T("Your latest VALORANT screenshot: drag the line to compare. Left is how it looks now, right is with Pulse Color.")
-            : Loc.T("Take a screenshot in VALORANT with Pulse's screenshot key (or add any picture) to see your look on it. For now, a test picture."), 12.5, 4));
+        pv.Children.Add(Dim(_colorShot != null ? Loc.T("Your latest VALORANT screenshot: drag the line to compare. Left is how it looks now, right is with Vanta Color.")
+            : Loc.T("Take a screenshot in VALORANT with Vanta's screenshot key (or add any picture) to see your look on it. For now, a test picture."), 12.5, 4));
         pv.Children.Add(PreviewBox());
         var pick = Btn("Use another picture");
         pick.HorizontalAlignment = HorizontalAlignment.Left;
@@ -95,7 +95,7 @@ public partial class ValorantPage
         var card = VibranceService.Card;
         Root.Children.Add(Faint(card != null
             ? Loc.F("Uses your {0} graphics card's vibrance and Windows' screen colour curves. Your own settings are kept and put back. Nothing in the game is changed.", card.Card)
-            : Loc.T("Uses Windows' screen colour curves (Pulse didn't find a vibrance control on this graphics card, so colour boost is lighter). Nothing in the game is changed."), 11.5, 12));
+            : Loc.T("Uses Windows' screen colour curves (Vanta didn't find a vibrance control on this graphics card, so colour boost is lighter). Nothing in the game is changed."), 11.5, 12));
     }
 
     Image _previewAfter;

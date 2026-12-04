@@ -218,7 +218,7 @@ public static class GameSessionService
     static void RegisterHotkey()
     {
         if (_hotkey != null || !S.OverlayHotkey) return;
-        _hotkey = new HwndSource(new HwndSourceParameters("Pulse overlay hotkey") { Width = 0, Height = 0, WindowStyle = 0, ParentWindow = new IntPtr(-3) });
+        _hotkey = new HwndSource(new HwndSourceParameters("Vanta overlay hotkey") { Width = 0, Height = 0, WindowStyle = 0, ParentWindow = new IntPtr(-3) });
         _hotkey.AddHook((IntPtr h, int msg, IntPtr w, IntPtr l, ref bool handled) =>
         {
             if (msg == 0x0312 && w.ToInt32() == HotkeyId)

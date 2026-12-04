@@ -32,6 +32,16 @@ public partial class App : Application
             return;
         }
 
+        // Started from Windows' startup list without admin rights: never show an admin prompt at sign-in. If the
+        // sign-in task already started Pulse, there's nothing to do; otherwise ask that task to start it now.
+        // (Only the startup-list copy does this: the task's own copy never asks the task again, so it can't loop.)
+        if (!IsAdmin() && e.Args.Contains("--from-startup-list", StringComparer.OrdinalIgnoreCase))
+        {
+            if (!OtherPulseRunning()) Core.StartupTask.RunNow(Ui.ClipsService.TaskName);
+            Shutdown();
+            return;
+        }
+
         // The app itself changes system settings, so it runs as administrator.
         if (!IsAdmin() && !e.Args.Contains("--tune-up", StringComparer.OrdinalIgnoreCase))
         {
@@ -58,12 +68,20 @@ public partial class App : Application
         // A different copy (a new version downloaded somewhere else, or the same file replaced) takes over: the old
         // one, often hidden in the tray, closes so it no longer holds its file ("File In Use") or runs old code.
         bool restarted = e.Args.Contains("--restarted", StringComparer.OrdinalIgnoreCase);
-        if (!ClaimSingleInstance(restarted))
+        // A Pulse that is quitting (its recorder still finishing) holds the lock for a few seconds: wait for it
+        // instead of asking it to show a window it's closing.
+        if (!ClaimSingleInstance(restarted) && !(IsExiting() && ClaimSingleInstance(true, 90_000)))
         {
             if (RunningIsOtherCopy())
             {
                 try { EventWaitHandle.OpenExisting(QuitEventName).Set(); } catch { }
-                if (!ClaimSingleInstance(true, 20_000)) { Shutdown(); return; }
+                if (!ClaimSingleInstance(true, 90_000)) { Shutdown(); return; }
+            }
+            else if (e.Args.Contains("--tray", StringComparer.OrdinalIgnoreCase))
+            {
+                // Both sign-in entries fired: the first one already started Pulse in the tray. Stay quiet.
+                Shutdown();
+                return;
             }
             else
             {
@@ -116,7 +134,7 @@ public partial class App : Application
         var st0 = Core.TweakEngine.State.Settings;
         bool tray = e.Args.Contains("--tray", StringComparer.OrdinalIgnoreCase) &&
                     (Core.TweakEngine.State.Clips is { Enabled: true } || Ui.MacroService.Options.StartWithWindows || (st0.StartWithWindows && st0.StartInTray));
-        if (tray) { Ui.TrayIcon.Show(); StartServices(); }
+        if (tray) { Core.TweakEngine.AddLog("app", "Started with Windows, in the tray"); Ui.TrayIcon.Show(); StartServices(); }
         else
         {
             window.Show();
@@ -132,11 +150,11 @@ public partial class App : Application
                 {
                     st.AskedStartWithWindows = true;
                     Core.TweakEngine.Save();
-                    if (!Ui.AppStartup.IsOn && await window.Confirm(Ui.Loc.T("Start Pulse with Windows?"),
-                            Ui.Loc.T("Pulse can open quietly in the tray when you sign in, so your clips, macros, crosshair, GPU tune and match recaps are ready before you start a game. You can change this any time in Settings."),
+                    if (!Ui.AppStartup.IsOn && await window.Confirm(Ui.Loc.T("Start Vanta with Windows?"),
+                            Ui.Loc.T("Vanta can open quietly in the tray when you sign in, so your clips, macros, crosshair, GPU tune and match recaps are ready before you start a game. You can change this any time in Settings."),
                             Ui.Loc.T("Turn on"), Ui.Loc.T("Not now")))
                     {
-                        if (Ui.AppStartup.Set(true)) window.Toast(Ui.Loc.T("Pulse will start with Windows, in the tray."));
+                        if (Ui.AppStartup.Set(true)) window.Toast(Ui.Loc.T("Vanta will start with Windows, in the tray."));
                         else window.Toast(Ui.Loc.T("Windows didn't allow it."), ToastKind.Warning);
                     }
                     await Task.Delay(1500);
@@ -149,8 +167,8 @@ public partial class App : Application
                         Ui.Loc.T("Pulse needs admin rights to change system settings, so Windows asks every time you open it. Pulse can open with them straight away instead, using a Windows Task Scheduler entry. You can turn this off any time in Undo & restore."),
                         Ui.Loc.T("Skip it"), Ui.Loc.T("Keep asking")))
                 {
-                    if (Core.Elevation.Enable()) { Core.TweakEngine.AddLog("app", "Opens without the admin prompt"); window.Toast("Done. Next time Pulse opens without the admin prompt."); }
-                    else window.Toast("Windows didn't allow it. Pulse will keep asking.", ToastKind.Warning);
+                    if (Core.Elevation.Enable()) { Core.TweakEngine.AddLog("app", "Opens without the admin prompt"); window.Toast("Done. Next time Vanta opens without the admin prompt."); }
+                    else window.Toast("Windows didn't allow it. Vanta will keep asking.", ToastKind.Warning);
                 }
             }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         }
@@ -161,7 +179,38 @@ public partial class App : Application
     static Mutex _instance;
 
     const string QuitEventName = @"Local\PulseOptimizer.Quit";
+    const string ExitingEventName = @"Local\PulseOptimizer.Exiting";
+    static EventWaitHandle _exitingEvent;
+
+    /// <summary>This Pulse started quitting: a launch from now on waits for it to finish instead of poking it.</summary>
+    internal static void MarkExiting()
+    {
+        try { (_exitingEvent ??= new EventWaitHandle(false, EventResetMode.ManualReset, ExitingEventName)).Set(); } catch { }
+    }
+
+    static bool IsExiting()
+    {
+        try
+        {
+            if (!EventWaitHandle.TryOpenExisting(ExitingEventName, out var ev)) return false;
+            using (ev) return ev.WaitOne(0);
+        }
+        catch { return false; }
+    }
     static string InstanceFile => System.IO.Path.Combine(Core.TweakEngine.DataDir, "running.txt");
+
+    /// <summary>Is a Pulse already running? (An admin copy's lock can't be opened from a normal one: that means yes.)</summary>
+    static bool OtherPulseRunning()
+    {
+        try
+        {
+            if (!Mutex.TryOpenExisting(MutexName, out var m)) return false;
+            m.Dispose();
+            return true;
+        }
+        catch (UnauthorizedAccessException) { return true; }
+        catch { return false; }
+    }
 
     static bool ClaimSingleInstance(bool restarted, int waitMs = 10_000)
     {
@@ -200,8 +249,8 @@ public partial class App : Application
         var t = new Thread(() =>
         {
             ev.WaitOne();
-            Dispatcher.BeginInvoke(() => { window.PrepareForExit(); window.QuitApp(); Shutdown(); });
-        }) { IsBackground = true, Name = "Pulse takeover listener" };
+            Dispatcher.BeginInvoke(() => window.QuitApp());
+        }) { IsBackground = true, Name = "Vanta takeover listener" };
         t.Start();
     }
 
@@ -215,7 +264,7 @@ public partial class App : Application
                 ev.WaitOne();
                 Dispatcher.BeginInvoke(window.ShowFromTray);
             }
-        }) { IsBackground = true, Name = "Pulse show listener" };
+        }) { IsBackground = true, Name = "Vanta show listener" };
         t.Start();
     }
 
@@ -251,7 +300,7 @@ public partial class App : Application
                 var text = System.IO.File.ReadAllText(path);
                 System.IO.File.WriteAllText(path, text[^50_000..]);
             }
-            System.IO.File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {kind} (Pulse {version}, thread {System.Threading.Thread.CurrentThread.Name ?? System.Threading.Thread.CurrentThread.ManagedThreadId.ToString()})\r\n{ex}\r\n\r\n");
+            System.IO.File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {kind} (Vanta {version}, thread {System.Threading.Thread.CurrentThread.Name ?? System.Threading.Thread.CurrentThread.ManagedThreadId.ToString()})\r\n{ex}\r\n\r\n");
         }
         catch { }
     }
@@ -264,6 +313,6 @@ public partial class App : Application
         if (MainWindow is Pulse.MainWindow w && w.IsLoaded)
             _ = w.Alert("Something went wrong", e.Exception.Message + "\n\nNothing was left half-changed: tweaks roll back automatically if they fail.");
         else
-            MessageBox.Show(e.Exception.ToString(), "Pulse");
+            MessageBox.Show(e.Exception.ToString(), "Vanta");
     }
 }

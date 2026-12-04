@@ -20,7 +20,7 @@ public static class OldAudioCleanup
             {
                 var file = Path.Combine(dir, name);
                 if (!File.Exists(file) || !File.ReadAllText(file).Contains("Device:", StringComparison.Ordinal)) continue;
-                File.WriteAllText(file, "# Pulse no longer changes your sound. This file is left empty on purpose." + Environment.NewLine);
+                File.WriteAllText(file, "# Vanta no longer changes your sound. This file is left empty on purpose." + Environment.NewLine);
             }
         }
         catch { }
