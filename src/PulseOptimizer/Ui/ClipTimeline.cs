@@ -92,10 +92,12 @@ public class ClipTimeline : FrameworkElement
         // Ruler: labels every "step" seconds, small ticks in between.
         double step = new[] { 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300 }.First(s => s / Duration * Width0 >= 70 || s >= 300);
         var tickPen = new Pen(faint, 1); tickPen.Freeze();
-        for (double t = 0; t <= Duration + 1e-6; t += step / 5)
+        // Counted in whole ticks (adding 0.4 over and over drifted, and labels came out as 0:03.9 and 0:19.9).
+        for (int i = 0; i * step / 5 <= Duration + 1e-6; i++)
         {
+            double t = Math.Round(i * step / 5, 3);
             double x = Math.Round(X(t)) + 0.5;
-            bool major = Math.Abs(t / step - Math.Round(t / step)) < 1e-6;
+            bool major = i % 5 == 0;
             dc.DrawLine(tickPen, new Point(x, major ? RulerH - 8 : RulerH - 4), new Point(x, RulerH));
             if (!major) continue;
             var label = new FormattedText(Label(t), CultureInfo.CurrentCulture, FlowDirection.LeftToRight, font, 11, dim, dip);
@@ -197,7 +199,7 @@ public class ClipTimeline : FrameworkElement
 
     static string Label(double t) => t >= 3600
         ? TimeSpan.FromSeconds(t).ToString(@"h\:mm\:ss", CultureInfo.InvariantCulture)
-        : t % 1 == 0 ? TimeSpan.FromSeconds(t).ToString(@"m\:ss", CultureInfo.InvariantCulture) : TimeSpan.FromSeconds(t).ToString(@"m\:ss\.f", CultureInfo.InvariantCulture);
+        : Math.Abs(t - Math.Round(t)) < 1e-6 ? TimeSpan.FromSeconds(Math.Round(t)).ToString(@"m\:ss", CultureInfo.InvariantCulture) : TimeSpan.FromSeconds(t).ToString(@"m\:ss\.f", CultureInfo.InvariantCulture);
 
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
     {

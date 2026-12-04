@@ -67,6 +67,7 @@ public sealed class TsRing : IDisposable
     sealed class Group
     {
         public double Time;                    // seconds on the ring's clock when the keyframe arrived
+        public double MinPts = double.NaN;     // earliest timestamp (s) of any stream in the group: where a clip from here starts
         public readonly List<(int Id, int Length)> Chunks = new();
         public long Length;
     }
@@ -145,7 +146,63 @@ public sealed class TsRing : IDisposable
     double _lastVideo = -1, _lastKeyframe = -1;
     // Long recordings being written to disk as they happen (the session hotkey, a VALORANT match kept for highlights).
     // Each starts at the next keyframe so its file plays from its first frame.
-    sealed class Tap { public Stream Out; public bool WaitsForKey = true; public double FirstKey = -1; }
+    sealed class Tap { public Stream Out; public bool WaitsForKey = true; public double FirstKey = -1, FirstPts = double.NaN; }
+
+    // ── When things were really captured ──
+    // A packet reaches Vanta a little after its frame was captured (encoding, FFmpeg lining sound up with the
+    // picture, the pipe), and how long varies from moment to moment (often 100+ ms, sometimes much more). Clips used
+    // to place keys, clicks and kills by when packets arrived, so they showed up early. Every packet carries its
+    // capture timestamp (PTS), so: capture time on the ring's clock = PTS + offset, where the offset is the smallest
+    // (arrival − PTS) seen, i.e. the fastest a frame has ever come through, a few milliseconds over the true moment.
+    double _ptsOffset = double.NaN, _offsetAt, _lastVideoPts = double.NaN;
+    long _lastRawPts = -1, _wraps;
+
+    /// <summary>The PTS (seconds, unwrapped) a packet starting a PES carries, or NaN.</summary>
+    double PtsOf(ReadOnlySpan<byte> p)
+    {
+        if ((p[1] & 0x40) == 0) return double.NaN;            // not the start of a PES packet
+        int afc = (p[3] >> 4) & 0x3;
+        if ((afc & 0x1) == 0) return double.NaN;               // no payload
+        int o = 4 + ((afc & 0x2) != 0 ? 1 + p[4] : 0);
+        if (o + 14 > p.Length || p[o] != 0 || p[o + 1] != 0 || p[o + 2] != 1) return double.NaN;
+        if ((p[o + 7] & 0x80) == 0) return double.NaN;         // no PTS
+        int b = o + 9;
+        long raw = ((long)(p[b] >> 1) & 0x7) << 30 | (long)p[b + 1] << 22 | (long)(p[b + 2] >> 1) << 15 | (long)p[b + 3] << 7 | (long)(p[b + 4] >> 1);
+        // 33 bits at 90 kHz wraps every 26.5 hours: count wraps so long sessions keep counting up.
+        if (_lastRawPts >= 0 && raw < _lastRawPts - (1L << 32)) _wraps++;
+        else if (_lastRawPts >= 0 && raw > _lastRawPts + (1L << 32) && _wraps > 0) return (raw + (_wraps - 1) * (1L << 33)) / 90000.0;
+        _lastRawPts = raw;
+        return (raw + _wraps * (1L << 33)) / 90000.0;
+    }
+
+    /// <summary>Ring-clock time a stream timestamp was captured at, or NaN before any picture arrived.</summary>
+    double CaptureOf(double pts) => double.IsNaN(_ptsOffset) || double.IsNaN(pts) ? double.NaN : pts + _ptsOffset;
+
+    /// <summary>Ring-clock time the newest frame in the replay was captured, or −1.</summary>
+    public double LastCapture(double fallback)
+    {
+        lock (_gate) { var c = CaptureOf(_lastVideoPts); return double.IsNaN(c) ? fallback : c; }
+    }
+
+    /// <summary>
+    /// Ring-clock time of the very start of the clip <see cref="SaveTo"/> would write for these arguments (its earliest
+    /// timestamp, which a player shows as 0:00), or <paramref name="fallback"/> when the timestamps aren't known.
+    /// </summary>
+    public double CaptureStartFor(double seconds, double now, double fallback)
+    {
+        lock (_gate)
+        {
+            if (_groups.Count == 0) return fallback;
+            var start = _groups.First;
+            for (var g = _groups.First; g != null; g = g.Next)
+                if (now - g.Value.Time >= seconds) start = g;
+            double min = double.NaN;
+            for (var g = start; g != null; g = g.Next)
+                if (!double.IsNaN(g.Value.MinPts) && !(g.Value.MinPts >= min)) min = g.Value.MinPts;
+            var c = CaptureOf(min);
+            return double.IsNaN(c) ? fallback : c;
+        }
+    }
     readonly List<Tap> _taps = new();
 
     /// <summary>
@@ -185,7 +242,8 @@ public sealed class TsRing : IDisposable
             var t = _taps.FirstOrDefault(x => x.Out == output);
             if (t == null) return -1;
             _taps.Remove(t);
-            return t.FirstKey;
+            var c = CaptureOf(t.FirstPts);
+            return double.IsNaN(c) || t.FirstKey < 0 ? t.FirstKey : c;
         }
     }
 
@@ -261,15 +319,27 @@ public sealed class TsRing : IDisposable
         if (pid == PatPid) { _pat = p.ToArray(); _pmtPid = PmtPidFromPat(p); return; }
         if (pid == _pmtPid) { _pmt = p.ToArray(); return; }
         bool key = false;
+        double pts = PtsOf(p);
         if (pid == VideoPid)
         {
             _lastVideo = now;
+            if (!double.IsNaN(pts))
+            {
+                _lastVideoPts = pts;
+                // The smallest delay seen, let up very slowly (1 ms a second) so it follows the clocks if they drift.
+                if (!double.IsNaN(_ptsOffset)) _ptsOffset += Math.Max(0, now - _offsetAt) * 0.001;
+                _offsetAt = now;
+                double d = now - pts;
+                if (double.IsNaN(_ptsOffset) || d < _ptsOffset) _ptsOffset = d;
+            }
             if (IsKeyframeStart(p)) { key = true; _lastKeyframe = now; Flush(); _groups.AddLast(_current = new Group { Time = now }); }
         }
+        if (!double.IsNaN(pts) && _current != null && !(pts >= _current.MinPts)) _current.MinPts = pts;
         for (int t = _taps.Count - 1; t >= 0; t--)
         {
             var tap = _taps[t];
             if (key && tap.WaitsForKey) { tap.WaitsForKey = false; tap.FirstKey = now; }
+            if (!tap.WaitsForKey && !double.IsNaN(pts) && !(pts >= tap.FirstPts)) tap.FirstPts = pts;
             if (!tap.WaitsForKey)
                 try { tap.Out.Write(p); } catch { _taps.RemoveAt(t); } // disk full or removed: the replay keeps working
         }
@@ -354,6 +424,9 @@ public sealed class TsRing : IDisposable
             _bytes = 0;
             _carryLen = 0;
             _stageLen = 0;
+            _ptsOffset = _lastVideoPts = double.NaN;
+            _lastRawPts = -1;
+            _wraps = 0;
         }
     }
 

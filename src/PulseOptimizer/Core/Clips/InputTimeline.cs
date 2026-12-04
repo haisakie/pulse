@@ -95,10 +95,16 @@ public sealed class InputTimeline
         int mouse = now.Mouse, pad = now.Pad;
         var keys = new HashSet<int>(now.Keys);
         if (start != null) { mouse |= start.Mouse; pad |= start.Pad; keys.UnionWith(start.Keys); }
-        foreach (var f in Frames)
+        // Only the changes inside the window (found by halving, so this is cheap enough to run every frame).
+        int lo = 0, hi = Frames.Count - 1, first = Frames.Count;
+        while (lo <= hi)
         {
-            if (f.T <= t - window) continue;
-            if (f.T > t) break;
+            int mid = (lo + hi) / 2;
+            if (Frames[mid].T > t - window) { first = mid; hi = mid - 1; } else lo = mid + 1;
+        }
+        for (int i = first; i < Frames.Count && Frames[i].T <= t; i++)
+        {
+            var f = Frames[i];
             mouse |= f.Mouse; pad |= f.Pad; keys.UnionWith(f.Keys);
         }
         if (mouse == now.Mouse && pad == now.Pad && keys.Count == now.Keys.Length) return now;

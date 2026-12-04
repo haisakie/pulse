@@ -570,7 +570,7 @@ public static class ClipsService
         {
             var path = await _rec.Save(S.ClipsFolder, _game ?? "Desktop", seconds);
             SaveInputs(path);
-            ClipLibrary.SaveEnd(path, pressedAt);
+            ClipLibrary.SaveEnd(path, _rec?.LastEnd ?? pressedAt); // when its last frame was really captured
             if (title != null)
             {
                 S.Titles[Path.GetFileNameWithoutExtension(path)] = title;
