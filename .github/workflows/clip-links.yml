@@ -12,9 +12,9 @@ on:
     - cron: "23 * * * *"
 
 env:
-  # Links read https://vantaclips.dpdns.org/clips/<name>-<id> as soon as Cloudflare says the domain is active.
-  # Until then (and if it ever stops working) they keep the workers.dev address.
-  LINK_DOMAIN: vantaclips.dpdns.org
+  # A custom address for links (e.g. clips.example.com). Empty: links use the Worker's own workers.dev address.
+  # (vantaclips.dpdns.org was tried: many people's DNS couldn't find it, and Discord showed no preview.)
+  LINK_DOMAIN: ""
 
 jobs:
   test:
@@ -58,6 +58,7 @@ jobs:
         if: steps.check.outputs.ok == 'true' && github.event_name == 'schedule'
         id: live
         run: |
+          if [ -z "$LINK_DOMAIN" ]; then echo "done=true" >> $GITHUB_OUTPUT; exit 0; fi
           if curl -fsS --max-time 15 "https://$LINK_DOMAIN/" | grep -q "Vanta clips"; then
             echo "Links are already on $LINK_DOMAIN: nothing to do."; echo "done=true" >> $GITHUB_OUTPUT
           else
@@ -72,6 +73,11 @@ jobs:
           # With the link domain: the Worker answers there and links use it. Cloudflare refuses that until the domain
           # is active on the account; then it's deployed on workers.dev alone, exactly as before, and the hourly run
           # tries again. So links switch over by themselves the hour the domain goes live.
+          if [ -z "$LINK_DOMAIN" ]; then
+            npx wrangler deploy | tee deploy.log
+            echo "### Clip links use the workers.dev address" >> $GITHUB_STEP_SUMMARY
+            exit 0
+          fi
           sed -e "s|^PUBLIC_URL = .*|PUBLIC_URL = \"https://$LINK_DOMAIN\"|" \
               -e "/^workers_dev = true/a routes = [{ pattern = \"$LINK_DOMAIN\", custom_domain = true }]" wrangler.toml > wrangler.domain.toml
           if npx wrangler deploy -c wrangler.domain.toml 2>&1 | tee deploy.log; then
