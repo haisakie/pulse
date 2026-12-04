@@ -1,7 +1,7 @@
 // Run after a deploy, against the real server: share a 60 MB clip the way Pulse does, check its page has Discord's
 // player tags, watch it whole and in ranges (same bytes back), then delete it. Proves the free plan's limits hold
 // for a full-size clip, not just the small ones in test.mjs.
-//   node test/live.mjs https://pulse-clips.<sub>.workers.dev t.mp4
+//   node test/live.mjs https://vanta.<sub>.workers.dev t.mp4
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { randomBytes, createHash } from "node:crypto";

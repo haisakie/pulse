@@ -1,6 +1,6 @@
 # Pulse clip links: deployed by .github/workflows/clip-links.yml (see README.md).
 # Everything here is on Cloudflare's free Workers plan, which can't be billed: past a free limit, requests just fail.
-name = "pulse-clips"
+name = "vanta"
 main = "src/index.js"
 compatibility_date = "2025-06-01"
 workers_dev = true
