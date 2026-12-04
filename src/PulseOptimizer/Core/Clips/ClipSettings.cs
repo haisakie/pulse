@@ -136,6 +136,11 @@ public class ClipSettings
     public string LinkName { get; set; } = "";
     /// <summary>The name on links was filled in once (with the Windows user name, like Medal shows who clipped it).</summary>
     public bool LinkNameDefaulted { get; set; }
+    /// <summary>You picked the name on your links (or Anonymous): asked once, the first time you share.</summary>
+    public bool LinkNameChosen { get; set; }
+    /// <summary>The name links show: yours, or "Anonymous".</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string LinkAuthor => LinkNameChosen && !string.IsNullOrWhiteSpace(LinkName) ? LinkName.Trim() : "Anonymous";
     public Dictionary<string, string> Names { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>Clips shared as links, by clip file name (so sharing the same clip again reuses its link).</summary>
     public Dictionary<string, SharedLink> Links { get; set; } = new(StringComparer.OrdinalIgnoreCase);

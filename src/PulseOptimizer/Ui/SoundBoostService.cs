@@ -21,6 +21,9 @@ public static class SoundBoostService
     /// <summary>Why it isn't boosting right now (null when it is, or nothing is boosted).</summary>
     public static string Status { get; private set; }
     public static bool Running => _engine != null;
+    /// <summary>The cable in use (its name in Windows), or null when there's none.</summary>
+    public static string Cable { get; private set; }
+
 
     static Thread _thread;
     static readonly AutoResetEvent Wake = new(false);
@@ -62,14 +65,25 @@ public static class SoundBoostService
     {
         var s = S;
         var boosted = s.Apps.Where(kv => kv.Value > 1.001).ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.OrdinalIgnoreCase);
+        // The cable is found automatically (and found again if it's unplugged or Windows' default changes).
+        var devices = CoreAudio.PlaybackDevices();
+        var def = CoreAudio.DefaultPlayback();
+        if (s.AutoCable || devices.All(d => d.Id != s.CableId))
+        {
+            var best = SoundBoost.Suggest(devices, def);
+            if (best?.Id != s.CableId) { s.CableId = best?.Id; s.CableName = best?.Name; TweakEngine.Save(); }
+        }
+        if (!string.IsNullOrEmpty(s.OutputId) && devices.All(d => d.Id != s.OutputId)) { s.OutputId = null; TweakEngine.Save(); }
+        Cable = s.CableId == null ? null : devices.FirstOrDefault(d => d.Id == s.CableId).Name ?? s.CableName;
         // Apps no longer boosted (or no cable any more): back to the normal output, at full volume.
         var keepCable = boosted.Count > 0 && !string.IsNullOrEmpty(s.CableId);
+        var setupProblem = SoundBoost.Problem(s.CableId, Cable, s.OutputId, def);
         foreach (var (pid, name) in _routed.ToList())
             if (!keepCable || !boosted.ContainsKey(name) || !Alive(pid)) Restore(pid);
 
-        if (!keepCable) { StopEngine(); Status = boosted.Count > 0 ? "Pick the virtual cable to use." : null; return; }
+        if (!keepCable) { StopEngine(); Status = setupProblem; return; }
         if (!AppRouting.Supported) { StopEngine(); Status = "Sound boost needs Windows 10 (April 2018 update) or newer."; return; }
-        var problem = SoundBoost.Problem(s.CableId, s.OutputId, CoreAudio.DefaultPlayback());
+        var problem = setupProblem;
         if (problem != null) { StopEngine(); Status = problem; foreach (var pid in _routed.Keys.ToList()) Restore(pid); return; }
 
         // The boosted apps that are open now (every process of each: browsers play sound from helper processes).

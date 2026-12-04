@@ -1247,6 +1247,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
     void StartUploadAhead(string key, ClipFile clip, double from, double to, double seconds)
     {
         if (_upKey == key && _upTask != null) return;
+        if (!S.LinkNameChosen) return; // the name on the link isn't picked yet: asked when you press Share link
         CancelUploadAhead();
         // The upload takes the file made ahead (and deletes it when done).
         var file = _prepFile;
@@ -1257,7 +1258,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         var title = LinkTitle(clip, from, to);
         var game = clip.Game ?? "";
         var thumb = ClipLibrary.ThumbFor(clip.Path);
-        var author = S.LinkName;
+        var author = S.LinkAuthor;
         _upTask = Task.Run(async () =>
         {
             try
@@ -1703,6 +1704,16 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
     async void Link_Click(object sender, RoutedEventArgs e)
     {
         if (_open == null) return;
+        // The first link: which name Discord shows above it (a username, or Anonymous). Asked once.
+        if (!S.LinkNameChosen)
+        {
+            var picked = await LinkNameDialog.Ask(S.LinkName);
+            if (picked == null || _open == null) return;
+            S.LinkName = picked;
+            S.LinkNameChosen = true;
+            LinkNameBox.Text = picked;
+            TweakEngine.Save();
+        }
         var clip = _open.Clip;
         bool whole = Timeline.Start <= 0.01 && Timeline.End >= Timeline.Duration - 0.05;
         double from = whole ? 0 : Timeline.Start, to = whole ? 0 : Timeline.End;
@@ -1784,7 +1795,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
                 steps[1].Detail = Loc.T("Link copied");
                 MainWindow.Instance.Toast(Loc.T("Link copied. It plays as soon as the upload finishes."), ToastKind.Success);
             });
-            var link = await ClipLinks.Share(file, ClipLibrary.ThumbFor(clip.Path), title, clip.Game ?? "", w, h, seconds, progress, cancel.Token, Ready, S.LinkName);
+            var link = await ClipLinks.Share(file, ClipLibrary.ThumbFor(clip.Path), title, clip.Game ?? "", w, h, seconds, progress, cancel.Token, Ready, S.LinkAuthor);
             MainWindow.Instance.AllowStepStop(null); // the link exists now
             link.From = from; link.To = to;
             S.Links[key] = link;
@@ -1814,8 +1825,9 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
     void LinkName_Changed(object sender, KeyboardFocusChangedEventArgs e)
     {
         var name = LinkNameBox.Text.Trim();
-        if (name == (S.LinkName ?? "")) return;
+        if (name == (S.LinkName ?? "") && S.LinkNameChosen) return;
         S.LinkName = name;
+        S.LinkNameChosen = true; // typed here: that's the choice (empty = Anonymous)
         TweakEngine.Save();
     }
 

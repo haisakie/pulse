@@ -165,10 +165,12 @@ public static class Ffmpeg
     /// Runs FFmpeg like <see cref="Run"/>, reporting how far it is (0 to 1) from the output time it has written, so
     /// progress bars and "time left" are real instead of guessed.
     /// </summary>
-    public static async Task<(int Code, string Err)> Run(string args, double outputSeconds, Action<double> progress, CancellationToken ct = default, int timeoutMs = 600_000)
+    public static async Task<(int Code, string Err)> Run(string args, double outputSeconds, Action<double> progress, CancellationToken ct = default, int timeoutMs = 600_000, bool background = false)
     {
-        if (progress == null || outputSeconds <= 0) return await Run(args, ct, timeoutMs);
+        if (progress == null || outputSeconds <= 0) return await Run(args, ct, timeoutMs, background);
         using var p = Process.Start(Start("-progress pipe:1 -nostats " + args, redirectOut: true))!;
+        // Heavy work (a Discord copy) gives way to everything else, so the PC and Vanta stay smooth while it runs.
+        if (background) try { p.PriorityClass = ProcessPriorityClass.BelowNormal; } catch { }
         var err = p.StandardError.ReadToEndAsync(ct);
         var read = Task.Run(async () =>
         {

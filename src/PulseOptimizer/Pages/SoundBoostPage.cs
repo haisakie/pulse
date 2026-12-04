@@ -4,165 +4,228 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using Pulse.Core;
 using Pulse.Core.Audio;
-using Pulse.Core.Clips;
 using Pulse.Ui;
 
 namespace Pulse.Pages;
 
 /// <summary>
-/// Sound boost: make any app louder than Windows' 100% (music, a quiet video, a call). Works with VB-Cable and with
-/// Voicemeeter's virtual inputs: the app is sent to the cable, and Vanta plays it louder on your output.
+/// Sound boost: make any app louder than Windows' 100% (music, a quiet video, a call). The virtual cable is found
+/// automatically (VB-Cable, or Voicemeeter's spare inputs); you only pick the app and how loud.
 /// </summary>
 public sealed class SoundBoostPage : UserControl, IPage
 {
     static SoundBoostSettings S => TweakEngine.State.SoundBoost ??= new SoundBoostSettings();
-    readonly StackPanel _root = new() { Margin = new Thickness(0, 0, 0, 40) };
-    readonly ComboBox _cable = new() { MinWidth = 320, Margin = new Thickness(0, 6, 0, 0) };
-    readonly ComboBox _output = new() { MinWidth = 320, Margin = new Thickness(0, 6, 0, 0) };
-    readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 12, 0, 0), FontSize = 13 };
+
+    readonly StackPanel _root = new() { Margin = new Thickness(0, 0, 0, 48), MaxWidth = 980, HorizontalAlignment = HorizontalAlignment.Left };
+    readonly TextBlock _statusTitle = new() { FontSize = 16, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
+    readonly TextBlock _statusText = new() { FontSize = 13, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
+    readonly Border _statusDot = new() { Width = 10, Height = 10, CornerRadius = new CornerRadius(5), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 7, 14, 0) };
     readonly StackPanel _apps = new();
-    readonly System.Windows.Threading.DispatcherTimer _statusTimer = new() { Interval = TimeSpan.FromSeconds(2) };
+    readonly StackPanel _advanced = new() { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 20, 0, 0) };
+    readonly ComboBox _cable = new() { MinWidth = 380, MinHeight = 38, Margin = new Thickness(0, 8, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
+    readonly ComboBox _output = new() { MinWidth = 380, MinHeight = 38, Margin = new Thickness(0, 8, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
+    readonly Button _change;
+    readonly TextBlock _note = new() { FontSize = 12.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 14, 0, 0) };
+    readonly System.Windows.Threading.DispatcherTimer _tick = new() { Interval = TimeSpan.FromSeconds(2) };
     bool _filling;
-    string _deviceError;
+    List<(string Id, string Name)> _devices = new();
 
     public SoundBoostPage()
     {
         Content = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = _root };
         _root.Children.Add(new TextBlock { Text = Loc.T("Sound boost"), Style = Res<Style>("H1") });
-        _root.Children.Add(Para("Make any app louder than Windows lets you (its mixer stops at 100%). Great for music and quiet videos. There's a slight delay, so it's not meant for game sound."));
+        _root.Children.Add(Para("Make any app louder than Windows allows (its mixer stops at 100%). Made for music and videos: there's a slight delay, so not for game sound.", 14)
+            .Also(t => t.Margin = new Thickness(0, 8, 0, 0)));
 
-        // The cable and the output.
-        var setup = new StackPanel();
-        setup.Children.Add(Label("Virtual cable"));
-        setup.Children.Add(Para("The boosted apps play into this, and Vanta plays it louder for you. Use VB-Cable's \"CABLE Input\", or one of Voicemeeter's spare inputs."));
-        setup.Children.Add(_cable);
-        setup.Children.Add(Label("Plays on").Also(t => t.Margin = new Thickness(0, 16, 0, 0)));
-        setup.Children.Add(_output);
-        setup.Children.Add(_status);
-        setup.Children.Add(Para("With Voicemeeter: if you pick one of its inputs (like VoiceMeeter AUX Input), turn off that strip's A1/A2 buttons in Voicemeeter so you don't hear the app twice. CABLE Input needs no changes, unless something listens to CABLE Output (like Discord's microphone).")
-            .Also(t => { t.Margin = new Thickness(0, 12, 0, 0); t.Foreground = Res<Brush>("TextFaintBrush"); }));
-        var get = new Button { Content = Loc.T("Get VB-Cable (free)"), Style = Res<Style>("GhostButton"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 12, 0, 0) };
+        // Status: what Vanta found, and whether it's boosting.
+        var statusRow = new DockPanel();
+        _change = new Button { Content = Loc.T("Change"), Style = Res<Style>("GhostButton"), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(16, 0, 0, 0) };
+        _change.Click += (_, _) => { _advanced.Visibility = _advanced.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible; };
+        DockPanel.SetDock(_change, Dock.Right);
+        statusRow.Children.Add(_change);
+        statusRow.Children.Add(_statusDot);
+        statusRow.Children.Add(new StackPanel { Children = { _statusTitle, _statusText } });
+        var status = new StackPanel { Children = { statusRow, _advanced } };
+
+        _advanced.Children.Add(Label("Virtual cable"));
+        _advanced.Children.Add(Para("Vanta picks this for you. Choose one yourself only if you want a different cable."));
+        _advanced.Children.Add(_cable);
+        _advanced.Children.Add(Label("Boosted sound plays on").Also(t => t.Margin = new Thickness(0, 20, 0, 0)));
+        _advanced.Children.Add(_output);
+        _advanced.Children.Add(_note);
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 16, 0, 0) };
+        var auto = new Button { Content = Loc.T("Pick automatically"), Style = Res<Style>("GhostButton"), Margin = new Thickness(0, 0, 10, 0) };
+        auto.Click += (_, _) => { S.AutoCable = true; Apply(); };
+        var get = new Button { Content = Loc.T("Get VB-Cable (free)"), Style = Res<Style>("GhostButton") };
         get.Click += (_, _) => { try { Process.Start(new ProcessStartInfo("https://vb-audio.com/Cable/") { UseShellExecute = true }); } catch { } };
-        setup.Children.Add(get);
-        _root.Children.Add(Card(setup));
+        buttons.Children.Add(auto);
+        buttons.Children.Add(get);
+        _advanced.Children.Add(buttons);
+        _root.Children.Add(Card(status));
 
         // The apps.
-        var apps = new StackPanel();
-        var head = new DockPanel();
-        var refresh = new Button { Content = Loc.T("Refresh"), Style = Res<Style>("GhostButton") };
-        DockPanel.SetDock(refresh, Dock.Right);
+        var appsCard = new StackPanel();
+        var head = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
+        var refresh = new Button { Content = Loc.T("Refresh"), Style = Res<Style>("GhostButton"), VerticalAlignment = VerticalAlignment.Top };
         refresh.Click += (_, _) => LoadApps();
+        DockPanel.SetDock(refresh, Dock.Right);
         head.Children.Add(refresh);
-        head.Children.Add(Label("Apps playing sound"));
-        apps.Children.Add(head);
-        apps.Children.Add(Para("Drag past 100% to boost. Vanta needs to be running for a boosted app to be heard; closing Vanta puts every app back to normal."));
-        apps.Children.Add(_apps);
-        _root.Children.Add(Card(apps));
+        head.Children.Add(new StackPanel
+        {
+            Children =
+            {
+                Label("Apps with sound"),
+                Para("Drag past 100% to make an app louder. Vanta has to be running for a boosted app to be heard; closing Vanta puts every app back to normal."),
+            },
+        });
+        appsCard.Children.Add(head);
+        appsCard.Children.Add(_apps);
+        _root.Children.Add(Card(appsCard));
 
-        _cable.SelectionChanged += (_, _) => { if (_filling) return; var d = (_cable.SelectedItem as ComboBoxItem)?.Tag as string; S.CableId = d; S.CableName = (_cable.SelectedItem as ComboBoxItem)?.Content as string; Save(); };
-        _output.SelectionChanged += (_, _) => { if (_filling) return; S.OutputId = (_output.SelectedItem as ComboBoxItem)?.Tag as string; Save(); };
-        _statusTimer.Tick += (_, _) => ShowStatus();
-        Unloaded += (_, _) => _statusTimer.Stop();
+        _cable.SelectionChanged += (_, _) =>
+        {
+            if (_filling || (_cable.SelectedItem as ComboBoxItem)?.Tag is not string id) return;
+            S.CableId = id; S.CableName = _devices.FirstOrDefault(d => d.Id == id).Name; S.AutoCable = false;
+            Apply();
+        };
+        _output.SelectionChanged += (_, _) => { if (_filling) return; S.OutputId = (_output.SelectedItem as ComboBoxItem)?.Tag as string; Apply(); };
+        _tick.Tick += (_, _) => ShowStatus();
+        Unloaded += (_, _) => _tick.Stop();
     }
 
-    public async void OnShown(object parameter)
+    public void OnShown(object parameter)
     {
-        // Read on the window thread, like the microphone list on the Clips page (it takes a moment at most).
-        await Task.Yield();
-        var devices = CoreAudio.PlaybackDevices();
+        FillDevices();
+        LoadApps();
+        SoundBoostService.Refresh();
+        ShowStatus();
+        _tick.Start();
+    }
+
+    void FillDevices()
+    {
+        _devices = CoreAudio.PlaybackDevices();
         var def = CoreAudio.DefaultPlayback();
-        _deviceError = devices.Count == 0 ? Pulse.Core.Clips.AudioCapture.DeviceError ?? Loc.T("Windows didn't list any playback devices.") : null;
+        if (S.AutoCable && SoundBoost.Suggest(_devices, def) is { } best && best.Id != S.CableId) { S.CableId = best.Id; S.CableName = best.Name; TweakEngine.Save(); }
         _filling = true;
         try
         {
             _cable.Items.Clear();
             _output.Items.Clear();
-            var virt = devices.Where(d => SoundBoost.IsVirtual(d.Name)).ToList();
-            if (virt.Count == 0) _cable.Items.Add(new ComboBoxItem { Content = Loc.T(devices.Count == 0 ? "Couldn't read your sound devices (see below)" : "No virtual cable found: pick a device below, or get VB-Cable"), IsEnabled = false });
-            foreach (var d in virt.Concat(devices.Except(virt)))
-                _cable.Items.Add(new ComboBoxItem { Content = d.Name + (d.Id == def ? "  (Windows default)" : ""), Tag = d.Id });
-            // First time: the best cable (never the device Windows plays everything on).
-            if (string.IsNullOrEmpty(S.CableId) && SoundBoost.Suggest(devices, def) is { } best) { S.CableId = best.Id; S.CableName = best.Name; TweakEngine.Save(); }
+            // Cables that can be used first, then the rest.
+            foreach (var d in _devices.OrderBy(d => SoundBoost.Kind(d.Name) is SoundBoost.CableKind.VbCable or SoundBoost.CableKind.VoicemeeterAux or SoundBoost.CableKind.VoicemeeterVaio3 ? 0 : 1))
+                _cable.Items.Add(new ComboBoxItem { Content = d.Name + (d.Id == def ? "   · Windows default" : ""), Tag = d.Id });
             _cable.SelectedItem = _cable.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (i.Tag as string) == S.CableId);
-
             _output.Items.Add(new ComboBoxItem { Content = Loc.T("Windows default"), Tag = null });
-            foreach (var d in devices) _output.Items.Add(new ComboBoxItem { Content = d.Name, Tag = d.Id });
+            foreach (var d in _devices) _output.Items.Add(new ComboBoxItem { Content = d.Name, Tag = d.Id });
             _output.SelectedItem = _output.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (i.Tag as string) == S.OutputId) ?? _output.Items[0];
         }
         finally { _filling = false; }
-        LoadApps();
-        ShowStatus();
-        _statusTimer.Start();
-    }
-
-    async void LoadApps()
-    {
-        var found = await Task.Run(() =>
+        _note.Text = SoundBoost.Kind(S.CableName) switch
         {
-            var list = new List<(string Key, string Name)>();
-            foreach (var (pid, name) in AppAudio.MixerApps())
-            {
-                try { using var p = Process.GetProcessById(pid); if (p.ProcessName.Equals("Pulse", StringComparison.OrdinalIgnoreCase)) continue; list.Add((p.ProcessName, name)); } catch { }
-            }
-            return list;
-        });
-        // Apps already boosted stay listed even while they're quiet or closed (they play into the cable, not the mixer).
-        var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var rows = new List<(string Key, string Name)>();
-        foreach (var a in found.Concat(S.Apps.Keys.Select(k => (Key: k, Name: k))))
-            if (keys.Add(a.Key)) rows.Add(a);
-        _apps.Children.Clear();
-        if (rows.Count == 0) _apps.Children.Add(Para("Nothing is playing sound right now. Start your music, then press Refresh."));
-        foreach (var (key, name) in rows.OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase)) _apps.Children.Add(Row(key, name));
+            SoundBoost.CableKind.VoicemeeterAux or SoundBoost.CableKind.VoicemeeterVaio3 => Loc.T("Voicemeeter: on that input's strip, turn off the A1/A2 buttons, or you'll hear the app twice (the normal copy and the boosted one)."),
+            SoundBoost.CableKind.VbCable => Loc.T("VB-Cable: if something listens to CABLE Output (a Voicemeeter strip sent to A1, or Discord's microphone), it hears the boosted app too. Turn that off, or pick Voicemeeter's AUX input instead."),
+            _ => "",
+        };
+        _note.Foreground = Res<Brush>("TextFaintBrush");
     }
 
-    FrameworkElement Row(string key, string name)
+    void LoadApps()
     {
-        double now = S.Apps.TryGetValue(key, out var g) ? g : 1;
-        var grid = new Grid { Margin = new Thickness(0, 12, 0, 0) };
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(200) });
+        var found = CoreAudio.AppsWithSound();
+        // One row per program (a browser plays from several processes); boosted apps stay listed even when quiet.
+        var rows = new List<(string Program, string Name, string Where, bool Playing)>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var a in found)
+            if (seen.Add(a.Program)) rows.Add((a.Program, a.Name, a.DeviceName, a.Playing));
+        foreach (var k in S.Apps.Keys)
+            if (seen.Add(k)) rows.Add((k, k, null, false));
+        _apps.Children.Clear();
+        if (rows.Count == 0)
+        {
+            _apps.Children.Add(Para("Nothing has sound open right now. Start your music or a video, then press Refresh.", 13.5).Also(t => t.Margin = new Thickness(0, 18, 0, 6)));
+            return;
+        }
+        bool first = true;
+        foreach (var r in rows)
+        {
+            if (!first) _apps.Children.Add(new Border { Height = 1, Background = Res<Brush>("EdgeBrush"), Opacity = 0.6 });
+            first = false;
+            _apps.Children.Add(Row(r.Program, r.Name, r.Where, r.Playing));
+        }
+    }
+
+    FrameworkElement Row(string program, string name, string where, bool playing)
+    {
+        double now = S.Apps.TryGetValue(program, out var g) ? g : 1;
+        var grid = new Grid { Margin = new Thickness(0, 14, 0, 14), MinHeight = 44 };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(260) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(70) });
-        var label = new TextBlock { Text = name, FontSize = 14, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-        var slider = new Slider { Minimum = 100, Maximum = SoundBoost.MaxGain * 100, Value = Math.Round(now * 100), TickFrequency = 10, IsSnapToTickEnabled = true, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 12, 0) };
-        var value = new TextBlock { FontSize = 14, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right };
-        void Show() => value.Text = $"{slider.Value:0}%";
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(84) });
+
+        var who = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        who.Children.Add(new TextBlock { Text = name, FontSize = 15, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
+        var sub = now > 1.001 ? Loc.T("Boosted") : playing ? Loc.T("Playing") : Loc.T("Quiet");
+        if (!string.IsNullOrEmpty(where) && now <= 1.001) sub += " · " + where;
+        who.Children.Add(new TextBlock { Text = sub, FontSize = 12, Foreground = Res<Brush>(now > 1.001 ? "GoodBrush" : "TextFaintBrush"), Margin = new Thickness(0, 3, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis });
+
+        var slider = new Slider
+        {
+            Minimum = 100, Maximum = SoundBoost.MaxGain * 100, Value = Math.Round(now * 100), TickFrequency = 10, IsSnapToTickEnabled = true,
+            VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 20, 0),
+        };
+        var valueText = new TextBlock { FontSize = 14, FontWeight = FontWeights.SemiBold, MinWidth = 44, TextAlignment = TextAlignment.Center };
+        var value = new Border
+        {
+            CornerRadius = new CornerRadius(8), Padding = new Thickness(10, 5, 10, 6), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center,
+            Background = Res<Brush>("IconTileFill"), Child = valueText,
+        };
+        void Show() => valueText.Text = $"{slider.Value:0}%";
         Show();
         slider.ValueChanged += (_, _) =>
         {
             Show();
-            if (slider.Value <= 100.5) S.Apps.Remove(key); else S.Apps[key] = slider.Value / 100;
-            Save();
+            if (slider.Value <= 100.5) S.Apps.Remove(program); else S.Apps[program] = slider.Value / 100;
+            Apply(refill: false);
         };
         Grid.SetColumn(slider, 1); Grid.SetColumn(value, 2);
-        grid.Children.Add(label); grid.Children.Add(slider); grid.Children.Add(value);
+        grid.Children.Add(who); grid.Children.Add(slider); grid.Children.Add(value);
         return grid;
     }
 
-    DateTime _savedAt;
+    DateTime _appliedAt;
 
-    void Save()
+    void Apply(bool refill = true)
     {
-        // Slider drags change this many times a second: save and apply at most a few times a second.
         TweakEngine.Save();
-        if ((DateTime.UtcNow - _savedAt).TotalMilliseconds < 250) { _ = Task.Delay(300).ContinueWith(_ => SoundBoostService.Refresh()); return; }
-        _savedAt = DateTime.UtcNow;
-        SoundBoostService.Refresh();
-        Dispatcher.BeginInvoke(ShowStatus, System.Windows.Threading.DispatcherPriority.Background);
+        // Slider drags change this many times a second: apply at most a few times a second.
+        if ((DateTime.UtcNow - _appliedAt).TotalMilliseconds > 200) { _appliedAt = DateTime.UtcNow; SoundBoostService.Refresh(); }
+        else _ = Task.Delay(250).ContinueWith(_ => SoundBoostService.Refresh());
+        Dispatcher.BeginInvoke(() => { if (refill) FillDevices(); ShowStatus(); }, System.Windows.Threading.DispatcherPriority.Background);
     }
 
     void ShowStatus()
     {
-        var problem = _deviceError ?? SoundBoostService.Status;
+        var def = CoreAudio.DefaultPlayback();
+        var cable = SoundBoostService.Cable ?? S.CableName;
+        var problem = SoundBoostService.Status ?? SoundBoost.Problem(S.CableId, cable, S.OutputId, def);
         bool any = S.Apps.Count > 0;
-        _status.Text = problem != null ? problem
-            : !any ? Loc.T("Nothing boosted yet.")
-            : SoundBoostService.Running ? Loc.F("Boosting {0}.", string.Join(", ", S.Apps.Keys)) : Loc.T("Starting…");
-        _status.Foreground = Res<Brush>(problem != null ? "WarnBrush" : any && SoundBoostService.Running ? "GoodBrush" : "TextDimBrush");
+        string auto = S.AutoCable ? Loc.T(" (found automatically)") : "";
+        string title, text, color;
+        if (problem != null) { title = Loc.T("Not ready"); text = problem; color = "WarnBrush"; }
+        else if (any && SoundBoostService.Running) { title = Loc.F("Boosting {0}", string.Join(", ", S.Apps.Select(a => $"{a.Key} {a.Value * 100:0}%"))); text = Loc.F("Through {0}{1}.", Short(cable), auto); color = "GoodBrush"; }
+        else if (any) { title = Loc.T("Starting…"); text = Loc.F("Through {0}.", Short(cable)); color = "TextDimBrush"; }
+        else { title = Loc.T("Ready"); text = Loc.F("Using {0}{1}. Drag an app past 100% below.", Short(cable), auto); color = "GoodBrush"; }
+        _statusTitle.Text = title;
+        _statusText.Text = text;
+        _statusText.Foreground = Res<Brush>("TextDimBrush");
+        _statusDot.Background = Res<Brush>(color);
     }
 
+    static string Short(string device) => string.IsNullOrEmpty(device) ? Loc.T("no cable") : device;
+
     static T Res<T>(string key) where T : class => Application.Current.TryFindResource(key) as T;
-    static TextBlock Para(string text) => new() { Text = Loc.T(text), TextWrapping = TextWrapping.Wrap, Foreground = Res<Brush>("TextDimBrush"), FontSize = 13, Margin = new Thickness(0, 6, 0, 0), MaxWidth = 760, HorizontalAlignment = HorizontalAlignment.Left };
-    static TextBlock Label(string text) => new() { Text = Loc.T(text), FontSize = 15, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
-    static Border Card(UIElement child) => new() { Style = Res<Style>("Card"), Child = child, Margin = new Thickness(0, 18, 0, 0) };
+    static TextBlock Para(string text, double size = 13) => new() { Text = Loc.T(text), TextWrapping = TextWrapping.Wrap, Foreground = Res<Brush>("TextDimBrush"), FontSize = size, Margin = new Thickness(0, 6, 0, 0), MaxWidth = 780, HorizontalAlignment = HorizontalAlignment.Left, LineHeight = size * 1.45 };
+    static TextBlock Label(string text) => new() { Text = Loc.T(text), FontSize = 16, FontWeight = FontWeights.SemiBold };
+    static Border Card(UIElement child) => new() { Style = Res<Style>("Card"), Child = child, Margin = new Thickness(0, 24, 0, 0) };
 }

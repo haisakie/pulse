@@ -334,7 +334,7 @@
                             <TextBlock Style="{StaticResource RowLabel}" Text="Your name on links"/>
                             <TextBlock Grid.Column="1" Style="{StaticResource Body}" FontSize="12" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="460" HorizontalAlignment="Left"
                                        Text="Shown on your clip links and in Discord, like a Medal username. Leave it empty to stay anonymous."/>
-                            <TextBox x:Name="LinkNameBox" Grid.Column="2" Width="180" Style="{StaticResource SearchBox}" Tag="Your name" MaxLength="32" LostKeyboardFocus="LinkName_Changed"/>
+                            <TextBox x:Name="LinkNameBox" Grid.Column="2" Width="180" Style="{StaticResource SearchBox}" Tag="Anonymous" MaxLength="32" LostKeyboardFocus="LinkName_Changed"/>
                         </Grid>
                         <Grid Style="{StaticResource Row}">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>

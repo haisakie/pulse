@@ -46,6 +46,11 @@ public static class AppAudio
     /// <summary>Apps with a sound session on the default output (what the volume mixer lists), with a friendly name.</summary>
     public static List<(int Pid, string Name)> MixerApps()
     {
+        try { return Pulse.Core.Audio.Sta.Run(MixerAppsCore); } catch { return new(); }
+    }
+
+    static List<(int Pid, string Name)> MixerAppsCore()
+    {
         var found = new List<(int, string)>();
         try
         {

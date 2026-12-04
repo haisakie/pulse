@@ -8,6 +8,8 @@ public sealed class SoundBoostSettings
 {
     /// <summary>The virtual playback device the boosted apps are sent to (VB-Cable's "CABLE Input", a Voicemeeter input...).</summary>
     public string CableId { get; set; }
+    /// <summary>Vanta picks the cable itself (on unless someone chose one by hand).</summary>
+    public bool AutoCable { get; set; } = true;
     public string CableName { get; set; }
     /// <summary>Where the boosted sound plays: a playback device id, or null for Windows' default.</summary>
     public string OutputId { get; set; }
@@ -65,37 +67,49 @@ public sealed class SoundBoost : IDisposable
 
     // ───────── choosing the cable ─────────
 
-    /// <summary>Virtual playback devices: VB-Cable, Voicemeeter's inputs and other VB-Audio devices.</summary>
-    public static bool IsVirtual(string name) =>
-        name != null && (name.Contains("CABLE", StringComparison.OrdinalIgnoreCase) || name.Contains("VoiceMeeter", StringComparison.OrdinalIgnoreCase)
-                         || name.Contains("VB-Audio", StringComparison.OrdinalIgnoreCase) || name.Contains("Virtual", StringComparison.OrdinalIgnoreCase));
+    public enum CableKind { None, VbCable, VoicemeeterAux, VoicemeeterVaio3, VoicemeeterMain, OtherVirtual }
 
     /// <summary>
-    /// The best cable to suggest. VB-Cable's "CABLE Input" first (nothing plays it unless something listens to CABLE
-    /// Output), then Voicemeeter's spare inputs (AUX, VAIO3), never the device Windows plays everything on (with
-    /// Voicemeeter that's usually "VoiceMeeter Input", and sending music there would loop it straight back).
+    /// What kind of device this is, from the driver's part of its name (in brackets), so devices renamed in Windows
+    /// ("Speakers (VB-Audio Voicemeeter VAIO)") are still recognized.
+    /// </summary>
+    public static CableKind Kind(string name)
+    {
+        var n = name ?? "";
+        bool Has(string x) => n.Contains(x, StringComparison.OrdinalIgnoreCase);
+        if (Has("Voicemeeter"))
+            return Has("AUX") ? CableKind.VoicemeeterAux : Has("VAIO3") ? CableKind.VoicemeeterVaio3 : CableKind.VoicemeeterMain;
+        if (Has("Virtual Cable") || Has("CABLE Input") || Has("CABLE-A") || Has("CABLE-B") || Has("Hi-Fi Cable")) return CableKind.VbCable;
+        if (Has("VB-Audio") || Has("Virtual")) return CableKind.OtherVirtual;
+        return CableKind.None;
+    }
+
+    /// <summary>Virtual playback devices: VB-Cable, Voicemeeter's inputs and other VB-Audio devices.</summary>
+    public static bool IsVirtual(string name) => Kind(name) != CableKind.None;
+
+    /// <summary>
+    /// The cable to use, found automatically: VB-Cable first (nothing plays it unless something listens to CABLE
+    /// Output), then Voicemeeter's spare inputs (AUX, VAIO3). Never Voicemeeter's main input or the device Windows
+    /// plays everything on: everything already goes there, so boosting through it would loop or do nothing.
     /// </summary>
     public static (string Id, string Name)? Suggest(IEnumerable<(string Id, string Name)> devices, string defaultId)
     {
-        var options = devices.Where(d => IsVirtual(d.Name) && d.Id != defaultId).ToList();
-        int Rank(string n) =>
-            n.Contains("CABLE Input", StringComparison.OrdinalIgnoreCase) ? 0
-            : n.Contains("AUX", StringComparison.OrdinalIgnoreCase) ? 1
-            : n.Contains("VAIO3", StringComparison.OrdinalIgnoreCase) ? 2
-            : n.Contains("CABLE", StringComparison.OrdinalIgnoreCase) ? 3 : 4;
-        var best = options.OrderBy(d => Rank(d.Name)).FirstOrDefault();
+        int Rank(CableKind k) => k switch { CableKind.VbCable => 0, CableKind.VoicemeeterAux => 1, CableKind.VoicemeeterVaio3 => 2, _ => 99 };
+        var best = devices.Where(d => d.Id != defaultId && Rank(Kind(d.Name)) < 99).OrderBy(d => Rank(Kind(d.Name))).FirstOrDefault();
         return best.Id == null ? null : ((string Id, string Name)?)best;
     }
 
     /// <summary>Why this setup can't work (null when it can): the boosted sound must never be played back into the cable.</summary>
-    public static string Problem(string cableId, string outputId, string defaultId)
+    public static string Problem(string cableId, string cableName, string outputId, string defaultId)
     {
-        if (string.IsNullOrEmpty(cableId)) return "Pick the virtual cable to use first.";
+        if (string.IsNullOrEmpty(cableId))
+            return "No spare virtual cable found. Install VB-Cable (free), or use one of Voicemeeter's spare inputs (AUX or VAIO3).";
+        if (cableId == defaultId)
+            return "That device is the one Windows plays everything on, so it can't be the cable. Vanta picks a spare one automatically.";
+        if (Kind(cableName) == CableKind.VoicemeeterMain)
+            return "That's Voicemeeter's main input (everything already plays through it). Use VB-Cable or Voicemeeter's AUX input instead.";
         var output = string.IsNullOrEmpty(outputId) ? defaultId : outputId;
-        if (output == cableId)
-            return string.IsNullOrEmpty(outputId)
-                ? "That cable is the device Windows plays everything on, so the boosted sound would go straight back into it. Pick a different cable, or choose where the boosted sound plays."
-                : "The boosted sound can't play on the cable it comes from. Pick a different output.";
+        if (output == cableId) return "The boosted sound can't play on the cable it comes from. Pick a different output.";
         return null;
     }
 

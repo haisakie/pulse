@@ -49,11 +49,30 @@ public class SoundBoostTests
     [Fact]
     public void Never_plays_the_boosted_sound_back_into_its_own_cable()
     {
-        Assert.NotNull(SoundBoost.Problem(null, null, "spk"));
-        Assert.NotNull(SoundBoost.Problem("cable", null, "cable"));   // the cable is Windows' default output
-        Assert.NotNull(SoundBoost.Problem("cable", "cable", "spk"));
-        Assert.Null(SoundBoost.Problem("cable", null, "spk"));
-        Assert.Null(SoundBoost.Problem("aux", "vm", "vm"));           // Voicemeeter: AUX in, out through VoiceMeeter Input
+        Assert.NotNull(SoundBoost.Problem(null, null, null, "spk"));
+        Assert.NotNull(SoundBoost.Problem("cable", "CABLE Input (VB-Audio Virtual Cable)", null, "cable"));   // the cable is Windows' default output
+        Assert.NotNull(SoundBoost.Problem("cable", "CABLE Input (VB-Audio Virtual Cable)", "cable", "spk"));
+        Assert.NotNull(SoundBoost.Problem("vm", "Speakers (VB-Audio Voicemeeter VAIO)", "g733", "spk"));      // Voicemeeter's main input
+        Assert.Null(SoundBoost.Problem("cable", "CABLE Input (VB-Audio Virtual Cable)", null, "spk"));
+        Assert.Null(SoundBoost.Problem("aux", "VoiceMeeter Aux Input (VB-Audio VoiceMeeter AUX VAIO)", "vm", "vm"));
+    }
+
+    [Fact]
+    public void Recognizes_devices_even_when_renamed_in_Windows()
+    {
+        Assert.Equal(SoundBoost.CableKind.VoicemeeterMain, SoundBoost.Kind("Speakers (VB-Audio Voicemeeter VAIO)"));
+        Assert.Equal(SoundBoost.CableKind.VoicemeeterAux, SoundBoost.Kind("Music (VB-Audio Voicemeeter AUX VAIO)"));
+        Assert.Equal(SoundBoost.CableKind.VbCable, SoundBoost.Kind("Speakers (VB-Audio Virtual Cable)"));
+        Assert.Equal(SoundBoost.CableKind.None, SoundBoost.Kind("Speakers (G733 Gaming Headset)"));
+        var devices = new List<(string, string)>
+        {
+            ("vm", "Speakers (VB-Audio Voicemeeter VAIO)"), ("g733", "Speakers (G733 Gaming Headset)"),
+            ("aux", "Speakers 2 (VB-Audio Voicemeeter AUX VAIO)"), ("cable", "Speakers 3 (VB-Audio Virtual Cable)"),
+        };
+        Assert.Equal("cable", SoundBoost.Suggest(devices, "vm")!.Value.Id);
+        Assert.Equal("aux", SoundBoost.Suggest(devices.Where(d => d.Item1 != "cable"), "vm")!.Value.Id);
+        // Never Voicemeeter's main input, even when it isn't the default.
+        Assert.Null(SoundBoost.Suggest(new[] { ("vm", "Speakers (VB-Audio Voicemeeter VAIO)"), ("g733", "Speakers (G733 Gaming Headset)") }, "g733"));
     }
 
     [Fact]
