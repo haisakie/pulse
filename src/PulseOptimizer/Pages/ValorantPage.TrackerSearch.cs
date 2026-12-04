@@ -160,7 +160,10 @@ public partial class ValorantPage
             // Not signed in to Riot is the usual reason: say it plainly.
             bool noRiot = r.Error != null && (r.Error.Contains("Riot Client", StringComparison.OrdinalIgnoreCase) || r.Error.Contains("log in", StringComparison.OrdinalIgnoreCase));
             if (noRiot) { _riotOk = false; ShowRiotStatus(); }
-            _trStatus = noRiot ? Loc.T("You need to be signed in to the Riot Client to search. Open VALORANT (or the Riot Client), sign in, then search again.") : Loc.T(r.Error ?? "Search failed. Try again in a minute.");
+            _trStatus = noRiot ? Loc.T(ValorantWeb.Ready || _trConsole
+                    ? "You need to be signed in to the Riot Client to search. Open VALORANT (or the Riot Client), sign in, then search again."
+                    : "Open VALORANT (or the Riot Client) to search, or save a free web key below to search without it.")
+                : Loc.T(r.Error ?? "Search failed. Try again in a minute.");
             Hint(_trStatus, "error");
         }
         async Task TurnOnSearch()
@@ -232,7 +235,58 @@ public partial class ValorantPage
         };
         foot.Inlines.Add(toggle);
         sp.Children.Add(foot);
+        if (!_trConsole) sp.Children.Add(WebKeyCard());
         return sp;
+    }
+
+    /// <summary>
+    /// Search without the Riot Client, like tracker sites: the user pastes their own free HenrikDev API key. With it,
+    /// a search while the Riot Client is closed (or on a PC without VALORANT) still finds anyone.
+    /// </summary>
+    FrameworkElement WebKeyCard()
+    {
+        var card = new Border
+        {
+            Background = Res("SurfaceBrush"), BorderBrush = Res("BorderBrush"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10),
+            Padding = new Thickness(14, 12, 14, 12), Margin = new Thickness(0, 14, 0, 0),
+        };
+        var sp = new StackPanel();
+        var title = new StackPanel { Orientation = Orientation.Horizontal };
+        title.Children.Add(new Ellipse { Width = 8, Height = 8, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center, Fill = ValorantWeb.Ready ? B(TgWin) : Res("TextFaintBrush") });
+        title.Children.Add(new TextBlock { Text = Loc.T(ValorantWeb.Ready ? "Web search is on" : "Search without the Riot Client"), FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush") });
+        sp.Children.Add(title);
+        sp.Children.Add(new TextBlock
+        {
+            Text = Loc.T(ValorantWeb.Ready
+                ? "Players can be looked up even when VALORANT and the Riot Client are closed, like tracker sites."
+                : "Look anyone up even when VALORANT is closed, like tracker sites. Paste a free key from the HenrikDev API (the community VALORANT API web trackers use)."),
+            FontSize = 12, Foreground = Res("TextDimBrush"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 10),
+        });
+        var row = new Grid();
+        row.ColumnDefinitions.Add(new ColumnDefinition { MaxWidth = 360 });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var key = new PasswordBox { Password = S.WebApiKey ?? "", Height = 34, VerticalContentAlignment = VerticalAlignment.Center, Padding = new Thickness(10, 0, 10, 0), FontSize = 13 };
+        row.Children.Add(key);
+        var save = Btn(ValorantWeb.Ready ? "Update" : "Save key", true);
+        save.Margin = new Thickness(10, 0, 0, 0);
+        Grid.SetColumn(save, 1);
+        row.Children.Add(save);
+        var get = new Button { Style = (Style)FindResource("LinkButton"), Content = Loc.T("Get a free key"), Margin = new Thickness(14, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, FontSize = 12 };
+        get.Click += (_, _) => Open(ValorantWeb.KeyHelp);
+        Grid.SetColumn(get, 2);
+        row.Children.Add(get);
+        save.Click += (_, _) =>
+        {
+            S.WebApiKey = key.Password.Trim();
+            TweakEngine.AddLog("valorant", S.WebApiKey.Length > 0 ? "Tracker web search key saved" : "Tracker web search key removed");
+            TweakEngine.Save();
+            MainWindow.Instance.Toast(Loc.T(S.WebApiKey.Length > 0 ? "Saved. Players can be searched without the Riot Client now." : "Key removed."), ToastKind.Success);
+            Build();
+        };
+        sp.Children.Add(row);
+        card.Child = sp;
+        return card;
     }
 
     void Hint(string text, string kind)

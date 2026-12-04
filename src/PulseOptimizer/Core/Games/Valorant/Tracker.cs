@@ -54,6 +54,9 @@ public sealed class Profile
     public List<string> PendingIds = new();
     public int HistoryNext;
     public bool HistoryEnd;
+    /// <summary>Looked up on the web (HenrikDev API) instead of through the Riot Client, and the player's region there.</summary>
+    public bool Web;
+    public string Region;
 }
 
 /// <summary>

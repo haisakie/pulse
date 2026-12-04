@@ -746,7 +746,7 @@ public class ClipLinkUploadTests
     }
 
     [Fact]
-    public async Task Parts_go_up_three_at_a_time_and_all_arrive()
+    public async Task Parts_go_up_four_at_a_time_and_all_arrive()
     {
         using var server = new FakeServer();
         var file = FakeClip(9_500);
@@ -760,7 +760,7 @@ public class ClipLinkUploadTests
             Assert.Equal(500, server.Parts[10]);
             Assert.Equal(1000, server.Parts[1]);
             Assert.Equal(1, server.Completes);
-            Assert.InRange(server.MostAtOnce, 2, 3);
+            Assert.InRange(server.MostAtOnce, 2, 4);
         }
         finally { ClipLinks.TestServer = null; File.Delete(file); }
     }

@@ -37,7 +37,17 @@ public static class ValorantSearch
         string cacheKey = (console ? "console:" : "") + riotId.Trim();
         if (Cache.TryGetValue(cacheKey, out var c) && DateTime.UtcNow - c.At < TimeSpan.FromMinutes(10)) return new Result(c.P, null);
         var s = await ValorantMatches.Login();
-        if (s == null) return new Result(null, ValorantMatches.LastLoginProblem ?? "Open VALORANT or the Riot Client first, then try again.");
+        if (s == null)
+        {
+            // No Riot Client: look them up on the web instead, like tracker sites do (with the user's own free key).
+            if (!console && ValorantWeb.Ready)
+            {
+                var w = await ValorantWeb.Search(id.Name, id.Tag, progress, ct);
+                if (w.Profile != null) Cache[cacheKey] = (w.Profile, DateTime.UtcNow);
+                return w;
+            }
+            return new Result(null, ValorantMatches.LastLoginProblem ?? "Open VALORANT or the Riot Client first, then try again.");
+        }
 
         progress?.Report("Finding the player…");
         string key = $"{id.Name}#{id.Tag}";
@@ -218,6 +228,7 @@ public static class ValorantSearch
     /// <summary>The next 10 matches of a searched player (further back in their history), added to the profile.</summary>
     public static async Task<string> More(Profile p, IProgress<string> progress = null, CancellationToken ct = default)
     {
+        if (p.Web) return await ValorantWeb.More(p, progress, ct);
         var s = await ValorantMatches.Login();
         if (s == null) return ValorantMatches.LastLoginProblem ?? "Open VALORANT or the Riot Client first, then try again.";
         // Fill the queue from the next pages of their history until there are 10 matches to read (or it runs out).

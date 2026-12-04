@@ -173,6 +173,8 @@ public class ClipSettings
     public DateTime WishlistChecked { get; set; }
     /// <summary>VALORANT tracker: searching any Riot ID (off until the user accepts the risk).</summary>
     public bool PlayerSearch { get; set; }
+    /// <summary>A free HenrikDev API key: lets the tracker look players up without the Riot Client, like web trackers.</summary>
+    public string WebApiKey { get; set; } = "";
     /// <summary>Riot IDs searched recently in the tracker, newest first (on this PC only).</summary>
     public List<string> RecentSearches { get; set; } = new();
     /// <summary>Players removed from the Tracker's player row (Riot account ids).</summary>
