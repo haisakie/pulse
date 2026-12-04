@@ -92,6 +92,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
     {
         InitializeComponent();
         LibraryPanel.SizeChanged += (_, e) => FitCards(e.NewSize.Width + 18);
+        Scroll.ScrollChanged += (_, _) => FitCards(LibraryPanel.ActualWidth + 18);
         _usage.Tick += (_, _) => UpdateUsage();
         _playerTimer.Tick += (_, _) => PlayerTick();
         ClipsService.Changed += OnClipsChanged;
@@ -1838,7 +1839,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         if (enc == null) return;
         Player.Pause(); _playing = false; PlayGlyph.Text = "";
         var steps = new List<ProgressStep> { new("Shrinking to fit Discord") };
-        MainWindow.Instance.ShowSteps("Making a Discord copy", "1080p, as sharp as fits in 10 MB (encoded in two passes). Clips up to about 20 seconds stay at 60 FPS; longer ones use 30 FPS so they stay 1080p.", steps, "");
+        MainWindow.Instance.ShowSteps("Making a Discord copy", "1080p, as sharp as fits in 10 MB, made on your graphics card. Clips up to about 20 seconds stay at 60 FPS; longer ones use 30 FPS so they stay 1080p.", steps, "");
         steps[0].Start();
         try
         {
@@ -2569,9 +2570,19 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
     }
 
     /// <summary>Fit as many cards as the width allows (each at least 260 wide), all the same size, 16:9 pictures.</summary>
+    double _scrollBarW = 12, _fitW = -1;
+
     void FitCards(double width)
     {
         if (width <= 0) return;
+        // Sized as if the scrollbar were always there. Before, the cards made the scrollbar appear, which made the page
+        // narrower, which made fewer columns, which made the scrollbar go away, which made more columns... many
+        // times a second: the page flickered between layouts, lagged and swallowed clicks.
+        bool bar = Scroll.ComputedVerticalScrollBarVisibility == Visibility.Visible;
+        if (bar && Scroll.Template?.FindName("PART_VerticalScrollBar", Scroll) is FrameworkElement sb && sb.ActualWidth > 0) _scrollBarW = sb.ActualWidth;
+        if (!bar) width -= _scrollBarW;
+        if (Math.Abs(width - _fitW) < 1) return; // nothing changed: don't touch the layout
+        _fitW = width;
         // width already includes one trailing gap (the grid sticks out 14 px so every card can keep its right margin)
         const double gap = 16, min = 250; // Medal-like: two or three cards a row even next to the sidebar
         int cols = Math.Max(1, (int)(width / (min + gap)));
