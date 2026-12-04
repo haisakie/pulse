@@ -227,6 +227,7 @@ public partial class MainWindow : Window
                 "reaction" => new ReactionPage(),
                 "aim" => new AimPage(),
                 "mouse" => new MousePage(),
+                "boost" => new SoundBoostPage(),
                 "macros" => new MacrosPage(),
                 "guide" => new GuidePage(),
                 "gpu" => new GpuPage(),
@@ -686,6 +687,7 @@ public partial class MainWindow : Window
         try { Ui.ClipsService.Shutdown(); } catch { }
         try { Ui.MacroService.Shutdown(); } catch { }
         try { Ui.MatchService.Shutdown(); } catch { }
+        try { Ui.SoundBoostService.Shutdown(); } catch { }
         try { Ui.GameSessionService.Shutdown(); } catch { }
         try { Ui.TrayIcon.Hide(); } catch { }
     }
@@ -837,6 +839,7 @@ public partial class MainWindow : Window
         try { await Ui.ClipsService.ShutdownAsync(TimeSpan.FromSeconds(75)); } catch { }
         try { Ui.MacroService.Shutdown(); } catch { }
         try { Ui.MatchService.Shutdown(); } catch { }
+        try { Ui.SoundBoostService.Shutdown(); } catch { }
         try { Ui.GameSessionService.Shutdown(); } catch { }
         try { Close(); } catch { }
         try { Application.Current.Shutdown(); }

@@ -29,6 +29,8 @@ public sealed class AudioCapture : IDisposable
     AudioCapture(bool loopback, int pid = 0, string deviceId = null) { _loopback = loopback; _pid = pid; _deviceId = deviceId; }
 
     public static AudioCapture GameSound() => new(true);
+    /// <summary>Everything played on one playback device (the sound boost's virtual cable).</summary>
+    public static AudioCapture Loopback(string playbackDeviceId) => new(true, 0, playbackDeviceId);
     /// <param name="deviceId">A microphone from <see cref="Microphones"/>, or null for Windows' default one.</param>
     public static AudioCapture Microphone(string deviceId = null) => new(false, 0, deviceId);
 
@@ -76,7 +78,7 @@ public sealed class AudioCapture : IDisposable
 
     public void Start()
     {
-        _thread = new Thread(Loop) { IsBackground = true, Name = _pid != 0 ? "Vanta app audio" : _loopback ? "Vanta game audio" : "Vanta mic", Priority = ThreadPriority.AboveNormal };
+        _thread = new Thread(Loop) { IsBackground = true, Name = _pid != 0 ? "Vanta app audio" : _loopback ? (_deviceId != null ? "Vanta boost capture" : "Vanta game audio") : "Vanta mic", Priority = ThreadPriority.AboveNormal };
         _thread.Start();
     }
 
@@ -141,7 +143,7 @@ public sealed class AudioCapture : IDisposable
         {
             // The chosen microphone if it's still there, otherwise Windows' default (it may have been unplugged).
             IMMDevice device = null;
-            if (!_loopback && !string.IsNullOrEmpty(_deviceId) && enumerator.GetDevice(_deviceId, out var chosen) == 0) device = chosen;
+            if (!string.IsNullOrEmpty(_deviceId) && enumerator.GetDevice(_deviceId, out var chosen) == 0) device = chosen;
             if (device == null) Check(enumerator.GetDefaultAudioEndpoint(_loopback ? 0 /*eRender*/ : 1 /*eCapture*/, 0 /*eConsole*/, out device));
             var iid = typeof(IAudioClient).GUID;
             Check(device.Activate(ref iid, CLSCTX_ALL, IntPtr.Zero, out var clientObj));
