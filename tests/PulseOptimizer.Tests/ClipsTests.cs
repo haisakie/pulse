@@ -611,8 +611,8 @@ public class RecorderNeverWaitsTests
     public void Reading_ffmpeg_never_waits_on_storing()
     {
         var src = File.ReadAllText(Path.Combine(Repo.Root, "src", "PulseOptimizer", "Core", "Clips", "ReplayRecorder.cs"));
-        Assert.Contains("\"Pulse replay reader\"", src);   // its own thread, highest priority
-        Assert.Contains("\"Pulse replay store\"", src);    // storing (memory or disk) happens on another
+        Assert.Contains("\"Vanta replay reader\"", src);   // its own thread, highest priority
+        Assert.Contains("\"Vanta replay store\"", src);    // storing (memory or disk) happens on another
         Assert.Contains("queue.TryAdd", src);              // a stuck disk drops data instead of blocking FFmpeg
     }
 
