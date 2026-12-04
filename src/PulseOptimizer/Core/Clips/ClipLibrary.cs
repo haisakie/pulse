@@ -467,7 +467,9 @@ public static class ClipLibrary
             int code = 0; string err = "";
             // One sound track (or none) can be copied as it is; several chosen tracks have to be mixed.
             string a = audio == null ? "-map 0:a:0?" : audio.Count == 0 ? "" : audio.Count == 1 ? $"-map 0:a:{audio[0]}?" : null;
-            if (whole && burn == null && isH264 && a != null)
+            // A stretched-resolution clip only marked to show wide (non-square pixels) is re-encoded with square
+            // pixels, so Discord, phones and every site show it stretched like in game, not squeezed to 4:3.
+            if (whole && burn == null && isH264 && a != null && HasSquarePixels(info))
             {
                 (code, err) = await Ffmpeg.Run($"-hide_banner -loglevel error -y -i \"{clip}\" -map 0:v:0 {a} -c copy -movflags +faststart \"{dest}\"", ct, background: background);
                 // Kept as it is only when it's already about the size a link copy would be (a light clip): a 70 Mb/s
@@ -489,6 +491,13 @@ public static class ClipLibrary
         }
         catch { try { File.Delete(dest); } catch { } throw; }
         finally { burn?.Clean(); }
+    }
+
+    /// <summary>True unless FFmpeg's description of the clip shows a sample aspect ratio other than 1:1.</summary>
+    internal static bool HasSquarePixels(string ffmpegInfo)
+    {
+        var m = Regex.Match(ffmpegInfo ?? "", @"Video:.*?SAR (\d+):(\d+)");
+        return !m.Success || m.Groups[1].Value == m.Groups[2].Value || m.Groups[1].Value == "0";
     }
 
     /// <summary>Video bitrate (Mb/s) and height (0 = the clip's own) for a link file of at most <paramref name="bytes"/>.</summary>

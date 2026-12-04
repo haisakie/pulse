@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace Pulse.Core.Games;
 
 /// <summary>One kill or death, at the moment it happened on this PC's clock.</summary>
-public sealed record Moment(DateTime When, string Kind, string Game)
+public sealed record Moment(DateTime When, string Kind, string Game, string Match = null)
 {
     public const string Kill = "kill", Death = "death";
 }
@@ -42,7 +42,13 @@ public static class MomentLog
         lock (Gate)
         {
             var l = List;
-            foreach (var m in moments)
+            var list = moments.ToList();
+            // A match read again (VALORANT's data can arrive twice, the second time lined up more exactly) replaces
+            // what was logged for it, instead of adding a second set of kills a few seconds off: the markers that used
+            // to show up out of sync, doubled.
+            var matches = list.Where(m => m.Match != null).Select(m => m.Match).ToHashSet();
+            if (matches.Count > 0) l.RemoveAll(x => x.Match != null && matches.Contains(x.Match));
+            foreach (var m in list)
                 // VALORANT's after-match data can be read twice: skip a moment that's exactly the same as one already
                 // logged. Two real kills a split second apart (a quick double) are different moments and both stay.
                 if (!(m.Game == "VALORANT" && l.Any(x => x.Kind == m.Kind && x.Game == m.Game && x.When == m.When))) l.Add(m);

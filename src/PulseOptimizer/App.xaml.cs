@@ -32,6 +32,16 @@ public partial class App : Application
             return;
         }
 
+        // Started from Windows' startup list without admin rights: never show an admin prompt at sign-in. If the
+        // sign-in task already started Pulse, there's nothing to do; otherwise ask that task to start it now.
+        // (Only the startup-list copy does this: the task's own copy never asks the task again, so it can't loop.)
+        if (!IsAdmin() && e.Args.Contains("--from-startup-list", StringComparer.OrdinalIgnoreCase))
+        {
+            if (!OtherPulseRunning()) Core.StartupTask.RunNow(Ui.ClipsService.TaskName);
+            Shutdown();
+            return;
+        }
+
         // The app itself changes system settings, so it runs as administrator.
         if (!IsAdmin() && !e.Args.Contains("--tune-up", StringComparer.OrdinalIgnoreCase))
         {
@@ -58,12 +68,20 @@ public partial class App : Application
         // A different copy (a new version downloaded somewhere else, or the same file replaced) takes over: the old
         // one, often hidden in the tray, closes so it no longer holds its file ("File In Use") or runs old code.
         bool restarted = e.Args.Contains("--restarted", StringComparer.OrdinalIgnoreCase);
-        if (!ClaimSingleInstance(restarted))
+        // A Pulse that is quitting (its recorder still finishing) holds the lock for a few seconds: wait for it
+        // instead of asking it to show a window it's closing.
+        if (!ClaimSingleInstance(restarted) && !(IsExiting() && ClaimSingleInstance(true, 90_000)))
         {
             if (RunningIsOtherCopy())
             {
                 try { EventWaitHandle.OpenExisting(QuitEventName).Set(); } catch { }
-                if (!ClaimSingleInstance(true, 20_000)) { Shutdown(); return; }
+                if (!ClaimSingleInstance(true, 90_000)) { Shutdown(); return; }
+            }
+            else if (e.Args.Contains("--tray", StringComparer.OrdinalIgnoreCase))
+            {
+                // Both sign-in entries fired: the first one already started Pulse in the tray. Stay quiet.
+                Shutdown();
+                return;
             }
             else
             {
@@ -116,7 +134,7 @@ public partial class App : Application
         var st0 = Core.TweakEngine.State.Settings;
         bool tray = e.Args.Contains("--tray", StringComparer.OrdinalIgnoreCase) &&
                     (Core.TweakEngine.State.Clips is { Enabled: true } || Ui.MacroService.Options.StartWithWindows || (st0.StartWithWindows && st0.StartInTray));
-        if (tray) { Ui.TrayIcon.Show(); StartServices(); }
+        if (tray) { Core.TweakEngine.AddLog("app", "Started with Windows, in the tray"); Ui.TrayIcon.Show(); StartServices(); }
         else
         {
             window.Show();
@@ -161,7 +179,38 @@ public partial class App : Application
     static Mutex _instance;
 
     const string QuitEventName = @"Local\PulseOptimizer.Quit";
+    const string ExitingEventName = @"Local\PulseOptimizer.Exiting";
+    static EventWaitHandle _exitingEvent;
+
+    /// <summary>This Pulse started quitting: a launch from now on waits for it to finish instead of poking it.</summary>
+    internal static void MarkExiting()
+    {
+        try { (_exitingEvent ??= new EventWaitHandle(false, EventResetMode.ManualReset, ExitingEventName)).Set(); } catch { }
+    }
+
+    static bool IsExiting()
+    {
+        try
+        {
+            if (!EventWaitHandle.TryOpenExisting(ExitingEventName, out var ev)) return false;
+            using (ev) return ev.WaitOne(0);
+        }
+        catch { return false; }
+    }
     static string InstanceFile => System.IO.Path.Combine(Core.TweakEngine.DataDir, "running.txt");
+
+    /// <summary>Is a Pulse already running? (An admin copy's lock can't be opened from a normal one: that means yes.)</summary>
+    static bool OtherPulseRunning()
+    {
+        try
+        {
+            if (!Mutex.TryOpenExisting(MutexName, out var m)) return false;
+            m.Dispose();
+            return true;
+        }
+        catch (UnauthorizedAccessException) { return true; }
+        catch { return false; }
+    }
 
     static bool ClaimSingleInstance(bool restarted, int waitMs = 10_000)
     {
@@ -200,7 +249,7 @@ public partial class App : Application
         var t = new Thread(() =>
         {
             ev.WaitOne();
-            Dispatcher.BeginInvoke(() => { window.PrepareForExit(); window.QuitApp(); Shutdown(); });
+            Dispatcher.BeginInvoke(() => window.QuitApp());
         }) { IsBackground = true, Name = "Pulse takeover listener" };
         t.Start();
     }

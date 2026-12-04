@@ -660,13 +660,30 @@ public partial class MainWindow : Window
             }
             return;
         }
+        // Every real close goes through QuitApp, so the window, the tray menu and a newer copy taking over all end
+        // Pulse the same way: nothing left running with no window and no icon.
+        if (!_exiting && !_sessionEnding)
+        {
+            e.Cancel = true;
+            QuitApp();
+            return;
+        }
         base.OnClosing(e);
-        Ui.ClipsService.Shutdown();
-        Ui.MacroService.Shutdown();
-        Ui.MatchService.Shutdown();
-        Ui.GameSessionService.Shutdown();
-        Ui.TrayIcon.Hide();
-        Application.Current.Shutdown();
+        if (_sessionEnding) StopServicesNow();
+    }
+
+    bool _exiting, _sessionEnding;
+    /// <summary>True from the moment Pulse starts quitting: a second launch waits for it instead of asking it to show.</summary>
+    public bool Exiting => _exiting;
+
+    /// <summary>Stops every background service right away (Windows is signing out: there's no time to wait).</summary>
+    static void StopServicesNow()
+    {
+        try { Ui.ClipsService.Shutdown(); } catch { }
+        try { Ui.MacroService.Shutdown(); } catch { }
+        try { Ui.MatchService.Shutdown(); } catch { }
+        try { Ui.GameSessionService.Shutdown(); } catch { }
+        try { Ui.TrayIcon.Hide(); } catch { }
     }
 
     /// <summary>Brings the window back from the tray (or from a second launch of Pulse).</summary>
@@ -742,6 +759,7 @@ public partial class MainWindow : Window
 
     public void ShowFromTray()
     {
+        if (_exiting) return; // quitting: a closed window can't be shown again (that used to throw and leave Pulse stuck)
         LeaveLean();
         Show();
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
@@ -750,13 +768,29 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Windows is signing out or shutting down: let the window close instead of hiding in the tray.</summary>
-    public void PrepareForExit() => _quitting = true;
+    public void PrepareForExit() { _quitting = true; _sessionEnding = true; }
 
-    /// <summary>Closes Pulse for real, including Clips.</summary>
-    public void QuitApp()
+    /// <summary>
+    /// Closes Pulse for real, including Clips, from the window, the tray's Quit or a newer copy taking over. The icon and
+    /// the window go at once; the recorder stops off the UI thread; then the app exits. If anything hangs, a watchdog
+    /// ends the process, so Quit always quits (before, an error while closing left Pulse running invisibly, and the next
+    /// launch only poked that stuck copy).
+    /// </summary>
+    public async void QuitApp()
     {
-        _quitting = true;
-        Close();
+        if (_exiting) return;
+        _exiting = _quitting = true;
+        App.MarkExiting();
+        try { Ui.TrayIcon.Hide(); } catch { }
+        try { Hide(); } catch { }
+        _ = Task.Delay(TimeSpan.FromSeconds(90)).ContinueWith(_ => Environment.Exit(0));
+        try { await Ui.ClipsService.ShutdownAsync(TimeSpan.FromSeconds(75)); } catch { }
+        try { Ui.MacroService.Shutdown(); } catch { }
+        try { Ui.MatchService.Shutdown(); } catch { }
+        try { Ui.GameSessionService.Shutdown(); } catch { }
+        try { Close(); } catch { }
+        try { Application.Current.Shutdown(); }
+        catch { Environment.Exit(0); }
     }
 
     void ShowClipsPill()

@@ -29,14 +29,15 @@ export default {
     ORIGIN = url.origin;
     try {
       if (req.method === "OPTIONS") return new Response(null, { headers: cors() });
-      if (p === "/") return page(env, "Pulse clips", "<p class=\"note\">Clips shared from <a href=\"https://github.com/haisakie/pulse\">Pulse</a> live here for a while.</p>", 200);
+      if (p === "/") return page(env, "Vanta clips", `<p class="note">Clips shared from <a href="${APP_URL}">Vanta</a> live here for a while.</p>`, 200);
       if (p === "/api/clips" && req.method === "POST") return await start(req, env);
       let m;
       if ((m = p.match(/^\/api\/clips\/([A-Za-z0-9]{8})\/parts\/(\d{1,3})$/)) && req.method === "PUT") return clip(env, m[1]).fetch(inner(req, `part/${+m[2]}`));
       if ((m = p.match(/^\/api\/clips\/([A-Za-z0-9]{8})\/complete$/)) && req.method === "POST") return clip(env, m[1]).fetch(inner(req, "complete"));
       if ((m = p.match(/^\/api\/clips\/([A-Za-z0-9]{8})\/thumb$/)) && req.method === "PUT") return clip(env, m[1]).fetch(inner(req, "thumb"));
       if ((m = p.match(/^\/api\/clips\/([A-Za-z0-9]{8})$/)) && req.method === "DELETE") return clip(env, m[1]).fetch(inner(req, "delete"));
-      if ((m = p.match(/^\/c\/([A-Za-z0-9]{8})$/)) && req.method === "GET") return await clipPage(env, m[1]);
+      if ((m = p.match(/^\/api\/clips\/([A-Za-z0-9]{8})\/status$/)) && req.method === "GET") return await status(env, m[1]);
+      if ((m = p.match(/^\/c\/([A-Za-z0-9]{8})$/)) && req.method === "GET") return await clipPage(env, m[1], req);
       if ((m = p.match(/^\/c\/([a-z0-9]{6})(?:-([a-z0-9]{6}))?$/)) && req.method === "GET") return catboxPage(env, url, m[1], m[2]);
       if ((m = p.match(/^\/v\/([A-Za-z0-9]{8})\.mp4$/)) && (req.method === "GET" || req.method === "HEAD")) return clip(env, m[1]).fetch(inner(req, "video"));
       if ((m = p.match(/^\/t\/([A-Za-z0-9]{8})\.jpg$/)) && req.method === "GET") return clip(env, m[1]).fetch(inner(req, "picture"));
@@ -47,7 +48,12 @@ export default {
   },
 };
 
-const LIMIT_MSG = "Pulse's clip server has reached today's free limit. Try again tomorrow.";
+const LIMIT_MSG = "Vanta's clip server has reached today's free limit. Try again tomorrow.";
+const APP_NAME = "Vanta";
+const APP_URL = "https://github.com/haisakie/pulse/releases/latest";
+// Link previewers (Discord, Twitter/X, Slack, Telegram, WhatsApp, iMessage...): they read the page once and keep what
+// they saw, so a clip still uploading makes them wait a little for it instead of caching an empty card.
+const BOT = /discordbot|twitterbot|slackbot|telegrambot|whatsapp|facebookexternalhit|linkedinbot|embedly|skypeuripreview|applebot|iframely|redditbot|vkshare|bot\b/i;
 const limitHit = e => /limit|exceeded|quota|SQLITE_FULL|storage/i.test(String(e && (e.message || e)));
 
 function clip(env, id) { return env.CLIP.get(env.CLIP.idFromName(id)); }
@@ -76,7 +82,7 @@ async function start(req, env) {
     dailyBytes: Number(env.DAILY_BYTES) || 2 * 1073741824,
   });
   if (r === "daily") return json({ error: "That's the most clips that can be shared from here today. Try again tomorrow." }, 429);
-  if (r === "full") return json({ error: "Pulse's space for shared clips is full right now. Older clips expire every day, so try again tomorrow." }, 507);
+  if (r === "full") return json({ error: "Vanta's space for shared clips is full right now. Older clips expire every day, so try again tomorrow." }, 507);
 
   const token = randomHex(32);
   await clip(env, id).init({
@@ -92,24 +98,45 @@ async function start(req, env) {
   return json({ id, token, partSize: PART, url: `${base(env)}/c/${id}`, expires: new Date(exp).toISOString() });
 }
 
-async function clipPage(env, id) {
-  const meta = await clip(env, id).info();
-  if (!meta || !meta.done)
-    return page(env, "Clip not found", "<p class=\"note\">This clip doesn't exist, or it was shared a while ago and has expired.</p>", 404);
+// Is the clip finished, and how far along is its upload? (The clip page polls this while it's uploading.)
+async function status(env, id) {
+  const st = await clip(env, id).progress();
+  if (!st) return json({ error: "This clip doesn't exist (or has expired)." }, 404);
+  return new Response(JSON.stringify(st), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...cors() } });
+}
+
+async function clipPage(env, id, req) {
+  const obj = clip(env, id);
+  let meta = await obj.info();
+  // The link is handed out the moment an upload starts (like Medal), so it can be pasted right away. A link preview
+  // bot that comes while it's still uploading waits for it (up to 9 s), so Discord gets the player, not an empty card.
+  if (meta && !meta.done && BOT.test(req.headers.get("User-Agent") || "")) {
+    for (let i = 0; i < 18 && meta && !meta.done; i++) {
+      await new Promise(ok => setTimeout(ok, 500));
+      meta = await obj.info();
+    }
+  }
+  if (!meta)
+    return page(env, "Clip not found", `<p class="note">This clip doesn't exist, or it was shared a while ago and has expired.</p>`, 404);
   const b = base(env);
   const src = `${b}/v/${id}.mp4`, link = `${b}/c/${id}`;
   const img = meta.thumb ? `${b}/t/${id}.jpg` : "";
   const title = meta.title || (meta.game ? `${meta.game} clip` : "Clip");
-  const sub = [meta.game, meta.seconds ? fmtTime(meta.seconds) : null].filter(Boolean).join(", ");
   const w = meta.width || 1920, hgt = meta.height || 1080;
-  // Discord reads og:video (and twitter:player) and plays the file inline at full quality.
-  const headTags = `
-<meta property="og:site_name" content="Pulse">
-<meta property="og:type" content="video.other">
+  const facts = [meta.seconds ? fmtTime(meta.seconds) : null, ago(meta.created), meta.done ? expiresIn(meta.exp) : null].filter(Boolean);
+  const og = `
+<meta property="og:site_name" content="${APP_NAME}">
 <meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc([meta.game, ...facts.slice(0, 1)].filter(Boolean).join(" · ") || `Clipped with ${APP_NAME}`)}">
 <meta property="og:url" content="${link}">${img ? `
 <meta property="og:image" content="${img}">
+<meta property="og:image:width" content="${w}">
+<meta property="og:image:height" content="${hgt}">
 <meta name="twitter:image" content="${img}">` : ""}
+<meta name="theme-color" content="#8B5CF6">`;
+  // Discord reads og:video (and twitter:player) and plays the file inline at full quality. Only once it's all there.
+  const video = meta.done ? `
+<meta property="og:type" content="video.other">
 <meta property="og:video" content="${src}">
 <meta property="og:video:url" content="${src}">
 <meta property="og:video:secure_url" content="${src}">
@@ -121,21 +148,69 @@ async function clipPage(env, id) {
 <meta name="twitter:player:stream" content="${src}">
 <meta name="twitter:player:stream:content_type" content="video/mp4">
 <meta name="twitter:player:width" content="${w}">
-<meta name="twitter:player:height" content="${hgt}">
-<meta name="theme-color" content="#FF4655">`;
+<meta name="twitter:player:height" content="${hgt}">` : `
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">`;
+  const player = meta.done
+    ? `<video id="v" src="${src}"${img ? ` poster="${img}"` : ""} controls autoplay playsinline preload="metadata"></video>`
+    : `<div class="wait"${img ? ` style="background-image:url('${img}')"` : ""}>
+        <div class="wait-in"><div class="spin"></div><b>Uploading…</b><span id="pct">This clip will play here in a moment.</span></div>
+      </div>`;
   const body = `
-<main class="clip">
-  <video src="${src}"${img ? ` poster="${img}"` : ""} controls autoplay playsinline preload="metadata" style="aspect-ratio:${w}/${hgt}"></video>
-  <div class="meta">
-    <div>
+<main class="wrap">
+  <section class="main">
+    <div class="player" style="aspect-ratio:${w}/${hgt}">${player}</div>
+    <div class="info">
       <h1>${esc(title)}</h1>
-      ${sub ? `<p class="sub">${esc(sub)}</p>` : ""}
+      <div class="row">
+        <div class="facts">${meta.game ? `<span class="chip">${esc(meta.game)}</span>` : ""}${facts.map(f => `<span>${esc(f)}</span>`).join(`<i>·</i>`)}</div>
+        <div class="acts">
+          <button class="btn" id="copy" type="button">${ICON_LINK}<span>Copy link</span></button>
+          ${meta.done ? `<a class="btn" href="${src}" download="${esc(fileName(title))}.mp4">${ICON_DL}<span>Download</span></a>` : ""}
+        </div>
+      </div>
     </div>
-    <a class="dl" href="${src}" download="${esc(title)}.mp4">Download</a>
-  </div>
-</main>`;
-  return page(env, title, body, 200, headTags);
+  </section>
+  <aside class="side">
+    <div class="card cta">
+      <div class="brand big"><span class="logo"></span>${APP_NAME}</div>
+      <p>Instant replays, auto-clipped kills and links that play right inside Discord. Free.</p>
+      <a class="btn primary" href="${APP_URL}">Get ${APP_NAME}</a>
+    </div>
+    <div class="card tips">
+      <h3>About this clip</h3>
+      <ul>
+        <li>Plays in Discord with no Nitro</li>
+        <li>${meta.done ? esc(expiresIn(meta.exp, true)) : "Link works as soon as it finishes uploading"}</li>
+        <li>${w}×${hgt}${meta.seconds ? ` · ${esc(fmtTime(meta.seconds))}` : ""}</li>
+      </ul>
+    </div>
+  </aside>
+</main>
+<script>
+const link = ${JSON.stringify(link)};
+document.getElementById("copy").onclick = async e => {
+  const t = e.currentTarget.querySelector("span");
+  try { await navigator.clipboard.writeText(link); t.textContent = "Copied"; } catch { prompt("Copy this link", link); }
+  setTimeout(() => t.textContent = "Copy link", 1600);
+};
+${meta.done ? "" : `(async function poll() {
+  try {
+    const r = await fetch("/api/clips/${id}/status", { cache: "no-store" });
+    if (r.ok) {
+      const s = await r.json();
+      if (s.done) return location.reload();
+      document.getElementById("pct").textContent = Math.round(s.progress * 100) + "% uploaded";
+    }
+  } catch {}
+  setTimeout(poll, 1500);
+})();`}
+</script>`;
+  return page(env, title, body, 200, og + video, meta.done ? "public, max-age=300" : "no-store");
 }
+
+const ICON_LINK = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg>`;
+const ICON_DL = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>`;
 
 // ───────── one shared clip ─────────
 
@@ -160,6 +235,15 @@ export class Clip extends DurableObject {
     this.sql.exec("CREATE TABLE IF NOT EXISTS pic (n INTEGER PRIMARY KEY, data BLOB NOT NULL)");
     this.save({ ...m, done: false, thumb: false });
     await this.ctx.storage.setAlarm(clearAt);
+  }
+
+  // Done, and how much of the upload has arrived (0..1).
+  async progress() {
+    const m = this.meta();
+    if (!m || Date.now() >= m.exp) return null;
+    if (m.done) return { done: true, progress: 1 };
+    const got = this.sql.exec("SELECT COALESCE(SUM(LENGTH(data)), 0) AS b FROM chunks").one().b;
+    return { done: false, progress: m.size ? Math.min(got / m.size, 0.99) : 0 };
   }
 
   async info() {
@@ -336,7 +420,7 @@ function catboxPage(env, url, video, picture) {
   const title = clean(url.searchParams.get("t"), 80) || "Clip";
   // Discord reads og:video (and the twitter:player tags) and plays the file inline at full quality.
   const headTags = `
-<meta property="og:site_name" content="Pulse">
+<meta property="og:site_name" content="Vanta">
 <meta property="og:type" content="video.other">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:url" content="${link}">${img ? `
@@ -354,7 +438,7 @@ function catboxPage(env, url, video, picture) {
 <meta name="twitter:player:stream:content_type" content="video/mp4">
 <meta name="twitter:player:width" content="${w}">
 <meta name="twitter:player:height" content="${h}">
-<meta name="theme-color" content="#FF4655">`;
+<meta name="theme-color" content="#8B5CF6">`;
   const body = `
 <main class="clip">
   <video src="${src}"${img ? ` poster="${img}"` : ""} controls autoplay playsinline preload="metadata" style="aspect-ratio:${w}/${h}"></video>
@@ -368,30 +452,58 @@ function catboxPage(env, url, video, picture) {
 
 // ───────── helpers ─────────
 
-function page(env, title, inner, status = 200, headTags = "") {
+function page(env, title, inner, status = 200, headTags = "", cache = null) {
   const html = `<!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(title)}</title>${headTags}
+<title>${esc(title)} · ${APP_NAME}</title>${headTags}
 <style>
-  :root { color-scheme: dark; }
+  :root { color-scheme: dark; --bg: #07070B; --panel: #0F0F16; --card: #14141D; --line: rgba(255,255,255,.07); --text: #F4F4F8; --sub: #A0A0B2; --dim: #6E6E82; --acc: #8B5CF6; --acc2: #6366F1; }
   * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100vh; background: #0B0B0E; color: #F2F2F4; font: 15px/1.5 system-ui, "Segoe UI", sans-serif; display: flex; flex-direction: column; }
-  header { padding: 18px 28px; display: flex; align-items: center; gap: 10px; }
-  header a { color: #F2F2F4; text-decoration: none; font-weight: 700; letter-spacing: -0.01em; display: flex; align-items: center; gap: 10px; }
-  .logo { width: 22px; height: 22px; border-radius: 6px; background: linear-gradient(#FF5D6A, #E8334A); }
-  .clip { width: min(1280px, calc(100% - 40px)); margin: 8px auto 48px; }
-  video { width: 100%; display: block; background: #000; border-radius: 14px; border: 1px solid rgba(255,255,255,.08); box-shadow: 0 24px 60px rgba(0,0,0,.5); }
+  body { margin: 0; min-height: 100vh; background: radial-gradient(1200px 600px at 70% -10%, rgba(139,92,246,.16), transparent 60%), var(--bg); color: var(--text); font: 15px/1.5 Inter, system-ui, "Segoe UI", sans-serif; }
+  a { color: inherit; }
+  header { height: 64px; padding: 0 28px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); background: rgba(7,7,11,.7); backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 5; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: -.02em; font-size: 18px; text-decoration: none; }
+  .brand.big { font-size: 22px; }
+  .logo { width: 26px; height: 26px; border-radius: 8px; background: linear-gradient(135deg, var(--acc), var(--acc2)); box-shadow: 0 0 24px rgba(139,92,246,.5); position: relative; }
+  .logo::after { content: ""; position: absolute; inset: 7px 8px 6px; background: var(--bg); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+  .btn { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-weight: 600; font-size: 14px; line-height: 1; font-family: inherit; text-decoration: none; cursor: pointer; transition: background .15s, transform .15s, border-color .15s; }
+  .btn:hover { background: #1C1C28; border-color: rgba(255,255,255,.14); transform: translateY(-1px); }
+  .btn.primary { background: linear-gradient(135deg, var(--acc), var(--acc2)); border: 0; box-shadow: 0 8px 24px rgba(139,92,246,.35); }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .wrap { width: min(1480px, calc(100% - 40px)); margin: 28px auto 60px; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; }
+  @media (max-width: 1000px) { .wrap { grid-template-columns: 1fr; } }
+  .player { width: 100%; max-height: 78vh; background: #000; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; }
+  .player video { width: 100%; height: 100%; display: block; background: #000; }
+  .wait { width: 100%; height: 100%; background: #000 center/cover; position: relative; }
+  .wait::before { content: ""; position: absolute; inset: 0; background: rgba(7,7,11,.72); backdrop-filter: blur(6px); }
+  .wait-in { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--sub); }
+  .wait-in b { color: var(--text); font-size: 18px; }
+  .spin { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(255,255,255,.12); border-top-color: var(--acc); animation: spin .8s linear infinite; margin-bottom: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .info { margin-top: 18px; }
+  h1 { font-size: 26px; margin: 0 0 12px; line-height: 1.2; letter-spacing: -.02em; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .facts { display: flex; align-items: center; gap: 10px; color: var(--sub); font-size: 14px; flex-wrap: wrap; }
+  .facts i { color: var(--dim); font-style: normal; }
+  .chip { padding: 4px 10px; border-radius: 999px; background: rgba(139,92,246,.14); color: #C4B5FD; font-weight: 600; font-size: 13px; border: 1px solid rgba(139,92,246,.3); }
+  .acts { display: flex; gap: 10px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 20px; margin-bottom: 16px; }
+  .cta { background: linear-gradient(160deg, rgba(139,92,246,.18), rgba(99,102,241,.06) 60%), var(--panel); }
+  .cta p { color: var(--sub); margin: 12px 0 16px; }
+  .cta .btn { width: 100%; justify-content: center; height: 42px; }
+  .tips h3 { margin: 0 0 10px; font-size: 14px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); }
+  .tips ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; color: var(--sub); font-size: 14px; }
+  .tips li::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--acc); margin-right: 10px; vertical-align: middle; }
+  .note { width: min(560px, calc(100% - 40px)); margin: 18vh auto; color: var(--sub); text-align: center; }
+  .note a { color: #C4B5FD; }
+  .clip { width: min(1280px, calc(100% - 40px)); margin: 28px auto 48px; }
+  .clip video { width: 100%; display: block; background: #000; border-radius: 16px; border: 1px solid var(--line); }
   .meta { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 18px; }
-  h1 { font-size: 22px; margin: 0; line-height: 1.25; }
-  .sub { margin: 4px 0 0; color: #9A9AA6; }
-  .dl { flex: none; color: #F2F2F4; text-decoration: none; padding: 9px 16px; border-radius: 10px; background: #202027; border: 1px solid rgba(255,255,255,.1); }
-  .dl:hover { background: #2A2A33; }
-  .note { width: min(560px, calc(100% - 40px)); margin: 18vh auto; color: #9A9AA6; text-align: center; }
-  .note a { color: #FF6B76; }
+  .dl { flex: none; text-decoration: none; padding: 9px 16px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); }
 </style></head>
-<body><header><a href="https://github.com/haisakie/pulse"><span class="logo"></span>Pulse</a></header>${inner}</body></html>`;
-  return new Response(html, { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": status === 200 ? "public, max-age=300" : "no-store" } });
+<body><header><a class="brand" href="${APP_URL}"><span class="logo"></span>${APP_NAME}</a><a class="btn primary" href="${APP_URL}">Get ${APP_NAME}</a></header>${inner}</body></html>`;
+  return new Response(html, { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": cache || (status === 200 ? "public, max-age=300" : "no-store") } });
 }
 
 function base(env) { return (env.PUBLIC_URL || ORIGIN).replace(/\/$/, ""); }
@@ -400,6 +512,19 @@ function cors() { return { "Access-Control-Allow-Origin": "*", "Access-Control-A
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 function clean(s, max) { return typeof s === "string" ? s.replace(/[\u0000-\u001f]/g, "").trim().slice(0, max) : ""; }
 function clampInt(v, lo, hi) { v = Math.round(Number(v) || 0); return Math.max(lo, Math.min(hi, v)); }
+function fileName(s) { return String(s).replace(/[\\/:*?"<>|]+/g, " ").trim().slice(0, 80) || "clip"; }
+function ago(ms) {
+  if (!ms) return null;
+  const s = Math.max(0, (Date.now() - ms) / 1000);
+  if (s < 60) return "just now";
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
+  return `${Math.floor(s / 86400)} d ago`;
+}
+function expiresIn(exp, long = false) {
+  const d = Math.max(0, Math.ceil((exp - Date.now()) / 86400000));
+  return long ? (d <= 1 ? "Link expires within a day" : `Link expires in ${d} days`) : (d <= 1 ? "expires today" : `expires in ${d} days`);
+}
 function fmtTime(s) { s = Math.round(s); return s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : `${s} s`; }
 function randomId(n) { const b = crypto.getRandomValues(new Uint8Array(n)); return Array.from(b, x => ID_CHARS[x % ID_CHARS.length]).join(""); }
 function randomHex(n) { return Array.from(crypto.getRandomValues(new Uint8Array(n)), x => x.toString(16).padStart(2, "0")).join(""); }

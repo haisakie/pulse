@@ -1552,13 +1552,22 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
             steps[1].Start();
             var progress = new Progress<double>(p => steps[1].Detail = $"{p:0%}");
             var title = S.Titles.TryGetValue(Path.GetFileNameWithoutExtension(clip.Path), out var t) ? t : clip.Game ?? "";
-            var link = await ClipLinks.Share(file, ClipLibrary.ThumbFor(clip.Path), title, clip.Game ?? "", w, h, seconds, progress, cancel.Token);
+            bool early = false;
+            void Ready(string url) => Dispatcher.BeginInvoke(() =>
+            {
+                // On the clipboard while it uploads (like Medal): paste it now, it turns into the player when it's done.
+                early = true;
+                CopyLink(url);
+                steps[1].Detail = Loc.T("Link copied");
+                MainWindow.Instance.Toast(Loc.T("Link copied. It plays as soon as the upload finishes."), ToastKind.Success);
+            });
+            var link = await ClipLinks.Share(file, ClipLibrary.ThumbFor(clip.Path), title, clip.Game ?? "", w, h, seconds, progress, cancel.Token, Ready);
             MainWindow.Instance.AllowStepStop(null); // the link exists now
             link.From = from; link.To = to;
             S.Links[key] = link;
             TweakEngine.Save();
             steps[1].Finish(Loc.T("Done"));
-            CopyLink(link.Url);
+            if (!early) CopyLink(link.Url);
             TweakEngine.AddLog("clips", $"Shared a link to {key}");
             await MainWindow.Instance.FinishSteps("Link copied", Loc.F("{0} is on your clipboard. Paste it in Discord or anywhere else. It works for 7 days.", link.Url));
         }

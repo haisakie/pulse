@@ -96,6 +96,38 @@ public static class StartupTask
         finally { try { File.Delete(file); } catch { } }
     }
 
+    const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    /// <summary>The name of the backup entry in Windows' own startup list (Settings → Apps → Startup).</summary>
+    public const string RunName = "Vanta";
+
+    /// <summary>
+    /// A second way to start at sign-in, in Windows' own startup list. On some PCs the Task Scheduler entry never fires
+    /// (group policy, a cleaner app removing it, Task Scheduler's service delayed), and "start with Windows" quietly did
+    /// nothing. This entry starts a normal copy, which only asks the task to start the admin copy (never an admin prompt
+    /// at sign-in) and exits; if the task already started it, the copy sees it running and exits.
+    /// </summary>
+    public static void SetRunEntry(bool on, string exe)
+    {
+        try
+        {
+            if (on && !string.IsNullOrEmpty(exe)) Reg.Set(Microsoft.Win32.RegistryHive.CurrentUser, RunKey, RunName, RunCommand(exe), Microsoft.Win32.RegistryValueKind.String);
+            else Reg.Delete(Microsoft.Win32.RegistryHive.CurrentUser, RunKey, RunName);
+        }
+        catch (Exception ex) { TweakEngine.AddLog("app", "Couldn't update Windows' startup list: " + ex.Message); }
+    }
+
+    internal static string RunCommand(string exe) => $"\"{exe}\" --tray --from-startup-list";
+
+    public static bool RunEntryOk(string exe) =>
+        string.Equals(Reg.Get(Microsoft.Win32.RegistryHive.CurrentUser, RunKey, RunName) as string, RunCommand(exe), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Starts the sign-in task now (works without admin rights: Windows lets you run your own tasks).</summary>
+    public static bool RunNow(string name)
+    {
+        try { return Shell.Run(Schtasks, $"/Run /TN \"{name}\"", 15_000).Code == 0; }
+        catch { return false; }
+    }
+
     public static void Delete(string name) => Shell.Run(Schtasks, $"/Delete /F /TN \"{name}\"", 30_000);
 
     /// <summary>The task's XML as Windows has it, or null when there's no such task.</summary>

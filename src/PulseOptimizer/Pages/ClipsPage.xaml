@@ -721,9 +721,9 @@
                         </StackPanel>
                         <!-- What the dots under the filmstrip mean (kills and deaths) -->
                         <StackPanel x:Name="MomentsLegend" Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="22,0,0,0" Visibility="Collapsed">
-                            <Ellipse Width="9" Height="9" Fill="#34D399" VerticalAlignment="Center"/>
+                            <Ellipse Width="9" Height="9" Fill="#10B981" VerticalAlignment="Center"/>
                             <TextBlock Text="Kill" FontSize="12" Foreground="{StaticResource TextDimBrush}" Margin="6,0,14,0" VerticalAlignment="Center"/>
-                            <Ellipse Width="9" Height="9" Fill="#F87171" VerticalAlignment="Center"/>
+                            <Ellipse Width="9" Height="9" Fill="#EF4444" VerticalAlignment="Center"/>
                             <TextBlock Text="Death" FontSize="12" Foreground="{StaticResource TextDimBrush}" Margin="6,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                         <!-- Sound to keep in the exported copy -->

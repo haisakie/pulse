@@ -182,22 +182,34 @@ public class MomentTests
     }
 
     [Fact]
-    public void Valorant_kills_and_deaths_come_from_the_match_data()
+    public void Valorant_kills_and_deaths_are_placed_only_when_lined_up_with_the_round_log()
     {
         var json = """
-        { "matchInfo": { "gameStartMillis": 1760000000000 },
+        { "matchInfo": { "gameStartMillis": 1760000000000, "matchId": "m-1" },
           "kills": [
-            { "gameTime": 60000, "killer": "me", "victim": "a" },
-            { "gameTime": 90000, "killer": "b", "victim": "me" },
-            { "gameTime": 95000, "killer": "c", "victim": "d" } ] }
+            { "gameTime": 60000, "roundTime": 20000, "killer": "me", "victim": "a" },
+            { "gameTime": 150000, "roundTime": 30000, "killer": "b", "victim": "me" },
+            { "gameTime": 155000, "roundTime": 35000, "killer": "c", "victim": "d" } ] }
         """;
         using var doc = JsonDocument.Parse(json);
-        var list = ValorantMatches.KillsAndDeaths(doc.RootElement, "me");
+        // Without VALORANT's round log, Riot's start time is tens of seconds off: no markers rather than wrong ones.
+        Assert.Empty(ValorantMatches.KillsAndDeaths(doc.RootElement, "me"));
+
+        // Game time 0 was 40 s after Riot's start time; the log has the two rounds' buy phases.
+        var zero = DateTimeOffset.FromUnixTimeMilliseconds(1760000000000).UtcDateTime.AddSeconds(40);
+        var marks = new ValorantMatches.RoundMarks(new List<DateTime> { zero.AddSeconds(40), zero.AddSeconds(120) }, new List<DateTime>());
+        var list = ValorantMatches.KillsAndDeaths(doc.RootElement, "me", marks);
         Assert.Equal(2, list.Count);
-        var start = DateTimeOffset.FromUnixTimeMilliseconds(1760000000000).LocalDateTime;
-        Assert.Equal(new Moment(start.AddSeconds(60), Moment.Kill, "VALORANT"), list[0]);
-        Assert.Equal(new Moment(start.AddSeconds(90), Moment.Death, "VALORANT"), list[1]);
+        Assert.Equal(new Moment(zero.AddSeconds(60).ToLocalTime(), Moment.Kill, "VALORANT", "m-1"), list[0]);
+        Assert.Equal(new Moment(zero.AddSeconds(150).ToLocalTime(), Moment.Death, "VALORANT", "m-1"), list[1]);
     }
+
+    [Theory]
+    [InlineData("Stream #0:0: Video: h264 (High), yuv420p, 1440x1080 [SAR 4:3 DAR 16:9], 144 fps", false)]
+    [InlineData("Stream #0:0: Video: h264 (High), yuv420p, 1920x1080 [SAR 1:1 DAR 16:9], 60 fps", true)]
+    [InlineData("Stream #0:0: Video: h264 (High), yuv420p, 1920x1080, 60 fps", true)]
+    public void Stretched_clips_are_re_encoded_for_links(string ffmpeg, bool square) =>
+        Assert.Equal(square, Pulse.Core.Clips.ClipLibrary.HasSquarePixels(ffmpeg));
 
     [Theory]
     [InlineData("Stream #0:0: Video: h264 (High), yuv420p, 1440x1080 [SAR 4:3 DAR 16:9], 144 fps", 16 / 9.0)]

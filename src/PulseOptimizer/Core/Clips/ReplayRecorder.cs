@@ -96,6 +96,19 @@ public sealed class ReplayRecorder : IDisposable
         catch { return default; }
     }
 
+    /// <summary>The fixed picture size this recording was started with ((0, 0): the window's own shape).</summary>
+    public (int W, int H) CanvasUsed { get; private set; }
+
+    /// <summary>
+    /// The game went full screen (or left it, or changed resolution) since this recording started, so stretched
+    /// resolutions would now be recorded boxed in or squeezed: the caller restarts the recording to follow it. This is
+    /// what makes stretched res work on its own, with nothing to set up, even when a game starts windowed in its menus.
+    /// </summary>
+    public bool StretchChanged => _window != IntPtr.Zero && _s.StretchToScreen && ScreenAspect > 0 && OperatingSystem.IsWindows()
+        && !IsIconic(_window) && StretchCanvas() != CanvasUsed;   // alt-tabbed out (minimized) isn't a change
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool IsIconic(IntPtr hwnd);
+
     /// <summary>An even-sized picture of the given height in the screen's shape.</summary>
     internal static (int W, int H) Canvas(int height, double aspect)
     {
@@ -177,7 +190,7 @@ public sealed class ReplayRecorder : IDisposable
         }
 
         var args = Arguments(_s, _encoder, gamePipe != null ? $@"\\.\pipe\{id}-game" : null, micPipe != null ? $@"\\.\pipe\{id}-mic" : null, _window,
-            appPipes.Select(a => (a.Title, a.Pipe)).ToList(), TrackTitles, VideoLevel, StretchCanvas());
+            appPipes.Select(a => (a.Title, a.Pipe)).ToList(), TrackTitles, VideoLevel, CanvasUsed = StretchCanvas());
         _ffmpeg = Process.Start(Ffmpeg.Start(args, redirectOut: true))!;
         // Capture must never wait for the game: at below-normal priority (what Pulse used before) a game loading the CPU
         // made it miss its moment, and clips lost about one frame in 50 (a steady micro-stutter). On the graphics
