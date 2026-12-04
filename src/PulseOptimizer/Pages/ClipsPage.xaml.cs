@@ -2316,7 +2316,25 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         if (_open == null) return;
         PlayerTitle.Text = _open.Clip.Heading;
         RenameBox.Text = _open.Clip.CustomName ?? "";
-        RenameBox.Tag = _open.Clip.Title ?? _open.Clip.Game ?? Loc.T("Name this clip");
+        // With no name of its own, the play or the game shows greyed in the box, with a nudge to name it.
+        TitleHint.Text = (_open.Clip.Title ?? _open.Clip.Game ?? "") is { Length: > 0 } t ? Loc.F("{0} · click to name it", t) : Loc.T("Name this clip");
+        ShowHint();
+    }
+
+    void ShowHint() => TitleHint.Visibility = RenameBox.Text.Length == 0 && !RenameBox.IsKeyboardFocused ? Visibility.Visible : Visibility.Collapsed;
+    void RenameBox_TextChanged(object sender, TextChangedEventArgs e) => ShowHint();
+
+    void RenameBox_Focus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        ShowHint();
+        TitleField.BorderBrush = (Brush)FindResource("AccentBrush");
+    }
+
+    void TitleField_Click(object sender, MouseButtonEventArgs e)
+    {
+        RenameBox.Focus();
+        RenameBox.CaretIndex = RenameBox.Text.Length;
+        e.Handled = true;
     }
 
     /// <summary>The pencil on a card: opens the clip with the title box ready to type in.</summary>
@@ -2354,7 +2372,12 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         else if (e.Key == Key.Escape) { e.Handled = true; ShowTitle(); Keyboard.Focus(PlayerLayer); }
     }
 
-    void RenameBox_LostFocus(object sender, KeyboardFocusChangedEventArgs e) => _ = FinishRename(true);
+    void RenameBox_LostFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        TitleField.BorderBrush = (Brush)FindResource("AccentLineBrush");
+        ShowHint();
+        _ = FinishRename(true);
+    }
 
     bool _renaming;
 

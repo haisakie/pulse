@@ -23,6 +23,7 @@ public sealed class SoundBoostPage : UserControl, IPage
     readonly StackPanel _apps = new();
     readonly System.Windows.Threading.DispatcherTimer _statusTimer = new() { Interval = TimeSpan.FromSeconds(2) };
     bool _filling;
+    string _deviceError;
 
     public SoundBoostPage()
     {
@@ -66,14 +67,18 @@ public sealed class SoundBoostPage : UserControl, IPage
 
     public async void OnShown(object parameter)
     {
-        var (devices, def) = await Task.Run(() => (CoreAudio.PlaybackDevices(), CoreAudio.DefaultPlayback()));
+        // Read on the window thread, like the microphone list on the Clips page (it takes a moment at most).
+        await Task.Yield();
+        var devices = CoreAudio.PlaybackDevices();
+        var def = CoreAudio.DefaultPlayback();
+        _deviceError = devices.Count == 0 ? Pulse.Core.Clips.AudioCapture.DeviceError ?? Loc.T("Windows didn't list any playback devices.") : null;
         _filling = true;
         try
         {
             _cable.Items.Clear();
             _output.Items.Clear();
             var virt = devices.Where(d => SoundBoost.IsVirtual(d.Name)).ToList();
-            if (virt.Count == 0) _cable.Items.Add(new ComboBoxItem { Content = Loc.T("No virtual cable found: get VB-Cable below"), IsEnabled = false });
+            if (virt.Count == 0) _cable.Items.Add(new ComboBoxItem { Content = Loc.T(devices.Count == 0 ? "Couldn't read your sound devices (see below)" : "No virtual cable found: pick a device below, or get VB-Cable"), IsEnabled = false });
             foreach (var d in virt.Concat(devices.Except(virt)))
                 _cable.Items.Add(new ComboBoxItem { Content = d.Name + (d.Id == def ? "  (Windows default)" : ""), Tag = d.Id });
             // First time: the best cable (never the device Windows plays everything on).
@@ -148,7 +153,7 @@ public sealed class SoundBoostPage : UserControl, IPage
 
     void ShowStatus()
     {
-        var problem = SoundBoostService.Status;
+        var problem = _deviceError ?? SoundBoostService.Status;
         bool any = S.Apps.Count > 0;
         _status.Text = problem != null ? problem
             : !any ? Loc.T("Nothing boosted yet.")

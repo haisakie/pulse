@@ -35,13 +35,36 @@ public sealed class AudioCapture : IDisposable
     public static AudioCapture Microphone(string deviceId = null) => new(false, 0, deviceId);
 
     /// <summary>The microphones plugged in and turned on, by Windows' id and the name Windows shows.</summary>
-    public static List<(string Id, string Name)> Microphones()
+    public static List<(string Id, string Name)> Microphones() => Devices(1 /*eCapture*/);
+
+    /// <summary>The playback devices turned on (speakers, headsets, VB-Cable, Voicemeeter's inputs...).</summary>
+    public static List<(string Id, string Name)> PlaybackDevices() => Devices(0 /*eRender*/);
+
+    /// <summary>Why the last device list came back empty, if something went wrong reading it.</summary>
+    public static string DeviceError { get; private set; }
+
+    /// <summary>The playback device Windows plays everything on, or null.</summary>
+    public static string DefaultPlaybackId()
     {
-        var list = new List<(string, string)>();
         try
         {
             var enumerator = (IMMDeviceEnumerator)new MMDeviceEnumerator();
-            if (enumerator.EnumAudioEndpoints(1 /*eCapture*/, 1 /*DEVICE_STATE_ACTIVE*/, out var devices) != 0) return list;
+            if (enumerator.GetDefaultAudioEndpoint(0, 0, out var d) != 0) return null;
+            d.GetId(out var id);
+            return id;
+        }
+        catch { return null; }
+    }
+
+    static List<(string Id, string Name)> Devices(int flow)
+    {
+        var list = new List<(string, string)>();
+        DeviceError = null;
+        try
+        {
+            var enumerator = (IMMDeviceEnumerator)new MMDeviceEnumerator();
+            int hr = enumerator.EnumAudioEndpoints(flow, 1 /*DEVICE_STATE_ACTIVE*/, out var devices);
+            if (hr != 0) { DeviceError = $"Windows couldn't list the sound devices (0x{hr:X8})."; return list; }
             devices.GetCount(out var count);
             for (uint i = 0; i < count; i++)
             {
@@ -50,7 +73,7 @@ public sealed class AudioCapture : IDisposable
                 list.Add((id, FriendlyName(d) ?? id));
             }
         }
-        catch { }
+        catch (Exception ex) { DeviceError = ex.Message; }
         return list;
     }
 

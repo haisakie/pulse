@@ -14,7 +14,6 @@ public static class SoundBoostService
 {
     static SoundBoostSettings S => TweakEngine.State.SoundBoost ??= new SoundBoostSettings();
     static readonly object Gate = new();
-    static System.Threading.Timer _timer;
     static SoundBoost _engine;
     static string _engineCable, _engineOutput;
     static readonly Dictionary<int, string> _routed = new(); // pid → program name, sent to the cable by Vanta
@@ -23,14 +22,32 @@ public static class SoundBoostService
     public static string Status { get; private set; }
     public static bool Running => _engine != null;
 
+    static Thread _thread;
+    static readonly AutoResetEvent Wake = new(false);
+    static volatile bool _stopping;
+
+    /// <summary>
+    /// Starts the boost's own thread (single-threaded apartment, like the window thread the Clips page reads
+    /// devices on): Windows' sound objects all live on it, checked every 3 seconds and right after a change.
+    /// </summary>
     public static void Init()
     {
-        if (_timer != null) return;
-        _timer = new System.Threading.Timer(_ => Sync(), null, 1500, 3000);
+        if (_thread != null) return;
+        _thread = new Thread(() =>
+        {
+            Thread.Sleep(1500);
+            while (!_stopping)
+            {
+                Sync();
+                Wake.WaitOne(3000);
+            }
+        }) { IsBackground = true, Name = "Vanta sound boost control" };
+        _thread.SetApartmentState(ApartmentState.STA);
+        _thread.Start();
     }
 
     /// <summary>Settings changed on the Sound boost page: apply them now.</summary>
-    public static void Refresh() => Task.Run(Sync);
+    public static void Refresh() => Wake.Set();
 
     static void Sync()
     {
@@ -103,8 +120,9 @@ public static class SoundBoostService
     /// <summary>Vanta is closing: every boosted app goes back to the normal output so nothing stays silent.</summary>
     public static void Shutdown()
     {
-        _timer?.Dispose();
-        _timer = null;
+        _stopping = true;
+        Wake.Set();
+        try { _thread?.Join(2000); } catch { }
         lock (Gate)
         {
             foreach (var pid in _routed.Keys.ToList()) try { Restore(pid); } catch { }
