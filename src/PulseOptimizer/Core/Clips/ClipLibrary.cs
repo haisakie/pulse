@@ -384,6 +384,11 @@ public static class ClipLibrary
         var split = tracks.Select(SplitGain).ToList();
         bool plain = split.All(x => Math.Abs(x.Gain - 1) < 0.001);
         if (tracks.Count == 1 && plain) return AudioArgs(split[0].Track);
+        if (plain)
+        {
+            var plainIns = string.Concat(split.Select(x => $"[{inputIndex}:a:{x.Track}]"));
+            return $"-filter_complex \"{plainIns}amix=inputs={tracks.Count}:duration=longest:dropout_transition=0:normalize=0,alimiter=limit=0.97:level=0[aout]\" -map \"[aout]\" -c:a aac -b:a 256k";
+        }
         // Each source at its own volume, then mixed (a limiter keeps loud parts from crackling).
         var g = CultureInfo.InvariantCulture;
         var pre = string.Concat(split.Select((x, k) => $"[{inputIndex}:a:{x.Track}]volume={x.Gain.ToString("0.##", g)}[a{k}];"));
