@@ -691,10 +691,10 @@ public sealed class ValorantMatches : IDisposable
         (DateTime Zero, int Votes, double Error) best = default;
         List<DateTime> bestList = null;
         // Riot's round time counts from the buy phase or from the barriers. Nobody can be killed in the buy phase, so a
-        // kill earlier than 25 s into a round means it counts from the barriers: then only the barrier drops are used
+        // kill earlier than 15 s into a round means it counts from the barriers (shorter modes have shorter buy phases): then only the barrier drops are used
         // (before, both were tried and a near-tie could put every marker a whole buy phase off).
         long earliest = kills.Min(k => k.RoundMs);
-        var lists = earliest < 25_000 ? new[] { marks.BarrierDrops } : new[] { marks.BuyStarts, marks.BarrierDrops };
+        var lists = earliest < 15_000 ? new[] { marks.BarrierDrops } : new[] { marks.BuyStarts, marks.BarrierDrops };
         foreach (var list in lists)
             foreach (var mark in list)
                 foreach (var g in rounds)
