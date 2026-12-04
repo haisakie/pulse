@@ -337,6 +337,7 @@ public static class ClipLibrary
         try { if (File.Exists(ThumbFor(clip))) File.Move(ThumbFor(clip), ThumbFor(dest), true); } catch { }
         try { if (File.Exists(MarksFor(clip))) File.Move(MarksFor(clip), MarksFor(dest), true); } catch { }
         try { if (File.Exists(EndFor(clip))) File.Move(EndFor(clip), EndFor(dest), true); } catch { }
+        try { if (File.Exists(SideFile(clip, ".aspect"))) File.Move(SideFile(clip, ".aspect"), SideFile(dest, ".aspect"), true); } catch { }
         try { if (File.Exists(StripFor(clip))) File.Move(StripFor(clip), StripFor(dest), true); } catch { }
         try { if (File.Exists(InputTimeline.FileFor(clip))) File.Move(InputTimeline.FileFor(clip), InputTimeline.FileFor(dest), true); } catch { }
         return dest;
@@ -485,6 +486,7 @@ public static class ClipLibrary
         try { File.Delete(StripFor(clip)); } catch { }
         try { File.Delete(MarksFor(clip)); } catch { }
         try { File.Delete(EndFor(clip)); } catch { }
+        try { File.Delete(SideFile(clip, ".aspect")); } catch { }
         try { File.Delete(InputTimeline.FileFor(clip)); } catch { }
     }
 
@@ -512,7 +514,7 @@ public static class ClipLibrary
             }
             else
                 // The keys and clicks are drawn into the picture, so it's encoded again: decoded on the graphics card.
-                args = $"-hide_banner -loglevel error -y -hwaccel auto -ss {f} -i \"{clip}\" {OverlayInput(burn)} -t {d} {VideoArgs(burn, 0)} {Encoders.Options(e, mbps, 60)} {AudioArgs(audio ?? new[] { 0 })} -movflags +faststart \"{dest}\"";
+                args = $"-hide_banner -loglevel error -y -hwaccel auto -ss {f} -i \"{clip}\" {OverlayInput(burn)} -t {d} {VideoArgs(burn, 0, await ShowAspect(clip))} {Encoders.Options(e, mbps, 60)} {AudioArgs(audio ?? new[] { 0 })} -movflags +faststart \"{dest}\"";
             var (code, err) = await Ffmpeg.Run(args, to - from, progress, ct);
             if (code != 0) throw new InvalidOperationException("Trimming didn't work: " + err.Trim());
             return dest;
@@ -527,15 +529,26 @@ public static class ClipLibrary
     /// The picture to encode: the clip's video, with the input overlay in its corner (top right unless chosen) when there is one,
     /// scaled to <paramref name="height"/> (0 = unchanged).
     /// </summary>
-    internal static string VideoArgs(InputBurn burn, int height)
+    internal static string VideoArgs(InputBurn burn, int height, double aspect = 0, int fps = 0)
     {
         string scale = height > 0 ? $"scale=-2:{height}" : "";
-        if (burn == null) return $"-map 0:v:0 -vf {SquarePixels}" + (height > 0 ? "," + scale : "");
+        // Frames are dropped first (a 240 FPS recording made into 60 or 30), so resizing and the overlay only work on
+        // the frames that are kept: four to eight times less work.
+        string rate = fps > 0 ? $"fps={fps}," : "";
+        // The shape is set outright when it's known (a stretched clip: 1920×1440 becomes a real 16:9 picture). Reading
+        // it from the frames alone wasn't reliable: a Discord copy of a stretched clip came out as a 4:3 box.
+        string square = SquareFilter(aspect);
+        if (burn == null) return $"-map 0:v:0 -vf {rate}{square}" + (height > 0 ? "," + scale : "");
         string x = burn.Corner.EndsWith("Left") ? "main_h*0.025" : "main_w-overlay_w-main_h*0.025";
         string y = burn.Corner.StartsWith("Bottom") ? "main_h-overlay_h-main_h*0.025" : "main_h*0.025";
         var chain = $"overlay=x={x}:y={y}" + (height > 0 ? "," + scale : "") + ",format=yuv420p";
-        return $"-filter_complex \"[0:v:0]{SquarePixels}[base];[base][1:v]{chain}[vout]\" -map \"[vout]\"";
+        return $"-filter_complex \"[0:v:0]{rate}{square}[base];[base][1:v]{chain}[vout]\" -map \"[vout]\"";
     }
+
+    /// <summary>Square pixels at <paramref name="aspect"/> (width ÷ height), or at the clip's own display shape when 0.</summary>
+    internal static string SquareFilter(double aspect) => aspect > 0.2
+        ? $"scale=trunc(ih*{aspect.ToString("0.#####", CultureInfo.InvariantCulture)}/2)*2:ih,setsar=1"
+        : SquarePixels;
 
     /// <summary>
     /// Re-encoded copies get square pixels at the clip's display shape: a stretched-resolution clip (4:3 marked to
@@ -598,7 +611,10 @@ public static class ClipLibrary
             string a = audio == null ? "-map 0:a:0?" : audio.Count == 0 ? "" : audio.Count == 1 && audio[0] < 1000 ? $"-map 0:a:{audio[0]}?" : null;
             // A stretched-resolution clip only marked to show wide (non-square pixels) is re-encoded with square
             // pixels, so Discord, phones and every site show it stretched like in game, not squeezed to 4:3.
-            if (whole && burn == null && isH264 && a != null && HasSquarePixels(info))
+            double shape = await ShowAspect(clip);
+            var wm = Regex.Match(info ?? "", @"Video:.*?(\d{3,5})x(\d{3,5})");
+            bool ownShape = shape <= 0 || !wm.Success || Math.Abs(shape - int.Parse(wm.Groups[1].Value) / (double)int.Parse(wm.Groups[2].Value)) < 0.03;
+            if (whole && burn == null && isH264 && a != null && HasSquarePixels(info) && ownShape)
             {
                 (code, err) = await Ffmpeg.Run($"-hide_banner -loglevel error -y -i \"{clip}\" -map 0:v:0 {a} -c copy -movflags +faststart \"{dest}\"", ct, background: background);
                 // Kept as it is only when it's already about the size a link copy would be (a light clip): a 70 Mb/s
@@ -611,7 +627,7 @@ public static class ClipLibrary
             foreach (double margin in new[] { 0.88, 0.7, 0.5 })
             {
                 var (rate, height) = LinkQuality(maxBytes * margin, seconds, mbps, srcHeight);
-                (code, err) = await Ffmpeg.Run($"-hide_banner -loglevel error -y {ss}-i \"{clip}\" {OverlayInput(burn)} {t}{VideoArgs(burn, height)} {Encoders.Options(h264, rate, 60, fast: !background)} {AudioArgs(audio ?? new[] { 0 })} -movflags +faststart \"{dest}\"", ct, background: background);
+                (code, err) = await Ffmpeg.Run($"-hide_banner -loglevel error -y {ss}-i \"{clip}\" {OverlayInput(burn)} {t}{VideoArgs(burn, height, shape, 60)} {Encoders.Options(h264, rate, 60, fast: !background)} {AudioArgs(audio ?? new[] { 0 })} -movflags +faststart \"{dest}\"", ct, background: background);
                 if (code != 0 || !File.Exists(dest)) break;
                 if (new FileInfo(dest).Length <= maxBytes) return dest;
             }
@@ -672,6 +688,31 @@ public static class ClipLibrary
         return ParseDisplayAspect(err);
     }
 
+    /// <summary>
+    /// Notes the shape a clip is shown at when it was played at a stretched resolution (1920×1440 shown 16:9), so
+    /// every copy made from it (Discord, links, trims) comes out stretched too, whatever its codec could store.
+    /// </summary>
+    public static void SaveAspect(string clip, double aspect)
+    {
+        if (aspect <= 0) return;
+        try { File.WriteAllText(SideFile(clip, ".aspect"), aspect.ToString("0.#####", CultureInfo.InvariantCulture)); } catch { }
+    }
+
+    /// <summary>
+    /// The shape to show (and make copies of) a clip at: the stretched shape noted when it was saved, else its own
+    /// display shape, else 0 (as recorded).
+    /// </summary>
+    public static async Task<double> ShowAspect(string clip)
+    {
+        try
+        {
+            var f = SideFile(clip, ".aspect");
+            if (File.Exists(f) && double.TryParse(File.ReadAllText(f).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var a) && a > 0.2 && a < 5) return a;
+        }
+        catch { }
+        return await DisplayAspect(clip);
+    }
+
     internal static double ParseDisplayAspect(string ffmpegOutput)
     {
         var m = Regex.Match(ffmpegOutput ?? "", @"Video:.*?DAR (\d+):(\d+)");
@@ -702,7 +743,7 @@ public static class ClipLibrary
         // One Discord copy per clip: the same request again hands back the copy already made, and a different part
         // of the clip replaces it instead of piling up "(Discord) 2", "(Discord) 3"...
         var info = new FileInfo(clip);
-        string key = string.Join("|", "x264-2pass-1080", Secs(from), Secs(to), string.Join(",", audioTracks ?? new[] { 0 }), burn != null ? "1" : "0", info.Length, info.LastWriteTimeUtc.Ticks);
+        string key = string.Join("|", "x264-2pass-1080-shape", Secs(from), Secs(to), string.Join(",", audioTracks ?? new[] { 0 }), burn != null ? "1" : "0", info.Length, info.LastWriteTimeUtc.Ticks);
         var cache = DiscordCopies();
         LastDiscordReused = false;
         if (cache.TryGetValue(clip, out var made) && made.Length == 2 && made[0] == key && File.Exists(made[1]) && new FileInfo(made[1]).Length is > 0 and <= DiscordLimitBytes)
@@ -713,8 +754,9 @@ public static class ClipLibrary
         var dest = made is { Length: 2 } && File.Exists(made[1]) ? made[1] : DiscordName(clip);
         int kbps = DiscordVideoKbps(secs);
         var cut = $"-ss {from.ToString("0.###", CultureInfo.InvariantCulture)} -t {secs.ToString("0.###", CultureInfo.InvariantCulture)}";
+        double aspect = await ShowAspect(clip);
         // As close to the full-quality clip as 10 MB allows:
-        //  • x264 at its "slow" preset in two passes: the first looks at the whole clip, the second spends the bits
+        //  • x264 (its "medium" preset, quick enough to take well under a minute) in two passes: the first looks at the whole clip, the second spends the bits
         //    where the action is. At these small sizes it looks far cleaner than the graphics card's real-time
         //    encoder (the card's encoder is built for speed, not for squeezing).
         //  • at most 60 frames a second: Discord's player shows 60, and a 144 or 240 FPS recording would spend most of
@@ -728,9 +770,9 @@ public static class ClipLibrary
             for (int attempt = 0; attempt < 3; attempt++)
             {
                 var (h, fps) = DiscordPlan(kbps);
-                string x264 = $"-c:v libx264 -preset slow -b:v {kbps}k -maxrate {kbps * 3 / 2}k -bufsize {kbps * 2}k -fpsmax {fps} -pix_fmt yuv420p -x264-params aq-mode=3 -passlogfile \"{log}\"";
+                string x264 = $"-c:v libx264 -preset medium -b:v {kbps}k -maxrate {kbps * 3 / 2}k -bufsize {kbps * 2}k -pix_fmt yuv420p -x264-params aq-mode=3 -passlogfile \"{log}\"";
                 var audio = AudioArgs(audioTracks ?? new[] { 0 }).Replace("-b:a 256k", "-b:a 128k");
-                string input = $"-hide_banner -loglevel error -y -hwaccel auto {cut} -i \"{clip}\" {OverlayInput(burn)} {VideoArgs(burn, h)}";
+                string input = $"-hide_banner -loglevel error -y -hwaccel auto {cut} -i \"{clip}\" {OverlayInput(burn)} {VideoArgs(burn, h, aspect, fps)}";
                 // Pass 1 (quick: x264 analyses with a fast first pass), then pass 2 writes the file.
                 var (c1, e1) = await Ffmpeg.Run($"{input} {x264} -pass 1 -an -f null NUL", secs, f => progress?.Invoke(f * 0.35), ct);
                 if (c1 != 0) throw new InvalidOperationException("Making the Discord copy didn't work: " + e1.Trim());

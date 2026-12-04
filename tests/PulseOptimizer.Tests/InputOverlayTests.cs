@@ -84,6 +84,8 @@ public class InputOverlayTests
         Assert.Contains("[0:v:0]" + ClipLibrary.SquarePixels + "[base];[base][1:v]overlay=", v);
         Assert.Contains(",scale=-2:720,format=yuv420p[vout]", v);
         Assert.Equal("-map 0:v:0 -vf " + ClipLibrary.SquarePixels + ",scale=-2:720", ClipLibrary.VideoArgs(null, 720));
+        // A stretched clip (1920×1440 played 16:9) is made a real 16:9 picture, whatever the frames say.
+        Assert.Equal("-map 0:v:0 -vf scale=trunc(ih*1.77778/2)*2:ih,setsar=1,scale=-2:1080", ClipLibrary.VideoArgs(null, 1080, 16 / 9.0));
     }
 
     [Theory]
