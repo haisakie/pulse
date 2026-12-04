@@ -1047,10 +1047,10 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         bool again = _open != null && _openedPath == _open.Clip.Path && Math.Abs(Timeline.Duration - Math.Max(d, 0.1)) < 0.05;
         if (again)
         {
-            var (start, end, pos) = (Timeline.Start, Timeline.End, Timeline.Position);
+            var (keepStart, keepEnd, pos) = (Timeline.Start, Timeline.End, Timeline.Position);
             UpdateTimes();
             if (pos > 0.05) Player.Position = TimeSpan.FromSeconds(pos);
-            Timeline.Start = start; Timeline.End = end;
+            Timeline.Start = keepStart; Timeline.End = keepEnd;
             if (_playing) Player.Play();
             return;
         }
