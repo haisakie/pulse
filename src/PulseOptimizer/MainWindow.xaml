@@ -31,11 +31,11 @@
                     <!-- The Vanta mark (Figma artwork) with a violet glow that breathes slowly (MainWindow.LogoPulse). The glow is a
                          pre-made picture whose opacity and size are animated: a live blur effect re-drew every frame and cost smoothness. -->
                     <Grid Width="26" Height="26" VerticalAlignment="Center">
-                        <Image x:Name="LogoGlowImage" Source="pack://application:,,,/Assets/vanta-glow.png" Width="52" Height="52" Margin="-13"
+                        <Image x:Name="LogoGlowImage" Source="pack://application:,,,/Pulse;component/Assets/vanta-glow.png" Width="52" Height="52" Margin="-13"
                                Opacity="0.55" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5" RenderOptions.BitmapScalingMode="Linear">
                             <Image.RenderTransform><ScaleTransform x:Name="LogoGlowScale" ScaleX="1" ScaleY="1"/></Image.RenderTransform>
                         </Image>
-                        <Image x:Name="LogoMark" Source="pack://application:,,,/Assets/vanta-mark.png" Width="26" Height="26"
+                        <Image x:Name="LogoMark" Source="pack://application:,,,/Pulse;component/Assets/vanta-mark.png" Width="26" Height="26"
                                RenderOptions.BitmapScalingMode="HighQuality" RenderTransformOrigin="0.5,0.5">
                             <Image.RenderTransform><ScaleTransform x:Name="LogoScale" ScaleX="1" ScaleY="1"/></Image.RenderTransform>
                         </Image>
