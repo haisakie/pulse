@@ -66,6 +66,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         Instance = this;
         BuildSections();
+        Loaded += (_, _) => LogoPulse(true, intro: true);
         LangLabel.Text = Ui.Loc.Current == "pt-BR" ? "PT" : Ui.Loc.Current.ToUpperInvariant();
         Loaded += OnLoaded;
         StartUpdateChecks();
@@ -709,10 +710,52 @@ public partial class MainWindow : Window
     /// Stops everything only the window needs (live stats, animations) and hands memory back to Windows. With
     /// <paramref name="dropScreens"/> (hidden in the tray) the screens themselves are let go too and rebuilt when Pulse opens.
     /// </summary>
+    /// <summary>
+    /// The logo's glow breathes: a slow, eased swell of light and a hair of scale (sine in and out, so it never
+    /// snaps), like a heartbeat at rest. A short entrance the first time the window shows. It stops while Vanta is
+    /// minimized or in the tray, so it never costs anything next to a game.
+    /// </summary>
+    void LogoPulse(bool on, bool intro = false)
+    {
+        var ease = new System.Windows.Media.Animation.SineEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseInOut };
+        System.Windows.Media.Animation.DoubleAnimation Breathe(double from, double to, double begin = 0) => new(from, to, TimeSpan.FromSeconds(2.2))
+        {
+            AutoReverse = true, RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever, EasingFunction = ease,
+            BeginTime = TimeSpan.FromSeconds(begin),
+        };
+        if (!on)
+        {
+            LogoGlow.BeginAnimation(System.Windows.Media.Effects.DropShadowEffect.BlurRadiusProperty, null);
+            LogoGlow.BeginAnimation(System.Windows.Media.Effects.DropShadowEffect.OpacityProperty, null);
+            LogoScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, null);
+            LogoScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, null);
+            return;
+        }
+        double start = 0;
+        if (intro)
+        {
+            // In: the mark grows into place with a soft overshoot while its glow flares and settles.
+            var back = new System.Windows.Media.Animation.BackEase { Amplitude = 0.35, EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
+            var grow = new System.Windows.Media.Animation.DoubleAnimation(0.6, 1, TimeSpan.FromMilliseconds(900)) { EasingFunction = back };
+            LogoScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, grow);
+            LogoScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, grow);
+            LogoMark.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(500)));
+            LogoGlow.BeginAnimation(System.Windows.Media.Effects.DropShadowEffect.OpacityProperty,
+                new System.Windows.Media.Animation.DoubleAnimation(0, 0.95, TimeSpan.FromMilliseconds(700)) { EasingFunction = ease, AutoReverse = false });
+            start = 0.9;
+        }
+        // After the entrance the glow starts bright and eases down, so the hand-over is seamless.
+        LogoGlow.BeginAnimation(System.Windows.Media.Effects.DropShadowEffect.BlurRadiusProperty, intro ? Breathe(20, 9, start) : Breathe(9, 20, start));
+        LogoGlow.BeginAnimation(System.Windows.Media.Effects.DropShadowEffect.OpacityProperty, intro ? Breathe(0.95, 0.4, start) : Breathe(0.4, 0.95, start), System.Windows.Media.Animation.HandoffBehavior.Compose);
+        LogoScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, Breathe(1, 1.045, start), System.Windows.Media.Animation.HandoffBehavior.Compose);
+        LogoScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, Breathe(1, 1.045, start), System.Windows.Media.Animation.HandoffBehavior.Compose);
+    }
+
     void GoLean(bool dropScreens)
     {
         if (_lean) return;
         _lean = true;
+        LogoPulse(false);
         LiveStats.Updated -= UpdateMini;
         LiveStats.Stop();
         if (dropScreens && Overlay.Visibility != Visibility.Visible) // nothing running in a dialog
@@ -741,6 +784,7 @@ public partial class MainWindow : Window
     {
         if (!_lean) return;
         _lean = false;
+        LogoPulse(true);
         _leanTrim?.Stop();
         LiveStats.Updated += UpdateMini;
         LiveStats.Start();
