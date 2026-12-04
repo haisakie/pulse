@@ -6,12 +6,13 @@ namespace PulseOptimizer.Tests;
 public class ClipLinkTests
 {
     [Fact]
-    public void A_30_second_clip_is_1080p_at_8_Mbps_so_it_uploads_fast()
+    public void A_30_second_link_is_visually_lossless_at_full_size()
     {
-        var (mbps, height) = ClipLibrary.LinkQuality(190_000_000 * 0.88, 30, 70, 1440);
-        Assert.Equal(8, mbps);          // ~31 MB instead of ~260 MB
-        Assert.Equal(1080, height);
-        Assert.Equal((8, 0), ClipLibrary.LinkQuality(190_000_000 * 0.88, 30, 70, 1080)); // 1080p stays its size
+        Assert.Equal((28, 0), ClipLibrary.LinkQuality(190_000_000 * 0.88, 30, 70, 1440));   // ~105 MB, its own 1440p
+        Assert.Equal((28, 0), ClipLibrary.LinkQuality(190_000_000 * 0.88, 30, 70, 1080));
+        Assert.Equal((28, 1440), ClipLibrary.LinkQuality(190_000_000 * 0.88, 30, 90, 2160)); // 4K comes down to 1440p
+        // A 240 FPS recording keeps every frame, with a little more room for them.
+        Assert.Equal((40, 0), ClipLibrary.LinkQuality(190_000_000 * 0.88, 30, 75, 1440, 240));
     }
 
     [Fact]

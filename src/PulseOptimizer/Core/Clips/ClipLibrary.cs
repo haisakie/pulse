@@ -605,6 +605,10 @@ public static class ClipLibrary
             bool isH264 = Regex.IsMatch(info ?? "", @"Video: h264\b");
             var hm = Regex.Match(info ?? "", @"Video:.*?\d{3,5}x(\d{3,5})");
             int srcHeight = hm.Success ? int.Parse(hm.Groups[1].Value) : 1080;
+            // The clip's own frame rate is kept (up to 240): a link should be as smooth as the recording.
+            var fm = Regex.Match(info ?? "", @"Video:.*?(\d+(?:\.\d+)?) fps");
+            double srcFps = fm.Success ? double.Parse(fm.Groups[1].Value, CultureInfo.InvariantCulture) : 60;
+            int linkFps = (int)Math.Round(Math.Clamp(srcFps, 24, 240));
             bool whole = to <= 0;
             int code = 0; string err = "";
             // One sound track (or none) can be copied as it is; several chosen tracks have to be mixed.
@@ -619,15 +623,15 @@ public static class ClipLibrary
                 (code, err) = await Ffmpeg.Run($"-hide_banner -loglevel error -y -i \"{clip}\" -map 0:v:0 {a} -c copy -movflags +faststart \"{dest}\"", ct, background: background);
                 // Kept as it is only when it's already about the size a link copy would be (a light clip): a 70 Mb/s
                 // clip is twice as slow to upload as it needs to be.
-                long light = (long)Math.Min(maxBytes, seconds * (LinkMaxMbps + 0.3) * 1e6 / 8 * 1.1);
+                long light = (long)Math.Min(maxBytes, seconds * ((srcFps > 61 ? LinkMaxMbpsHighFps : LinkMaxMbps) + 0.3) * 1e6 / 8 * 1.1);
                 if (code == 0 && File.Exists(dest) && new FileInfo(dest).Length <= light) return dest;
             }
             string ss = whole ? "" : $"-ss {from.ToString("0.###", CultureInfo.InvariantCulture)} ";
             string t = whole ? "" : $"-t {(to - from).ToString("0.###", CultureInfo.InvariantCulture)} ";
             foreach (double margin in new[] { 0.88, 0.7, 0.5 })
             {
-                var (rate, height) = LinkQuality(maxBytes * margin, seconds, mbps, srcHeight);
-                (code, err) = await Ffmpeg.Run($"-hide_banner -loglevel error -y {ss}-i \"{clip}\" {OverlayInput(burn)} {t}{VideoArgs(burn, height, shape, 60)} {Encoders.Options(h264, rate, 60, fast: !background)} {AudioArgs(audio ?? new[] { 0 })} -movflags +faststart \"{dest}\"", ct, background: background);
+                var (rate, height) = LinkQuality(maxBytes * margin, seconds, mbps, srcHeight, srcFps);
+                (code, err) = await Ffmpeg.Run($"-hide_banner -loglevel error -y {ss}-i \"{clip}\" {OverlayInput(burn)} {t}{VideoArgs(burn, height, shape, srcFps > 240.5 ? 240 : 0)} {Encoders.Options(h264, rate, linkFps, fast: !background)} {AudioArgs(audio ?? new[] { 0 })} -movflags +faststart \"{dest}\"", ct, background: background);
                 if (code != 0 || !File.Exists(dest)) break;
                 if (new FileInfo(dest).Length <= maxBytes) return dest;
             }
@@ -645,23 +649,26 @@ public static class ClipLibrary
         return !m.Success || m.Groups[1].Value == m.Groups[2].Value || m.Groups[1].Value == "0";
     }
 
-    /// <summary>Video bitrate (Mb/s) and height (0 = the clip's own) for a link file of at most <paramref name="bytes"/>.</summary>
     /// <summary>
-    /// The most a link copy uses: 12 Mb/s at 1080p60 plays clean in Discord's player (Medal and YouTube stream about
-    /// this or less), and the file is about a third the size of a 35 Mb/s recording, so it uploads about three times faster.
+    /// The most a link copy uses: 28 Mb/s at the clip's own size (up to 1440p), 60 FPS. Visually lossless: in Discord's
+    /// player and the clip page it looks the same as the recording (about 100 MB for 30 seconds, a third of a 75 Mb/s
+    /// recording). A clip already at or under this is uploaded as it is, untouched.
     /// </summary>
-    /// <summary>8 Mb/s at 1080p60 with the encoder's quality preset (made ahead, so there's time): looks the same in
-    /// Discord's player as 12 did, and uploads in two thirds of the time.</summary>
-    internal const int LinkMaxMbps = 8;
+    internal const int LinkMaxMbps = 28;
+    /// <summary>For recordings over 60 FPS (kept at their own frame rate, up to 240): more frames get a little more room.</summary>
+    internal const int LinkMaxMbpsHighFps = 40;
 
-    internal static (int Mbps, int Height) LinkQuality(double bytes, double seconds, int clipMbps, int srcHeight)
+    /// <summary>Video bitrate (Mb/s) and height (0 = the clip's own) for a link file of at most <paramref name="bytes"/>.</summary>
+    internal static (int Mbps, int Height) LinkQuality(double bytes, double seconds, int clipMbps, int srcHeight, double srcFps = 60)
     {
+        int cap = srcFps > 61 ? LinkMaxMbpsHighFps : LinkMaxMbps;
         seconds = Math.Max(seconds, 1);
         double total = bytes * 8 / seconds / 1e6;          // Mb/s the whole file may use
-        int video = (int)Math.Floor(Math.Min(Math.Min(total - 0.3, Math.Max(clipMbps, 6)), LinkMaxMbps));   // 256 kb/s of sound, a little to spare
+        int video = (int)Math.Floor(Math.Min(Math.Min(total - 0.3, Math.Max(clipMbps, 6)), cap));   // 256 kb/s of sound, a little to spare
         video = Math.Max(video, 1);
-        // 1440p and up needs more than 20 Mb/s to look its size, so links are 1080p; long clips step down to 720p.
-        int height = srcHeight <= 720 ? 0 : video >= 6 ? Math.Min(1080, srcHeight) : 720;
+        // Full size while there's room for it to look full size (20 Mb/s and up, at most 1440p); long clips that only
+        // fit a lower bitrate step down to 1080p, then 720p, so they stay clean instead of blocky.
+        int height = srcHeight <= 720 ? 0 : video >= 20 ? Math.Min(1440, srcHeight) : video >= 6 ? Math.Min(1080, srcHeight) : 720;
         return (video, height == srcHeight ? 0 : height);
     }
 
