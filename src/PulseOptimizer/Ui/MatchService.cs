@@ -61,26 +61,25 @@ public static class MatchService
             _ = Task.Delay(6000).ContinueWith(_ => LobbyOverlay.AfterMatch(vm, summary, lobby));
         };
         _watch = new System.Threading.Timer(_ => Watch(), null, 3000, 5000);
-        BrawlhallaWatch.Init();
-        StoreWatch.Init();
-        VibranceService.Init();
     }
 
     public static void Shutdown()
     {
         _watch?.Dispose();
-        BrawlhallaWatch.Shutdown();
-        StoreWatch.Shutdown();
-        VibranceService.Shutdown();
         _gsi?.Dispose();
         League.Dispose();
         Valorant.Dispose();
     }
 
     static bool Wanted => S is { Enabled: true } && (S.AutoClip || S.MatchRecaps);
-    static bool LobbyOn => S is { LiveLobby: true, LiveLobbyRisksAccepted: true };
+    // The live lobby (smurf warnings while loading in) went with the VALORANT page.
+    static bool LobbyOn => false;
     /// <summary>VALORANT's match watcher is needed for the live warnings and the after-match lobby.</summary>
-    static bool ValorantWatch => LobbyOn || S is { AfterMatchLobby: true } || S is { PostMatchSummary: true } || S is { ValorantHighlights: true };
+    /// <summary>
+    /// VALORANT's match watcher: for the kills and deaths on clips' timelines (whenever Clips is on), the summary after
+    /// a match, and match highlights.
+    /// </summary>
+    static bool ValorantWatch => S is { Enabled: true } || S is { AfterMatchLobby: true } || S is { PostMatchSummary: true } || S is { ValorantHighlights: true };
 
     /// <summary>Every 5 seconds: start or stop the game integrations.</summary>
     static void Watch()

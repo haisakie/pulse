@@ -96,7 +96,6 @@ public sealed class SetupWizard : Grid
         var cur = _steps.Count > 0 ? _steps[_step] : null;
         _steps.Clear();
         _steps.AddRange(new[] { "welcome", "launch", "games", "check", "tweaks" });
-        if (_picked.Contains("brawlhalla") || _picked.Contains("valorant")) _steps.Add("you");
         _steps.Add("done");
         if (cur != null) _step = Math.Max(0, _steps.IndexOf(cur));
     }
@@ -568,10 +567,8 @@ public sealed class SetupWizard : Grid
         var cards = new List<(string Page, object Param, string Title, string Text)>();
         if (_findings?.Any(f => f.Severity is Severity.Problem or Severity.Check) == true)
             cards.Add(("diagnose", _findings, "Fix what the check found", "Step-by-step fixes for each problem, most impactful first."));
-        if (_picked.Contains("valorant")) cards.Add(("valorant", null, "VALORANT tracker", "Your matches, ranks, agents and a summary after every game."));
-        if (_picked.Contains("brawlhalla")) cards.Add(("brawlhalla", null, "Brawlhalla tracker", "Your legends, ranked and matches. Ctrl+Shift+B in game checks your opponent."));
         if (_picked.Contains("roblox")) cards.Add(("roblox", null, "Roblox", "FPS unlock and settings that make Roblox smoother."));
-        var other = _picked.Where(id => id is not ("valorant" or "brawlhalla" or "roblox")).ToList();
+        var other = _picked.Where(id => id is not "roblox").ToList();
         if (other.Count > 0)
         {
             var name = GameCatalog.All.FirstOrDefault(g => g.Id == other[0])?.Name ?? "";

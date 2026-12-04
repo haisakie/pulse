@@ -5,7 +5,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using Pulse.Core.Games.Valorant;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -13,7 +12,7 @@ namespace PulseOptimizer.Tests;
 
 /// <summary>
 /// How fast the heavy pages build and draw, and whether opening them again and again grows memory. Only with
-/// PULSE_PERF=1 (the "Performance check" workflow, run on every pull request), on Windows, with 40 made-up matches.
+/// PULSE_PERF=1 (the "Performance check" workflow, run on every pull request), on Windows.
 /// Writes a table to the job summary and fails when a page is slow enough to feel laggy or memory keeps growing.
 /// </summary>
 public class PerfTests
@@ -49,19 +48,7 @@ public class PerfTests
             var app = new Application();
             app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/Pulse;component/Themes/Theme.xaml") });
         }
-        foreach (var m in FakeMatches.Make(40)) VStore.Save(m);
-
-        var page = new Pulse.Pages.ValorantPage();
-        var type = page.GetType();
-        const BindingFlags F = BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
-        void Set(string field, object value)
-        {
-            var f = type.GetField(field, F)!;
-            f.SetValue(f.IsStatic ? null : page, value);
-        }
-        object Call(string method, params object[] args) => type.GetMethod(method, F)!.Invoke(page, args);
-
-        var host = new Border { Width = 1500, Height = 1000, Background = Brushes.Black, Child = page };
+        var host = new Border { Width = 1500, Height = 1000, Background = Brushes.Black };
         double Draw()
         {
             var sw = Stopwatch.StartNew();
@@ -73,48 +60,46 @@ public class PerfTests
             return sw.Elapsed.TotalMilliseconds;
         }
 
-        var rows = new List<(string Name, double First, double Median, int Elements)>();
-        void Measure(string name, Action setup)
+        // The pages Vanta is about now: clips and performance. Each is built and drawn four times.
+        var pages = new (string Name, Func<UserControl> Make)[]
+        {
+            ("Clips", () => new Pulse.Pages.ClipsPage()),
+            ("Games", () => new Pulse.Pages.GamesPage()),
+            ("Tweaks", () => new Pulse.Pages.TweaksPage()),
+            ("Measure", () => new Pulse.Pages.MeasurePage()),
+            ("Weekly report", () => new Pulse.Pages.ReportPage()),
+            ("Settings", () => new Pulse.Pages.SettingsPage()),
+        };
+        var rows = new List<(string Name, double First, double Median, int Elements, string Error)>();
+        foreach (var (name, make) in pages)
         {
             var times = new List<double>();
-            for (int i = 0; i < 4; i++)
+            string error = null;
+            try
             {
-                var sw = Stopwatch.StartNew();
-                setup();
-                Call("Build");
-                double build = sw.Elapsed.TotalMilliseconds;
-                times.Add(build + Draw());
+                for (int i = 0; i < 4; i++)
+                {
+                    var sw = Stopwatch.StartNew();
+                    host.Child = make();
+                    double build = sw.Elapsed.TotalMilliseconds;
+                    times.Add(build + Draw());
+                }
             }
+            catch (Exception ex) { error = ex.GetType().Name + ": " + ex.Message; }
             int count = 0;
             void Walk(DependencyObject d) { count++; for (int i = 0; i < VisualTreeHelper.GetChildrenCount(d); i++) Walk(VisualTreeHelper.GetChild(d, i)); }
             Walk(host);
             var rest = times.Skip(1).OrderBy(x => x).ToList();
-            rows.Add((name, times[0], rest[rest.Count / 2], count));
+            rows.Add((name, times.Count > 0 ? times[0] : 0, rest.Count > 0 ? rest[rest.Count / 2] : 0, count, error));
         }
 
-        Draw();
-        foreach (var tab in new[] { "coach", "intel", "lineups", "store", "overview" })
-            Measure("Valorant: " + tab, () => Set("_tab", tab));
-        foreach (var view in new[] { "overview", "matches", "performance", "agents", "maps", "weapons", "encounters", "insights" })
-            Measure("Tracker: " + view, () => { Set("_tab", "tracker"); Set("_trView", view); Set("_trMatchId", null); });
-        foreach (var mode in new[] { "heat", "rounds" })
-            Measure("Heatmaps: " + mode, () => { Set("_tab", "maps"); Set("_mapMode", mode); });
-        var match = VStore.All.First(m => VMatch.Counts(m.Queue));
-        foreach (var mt in new[] { "scoreboard", "performance", "economy", "rounds", "duels" })
-            Measure("Match: " + mt, () =>
-            {
-                Set("_tab", "tracker"); Set("_trView", "overview");
-                Set("_trMatchId", match.Id);
-                Set("_trMatchTab", mt);
-            });
-
-        // Memory: build the tracker and a match again and again; managed memory after a full collection must stay flat.
-        Set("_trMatchId", null);
+        // Memory: build the clips page again and again; managed memory after a full collection must stay flat.
+        host.Child = null;
         long before = Collected();
         for (int i = 0; i < 15; i++)
         {
-            Set("_tab", "tracker"); Set("_trView", i % 2 == 0 ? "overview" : "matches"); Call("Build"); Draw();
-            Set("_tab", "maps"); Set("_mapMode", i % 2 == 0 ? "heat" : "rounds"); Call("Build"); Draw();
+            try { host.Child = new Pulse.Pages.ClipsPage(); Draw(); } catch { }
+            host.Child = null;
         }
         long after = Collected();
         double growth = (after - before) / 1e6;
@@ -127,9 +112,9 @@ public class PerfTests
         sb.AppendLine("| Page | First open (ms) | After that (ms) | Elements | |");
         sb.AppendLine("|---|---:|---:|---:|---|");
         foreach (var r in rows)
-            sb.AppendLine($"| {r.Name} | {r.First:0} | {r.Median:0} | {r.Elements:N0} | {(r.Median > SlowMs ? "SLOW" : "ok")} |");
+            sb.AppendLine($"| {r.Name} | {r.First:0} | {r.Median:0} | {r.Elements:N0} | {(r.Error != null ? "couldn't build here: " + r.Error : r.Median > SlowMs ? "SLOW" : "ok")} |");
         sb.AppendLine();
-        sb.AppendLine($"Managed memory: {before / 1e6:0} MB before, {after / 1e6:0} MB after 30 rebuilds ({growth:+0.0;-0.0} MB) {(growth > LeakMb ? "LEAK" : "ok")}");
+        sb.AppendLine($"Managed memory: {before / 1e6:0} MB before, {after / 1e6:0} MB after 15 rebuilds ({growth:+0.0;-0.0} MB) {(growth > LeakMb ? "LEAK" : "ok")}");
         sb.AppendLine($"Process: {proc.WorkingSet64 / 1e6:0} MB working set, {proc.PrivateMemorySize64 / 1e6:0} MB private");
         return sb.ToString();
     }

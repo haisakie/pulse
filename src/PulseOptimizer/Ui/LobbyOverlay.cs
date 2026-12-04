@@ -103,10 +103,11 @@ public static partial class LobbyOverlay
         else
         {
             SummaryBody(body, sum);
-            buttons.Add((Loc.T("Open match"), true, () => OpenInPulse(app, vm.Id)));
+            buttons.Add((Loc.T("Your clips"), true, () => OpenInPulse(app, vm.Id)));
             if (lobby) buttons.Add((Loc.T("Both teams"), false, () => _ = ShowAfter(app)));
         }
         buttons.Add((Loc.T("Close"), false, null));
+        // Up for 5 seconds (pointing at it holds it open).
         Prompt(app, body, buttons, sum == null ? 25 : 5, width: sum == null ? 300 : 340);
     }
 
@@ -159,12 +160,12 @@ public static partial class LobbyOverlay
         }
     }
 
-    /// <summary>Brings Pulse up on this match's scoreboard.</summary>
+    /// <summary>Brings Vanta up on the clips page (this match's clips and highlights are at the top).</summary>
     static void OpenInPulse(Application app, string id)
     {
         if (app.MainWindow is not MainWindow mw) return;
         mw.ShowFromTray();
-        mw.Navigate("valorant", "match:" + id);
+        mw.Navigate("clips");
     }
 
     static Pulse.Core.Games.Valorant.VMatch _after;
@@ -207,8 +208,8 @@ public static partial class LobbyOverlay
     static FrameworkElement Brand(string what)
     {
         var sp = new StackPanel { Orientation = Orientation.Horizontal };
-        sp.Children.Add(new Image { Source = new BitmapImage(new Uri("pack://application:,,,/Pulse;component/Assets/logo-128.png")), Width = 18, Height = 18 });
-        sp.Children.Add(T("PULSE", 11.5, White).Also(t => { t.Margin = new Thickness(7, 0, 0, 0); t.VerticalAlignment = VerticalAlignment.Center; }));
+        sp.Children.Add(new Image { Source = new BitmapImage(new Uri("pack://application:,,,/Pulse;component/Assets/vanta-mark.png")), Width = 18, Height = 18 });
+        sp.Children.Add(T("VANTA", 11.5, White).Also(t => { t.Margin = new Thickness(7, 0, 0, 0); t.VerticalAlignment = VerticalAlignment.Center; }));
         sp.Children.Add(T("  ·  " + what.ToUpper(CultureInfo.CurrentCulture), 10.5, Dim).Also(t => t.VerticalAlignment = VerticalAlignment.Center));
         return sp;
     }

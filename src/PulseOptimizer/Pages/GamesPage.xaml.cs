@@ -301,7 +301,7 @@ public partial class GamesPage : UserControl, IPage
     GameBanner _banner;
 
     /// <summary>Pages with more for one game, by catalog id.</summary>
-    static readonly Dictionary<string, string> GamePages = new() { ["deadlock"] = "deadlock", ["valorant"] = "valorant", ["roblox"] = "roblox", ["brawlhalla"] = "brawlhalla" };
+    static readonly Dictionary<string, string> GamePages = new() { ["roblox"] = "roblox" };
 
     void ShowBanner(GameItem g)
     {
