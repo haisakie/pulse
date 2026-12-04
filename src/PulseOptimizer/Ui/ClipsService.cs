@@ -84,6 +84,9 @@ public static class ClipsService
     public static void Init()
     {
         // Links work like Medal's now (ready before you press Share): turned on once for everyone, can be turned off.
+        // Clips always fill the screen's shape (never a box with black bars): the old switch for it is gone, and
+        // anyone who had turned it off gets it back on.
+        if (!S.StretchToScreen) { S.StretchToScreen = true; TweakEngine.Save(); }
         if (!S.InstantLinksDefaulted) { S.InstantLinks = true; S.InstantLinksDefaulted = true; TweakEngine.Save(); }
         // The Windows user name was once filled in for links on its own (it's the PC's name, not yours to share):
         // taken back out, and you're asked for a name (or Anonymous) the next time you share.
@@ -109,13 +112,22 @@ public static class ClipsService
                 if (m?.Native is { Width: > 0, Height: > 0 } n) _screenAspect = n.Width / (double)n.Height;
             }
             catch { }
+            UpdateFill();
         });
+        UpdateFill();
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
         _timer.Tick += (_, _) => Tick();
         _timer.Start();
         RegisterHotkey();
         Tick();
     }
+
+    /// <summary>
+    /// Every clip is shown and shared at the screen's own shape, never a box with black bars. Before the monitor's
+    /// been read, 16:9.
+    /// </summary>
+    static void UpdateFill() =>
+        ClipLibrary.FillAspect = _screenAspect >= 1 ? _screenAspect : 16 / 9.0;
 
     /// <summary>Settings changed: restart the recording with them.</summary>
     static volatile int _generation;
@@ -341,7 +353,7 @@ public static class ClipsService
             var enc = Encoders.Pick(encoders, S.Codec);
             if (enc == null) { Set(ClipsState.Problem, "FFmpeg didn't find a video encoder that works on this PC."); return; }
             int gen = _generation;
-            var rec = new ReplayRecorder(S, enc, window, game != null ? GameDetector.GamePid : 0) { ScreenAspect = _screenAspect, VideoLevel = _videoLevel };
+            var rec = new ReplayRecorder(S, enc, window, game != null ? GameDetector.GamePid : 0) { ScreenAspect = ClipLibrary.FillAspect, VideoLevel = _videoLevel };
             // Opening the sound devices and starting FFmpeg takes a moment: done on a worker so the app stays smooth.
             try { await Task.Run(rec.Start); }
             catch { _ = Task.Run(rec.Dispose); throw; }

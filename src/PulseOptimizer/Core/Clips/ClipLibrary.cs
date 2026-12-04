@@ -717,8 +717,23 @@ public static class ClipLibrary
             if (File.Exists(f) && double.TryParse(File.ReadAllText(f).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var a) && a > 0.2 && a < 5) return a;
         }
         catch { }
-        return await DisplayAspect(clip);
+        return Fill(await DisplayAspect(clip), FillAspect);
     }
+
+    /// <summary>
+    /// The screen shape every clip is shown and shared at (the monitor's own shape; 16:9 until it's been read), so no
+    /// clip is ever a box with black bars: a 4:3 game (native or stretched res, windowed, or a clip from before the
+    /// shape was noted) fills the screen the way it was played. 0 = each clip keeps its own shape (the "stretch to
+    /// the screen" setting is off). Set by the clips service.
+    /// </summary>
+    public static double FillAspect { get; set; } = 16 / 9.0;
+
+    /// <summary>
+    /// The shape to show a clip of shape <paramref name="own"/> at: the screen's shape when it's a landscape picture
+    /// of a different shape; else its own (vertical copies stay vertical; unknown stays unknown).
+    /// </summary>
+    internal static double Fill(double own, double fill) =>
+        own >= 1.0 && fill >= 1.0 && Math.Abs(own - fill) > fill * 0.03 ? fill : own;
 
     internal static double ParseDisplayAspect(string ffmpegOutput)
     {
@@ -754,12 +769,13 @@ public static class ClipLibrary
         // Already a Discord copy that fits, asked for whole: hand it back as it is. Shrinking it again only loses more
         // quality each time ("Clip (Discord) (Discord) (Discord)").
         if (burn == null && from <= 0.01 && to >= total - 0.05 && info.Length is > 0 and <= DiscordLimitBytes
-            && Path.GetFileNameWithoutExtension(clip).EndsWith("(Discord)", StringComparison.OrdinalIgnoreCase))
+            && Path.GetFileNameWithoutExtension(clip).EndsWith("(Discord)", StringComparison.OrdinalIgnoreCase)
+            && await DisplayAspect(clip) is var own && Math.Abs(Fill(own, FillAspect) - own) < 0.01)   // and already fills the screen
         {
             LastDiscordReused = true;
             return clip;
         }
-        string key = string.Join("|", "gpu-1080-shape", Secs(from), Secs(to), string.Join(",", audioTracks ?? new[] { 0 }), burn != null ? "1" : "0", info.Length, info.LastWriteTimeUtc.Ticks);
+        string key = string.Join("|", "gpu-1080-fill-" + FillAspect.ToString("0.###", CultureInfo.InvariantCulture), Secs(from), Secs(to), string.Join(",", audioTracks ?? new[] { 0 }), burn != null ? "1" : "0", info.Length, info.LastWriteTimeUtc.Ticks);
         var cache = DiscordCopies();
         LastDiscordReused = false;
         if (cache.TryGetValue(clip, out var made) && made.Length == 2 && made[0] == key && File.Exists(made[1]) && new FileInfo(made[1]).Length is > 0 and <= DiscordLimitBytes)

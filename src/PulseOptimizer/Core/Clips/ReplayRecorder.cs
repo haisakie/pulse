@@ -427,7 +427,6 @@ public sealed class ReplayRecorder : IDisposable
             LastRange = (_startAbs + capStart, _startAbs + capEnd);
             LastEnd = startWall + TimeSpan.FromSeconds(capEnd - capStart);
             ClipLibrary.SaveAspect(mp4, _stretchAspect);
-            ClipLibrary.SaveAspect(mp4, _stretchAspect);
         return mp4;
         }
         finally { try { File.Delete(ts); } catch { } }
@@ -506,7 +505,6 @@ public sealed class ReplayRecorder : IDisposable
             var (code, err) = await Ffmpeg.Run($"-hide_banner -loglevel error -y -i \"{_sessionTs}\" -map 0 -c copy{await StretchFor(_sessionTs)}{TitleArgs(TrackTitles)} -movflags +faststart \"{mp4}\"", default, 30 * 60_000);
             if (code != 0 || !File.Exists(mp4)) throw new InvalidOperationException("FFmpeg couldn't finish the recording: " + err.Trim());
             ClipLibrary.SaveMarks(mp4, marks);
-            ClipLibrary.SaveAspect(mp4, _stretchAspect);
             ClipLibrary.SaveAspect(mp4, _stretchAspect);
         return mp4;
         }

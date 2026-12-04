@@ -462,7 +462,6 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         SeparateMicSwitch.IsChecked = S.SeparateMicTrack;
         AppTracksSwitch.IsChecked = S.AppTracks;
         InputSwitch.IsChecked = S.InputOverlay;
-        StretchSwitch.IsChecked = S.StretchToScreen;
         VoiceSwitch.IsChecked = S.VoiceClip;
         VoicePhraseBox.Text = string.IsNullOrWhiteSpace(S.VoicePhrase) ? VoiceClip.DefaultPhrase : S.VoicePhrase;
         AppTracksRow.Visibility = AudioCapture.AppCaptureSupported ? Visibility.Visible : Visibility.Collapsed;
@@ -535,7 +534,6 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         S.SeparateMicTrack = SeparateMicSwitch.IsChecked == true;
         S.AppTracks = AppTracksSwitch.IsChecked == true;
         S.InputOverlay = InputSwitch.IsChecked == true;
-        S.StretchToScreen = StretchSwitch.IsChecked == true;
         S.VoiceClip = VoiceSwitch.IsChecked == true;
         S.RecordCursor = CursorSwitch.IsChecked == true;
         S.PlaySound = SoundSwitch.IsChecked == true;
