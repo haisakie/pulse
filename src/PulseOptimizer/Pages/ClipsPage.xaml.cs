@@ -1012,7 +1012,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         Timeline.Moments = new();
         MomentsLegend.Visibility = Visibility.Collapsed;
         LoadInputs(vm.Clip.Path);
-        PlayerTitle.Text = vm.Clip.Heading;
+        ShowTitle();
         _thumbDirty = false;
         ShowFavorite(vm.Clip.Favorite);
         Timeline.Strip = null;
@@ -2253,12 +2253,29 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
     /// <summary>Clicking the clip's name in the player names it too.</summary>
     void PlayerTitle_Click(object sender, MouseButtonEventArgs e) => Rename_Click(sender, e);
 
+    /// <summary>The name in the player, and the button beside it ("Name it" until the clip has a name of its own).</summary>
+    void ShowTitle()
+    {
+        if (_open == null) return;
+        PlayerTitle.Text = _open.Clip.Heading;
+        RenameLabel.Text = Loc.T(_open.Clip.CustomName == null ? "Name it" : "Rename");
+    }
+
+    /// <summary>The pencil on a card: opens the clip with its name ready to type.</summary>
+    void CardRename_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        if ((sender as FrameworkElement)?.Tag is not ClipVm) return;
+        Clip_Click(sender, null);
+        Dispatcher.BeginInvoke(() => Rename_Click(sender, e), System.Windows.Threading.DispatcherPriority.Input);
+    }
+
     void Rename_Click(object sender, RoutedEventArgs e)
     {
         if (_open == null) return;
-        RenameBox.Text = _open.Clip.Heading;
+        RenameBox.Text = _open.Clip.CustomName ?? "";
         RenameBox.Visibility = Visibility.Visible;
-        PlayerTitle.Visibility = Visibility.Hidden;
+        TitleRow.Visibility = Visibility.Hidden;
         RenameBox.Focus();
         RenameBox.SelectAll();
     }
@@ -2278,18 +2295,18 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         if (_renaming || RenameBox.Visibility != Visibility.Visible) return;
         _renaming = true;
         RenameBox.Visibility = Visibility.Collapsed;
-        PlayerTitle.Visibility = Visibility.Visible;
+        TitleRow.Visibility = Visibility.Visible;
         try
         {
             var text = RenameBox.Text.Trim();
-            if (!save || _open == null || text == _open.Clip.Heading) return;
+            if (!save || _open == null || text == (_open.Clip.CustomName ?? "")) return;
             // The name is kept by Vanta (the file stays where it is, so the player, links and copies keep working).
             // Clearing it goes back to the game's name.
             if (text.Length > 80) text = text[..80];
             if (text.Length == 0) S.Names.Remove(_open.Clip.Name);
             else S.Names[_open.Clip.Name] = text;
             _open.Clip.CustomName = text.Length == 0 ? null : text;
-            PlayerTitle.Text = _open.Clip.Heading;
+            ShowTitle();
             TweakEngine.Save();
             MainWindow.Instance.Toast(Loc.T(text.Length == 0 ? "Name cleared" : "Clip named"), ToastKind.Success);
             LoadLibrary();

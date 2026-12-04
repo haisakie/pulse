@@ -134,6 +134,8 @@ public class ClipSettings
     /// <summary>Names you gave your clips (by file name, without ".mp4"); shown instead of the game's name.</summary>
     /// <summary>The name shown on your clip links (like a Medal username); empty = anonymous.</summary>
     public string LinkName { get; set; } = "";
+    /// <summary>The name on links was filled in once (with the Windows user name, like Medal shows who clipped it).</summary>
+    public bool LinkNameDefaulted { get; set; }
     public Dictionary<string, string> Names { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>Clips shared as links, by clip file name (so sharing the same clip again reuses its link).</summary>
     public Dictionary<string, SharedLink> Links { get; set; } = new(StringComparer.OrdinalIgnoreCase);

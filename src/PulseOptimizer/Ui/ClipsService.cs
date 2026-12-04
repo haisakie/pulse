@@ -85,6 +85,14 @@ public static class ClipsService
     {
         // Links work like Medal's now (ready before you press Share): turned on once for everyone, can be turned off.
         if (!S.InstantLinksDefaulted) { S.InstantLinks = true; S.InstantLinksDefaulted = true; TweakEngine.Save(); }
+        // Links show who clipped them (like Medal): start with the Windows user name; it can be changed on the Clips page.
+        if (!S.LinkNameDefaulted)
+        {
+            S.LinkNameDefaulted = true;
+            if (string.IsNullOrWhiteSpace(S.LinkName))
+                try { var n = Environment.UserName?.Trim(); if (!string.IsNullOrEmpty(n) && n.Length <= 32) S.LinkName = n; } catch { }
+            TweakEngine.Save();
+        }
         try
         {
             int left = Ffmpeg.EndLeftovers();

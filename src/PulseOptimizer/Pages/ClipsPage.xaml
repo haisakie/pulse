@@ -612,6 +612,9 @@
                                         </Border>
                                         <StackPanel x:Name="CardTools" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" Opacity="0"
                                                     Visibility="{Binding DeleteVisibility}">
+                                            <Button Style="{StaticResource IconButton}" Background="#CC0B0B0E" Tag="{Binding}" Click="CardRename_Click" ToolTip="Rename" Margin="0,0,4,0">
+                                                <TextBlock Text="&#xE70F;" Style="{StaticResource IconText}" FontSize="13" Foreground="White"/>
+                                            </Button>
                                             <Button Style="{StaticResource IconButton}" Background="#CC0B0B0E" Tag="{Binding}" Click="CardReveal_Click" ToolTip="Show in folder" Margin="0,0,4,0">
                                                 <ui:LineIcon Kind="folder" Width="14" Height="14" Foreground="White"/>
                                             </Button>
@@ -683,8 +686,19 @@
                 <Grid>
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                     <Grid Margin="0,0,0,12">
-                        <TextBlock x:Name="PlayerTitle" Style="{StaticResource H2}" TextTrimming="CharacterEllipsis" Margin="0,0,40,0" Cursor="IBeam" ToolTip="Click to name this clip" MouseLeftButtonUp="PlayerTitle_Click"/>
-                        <TextBox x:Name="RenameBox" Style="{StaticResource SearchBox}" Visibility="Collapsed" Margin="0,0,120,0" KeyDown="RenameBox_KeyDown" LostKeyboardFocus="RenameBox_LostFocus"/>
+                        <!-- The clip's name, with a Rename button right next to it (clicking the name works too) -->
+                        <DockPanel x:Name="TitleRow" Margin="0,0,120,0" HorizontalAlignment="Left">
+                            <Button x:Name="RenameBtn" DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Margin="10,0,0,0" Padding="10,5" VerticalAlignment="Center"
+                                    Click="Rename_Click" ToolTip="Name this clip. The name shows in your library and on links.">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE70F;" Style="{StaticResource IconText}" FontSize="12" Margin="0,0,7,0" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="RenameLabel" Text="Rename" FontSize="12.5" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <TextBlock x:Name="PlayerTitle" Style="{StaticResource H2}" TextTrimming="CharacterEllipsis" Cursor="IBeam" VerticalAlignment="Center"
+                                       ToolTip="Click to name this clip" MouseLeftButtonUp="PlayerTitle_Click"/>
+                        </DockPanel>
+                        <TextBox x:Name="RenameBox" Style="{StaticResource SearchBox}" Tag="Name this clip (Enter to save)" MaxLength="80" Visibility="Collapsed" Margin="0,0,120,0" KeyDown="RenameBox_KeyDown" LostKeyboardFocus="RenameBox_LostFocus"/>
                         <Button Style="{StaticResource GhostButton}" Content="Close" HorizontalAlignment="Right" Click="PlayerClose_Click"/>
                     </Grid>
                     <Border x:Name="VideoBox" Grid.Row="1" Background="Black" CornerRadius="8" ClipToBounds="True">

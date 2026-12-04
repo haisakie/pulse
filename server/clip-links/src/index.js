@@ -37,6 +37,8 @@ export default {
       if ((m = p.match(/^\/api\/clips\/([A-Za-z0-9]{8})\/thumb$/)) && req.method === "PUT") return clip(env, m[1]).fetch(inner(req, "thumb"));
       if ((m = p.match(/^\/api\/clips\/([A-Za-z0-9]{8})$/)) && req.method === "DELETE") return clip(env, m[1]).fetch(inner(req, "delete"));
       if ((m = p.match(/^\/api\/clips\/([A-Za-z0-9]{8})\/status$/)) && req.method === "GET") return await status(env, m[1]);
+      // Links read like Medal's: /clips/<the clip's name>-<id>. Only the id counts, so a renamed clip's old link still opens.
+      if ((m = p.match(/^\/clips\/(?:[a-z0-9-]{0,80}-)?([A-Za-z0-9]{8})$/)) && req.method === "GET") return await clipPage(env, m[1], req);
       if ((m = p.match(/^\/c\/([A-Za-z0-9]{8})$/)) && req.method === "GET") return await clipPage(env, m[1], req);
       if (p === "/oembed" && req.method === "GET") return await oembed(env, url);
       if (p.startsWith("/api/val/")) return await valorant(req, env, url, ctx);
@@ -100,7 +102,7 @@ async function start(req, env) {
     created: now,
     tokenHash: await sha(token),
   }, now + UNFINISHED_MS);
-  return json({ id, token, partSize: PART, url: `${base(env)}/c/${id}`, expires: new Date(exp).toISOString() });
+  return json({ id, token, partSize: PART, url: clipUrl(env, id, clean(body.title, 100)), expires: new Date(exp).toISOString() });
 }
 
 // Is the clip finished, and how far along is its upload? (The clip page polls this while it's uploading.)
@@ -124,7 +126,7 @@ async function clipPage(env, id, req) {
   if (!meta)
     return page(env, "Clip not found", `<p class="note">This clip doesn't exist, or it was shared a while ago and has expired.</p>`, 404);
   const b = base(env);
-  const src = `${b}/v/${id}.mp4`, link = `${b}/c/${id}`;
+  const src = `${b}/v/${id}.mp4`, link = clipUrl(env, id, meta.title);
   const img = meta.thumb ? `${b}/t/${id}.jpg` : "";
   const title = meta.title || (meta.game ? `${meta.game} clip` : "Clip");
   const w = meta.width || 1920, hgt = meta.height || 1080;
@@ -265,7 +267,7 @@ async function valorant(req, env, url, ctx) {
 
 // oEmbed: where Discord reads the name line above the title (the clipper, like Medal's username) and the site.
 async function oembed(env, url) {
-  const m = (url.searchParams.get("url") || "").match(/\/c\/([A-Za-z0-9]{8})(?:[?#].*)?$/);
+  const m = (url.searchParams.get("url") || "").match(/\/(?:c|clips\/(?:[a-z0-9-]{0,80}-)?)\/?([A-Za-z0-9]{8})(?:[?#].*)?$/);
   const meta = m ? await clip(env, m[1]).info() : null;
   if (!meta) return json({ error: "Not found." }, 404);
   const title = meta.title || (meta.game ? `${meta.game} clip` : "Clip");
@@ -274,7 +276,7 @@ async function oembed(env, url) {
     title: `${playEmoji(title)}${title}${meta.game ? ` - Clipped ${meta.game} with ${APP_NAME}` : ` - Clipped with ${APP_NAME}`}`,
     width: meta.width || 1920, height: meta.height || 1080,
   };
-  if (meta.author) { o.author_name = meta.author; o.author_url = `${base(env)}/c/${m[1]}`; }
+  if (meta.author) { o.author_name = meta.author; o.author_url = clipUrl(env, m[1], meta.title); }
   return new Response(JSON.stringify(o), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=300", ...cors() } });
 }
 
@@ -586,6 +588,13 @@ function page(env, title, inner, status = 200, headTags = "", cache = null) {
 <body><header><a class="brand" href="${APP_URL}"><img class="mark" src="${MARK}" alt="" width="26" height="26">${APP_NAME}</a><a class="btn primary" href="${APP_URL}">Get ${APP_NAME}</a></header>${inner}</body></html>`;
   return new Response(html, { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": cache || (status === 200 ? "public, max-age=300" : "no-store") } });
 }
+
+// A clip's address: https://<host>/clips/<name>-<id>, like Medal's (just /clips/<id> for a clip with no name).
+function slug(title) {
+  return String(title || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48).replace(/-+$/, "");
+}
+function clipUrl(env, id, title) { const s = slug(title); return `${base(env)}/clips/${s ? s + "-" : ""}${id}`; }
 
 function base(env) { return (env.PUBLIC_URL || ORIGIN).replace(/\/$/, ""); }
 function json(o, status = 200) { return new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json", ...cors() } }); }
