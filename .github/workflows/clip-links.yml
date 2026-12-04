@@ -7,9 +7,18 @@ on:
   push:
     paths: ["server/clip-links/**", ".github/workflows/clip-links.yml"]
   workflow_dispatch:
+  # Every hour until the custom domain is live: the moment Cloudflare has it, the next run switches links to it.
+  schedule:
+    - cron: "23 * * * *"
+
+env:
+  # Links read https://vantaclips.dpdns.org/clips/<name>-<id> as soon as Cloudflare says the domain is active.
+  # Until then (and if it ever stops working) they keep the workers.dev address.
+  LINK_DOMAIN: vantaclips.dpdns.org
 
 jobs:
   test:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: server/clip-links } }
     steps:
@@ -25,7 +34,7 @@ jobs:
 
   deploy:
     needs: test
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/free-links'
+    if: always() && (needs.test.result == 'success' || needs.test.result == 'skipped') && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/free-links')
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: server/clip-links } }
     env:
@@ -45,29 +54,49 @@ jobs:
           else
             echo "ok=true" >> $GITHUB_OUTPUT
           fi
-      - if: steps.check.outputs.ok == 'true'
+      - name: Hourly check - is the link domain already live?
+        if: steps.check.outputs.ok == 'true' && github.event_name == 'schedule'
+        id: live
+        run: |
+          if curl -fsS --max-time 15 "https://$LINK_DOMAIN/" | grep -q "Vanta clips"; then
+            echo "Links are already on $LINK_DOMAIN: nothing to do."; echo "done=true" >> $GITHUB_OUTPUT
+          else
+            echo "done=false" >> $GITHUB_OUTPUT
+          fi
+      - if: steps.check.outputs.ok == 'true' && steps.live.outputs.done != 'true'
         run: npm install --no-audit --no-fund wrangler@4
       - name: Deploy
-        if: steps.check.outputs.ok == 'true'
+        if: steps.check.outputs.ok == 'true' && steps.live.outputs.done != 'true'
         run: |
           set -o pipefail
-          npx wrangler deploy | tee deploy.log
+          # With the link domain: the Worker answers there and links use it. Cloudflare refuses that until the domain
+          # is active on the account; then it's deployed on workers.dev alone, exactly as before, and the hourly run
+          # tries again. So links switch over by themselves the hour the domain goes live.
+          sed -e "s|^PUBLIC_URL = .*|PUBLIC_URL = \"https://$LINK_DOMAIN\"|" \
+              -e "/^workers_dev = true/a routes = [{ pattern = \"$LINK_DOMAIN\", custom_domain = true }]" wrangler.toml > wrangler.domain.toml
+          if npx wrangler deploy -c wrangler.domain.toml 2>&1 | tee deploy.log; then
+            echo "### Clip links now use https://$LINK_DOMAIN" >> $GITHUB_STEP_SUMMARY
+            echo "::notice::Clip links now use https://$LINK_DOMAIN"
+          else
+            echo "::notice::$LINK_DOMAIN isn't active on Cloudflare yet; links stay on workers.dev and this tries again every hour."
+            npx wrangler deploy | tee deploy.log
+          fi
           url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1)
           echo "### Clip pages are live at $url" >> $GITHUB_STEP_SUMMARY
           echo "::notice::Clip pages are live at $url"
       - name: The tracker's web key (repository secret HENRIK_KEY), so Vanta users never need one
-        if: steps.check.outputs.ok == 'true'
+        if: steps.check.outputs.ok == 'true' && steps.live.outputs.done != 'true'
         run: |
           if [ -n "$HENRIK_KEY" ]; then printf '%s' "$HENRIK_KEY" | npx wrangler secret put HENRIK_KEY; else echo "::notice::Add a HenrikDev API key as the repository secret HENRIK_KEY so the tracker works without the Riot Client."; fi
       - name: Old links still open (Catbox videos)
-        if: steps.check.outputs.ok == 'true'
+        if: steps.check.outputs.ok == 'true' && steps.live.outputs.done != 'true'
         run: |
           url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1)
           sleep 5
           curl -sS -A "Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)" "$url/c/abc123-def456?s=1920x1080&t=Check" | tee page.html | grep -E 'og:video"|og:video:type'
           grep -q 'content="https://files.catbox.moe/abc123.mp4"' page.html
       - name: Share a full-size clip on the live server, watch it, delete it
-        if: steps.check.outputs.ok == 'true'
+        if: steps.check.outputs.ok == 'true' && steps.live.outputs.done != 'true'
         run: |
           sudo apt-get update -qq > /dev/null && sudo apt-get install -y -qq ffmpeg > /dev/null
           ffmpeg -hide_banner -loglevel error -f lavfi -i testsrc2=s=320x240:r=30 -f lavfi -i sine=f=440 -t 3 -c:v libx264 -c:a aac -movflags +faststart -y t.mp4

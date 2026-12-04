@@ -45,7 +45,9 @@ try {
   r = await go(`/c/${s.id}`, { headers: { "User-Agent": "Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)" } });
   const html = await r.text();
   assert.equal(r.status, 200);
-  assert.ok(html.includes(`<meta property="og:video" content="${server}/v/${s.id}.mp4">`), "og:video tag");
+  // The page names the public address (the link domain when there is one), the one the link itself starts with.
+  const pub = new URL(s.url).origin;
+  assert.ok(html.includes(`<meta property="og:video" content="${pub}/v/${s.id}.mp4">`), "og:video tag");
   assert.ok(html.includes('<meta property="og:video:type" content="video/mp4">'));
   console.log("page has Discord's player tags");
 
