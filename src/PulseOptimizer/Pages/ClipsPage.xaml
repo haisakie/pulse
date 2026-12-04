@@ -479,11 +479,6 @@
                                 </StackPanel>
                                 <CheckBox x:Name="VoiceSwitch" Grid.Column="2" Style="{StaticResource Switch}" Click="Setting_Click"/>
                             </Grid>
-                            <Grid Style="{StaticResource Row}">
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                <TextBlock Style="{StaticResource RowLabel}" Text="Stretched resolution: play clips stretched to your screen, like in game (for example 1440×1080 on a 16:9 monitor), instead of in a box"/>
-                                <CheckBox x:Name="StretchSwitch" Grid.Column="1" Style="{StaticResource Switch}" Click="Setting_Click"/>
-                            </Grid>
                             <Grid x:Name="AppTracksRow" Style="{StaticResource Row}">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                 <TextBlock Style="{StaticResource RowLabel}" Text="Give the game and every app in your volume mixer (Discord, Spotify, browsers…) its own track, so you can mute any of them in a clip"/>

@@ -78,6 +78,21 @@ public class StretchTests
         Assert.Null(Pulse.Core.Clips.ClipLibrary.StretchSar(1920, 1080, 16 / 9.0));
         Assert.Equal("", Pulse.Core.Clips.ClipLibrary.StretchCopyArgs("h264", null));
     }
+
+    [Fact]
+    public void Every_landscape_clip_fills_the_screen_and_vertical_ones_stay_vertical()
+    {
+        double wide = 16 / 9.0;
+        // native or stretched 4:3, 5:4, 16:10 and odd window shapes all fill a 16:9 screen
+        foreach (var own in new[] { 4 / 3.0, 1438 / 1080.0, 5 / 4.0, 16 / 10.0, 1.0 })
+            Assert.Equal(wide, Pulse.Core.Clips.ClipLibrary.Fill(own, wide), 5);
+        Assert.Equal(wide, Pulse.Core.Clips.ClipLibrary.Fill(1920 / 1080.0, wide), 5);   // already right
+        Assert.Equal(9 / 16.0, Pulse.Core.Clips.ClipLibrary.Fill(9 / 16.0, wide), 5);    // a vertical copy
+        Assert.Equal(0, Pulse.Core.Clips.ClipLibrary.Fill(0, wide));                     // unknown stays unknown
+        Assert.Equal(21 / 9.0, Pulse.Core.Clips.ClipLibrary.Fill(16 / 9.0, 21 / 9.0), 5); // an ultrawide screen
+        // and the Discord copy makes it a real 16:9 picture
+        Assert.Contains("scale=trunc(ih*1.77778/2)*2:ih,setsar=1", Pulse.Core.Clips.ClipLibrary.SquareFilter(wide));
+    }
 }
 
 public class ClipSoundTests
