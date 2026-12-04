@@ -40,7 +40,7 @@ public partial class MainWindow : Window
     readonly Dictionary<string, DateTime> _lastSeen = new();
 
     /// <summary>Screens that never run anything in the background, so they can be rebuilt when opened again.</summary>
-    static readonly HashSet<string> LightPages = new() { "home", "guide", "safety", "startup", "reaction", "mouse", "brawlhalla" };
+    static readonly HashSet<string> LightPages = new() { "home", "guide", "safety", "startup", "reaction", "mouse" };
 
     /// <summary>Lets go of light screens not looked at for 3 minutes (they're rebuilt in a moment when opened again).</summary>
     void DropIdlePages(string showing)
@@ -119,7 +119,6 @@ public partial class MainWindow : Window
         _ = Task.Run(Pulse.Core.Fresh.Freshness.RefreshTaskPath);
         _ = Task.Run(Pulse.Core.Roblox.RobloxBoost.Maintain);
         // Deadlock updates replace gameinfo.gi, which turns mods off: put the line back right away.
-        _ = Task.Run(Pulse.Core.Games.Deadlock.DeadlockMods.Watch);
 
         // Resume a measurement interrupted by a restart.
         var pending = AbTest.LoadPending();
@@ -222,7 +221,6 @@ public partial class MainWindow : Window
                 "diagnose" => new DiagnosePage(),
                 "fresh" => new FreshPage(),
                 "roblox" => new RobloxPage(),
-                "deadlock" => new DeadlockPage(),
                 "clips" => new ClipsPage(),
                 "tweaks" => new TweaksPage(),
                 "measure" => new MeasurePage(),
@@ -232,8 +230,6 @@ public partial class MainWindow : Window
                 "macros" => new MacrosPage(),
                 "guide" => new GuidePage(),
                 "gpu" => new GpuPage(),
-                "valorant" => new ValorantPage(),
-                "brawlhalla" => new BrawlhallaPage(),
                 "report" => new ReportPage(),
                 "speed" => new SpeedTestPage(),
                 "settings" => new SettingsPage(),

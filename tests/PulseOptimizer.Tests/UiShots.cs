@@ -145,7 +145,7 @@ public class UiShots
                     setupField.SetValue(win, null);
                 }
                 var want = Environment.GetEnvironmentVariable("PULSE_UI_PAGES");
-                var pages = (string.IsNullOrWhiteSpace(want) ? "home,games,clips,crosshair,valorant,brawlhalla,roblox,deadlock,diagnose,tweaks,measure,speed,report,gpu,cleanup,startup,fresh,macros,reaction,mouse,guide,security,safety,settings" : want)
+                var pages = (string.IsNullOrWhiteSpace(want) ? "home,games,clips,crosshair,roblox,diagnose,tweaks,measure,speed,report,gpu,cleanup,startup,fresh,macros,reaction,mouse,guide,security,safety,settings" : want)
                     .Split(',', StringSplitOptions.RemoveEmptyEntries);
                 // A few Deadlock games for its page's frame rate card (like the ones on a real PC).
                 var playLog = rep;
@@ -172,7 +172,6 @@ public class UiShots
                         // Home is long: also the whole page, as if the window were tall enough.
                         if (key == "home") { Save(root, Path.Combine(dir, "02b-home-full.png"), W, 1500); Save(root, Path.Combine(dir, "02-home.png"), W, H); }
                         if (key == "games") { Save(root, Path.Combine(dir, "03b-games-full.png"), W, 1400); Save(root, Path.Combine(dir, $"{n - 1:00}-{key}.png"), W, H); }
-                        if (key == "deadlock") { Pump(4000); Save(root, Path.Combine(dir, "09b-deadlock-full.png"), W, 2600); Save(root, Path.Combine(dir, $"{n - 1:00}-{key}.png"), W, H); }
                         log.Add("ok " + key);
                     }
                     catch (Exception ex) { log.Add($"FAIL {key}: {ex.GetType().Name}: {ex.Message}"); }

@@ -155,10 +155,7 @@ public partial class MainWindow
     {
         ["games"] = "Your library and per-game boosts",
         ["crosshair"] = "An overlay crosshair for any game",
-        ["valorant"] = "Matches, stats and settings",
-        ["brawlhalla"] = "Mods, stats and lobby tools",
         ["roblox"] = "FPS unlock and graphics fixes",
-        ["deadlock"] = "Smoother frames, mods and combos",
         ["diagnose"] = "Find what's holding your PC back",
         ["tweaks"] = "Documented, undoable Windows settings",
         ["measure"] = "Test whether a change really helps",
@@ -329,7 +326,6 @@ public partial class MainWindow
         ["games"] = "library fps overlay checklist optimize game mode",
         ["clips"] = "record replay video highlights medal",
         ["crosshair"] = "overlay aim reticle",
-        ["valorant"] = "tracker rank stats store lineups val",
         ["diagnose"] = "checkup problems health scan fix",
         ["tweaks"] = "optimize settings registry boost",
         ["measure"] = "fps benchmark before after test",
