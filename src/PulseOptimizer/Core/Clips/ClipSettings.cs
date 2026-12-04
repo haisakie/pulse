@@ -183,7 +183,7 @@ public class ClipSettings
     public string GsiToken { get; set; } = "";
 
     public static string DefaultFolder =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "Pulse Clips") // kept: existing clips live here;
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "Pulse Clips"); // kept: existing clips live here
 
     public string ClipsFolder => string.IsNullOrWhiteSpace(Folder) ? DefaultFolder : Folder;
     public string ScreenshotsFolder => Path.Combine(ClipsFolder, "Screenshots");
