@@ -74,7 +74,6 @@
                             <RadioButton Style="{StaticResource NavButton}" Tag="roblox" ui:Icon.Glyph="&#xE768;" ui:Icon.Path="M6.6 3.6 L20.4 6.6 L17.4 20.4 L3.6 17.4 Z M11.1 9.7 L14.3 10.4 L13.6 13.6 L10.4 12.9 Z" Content="Roblox" Checked="Nav_Checked" Click="Nav_Click"/>
                             <TextBlock Style="{StaticResource NavHeader}" Text="CLIPS"/>
                             <RadioButton Style="{StaticResource NavButton}" Tag="clips" ui:Icon.Glyph="&#xE714;" ui:Icon.Path="M4 6 H20 V18 H4 Z M10 9.5 L15 12 L10 14.5 Z" Content="Clips" Checked="Nav_Checked" Click="Nav_Click"/>
-                            <RadioButton Style="{StaticResource NavButton}" Tag="boost" ui:Icon.Glyph="&#xE767;" ui:Icon.Path="M4 9.5 H8 L13 5 V19 L8 14.5 H4 Z M16 9 A4 4 0 0 1 16 15 M18.5 6.5 A7.5 7.5 0 0 1 18.5 17.5" Content="Sound boost" Checked="Nav_Checked" Click="Nav_Click"/>
                             <TextBlock Style="{StaticResource NavHeader}" Text="PERFORMANCE"/>
                             <RadioButton Style="{StaticResource NavButton}" Tag="diagnose" ui:Icon.Glyph="&#xE9D9;" ui:Icon.Path="M10.5 4 A6.5 6.5 0 1 1 10.49 4 M15.3 15.3 L20 20 M6.5 10.5 H8.3 L9.6 8.3 L11.4 12.7 L12.6 10.5 H14.5" Content="Diagnose" Checked="Nav_Checked" Click="Nav_Click"/>
                             <RadioButton Style="{StaticResource NavButton}" Tag="tweaks" ui:Icon.Glyph="&#xE945;" ui:Icon.Path="M6 4 V20 M12 4 V20 M18 4 V20 M4 15 H8 M10 8 H14 M16 12.5 H20" Content="Tweaks" Checked="Nav_Checked" Click="Nav_Click"/>

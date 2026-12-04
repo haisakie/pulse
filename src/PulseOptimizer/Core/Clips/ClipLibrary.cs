@@ -750,6 +750,15 @@ public static class ClipLibrary
         // One Discord copy per clip: the same request again hands back the copy already made, and a different part
         // of the clip replaces it instead of piling up "(Discord) 2", "(Discord) 3"...
         var info = new FileInfo(clip);
+        LastDiscordReused = false;
+        // Already a Discord copy that fits, asked for whole: hand it back as it is. Shrinking it again only loses more
+        // quality each time ("Clip (Discord) (Discord) (Discord)").
+        if (burn == null && from <= 0.01 && to >= total - 0.05 && info.Length is > 0 and <= DiscordLimitBytes
+            && Path.GetFileNameWithoutExtension(clip).EndsWith("(Discord)", StringComparison.OrdinalIgnoreCase))
+        {
+            LastDiscordReused = true;
+            return clip;
+        }
         string key = string.Join("|", "gpu-1080-shape", Secs(from), Secs(to), string.Join(",", audioTracks ?? new[] { 0 }), burn != null ? "1" : "0", info.Length, info.LastWriteTimeUtc.Ticks);
         var cache = DiscordCopies();
         LastDiscordReused = false;

@@ -119,7 +119,7 @@ public partial class App : Application
             Ui.ClipsService.Init();
             Ui.MacroService.Init();
             Ui.MatchService.Init();
-            Ui.SoundBoostService.Init();
+            Core.Audio.OldBoostCleanup.Start(); // Sound boost was removed: put any app it rerouted back
             Ui.GameSessionService.Init();
             Ui.MouseService.Init();
             Ui.CrosshairService.Init();
@@ -274,7 +274,6 @@ public partial class App : Application
         try { Ui.ClipsService.Shutdown(); } catch { }
         try { Ui.MacroService.Shutdown(); } catch { }
         try { Ui.MatchService.Shutdown(); } catch { }
-        try { Ui.SoundBoostService.Shutdown(); } catch { }
         try { Ui.GameSessionService.Shutdown(); } catch { }
         try { Ui.MouseService.Shutdown(); } catch { }
         try { Ui.CrosshairService.Shutdown(); } catch { }

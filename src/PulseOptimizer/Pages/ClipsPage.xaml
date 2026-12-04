@@ -779,6 +779,13 @@
                         </StackPanel>
                     </Grid>
                     <Grid Grid.Row="4" Margin="0,16,0,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Row="1" HorizontalAlignment="Right" TextAlignment="Right" TextWrapping="Wrap" MaxWidth="560" Margin="0,10,0,0" FontSize="11.5"
+                                   Foreground="{StaticResource TextDimBrush}"
+                                   Text="Discord copies and links are compressed to share, so they look slightly below the original clip. For full quality, post the clip file itself."/>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Button x:Name="FavBtn" Style="{StaticResource GhostButton}" Width="42" Padding="0,9" Margin="0,0,6,0" Click="Fav_Click" ToolTip="Favorite (kept when the storage limit is reached)">
                                 <TextBlock x:Name="FavBtnGlyph" Text="&#xE734;" Style="{StaticResource IconText}" FontSize="14"/>
@@ -805,14 +812,14 @@
                                 </StackPanel>
                             </Button>
                             <Button x:Name="SaveCopyBtn" Style="{StaticResource GhostButton}" Content="Save trimmed copy" Click="Trim_Click" Margin="0,0,8,0"/>
-                            <Button x:Name="DiscordBtn" Style="{StaticResource GhostButton}" Click="Discord_Click" Margin="0,0,8,0">
+                            <Button x:Name="DiscordBtn" Style="{StaticResource GhostButton}" Click="Discord_Click" Margin="0,0,8,0" ToolTip="Shrunk to fit Discord's free 10 MB limit: a little below the original clip's quality.">
                                 <StackPanel Orientation="Horizontal">
                                     <ui:LineIcon Kind="share" Width="14.9" Height="14.9"/>
                                     <TextBlock Text="Discord copy (under 10 MB)" Margin="8,0,0,0"/>
                                 </StackPanel>
                             </Button>
                             <Button x:Name="LinkBtn" Style="{StaticResource PrimaryButton}" Click="Link_Click"
-                                    ToolTip="High quality, no 10 MB limit. Plays right inside Discord, no Nitro needed. Anyone with the link can watch it for 7 days.">
+                                    ToolTip="High quality, no 10 MB limit, slightly below the original clip. Plays right inside Discord, no Nitro needed. Anyone with the link can watch it for 7 days.">
                                 <StackPanel Orientation="Horizontal">
                                     <ui:LineIcon Kind="link" Width="14.9" Height="14.9"/>
                                     <TextBlock Text="Share link" Margin="8,0,0,0"/>
