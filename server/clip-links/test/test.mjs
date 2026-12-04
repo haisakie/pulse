@@ -164,6 +164,16 @@ assert.equal((await call(`/api/clips/${big.id}`, { method: "DELETE", headers: au
 r = await call("/api/clips", { method: "POST", body: JSON.stringify({ size: 100 * 1024 * 1024 }), headers: { "CF-Connecting-IP": "198.51.100.2" } });
 assert.equal(r.status, 200, "fits after a delete");
 
+// ── Tracker lookups: refused politely without the server's key, bad requests never reach the API ──
+assert.equal((await call("/api/val/v2/account/Name/TAG")).status, 503);
+{
+  const m2 = make({ HENRIK_KEY: "test" });
+  const bad = await m2.dispatchFetch(H + "/api/val/v1/raw", { method: "POST", body: JSON.stringify({ type: "store", value: "x", region: "na" }) });
+  assert.equal(bad.status, 400);
+  assert.equal((await m2.dispatchFetch(H + "/api/val/v3/anything")).status, 404);
+  await m2.dispose();
+}
+
 // ── Links from before still open, pointing at Catbox ──
 r = await call("/c/ab12cd-ef34gh?s=1280x720&t=Old");
 assert.equal(r.status, 200);

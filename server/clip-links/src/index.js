@@ -23,7 +23,7 @@ const UNFINISHED_MS = 6 * 3600e3; // an upload that never finishes is cleared af
 let ORIGIN = ""; // this Worker's own address, when PUBLIC_URL isn't set
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     const p = url.pathname;
     ORIGIN = url.origin;
@@ -39,6 +39,7 @@ export default {
       if ((m = p.match(/^\/api\/clips\/([A-Za-z0-9]{8})\/status$/)) && req.method === "GET") return await status(env, m[1]);
       if ((m = p.match(/^\/c\/([A-Za-z0-9]{8})$/)) && req.method === "GET") return await clipPage(env, m[1], req);
       if (p === "/oembed" && req.method === "GET") return await oembed(env, url);
+      if (p.startsWith("/api/val/")) return await valorant(req, env, url, ctx);
       if ((m = p.match(/^\/c\/([a-z0-9]{6})(?:-([a-z0-9]{6}))?$/)) && req.method === "GET") return catboxPage(env, url, m[1], m[2]);
       if ((m = p.match(/^\/v\/([A-Za-z0-9]{8})\.mp4$/)) && (req.method === "GET" || req.method === "HEAD")) return clip(env, m[1]).fetch(inner(req, "video"));
       if ((m = p.match(/^\/t\/([A-Za-z0-9]{8})\.jpg$/)) && req.method === "GET") return clip(env, m[1]).fetch(inner(req, "picture"));
@@ -216,6 +217,50 @@ ${meta.done ? "" : `(async function poll() {
 })();`}
 </script>`;
   return page(env, title, body, 200, og + video, meta.done ? "public, max-age=300" : "no-store");
+}
+
+// ───────── the VALORANT tracker, for everyone, with no key of their own ─────────
+// Vanta's tracker looks players up through the HenrikDev API (the community VALORANT API web trackers use). One key,
+// kept as this Worker's secret (HENRIK_KEY), serves every copy of Vanta, so players only type a Riot ID. Answers are
+// cached at Cloudflare's edge: a finished match never changes (kept 30 days), an account for a day, rank and match
+// lists for 2 minutes, so popular lookups cost nothing and the key stays under its limit.
+const VAL_API = "https://api.henrikdev.xyz";
+const RAW_TYPES = new Set(["matchhistory", "matchdetails", "mmr", "competitiveupdates"]);
+const REGIONS = new Set(["na", "eu", "ap", "kr", "latam", "br"]);
+
+async function valorant(req, env, url, ctx) {
+  if (!env.HENRIK_KEY) return json({ error: "The tracker's web lookups aren't set up on this server yet." }, 503);
+  const p = url.pathname.slice("/api/val".length);
+  let upstream, init = { headers: { Authorization: env.HENRIK_KEY, Accept: "application/json", "User-Agent": "Vanta tracker" } }, ttl, key;
+  let m;
+  if (req.method === "GET" && (m = p.match(/^\/v2\/account\/([^/]{1,96})\/([^/]{1,24})$/))) {
+    upstream = `${VAL_API}/valorant/v2/account/${m[1]}/${m[2]}`;
+    ttl = 86400; key = `acct/${decodeURIComponent(m[1]).toLowerCase()}/${decodeURIComponent(m[2]).toLowerCase()}`;
+  } else if (req.method === "POST" && p === "/v1/raw") {
+    const b = await req.json().catch(() => null);
+    const values = b && (Array.isArray(b.value) ? b.value : [b.value]);
+    if (!b || !RAW_TYPES.has(b.type) || !REGIONS.has(b.region) || !values.length || values.length > 10
+        || !values.every(v => typeof v === "string" && /^[0-9a-f-]{36}$/i.test(v))
+        || (b.queries && !/^\?[A-Za-z0-9=&_-]{0,120}$/.test(b.queries)))
+      return json({ error: "Bad request." }, 400);
+    upstream = `${VAL_API}/valorant/v1/raw`;
+    init.method = "POST";
+    init.headers["Content-Type"] = "application/json";
+    init.body = JSON.stringify({ type: b.type, value: b.value, region: b.region, queries: b.queries || "" });
+    ttl = b.type === "matchdetails" ? 30 * 86400 : 120;
+    key = `raw/${b.type}/${b.region}/${values.join(",")}/${b.queries || ""}`;
+  } else return json({ error: "Not found." }, 404);
+
+  const cacheKey = new Request(`https://cache.vanta/${encodeURIComponent(key)}`);
+  const cache = caches.default;
+  const hit = await cache.match(cacheKey);
+  if (hit) return new Response(hit.body, { status: 200, headers: { "Content-Type": "application/json", "X-Cache": "hit", ...cors() } });
+  const r = await fetch(upstream, init);
+  const text = await r.text();
+  if (!r.ok) return new Response(text || JSON.stringify({ error: "Lookup failed." }), { status: r.status, headers: { "Content-Type": "application/json", ...(r.headers.get("Retry-After") ? { "Retry-After": r.headers.get("Retry-After") } : {}), ...cors() } });
+  const out = new Response(text, { headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${ttl}` } });
+  if (ctx && ctx.waitUntil) ctx.waitUntil(cache.put(cacheKey, out.clone())); else await cache.put(cacheKey, out.clone());
+  return new Response(text, { headers: { "Content-Type": "application/json", "X-Cache": "miss", ...cors() } });
 }
 
 // oEmbed: where Discord reads the name line above the title (the clipper, like Medal's username) and the site.

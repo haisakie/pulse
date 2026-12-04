@@ -10,7 +10,7 @@ namespace Pulse.Core.Games.Live;
 /// the HenrikDev API (api.henrikdev.xyz, a free community VALORANT API; the user pastes their own free key). Its raw
 /// endpoint hands back Riot's own match data unchanged, so the same parsers and stats as the in-client tracker are used.
 /// Only the Riot ID searched (and that player's account id) is sent; nothing about this PC or its user.
-/// Opt-in: only used once a key is saved, and only when the Riot Client isn't signed in.
+/// Used when the Riot Client isn't signed in. Nothing to set up: Vanta's server holds the key (see Proxy).
 /// </summary>
 public static class ValorantWeb
 {
@@ -19,8 +19,13 @@ public static class ValorantWeb
     static ValorantWeb() => Http.DefaultRequestHeaders.UserAgent.ParseAdd($"Vanta/{Pulse.Core.Clips.Ffmpeg.AppVersion}");
 
     static string Key => TweakEngine.State.Clips?.WebApiKey?.Trim() ?? "";
-    /// <summary>A key is saved, so players can be looked up without the Riot Client.</summary>
-    public static bool Ready => Key.Length > 0;
+    /// <summary>
+    /// Always: without a key of their own, lookups go through Vanta's own server (AppInfo.ClipLinks), which holds one
+    /// key for everyone and caches answers. A user who pasted their own key talks to the API directly.
+    /// </summary>
+    public static bool Ready => true;
+    static bool OwnKey => Key.Length > 0;
+    static string Proxy => AppInfo.ClipLinks.TrimEnd('/') + "/api/val";
 
     /// <summary>Where to get a free key.</summary>
     public const string KeyHelp = "https://docs.henrikdev.xyz";
@@ -29,7 +34,8 @@ public static class ValorantWeb
 
     static string Explain(int status) => status switch
     {
-        401 or 403 => "The tracker's web API key was refused. Check the key in the tracker's search settings.",
+        401 or 403 => "The tracker's web lookups were refused. Try again in a minute.",
+        503 => "Web lookups aren't available right now. Open VALORANT to search through the Riot Client.",
         404 => "No player with that Riot ID was found. Check the spelling and the tag.",
         408 or 504 => "The tracker's web service took too long to answer. Try again in a minute.",
         429 => "Too many lookups this minute (a free key allows about 30). Try again in a minute.",
@@ -41,8 +47,9 @@ public static class ValorantWeb
     {
         for (int attempt = 0; ; attempt++)
         {
-            using var req = new HttpRequestMessage(method, Api + path);
-            req.Headers.TryAddWithoutValidation("Authorization", Key);
+            // "/valorant/v2/account/…" on the API is "/v2/account/…" on Vanta's server.
+            using var req = new HttpRequestMessage(method, OwnKey ? Api + path : Proxy + path.Replace("/valorant", ""));
+            if (OwnKey) req.Headers.TryAddWithoutValidation("Authorization", Key);
             req.Headers.TryAddWithoutValidation("Accept", "application/json");
             if (body != null) req.Content = new StringContent(body, Encoding.UTF8, "application/json");
             HttpResponseMessage res;
