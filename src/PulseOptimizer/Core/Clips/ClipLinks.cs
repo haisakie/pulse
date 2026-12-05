@@ -61,7 +61,12 @@ public static class ClipLinks
         // The card's picture, from the upload copy itself (1280 wide, the shape the clip plays at); the library
         // thumbnail is small and, for a stretched clip, still the recorded 4:3 shape.
         var picture = await EmbedPicture(file, seconds, ct);
-        if (picture != null) thumbnail = picture;
+        if (picture != null)
+        {
+            thumbnail = picture;
+            // Branded like Medal's: name and Vanta logo in the corner, the play and the game on pills.
+            try { await CardPicture.Brand(picture, author, title, game); } catch { }
+        }
         // The picture goes first (it's small), so a link pasted while the video uploads already shows it.
         if (thumbnail != null && File.Exists(thumbnail) && new FileInfo(thumbnail).Length < 1_500_000)
             try { await Send<JsonElement>(HttpMethod.Put, $"/api/clips/{start.id}/thumb", start.token, new ByteArrayContent(await File.ReadAllBytesAsync(thumbnail, ct)), ct); } catch (OperationCanceledException) { throw; } catch { }
