@@ -1,0 +1,18 @@
+name: Probe d3d11
+on: { push: { branches: [probe-d3d11] } }
+jobs:
+  probe:
+    runs-on: windows-latest
+    steps:
+      - shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://github.com/haisakie/pulse/releases/latest/download/ffmpeg-win64.zip" -OutFile ff.zip -UseBasicParsing
+          Expand-Archive ff.zip -DestinationPath ff
+          $exe = (Get-ChildItem ff -Recurse -Include VantaEncoder.exe, ffmpeg.exe | Select-Object -First 1).FullName
+          & $exe -hide_banner -version | Select-Object -First 1
+          & $exe -hide_banner -filters 2>&1 | Select-String "d3d11|ddagrab|gfxcapture|hwmap|scale_"
+          & $exe -hide_banner -h filter=scale_d3d11 2>&1
+          & $exe -hide_banner -h encoder=h264_amf 2>&1 | Select-String "pix|Supported"
+          & $exe -hide_banner -h encoder=h264_nvenc 2>&1 | Select-String "Supported pixel"
+          # does the GPU scaler run on this machine (WARP device, no real GPU)?
+          & $exe -hide_banner -loglevel verbose -f lavfi -i "ddagrab=framerate=30" -t 2 -vf "scale_d3d11=width=1280:height=720:format=nv12,hwdownload,format=nv12" -f null - 2>&1 | Select-Object -Last 15
