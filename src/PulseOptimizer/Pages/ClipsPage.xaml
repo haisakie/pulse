@@ -62,8 +62,8 @@
         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
 
         <!-- ═════════ Library sidebar (like Medal): views, games, recording settings, storage ═════════ -->
-        <Border x:Name="ClipNav" Width="228" Margin="0,6,24,0" Background="{StaticResource CardFill}" BorderBrush="{StaticResource EdgeBrush}"
-                BorderThickness="1" CornerRadius="18" Padding="12,18,12,14">
+        <Border x:Name="ClipNav" Width="236" Margin="0" Background="{StaticResource CardFill}" BorderBrush="{StaticResource EdgeBrush}"
+                BorderThickness="0,0,1,0" CornerRadius="0" Padding="12,18,12,14">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Bottom" Margin="8,10,8,0">
                     <Button x:Name="ImportBtn" Style="{StaticResource GhostButton}" HorizontalAlignment="Stretch" Margin="-4,0,-4,12" Click="Import_Click"
@@ -91,14 +91,14 @@
         </Border>
 
         <ScrollViewer x:Name="Scroll" Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" ScrollChanged="Scroll_Changed">
-            <StackPanel Margin="0,6,0,40">
-                <StackPanel Orientation="Horizontal">
+            <StackPanel Margin="22,14,22,40">
+                <StackPanel x:Name="PageHead" Orientation="Horizontal">
                     <TextBlock Style="{StaticResource H1}" Text="Clips"/>
                     <Border Style="{StaticResource Pill}" Background="{StaticResource InfoSoftBrush}" Margin="12,0,0,0" VerticalAlignment="Center">
                         <TextBlock Style="{StaticResource PillText}" Text="Beta" Foreground="{StaticResource InfoBrush}"/>
                     </Border>
                 </StackPanel>
-                <TextBlock Style="{StaticResource Sub}" Margin="0,6,0,0" MaxWidth="760" HorizontalAlignment="Left"
+                <TextBlock x:Name="PageSub" Style="{StaticResource Sub}" Margin="0,6,0,0" MaxWidth="760" HorizontalAlignment="Left"
                            Text="Instant replay that doesn't slow your game down. Press a key and the last minute is saved."/>
 
                 <!-- ═════════ The pitch (Clips off) ═════════ -->
@@ -550,7 +550,7 @@
                 </StackPanel>
 
                 <!-- ═════════ Library ═════════ -->
-                <Grid x:Name="LibraryHeader" Margin="0,28,0,12" Visibility="Collapsed">
+                <Grid x:Name="LibraryHeader" Margin="0,20,0,12" Visibility="Collapsed">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock x:Name="LibraryTitle" Style="{StaticResource H2}" Text="All clips"/>
                         <TextBlock x:Name="LibrarySummary" Foreground="{StaticResource TextDimBrush}" FontSize="13" VerticalAlignment="Bottom" Margin="12,0,0,2"/>
@@ -571,7 +571,7 @@
                 <TextBlock x:Name="LibraryNoMatch" Style="{StaticResource Body}" Visibility="Collapsed" Text="No clips match."/>
                 <TextBlock x:Name="LibraryEmpty" Style="{StaticResource Body}" Visibility="Collapsed"
                            Text="No clips yet. Start a game and press the hotkey after a good moment."/>
-                <ItemsControl x:Name="ClipGrid" Visibility="Collapsed" Margin="0,0,-14,0">
+                <ItemsControl x:Name="ClipGrid" Visibility="Collapsed" Margin="0,0,-16,0">
                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                     <!-- Newest or oldest first: one grid per day (Today, Yesterday, Monday…), the days one under another -->
                     <ItemsControl.GroupStyle>
@@ -579,8 +579,8 @@
                             <GroupStyle.Panel><ItemsPanelTemplate><StackPanel/></ItemsPanelTemplate></GroupStyle.Panel>
                             <GroupStyle.HeaderTemplate>
                                 <DataTemplate>
-                                    <StackPanel Orientation="Horizontal" Margin="0,4,0,12">
-                                        <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,10,0,14">
+                                        <TextBlock Text="{Binding Name}" FontSize="19" FontWeight="Bold" VerticalAlignment="Center"/>
                                         <TextBlock Text="{Binding ItemCount}" FontSize="12.5" Foreground="{StaticResource TextFaintBrush}" Margin="8,1,0,0" VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </DataTemplate>
@@ -593,7 +593,7 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <!-- The picture (hover: the clip plays in it), the title and details under it, Copy link at the bottom -->
-                            <Border x:Name="CardBd" Width="{DynamicResource ClipCardW}" Margin="0,0,14,14" CornerRadius="14" Cursor="Hand"
+                            <Border x:Name="CardBd" Width="{DynamicResource ClipCardW}" Margin="0,0,16,16" CornerRadius="14" Cursor="Hand"
                                     Background="{StaticResource CardFill}" BorderBrush="{StaticResource EdgeBrush}" BorderThickness="1"
                                     MouseLeftButtonUp="Clip_Click" MouseEnter="Card_Enter" MouseLeave="Card_Leave" Tag="{Binding}" RenderTransformOrigin="0.5,0.5">
                                 <Border.RenderTransform><TranslateTransform x:Name="CardLift"/></Border.RenderTransform>
@@ -649,26 +649,26 @@
                                         </Border>
                                     </Grid>
                                     <!-- title, then the game, size and when -->
-                                    <StackPanel Grid.Row="1" Margin="12,10,12,10" IsHitTestVisible="False">
-                                        <TextBlock Text="{Binding Clip.Heading}" FontWeight="SemiBold" FontSize="14.5" TextTrimming="CharacterEllipsis"/>
+                                    <StackPanel Grid.Row="1" Margin="14,12,14,12" IsHitTestVisible="False">
+                                        <TextBlock Text="{Binding Clip.Heading}" FontWeight="SemiBold" FontSize="15.5" TextTrimming="CharacterEllipsis"/>
                                         <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
                                             <Border Width="16" Height="16" CornerRadius="4" Margin="0,0,7,0" VerticalAlignment="Center" Visibility="{Binding HasGameIcon}">
                                                 <Border.Background><ImageBrush ImageSource="{Binding GameIcon}" Stretch="UniformToFill"/></Border.Background>
                                             </Border>
-                                            <TextBlock Text="{Binding Info}" FontSize="12" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding Info}" FontSize="12.5" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                         </StackPanel>
                                     </StackPanel>
                                     <!-- bottom bar: Copy link, and favorite -->
                                     <Border Grid.Row="2" BorderBrush="{StaticResource EdgeBrush}" BorderThickness="0,1,0,0">
-                                        <Grid Height="38">
+                                        <Grid Height="48" Background="#08FFFFFF">
                                             <Button Tag="{Binding}" Click="CardLink_Click" Cursor="Hand" HorizontalAlignment="Stretch"
                                                     ToolTip="Copy a link that plays right in Discord (makes one if the clip doesn't have one yet)">
                                                 <Button.Template>
                                                     <ControlTemplate TargetType="Button">
-                                                        <Border x:Name="Bd" Background="Transparent" Padding="12,0">
+                                                        <Border x:Name="Bd" Background="Transparent" Padding="14,0">
                                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                                <TextBlock x:Name="Ic" Text="&#xE71B;" Style="{StaticResource IconText}" FontSize="13" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center"/>
-                                                                <TextBlock x:Name="Tx" Text="{Binding LinkLabel}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextDimBrush}" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                                                <TextBlock x:Name="Ic" Text="&#xE8C8;" Style="{StaticResource IconText}" FontSize="16" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"/>
+                                                                <TextBlock x:Name="Tx" Text="{Binding LinkLabel}" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="10,0,0,0" VerticalAlignment="Center"/>
                                                             </StackPanel>
                                                         </Border>
                                                         <ControlTemplate.Triggers>
@@ -681,8 +681,8 @@
                                                     </ControlTemplate>
                                                 </Button.Template>
                                             </Button>
-                                            <Button Style="{StaticResource IconButton}" HorizontalAlignment="Right" Margin="0,0,6,0" Tag="{Binding}" Click="CardFav_Click" ToolTip="Favorite">
-                                                <TextBlock Text="{Binding FavGlyph}" Style="{StaticResource IconText}" FontSize="13" Foreground="{Binding FavBrushOrDim}"/>
+                                            <Button Style="{StaticResource IconButton}" HorizontalAlignment="Right" Margin="0,0,8,0" Width="36" Height="34" Tag="{Binding}" Click="CardFav_Click" ToolTip="Favorite">
+                                                <TextBlock Text="{Binding FavGlyph}" Style="{StaticResource IconText}" FontSize="16" Foreground="{Binding FavBrushOrDim}"/>
                                             </Button>
                                         </Grid>
                                     </Border>

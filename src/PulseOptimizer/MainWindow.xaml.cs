@@ -254,7 +254,7 @@ public partial class MainWindow : Window
         _currentKey = key;
         // Clips fills the whole window (a grid of clips, as many a row as fit); the other pages read better at a set width.
         Stage.MaxWidth = key == "clips" ? double.PositiveInfinity : 1240;
-        Stage.Margin = key == "clips" ? new Thickness(24, 6, 24, 0) : new Thickness(40, 6, 40, 0);
+        Stage.Margin = key == "clips" ? new Thickness(0) : new Thickness(40, 6, 40, 0);   // Clips: its library panel sits on the edge
         if (old != page)
         {
             // The page you leave: a kept one is only hidden (it stays laid out); the others leave the host.
