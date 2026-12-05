@@ -19,6 +19,7 @@ import { DurableObject } from "cloudflare:workers";
 const ID_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
 const CHUNK = 1_000_000;          // one stored piece (SQLite rows can be up to 2 MB)
 const PART = 8 * CHUNK;           // one upload request
+const SMALL_MAX = 40 * CHUNK;     // the embed copy, sent in one request
 const UNFINISHED_MS = 6 * 3600e3; // an upload that never finishes is cleared after this
 let ORIGIN = ""; // this Worker's own address, when PUBLIC_URL isn't set
 
@@ -35,6 +36,7 @@ export default {
       if ((m = p.match(/^\/api\/clips\/([A-Za-z0-9]{8})\/parts\/(\d{1,3})$/)) && req.method === "PUT") return clip(env, m[1]).fetch(inner(req, `part/${+m[2]}`));
       if ((m = p.match(/^\/api\/clips\/([A-Za-z0-9]{8})\/complete$/)) && req.method === "POST") return clip(env, m[1]).fetch(inner(req, "complete"));
       if ((m = p.match(/^\/api\/clips\/([A-Za-z0-9]{8})\/thumb$/)) && req.method === "PUT") return clip(env, m[1]).fetch(inner(req, "thumb"));
+      if ((m = p.match(/^\/api\/clips\/([A-Za-z0-9]{8})\/small$/)) && req.method === "PUT") return clip(env, m[1]).fetch(inner(req, "small" + url.search));
       if ((m = p.match(/^\/api\/clips\/([A-Za-z0-9]{8})$/)) && req.method === "DELETE") return clip(env, m[1]).fetch(inner(req, "delete"));
       if ((m = p.match(/^\/api\/clips\/([A-Za-z0-9]{8})\/status$/)) && req.method === "GET") return await status(env, m[1]);
       // Links read like Medal's: /clips/<the clip's name>-<id>. Only the id counts, so a renamed clip's old link still opens.
@@ -44,6 +46,7 @@ export default {
       if (p.startsWith("/api/val/")) return await valorant(req, env, url, ctx);
       if ((m = p.match(/^\/c\/([a-z0-9]{6})(?:-([a-z0-9]{6}))?$/)) && req.method === "GET") return catboxPage(env, url, m[1], m[2]);
       if ((m = p.match(/^\/v\/([A-Za-z0-9]{8})\.mp4$/)) && (req.method === "GET" || req.method === "HEAD")) return clip(env, m[1]).fetch(inner(req, "video"));
+      if ((m = p.match(/^\/s\/([A-Za-z0-9]{8})\.mp4$/)) && (req.method === "GET" || req.method === "HEAD")) return clip(env, m[1]).fetch(inner(req, "smallvideo"));
       if ((m = p.match(/^\/t\/([A-Za-z0-9]{8})\.jpg$/)) && req.method === "GET") return clip(env, m[1]).fetch(inner(req, "picture"));
       return page(env, "Not found", "<p class=\"note\">There's nothing at this address.</p>", 404);
     } catch (e) {
@@ -130,46 +133,13 @@ async function clipPage(env, id, req) {
   const img = meta.thumb ? `${b}/t/${id}.jpg` : "";
   const title = meta.title || (meta.game ? `${meta.game} clip` : "Clip");
   const w = meta.width || 1920, hgt = meta.height || 1080;
+  // What Discord gets: the embed copy (1280 wide, small enough that it plays in the chat) when the app sent one.
+  const es = meta.small ? `${b}/s/${id}.mp4` : src;
+  const ew = meta.small?.width || w, eh = meta.small?.height || hgt;
   const facts = [meta.seconds ? fmtTime(meta.seconds) : null, ago(meta.created), meta.done ? expiresIn(meta.exp) : null].filter(Boolean);
   // Like Medal's cards in Discord: the site line, the clipper's name, then "👊 3K - Clipped VALORANT with Vanta".
   const card = cardTitle(meta);
   const who = meta.author || "";
-  // Embed style trial (?e=a|b|c), to find which Discord shows biggest. "a": like Medal's (no site line or oEmbed, the
-  // clip's name as the title, "name · game · 3K · 0:31" under it, the player declared 1280x720); "b": the same with
-  // the clip's real size; "c": today's card with the player declared 1280x720. No letter: today's card.
-  const style = (new URL(req.url).searchParams.get("e") || "").toLowerCase();
-  if (style === "a" || style === "b" || style === "c") {
-    const big = style !== "b";
-    const vw = big ? 1280 : w, vh = big ? Math.round(1280 * hgt / Math.max(1, w)) : hgt;
-    const line = [who || "Anonymous", meta.game, meta.seconds ? fmtTime(meta.seconds) : null].filter(Boolean).join(" · ");
-    const plain = style !== "c";
-    const head = (plain ? `
-<meta property="og:title" content="${esc(title)}">
-<meta property="og:description" content="${esc(line)}">` : `
-<link rel="alternate" type="application/json+oembed" href="${b}/oembed?url=${encodeURIComponent(link)}" title="${esc(card)}">
-<meta property="og:site_name" content="${esc(SITE_LINE)}">
-<meta property="og:title" content="${esc(card)}">`) + `
-<meta property="og:url" content="${link}">${img ? `
-<meta property="og:image" content="${img}">
-<meta property="og:image:width" content="${vw}">
-<meta property="og:image:height" content="${vh}">
-<meta name="twitter:image" content="${img}">` : ""}
-<meta name="theme-color" content="#8B5CF6">` + (meta.done ? `
-<meta property="og:type" content="video.other">
-<meta property="og:video" content="${src}">
-<meta property="og:video:url" content="${src}">
-<meta property="og:video:secure_url" content="${src}">
-<meta property="og:video:type" content="video/mp4">
-<meta property="og:video:width" content="${vw}">
-<meta property="og:video:height" content="${vh}">
-<meta name="twitter:card" content="player">
-<meta name="twitter:title" content="${esc(plain ? title : card)}">
-<meta name="twitter:player:stream" content="${src}">
-<meta name="twitter:player:stream:content_type" content="video/mp4">
-<meta name="twitter:player:width" content="${vw}">
-<meta name="twitter:player:height" content="${vh}">` : "");
-    return trialPage(env, title, head, src, img, meta.done);
-  }
   const og = `
 <link rel="alternate" type="application/json+oembed" href="${b}/oembed?url=${encodeURIComponent(link)}" title="${esc(card)}">
 <meta property="og:site_name" content="${esc(SITE_LINE)}">
@@ -178,25 +148,25 @@ async function clipPage(env, id, req) {
 <meta name="author" content="${esc(who)}">` : ""}
 <meta property="og:url" content="${link}">${img ? `
 <meta property="og:image" content="${img}">
-<meta property="og:image:width" content="${w}">
-<meta property="og:image:height" content="${hgt}">
+<meta property="og:image:width" content="${ew}">
+<meta property="og:image:height" content="${eh}">
 <meta name="twitter:image" content="${img}">` : ""}
 <meta name="theme-color" content="#8B5CF6">`;
-  // Discord reads og:video (and twitter:player) and plays the file inline at full quality. Only once it's all there.
+  // Discord reads og:video (and twitter:player) and plays it inline: the embed copy if there is one. Only once it's all there.
   const video = meta.done ? `
 <meta property="og:type" content="video.other">
-<meta property="og:video" content="${src}">
-<meta property="og:video:url" content="${src}">
-<meta property="og:video:secure_url" content="${src}">
+<meta property="og:video" content="${es}">
+<meta property="og:video:url" content="${es}">
+<meta property="og:video:secure_url" content="${es}">
 <meta property="og:video:type" content="video/mp4">
-<meta property="og:video:width" content="${w}">
-<meta property="og:video:height" content="${hgt}">
+<meta property="og:video:width" content="${ew}">
+<meta property="og:video:height" content="${eh}">
 <meta name="twitter:card" content="player">
 <meta name="twitter:title" content="${esc(card)}">
-<meta name="twitter:player:stream" content="${src}">
+<meta name="twitter:player:stream" content="${es}">
 <meta name="twitter:player:stream:content_type" content="video/mp4">
-<meta name="twitter:player:width" content="${w}">
-<meta name="twitter:player:height" content="${hgt}">` : `
+<meta name="twitter:player:width" content="${ew}">
+<meta name="twitter:player:height" content="${eh}">` : `
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">`;
   const player = meta.done
@@ -301,15 +271,6 @@ async function valorant(req, env, url, ctx) {
   return new Response(text, { headers: { "Content-Type": "application/json", "X-Cache": "miss", ...cors() } });
 }
 
-// The embed trial's page: just the head and a player (the regular page is unchanged).
-function trialPage(env, title, head, src, img, done) {
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(title)}</title>${head}
-<style>html,body{margin:0;background:#07070a;height:100%}video{width:100%;height:100%;object-fit:contain;background:#000}</style></head>
-<body>${done ? `<video src="${src}"${img ? ` poster="${img}"` : ""} controls autoplay playsinline></video>` : ""}</body></html>`;
-  return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
-}
-
 // oEmbed: where Discord reads the name line above the title (the clipper, like Medal's username) and the site.
 async function oembed(env, url) {
   const m = (url.searchParams.get("url") || "").match(/\/(?:c|clips\/(?:[a-z0-9-]{0,80}-)?)\/?([A-Za-z0-9]{8})(?:[?#].*)?$/);
@@ -388,13 +349,14 @@ export class Clip extends DurableObject {
   }
 
   async fetch(req) {
-    const action = new URL(req.url).pathname.slice(1);
+    const u = new URL(req.url), action = u.pathname.slice(1);
     const m = this.meta();
     if (!m || Date.now() >= m.exp) {
-      if (action === "video" || action === "picture") return new Response("Not found", { status: 404 });
+      if (action === "video" || action === "smallvideo" || action === "picture") return new Response("Not found", { status: 404 });
       return json({ error: "This clip doesn't exist (or has expired)." }, 404);
     }
-    if (action === "video") return m.done ? this.video(req, m) : new Response("Not found", { status: 404 });
+    if (action === "video") return m.done ? this.video(req, m.size, "chunks") : new Response("Not found", { status: 404 });
+    if (action === "smallvideo") return m.done && m.small ? this.video(req, m.small.size, "small") : new Response("Not found", { status: 404 });
     if (action === "picture") {
       const row = this.sql.exec("SELECT data FROM pic WHERE n=0").toArray()[0];
       return row ? new Response(row.data, { headers: { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=86400" } }) : new Response("Not found", { status: 404 });
@@ -408,6 +370,7 @@ export class Clip extends DurableObject {
     if (action.startsWith("part/")) return this.part(req, m, +action.slice(5));
     if (action === "complete") return this.complete(m);
     if (action === "thumb") return this.thumb(req, m);
+    if (action === "small") return this.small(req, m, u.searchParams);
     if (action === "delete") { await this.clear(); return json({ ok: true }); }
     return json({ error: "Bad request." }, 400);
   }
@@ -446,6 +409,23 @@ export class Clip extends DurableObject {
     return json({ id: m.id, ok: true });
   }
 
+  // The embed copy: the clip again at 1280 wide and a small bitrate, like Medal's "social" video. Discord plays a
+  // video that size right in the chat at full card width; the 100 MB full-quality copy it shows as a still picture.
+  async small(req, m, q) {
+    const data = new Uint8Array(await req.arrayBuffer());
+    if (!data.length || data.length > SMALL_MAX) return json({ error: "Embed video too big." }, 413);
+    if (String.fromCharCode(...data.subarray(4, 8)) !== "ftyp") return json({ error: "That isn't an MP4 video." }, 415);
+    this.sql.exec("CREATE TABLE IF NOT EXISTS small (n INTEGER PRIMARY KEY, data BLOB NOT NULL)");
+    this.ctx.storage.transactionSync(() => {
+      this.sql.exec("DELETE FROM small");
+      for (let i = 0, k = 0; i < data.length; i += CHUNK, k++)
+        this.sql.exec("INSERT INTO small (n, data) VALUES (?, ?)", k, data.buffer.slice(data.byteOffset + i, data.byteOffset + Math.min(i + CHUNK, data.length)));
+    });
+    m.small = { size: data.length, width: clampInt(q.get("w"), 0, 3840), height: clampInt(q.get("h"), 0, 2160) };
+    this.save(m);
+    return json({ ok: true });
+  }
+
   async thumb(req, m) {
     const data = new Uint8Array(await req.arrayBuffer());
     if (!data.length || data.length > 1_500_000) return json({ error: "Picture too big." }, 413);
@@ -456,8 +436,7 @@ export class Clip extends DurableObject {
     return json({ ok: true });
   }
 
-  video(req, m) {
-    const size = m.size;
+  video(req, size, table) {
     const h = new Headers({
       "Content-Type": "video/mp4",
       "Accept-Ranges": "bytes",
@@ -486,7 +465,7 @@ export class Clip extends DurableObject {
     const stream = new ReadableStream({
       pull(c) {
         if (k > last) { c.close(); return; }
-        const row = sql.exec("SELECT data FROM chunks WHERE n=?", k).toArray()[0];
+        const row = sql.exec(`SELECT data FROM ${table} WHERE n=?`, k).toArray()[0];
         if (!row) { c.error(new Error("missing piece")); return; }
         let bytes = new Uint8Array(row.data);
         const start = k * CHUNK;

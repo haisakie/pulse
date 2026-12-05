@@ -109,6 +109,28 @@ assert.ok(html.includes("Ace on &lt;Bind&gt; - Clipped VALORANT with Vanta"), "M
   assert.equal((await call("/oembed?url=nope")).status, 404);
 }
 
+// ── The embed copy: Discord gets the small 1280-wide video, the page keeps the full one ──
+{
+  const small = Buffer.concat([real, randomBytes(2_345_678)]);
+  assert.equal((await call(`/s/${s.id}.mp4`)).status, 404, "no embed copy yet");
+  assert.equal((await call(`/api/clips/${s.id}/small?w=1280&h=720`, { method: "PUT", body: small })).status, 403, "needs the token");
+  assert.equal((await call(`/api/clips/${s.id}/small?w=1280&h=720`, { method: "PUT", body: randomBytes(5000), headers: auth(s.token) })).status, 415);
+  r = await call(`/api/clips/${s.id}/small?w=1280&h=720`, { method: "PUT", body: small, headers: auth(s.token) });
+  assert.equal(r.status, 200, await r.clone().text());
+  r = await call(`/s/${s.id}.mp4`);
+  assert.equal(r.status, 200);
+  assert.equal(Buffer.from(await r.arrayBuffer()).compare(small), 0);
+  r = await call(`/s/${s.id}.mp4`, { headers: { Range: "bytes=999990-1000009" } });
+  assert.equal(r.status, 206);
+  assert.equal(Buffer.from(await r.arrayBuffer()).compare(small.subarray(999990, 1000010)), 0);
+  const h2 = await (await call(`/c/${s.id}`)).text();
+  assert.match(h2, new RegExp(`<meta property="og:video" content="${H}/s/${s.id}.mp4">`));
+  assert.match(h2, /<meta property="og:video:width" content="1280">/);
+  assert.match(h2, /<meta property="og:video:height" content="720">/);
+  assert.match(h2, /<meta property="og:image:width" content="1280">/);
+  assert.match(h2, new RegExp(`<video id="v" src="${H}/v/${s.id}.mp4"`), "the page plays the full copy");
+}
+
 // ── Watching: whole file, ranges inside a piece, across pieces, open-ended, from the end, past the end ──
 r = await call(`/v/${s.id}.mp4`);
 assert.equal(r.status, 200);

@@ -6,6 +6,17 @@ namespace PulseOptimizer.Tests;
 public class ClipLinkTests
 {
     [Fact]
+    public void Discord_gets_a_small_embed_copy_of_big_link_files()
+    {
+        Assert.Equal(0, ClipLinks.EmbedMbps(20L * 1024 * 1024, 30));    // already small: Discord plays it as it is
+        Assert.Equal(5, ClipLinks.EmbedMbps(110L * 1024 * 1024, 31));   // a 1440p link copy: about 5 Mb/s at 1280 wide
+        Assert.Equal(6, ClipLinks.EmbedMbps(60L * 1024 * 1024, 10));    // never more than 6 Mb/s
+        Assert.Equal(0, ClipLinks.EmbedMbps(190L * 1024 * 1024, 300));  // too long to look good that small: full copy
+        long bytes = (long)(ClipLinks.EmbedMbps(110L * 1024 * 1024, 31) + 0.13) * 1_000_000 / 8 * 31;
+        Assert.True(bytes < ClipLinks.EmbedMaxBytes);
+    }
+
+    [Fact]
     public void A_30_second_link_is_visually_lossless_at_full_size()
     {
         Assert.Equal((28, 0), ClipLibrary.LinkQuality(190_000_000 * 0.88, 30, 70, 1440));   // ~105 MB, its own 1440p
