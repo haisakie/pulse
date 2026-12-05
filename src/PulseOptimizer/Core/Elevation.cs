@@ -40,6 +40,18 @@ public static class Elevation
         catch { }
     }
 
+    /// <summary>Vanta moved itself (see <see cref="Install"/>): a task that started the old copy now starts the new one.</summary>
+    public static void Follow(string oldExe, string newExe)
+    {
+        try
+        {
+            var xml = StartupTask.Query(TaskName);
+            if (xml != null && xml.Contains(oldExe, StringComparison.OrdinalIgnoreCase))
+                StartupTask.Register(TaskName, StartupTask.Xml(newExe, null, atSignIn: false));
+        }
+        catch { }
+    }
+
     /// <summary>From a normal (not elevated) launch: start Pulse through the task. False if it isn't set up.</summary>
     public static bool TryStartElevated()
     {
