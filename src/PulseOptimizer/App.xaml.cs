@@ -64,6 +64,9 @@ public partial class App : Application
             Shutdown();
             return;
         }
+        // Run from Downloads or the desktop: put Vanta where installed apps live (anti-cheats like Lucid question
+        // unsigned programs run from personal folders) and continue from there.
+        if (Core.Install.MoveIfNeeded(e.Args)) { Shutdown(); return; }
         // One Pulse at a time: a second launch just brings the first one forward (two recorders would fight).
         // A different copy (a new version downloaded somewhere else, or the same file replaced) takes over: the old
         // one, often hidden in the tray, closes so it no longer holds its file ("File In Use") or runs old code.
@@ -94,6 +97,7 @@ public partial class App : Application
         if (Core.Updater.ResumeSwap()) { Shutdown(); return; }
         Core.Updater.TidyAfterUpdate();
         WriteInstanceInfo();
+        Core.Install.Tidy(e.Args);
         // Show up in the Start menu and Windows Search like an installed app (Pulse has no installer to do it).
         _ = Task.Run(() =>
         {
