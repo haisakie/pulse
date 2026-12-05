@@ -134,6 +134,42 @@ async function clipPage(env, id, req) {
   // Like Medal's cards in Discord: the site line, the clipper's name, then "👊 3K - Clipped VALORANT with Vanta".
   const card = cardTitle(meta);
   const who = meta.author || "";
+  // Embed style trial (?e=a|b|c), to find which Discord shows biggest. "a": like Medal's (no site line or oEmbed, the
+  // clip's name as the title, "name · game · 3K · 0:31" under it, the player declared 1280x720); "b": the same with
+  // the clip's real size; "c": today's card with the player declared 1280x720. No letter: today's card.
+  const style = (new URL(req.url).searchParams.get("e") || "").toLowerCase();
+  if (style === "a" || style === "b" || style === "c") {
+    const big = style !== "b";
+    const vw = big ? 1280 : w, vh = big ? Math.round(1280 * hgt / Math.max(1, w)) : hgt;
+    const line = [who || "Anonymous", meta.game, meta.seconds ? fmtTime(meta.seconds) : null].filter(Boolean).join(" · ");
+    const plain = style !== "c";
+    const head = (plain ? `
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(line)}">` : `
+<link rel="alternate" type="application/json+oembed" href="${b}/oembed?url=${encodeURIComponent(link)}" title="${esc(card)}">
+<meta property="og:site_name" content="${esc(SITE_LINE)}">
+<meta property="og:title" content="${esc(card)}">`) + `
+<meta property="og:url" content="${link}">${img ? `
+<meta property="og:image" content="${img}">
+<meta property="og:image:width" content="${vw}">
+<meta property="og:image:height" content="${vh}">
+<meta name="twitter:image" content="${img}">` : ""}
+<meta name="theme-color" content="#8B5CF6">` + (meta.done ? `
+<meta property="og:type" content="video.other">
+<meta property="og:video" content="${src}">
+<meta property="og:video:url" content="${src}">
+<meta property="og:video:secure_url" content="${src}">
+<meta property="og:video:type" content="video/mp4">
+<meta property="og:video:width" content="${vw}">
+<meta property="og:video:height" content="${vh}">
+<meta name="twitter:card" content="player">
+<meta name="twitter:title" content="${esc(plain ? title : card)}">
+<meta name="twitter:player:stream" content="${src}">
+<meta name="twitter:player:stream:content_type" content="video/mp4">
+<meta name="twitter:player:width" content="${vw}">
+<meta name="twitter:player:height" content="${vh}">` : "");
+    return trialPage(env, title, head, src, img, meta.done);
+  }
   const og = `
 <link rel="alternate" type="application/json+oembed" href="${b}/oembed?url=${encodeURIComponent(link)}" title="${esc(card)}">
 <meta property="og:site_name" content="${esc(SITE_LINE)}">
@@ -263,6 +299,15 @@ async function valorant(req, env, url, ctx) {
   const out = new Response(text, { headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${ttl}` } });
   if (ctx && ctx.waitUntil) ctx.waitUntil(cache.put(cacheKey, out.clone())); else await cache.put(cacheKey, out.clone());
   return new Response(text, { headers: { "Content-Type": "application/json", "X-Cache": "miss", ...cors() } });
+}
+
+// The embed trial's page: just the head and a player (the regular page is unchanged).
+function trialPage(env, title, head, src, img, done) {
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)}</title>${head}
+<style>html,body{margin:0;background:#07070a;height:100%}video{width:100%;height:100%;object-fit:contain;background:#000}</style></head>
+<body>${done ? `<video src="${src}"${img ? ` poster="${img}"` : ""} controls autoplay playsinline></video>` : ""}</body></html>`;
+  return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
 }
 
 // oEmbed: where Discord reads the name line above the title (the clipper, like Medal's username) and the site.
