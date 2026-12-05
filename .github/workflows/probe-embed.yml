@@ -1,13 +1,20 @@
-name: probe embed
+name: probe overlay
 on: push
 jobs:
   p:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     steps:
-      - run: |
-          U=https://vanta.vantaclips.workers.dev/clips/openvaim-rmAf9EXC
-          curl -s -A "Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)" "$U" | grep -o '<meta[^>]*>' 
-          curl -s -o t.jpg https://vanta.vantaclips.workers.dev/t/rmAf9EXC.jpg; file t.jpg; ls -l t.jpg
-          curl -sI https://vanta.vantaclips.workers.dev/s/rmAf9EXC.mp4 | head -3
-      - uses: actions/upload-artifact@v4
-        with: { name: thumb, path: t.jpg }
+      - shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://github.com/haisakie/pulse/releases/download/v0.8.1/VantaEncoder.zip" -OutFile e.zip -UseBasicParsing
+          Expand-Archive e.zip -DestinationPath enc
+          $f = (Get-ChildItem enc -Recurse -Filter VantaEncoder.exe | Select-Object -First 1).FullName
+          & $f -hide_banner -loglevel error -y -f lavfi -i testsrc2=s=2560x1440:r=60:d=6 -f lavfi -i sine=d=6 -c:v libx264 -preset ultrafast -c:a aac -shortest clip.mp4
+          & $f -hide_banner -loglevel error -y -f lavfi -i "color=c=red@0.5:s=1280x720,format=rgba" -frames:v 1 full.png
+          & $f -hide_banner -loglevel error -y -f lavfi -i "color=c=blue@0.5:s=1280x720,format=rgba" -frames:v 1 mark.png
+          $vf = "[0:v]scale=1280:720:flags=bicubic,setsar=1[b];[b][1:v]overlay=0:0:shortest=1:enable='lt(t,3)'[c];[c][2:v]overlay=0:0:shortest=1:enable='gte(t,3)',format=nv12[v]"
+          & $f -hide_banner -loglevel error -y -i clip.mp4 -loop 1 -i full.png -loop 1 -i mark.png -filter_complex $vf -map "[v]" -map "0:a:0?" -fpsmax 60 -c:v libx264 -preset superfast -b:v 5M -c:a aac -b:a 128k -movflags +faststart out.mp4
+          Write-Host "exit $LASTEXITCODE"
+          & $f -hide_banner -i out.mp4 2>&1 | Select-String "Duration|Video:|Audio:"
+          & $f -hide_banner -loglevel error -ss 1 -i out.mp4 -frames:v 1 -vf "crop=4:4:600:300,format=rgb24" -f rawvideo - | Format-Hex | Select-Object -First 1
+          & $f -hide_banner -loglevel error -ss 4.5 -i out.mp4 -frames:v 1 -vf "crop=4:4:600:300,format=rgb24" -f rawvideo - | Format-Hex | Select-Object -First 1
