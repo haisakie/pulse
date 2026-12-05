@@ -31,13 +31,30 @@ export default {
     try {
       if (req.method === "OPTIONS") return new Response(null, { headers: cors() });
       if (p === "/") return page(env, "Vanta clips", `<p class="note">Clips shared from <a href="${APP_URL}">Vanta</a> live here for a while.</p>`, 200);
-      if (p === "/api/clips" && req.method === "POST") return await start(req, env);
       let m;
+      if (p === "/api/clips" && req.method === "POST") return await start(req, env);
+      // Accounts (Sign in with Discord) and profiles.
+      if (p === "/auth/discord/start" && req.method === "GET") return await authStart(env, url, base(env));
+      if (p === "/auth/discord/callback" && req.method === "GET") {
+        const r = await authCallback(env, url, base(env));
+        return page(env, r.ok ? "Signed in" : "Sign-in didn't work", r.ok
+          ? `<div class="note signed"><img class="av big" src="${esc(avatarUrl(r.user))}" alt="" width="72" height="72"><h1>You're signed in, ${esc(r.user.name || r.user.username)}</h1><p>Go back to Vanta: it picks this up by itself. You can close this tab.</p></div>`
+          : `<p class="note">${esc(r.text)}</p>`, r.ok ? 200 : 400, "", "no-store");
+      }
+      if (p === "/api/auth/poll" && req.method === "GET") { const r = await authPoll(env, url); return new Response(JSON.stringify(r.body), { status: r.status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...cors() } }); }
+      if (p === "/api/me" && req.method === "GET") return await me(req, env);
+      if (p === "/api/me/signout" && req.method === "POST") { const auth = req.headers.get("Authorization") || ""; if (auth.startsWith("Session ")) await accounts(env).signOut(await sha(auth.slice(8))); return json({ ok: true }); }
+      if (p === "/api/me" && req.method === "DELETE") { const u = await whoIs(req, env); if (!u) return json({ error: "Not signed in." }, 401); await accounts(env).deleteUser(u.id); return json({ ok: true }); }
+      if ((m = p.match(/^\/u\/([a-z0-9_.]{2,32})$/i)) && req.method === "GET") return await profilePage(env, m[1]);
       if ((m = p.match(/^\/api\/clips\/([A-Za-z0-9]{8})\/parts\/(\d{1,3})$/)) && req.method === "PUT") return clip(env, m[1]).fetch(inner(req, `part/${+m[2]}`));
       if ((m = p.match(/^\/api\/clips\/([A-Za-z0-9]{8})\/complete$/)) && req.method === "POST") return clip(env, m[1]).fetch(inner(req, "complete"));
       if ((m = p.match(/^\/api\/clips\/([A-Za-z0-9]{8})\/thumb$/)) && req.method === "PUT") return clip(env, m[1]).fetch(inner(req, "thumb"));
       if ((m = p.match(/^\/api\/clips\/([A-Za-z0-9]{8})\/small$/)) && req.method === "PUT") return clip(env, m[1]).fetch(inner(req, "small" + url.search));
-      if ((m = p.match(/^\/api\/clips\/([A-Za-z0-9]{8})$/)) && req.method === "DELETE") return clip(env, m[1]).fetch(inner(req, "delete"));
+      if ((m = p.match(/^\/api\/clips\/([A-Za-z0-9]{8})$/)) && req.method === "DELETE") {
+        const r = await clip(env, m[1]).fetch(inner(req, "delete"));
+        if (r.ok && env.ACCOUNTS) await accounts(env).removeClip(m[1]);
+        return r;
+      }
       if ((m = p.match(/^\/api\/clips\/([A-Za-z0-9]{8})\/status$/)) && req.method === "GET") return await status(env, m[1]);
       // Links read like Medal's: /clips/<the clip's name>-<id>. Only the id counts, so a renamed clip's old link still opens.
       if ((m = p.match(/^\/clips\/(?:[a-z0-9-]{0,80}-)?([A-Za-z0-9]{8})$/)) && req.method === "GET") return await clipPage(env, m[1], req);
@@ -95,8 +112,10 @@ async function start(req, env) {
   if (r === "daily") return json({ error: "That's the most clips that can be shared from here today. Try again tomorrow." }, 429);
   if (r === "full") return json({ error: "Vanta's space for shared clips is full right now. Older clips expire every day, so try again tomorrow." }, 507);
 
+  const owner = await whoIs(req, env).catch(() => null);
   const token = randomHex(32);
   await clip(env, id).init({
+    ownerUser: owner ? owner.username : "",
     id, size, exp,
     title: clean(body.title, 100),
     game: clean(body.game, 60),
@@ -113,6 +132,7 @@ async function start(req, env) {
     created: now,
     tokenHash: await sha(token),
   }, now + UNFINISHED_MS);
+  if (owner) await accounts(env).addClip(owner.id, { id, title: clean(body.title, 100), game: clean(body.game, 60), created: now, exp });
   return json({ id, token, partSize: PART, url: clipUrl(env, id, clean(body.title, 100)), expires: new Date(exp).toISOString() });
 }
 
@@ -191,7 +211,7 @@ async function clipPage(env, id, req) {
     <div class="info">
       <h1>${esc(title)}</h1>
       <div class="row">
-        <div class="facts">${who ? `<b class="who">${esc(who)}</b><i>·</i>` : ""}${[meta.game, meta.map, meta.agent, meta.mode].filter(Boolean).map(c => `<span class="chip">${esc(c)}</span>`).join("")}${(meta.views ? [plural(meta.views, "view")] : []).concat(facts).map(f => `<span>${esc(f)}</span>`).join(`<i>·</i>`)}</div>
+        <div class="facts">${who ? (meta.ownerUser ? `<a class="who" href="${b}/u/${esc(meta.ownerUser)}">${esc(who)}</a><i>·</i>` : `<b class="who">${esc(who)}</b><i>·</i>`) : ""}${[meta.game, meta.map, meta.agent, meta.mode].filter(Boolean).map(c => `<span class="chip">${esc(c)}</span>`).join("")}${(meta.views ? [plural(meta.views, "view")] : []).concat(facts).map(f => `<span>${esc(f)}</span>`).join(`<i>·</i>`)}</div>
         <div class="acts">
           <button class="btn" id="copy" type="button">${ICON_LINK}<span>Copy link</span></button>
           ${meta.done ? `<a class="btn" href="${src}" download="${esc(fileName(title))}.mp4">${ICON_DL}<span>Download</span></a>` : ""}
@@ -280,6 +300,48 @@ async function valorant(req, env, url, ctx) {
   const out = new Response(text, { headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${ttl}` } });
   if (ctx && ctx.waitUntil) ctx.waitUntil(cache.put(cacheKey, out.clone())); else await cache.put(cacheKey, out.clone());
   return new Response(text, { headers: { "Content-Type": "application/json", "X-Cache": "miss", ...cors() } });
+}
+
+// The signed-in account and its clips, for the app.
+async function me(req, env) {
+  const u = await whoIs(req, env);
+  if (!u) return json({ error: "Not signed in." }, 401);
+  const clips = await accounts(env).clipsOf(u.id);
+  return json({ user: { username: u.username, name: u.name, avatar: avatarUrl(u), profile: `${base(env)}/u/${u.username}` }, clips: clips.map(c => ({ ...c, url: clipUrl(env, c.id, c.title) })) });
+}
+
+// A public profile: the person's Discord name and picture and the clips they shared this week (newest first).
+async function profilePage(env, username) {
+  const p = env.ACCOUNTS ? await accounts(env).profile(username) : null;
+  if (!p) return page(env, "Not found", `<p class="note">There's no Vanta profile called ${esc(username)}.</p>`, 404);
+  const b = base(env), u = p.user;
+  const views = await Promise.all(p.clips.slice(0, 24).map(c => clip(env, c.id).info().then(i => i ? (i.views || 0) : 0).catch(() => 0)));
+  const total = views.reduce((a, v) => a + v, 0);
+  const cards = p.clips.map((c, i) => `
+    <a class="tile" href="${clipUrl(env, c.id, c.title)}">
+      <div class="thumb" style="background-image:url('${b}/t/${c.id}.jpg')">${c.game ? `<span class="g">${esc(c.game)}</span>` : ""}</div>
+      <b>${esc(c.title || c.game || "Clip")}</b>
+      <span class="m">${esc(ago(c.created))}${i < views.length && views[i] ? ` · ${esc(plural(views[i], "view"))}` : ""}</span>
+    </a>`).join("");
+  const name = u.name || u.username;
+  const head = `
+<meta property="og:title" content="${esc(name)} on ${APP_NAME}">
+<meta property="og:description" content="${esc(`${plural(p.clips.length, "clip")} this week, clipped with ${APP_NAME}.`)}">
+<meta property="og:image" content="${esc(avatarUrl(u))}">
+<meta name="theme-color" content="#8B5CF6">`;
+  const body = `
+<main class="prof">
+  <section class="who-card">
+    <img class="av big" src="${esc(avatarUrl(u))}" alt="" width="96" height="96">
+    <div>
+      <h1>${esc(name)}</h1>
+      <p class="sub">@${esc(u.username)} · ${esc(plural(p.clips.length, "clip"))} this week${total ? ` · ${esc(plural(total, "view"))}` : ""}</p>
+    </div>
+    <a class="btn primary" href="${DOWNLOAD_URL}">${ICON_DL}<span>Get ${APP_NAME}</span></a>
+  </section>
+  ${cards ? `<section class="tiles">${cards}</section>` : `<p class="note">No clips shared this week. Clips stay up for 7 days.</p>`}
+</main>`;
+  return page(env, name, body, 200, head, "public, max-age=60");
 }
 
 // oEmbed: where Discord reads the name line above the title (the clipper, like Medal's username) and the site.
@@ -637,6 +699,19 @@ function page(env, title, inner, status = 200, headTags = "", cache = null) {
   .tips ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; color: var(--sub); font-size: 14px; }
   .tips li::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--acc); margin-right: 10px; vertical-align: middle; }
   .note { width: min(560px, calc(100% - 40px)); margin: 18vh auto; color: var(--sub); text-align: center; }
+  .note.signed h1 { color: var(--text); margin: 16px 0 6px; }
+  .av { border-radius: 50%; border: 2px solid rgba(139,92,246,.5); box-shadow: 0 0 30px rgba(139,92,246,.35); }
+  a.who { text-decoration: none; } a.who:hover { text-decoration: underline; }
+  .prof { width: min(1280px, calc(100% - 40px)); margin: 32px auto 60px; }
+  .who-card { display: flex; align-items: center; gap: 22px; padding: 24px; border-radius: 18px; border: 1px solid var(--line); background: linear-gradient(160deg, rgba(139,92,246,.16), rgba(99,102,241,.04) 60%), var(--panel); }
+  .who-card h1 { margin: 0; font-size: 28px; } .who-card .sub { margin: 4px 0 0; color: var(--sub); } .who-card .btn { margin-left: auto; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin-top: 22px; }
+  .tile { display: flex; flex-direction: column; gap: 4px; text-decoration: none; padding-bottom: 6px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); overflow: hidden; transition: transform .15s, border-color .15s; }
+  .tile:hover { transform: translateY(-2px); border-color: rgba(139,92,246,.5); }
+  .tile .thumb { aspect-ratio: 16/9; background: #000 center/cover; position: relative; }
+  .tile .g { position: absolute; top: 8px; right: 8px; padding: 3px 9px; border-radius: 999px; background: rgba(0,0,0,.6); font-size: 12px; font-weight: 600; }
+  .tile b { padding: 6px 12px 0; } .tile .m { padding: 0 12px; color: var(--sub); font-size: 13px; }
+  @media (max-width: 700px) { .who-card { flex-wrap: wrap; } .who-card .btn { margin-left: 0; } }
   .note a { color: #C4B5FD; }
   .clip { width: min(1280px, calc(100% - 40px)); margin: 28px auto 48px; }
   .clip video { width: 100%; display: block; background: #000; border-radius: 16px; border: 1px solid var(--line); }
@@ -683,3 +758,161 @@ function fmtTime(s) { s = Math.round(s); return s >= 60 ? `${Math.floor(s / 60)}
 function randomId(n) { const b = crypto.getRandomValues(new Uint8Array(n)); return Array.from(b, x => ID_CHARS[x % ID_CHARS.length]).join(""); }
 function randomHex(n) { return Array.from(crypto.getRandomValues(new Uint8Array(n)), x => x.toString(16).padStart(2, "0")).join(""); }
 async function sha(s) { const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return Array.from(new Uint8Array(d), x => x.toString(16).padStart(2, "0")).join(""); }
+
+// ───────── accounts ─────────
+// Vanta accounts: "Sign in with Discord", public profiles (/u/<username>) and the clips each account shared.
+//
+// Sign-in from the app, with nothing listening on the PC: the app makes a long random code, opens
+// /auth/discord/start?n=<code> in the browser and asks /api/auth/poll?n=<code> every 2 s. Discord sends the browser
+// back to /auth/discord/callback, which signs the person in and leaves a session for that code; the next poll picks
+// it up (once) and the app keeps it. Only a hash of each code and session is stored.
+//
+// Stored per account: Discord's user id, username, display name and avatar, and which links it shared. Deleting the
+// account removes all of it (the clips themselves expire on their own after 7 days).
+
+
+const DISCORD = "https://discord.com/api/v10";
+const PENDING_MS = 10 * 60e3;
+
+function accounts(env) { return env.ACCOUNTS.get(env.ACCOUNTS.idFromName("accounts")); }
+
+const NONCE = /^[A-Za-z0-9_-]{32,128}$/;
+
+function avatarUrl(u) {
+  if (u.avatar) return `https://cdn.discordapp.com/avatars/${u.discord}/${u.avatar}.png?size=128`;
+  let n = 0; try { n = Number((BigInt(u.discord) >> 22n) % 6n); } catch { }
+  return `https://cdn.discordapp.com/embed/avatars/${n}.png`;
+}
+
+/** The signed-in account for a request's "Authorization: Session <session>", or null. */
+async function whoIs(req, env) {
+  const auth = req.headers.get("Authorization") || "";
+  if (!auth.startsWith("Session ") || !env.ACCOUNTS) return null;
+  return await accounts(env).bySession(await sha(auth.slice(8)));
+}
+
+/** /auth/discord/start: off to Discord's "Authorize Vanta" screen. */
+async function authStart(env, url, base) {
+  const n = url.searchParams.get("n") || "";
+  if (!NONCE.test(n)) return new Response("Bad sign-in link.", { status: 400 });
+  if (!env.DISCORD_CLIENT_ID || !env.DISCORD_CLIENT_SECRET) return new Response("Sign-in isn't set up on this server yet.", { status: 503 });
+  await accounts(env).pend(await sha(n), Date.now() + PENDING_MS);
+  const q = new URLSearchParams({ client_id: env.DISCORD_CLIENT_ID, response_type: "code", scope: "identify", redirect_uri: `${base}/auth/discord/callback`, state: n, prompt: "none" });
+  return Response.redirect(`https://discord.com/oauth2/authorize?${q}`, 302);
+}
+
+/** /auth/discord/callback: Discord said yes; sign the person in and leave the session for the app to pick up. */
+async function authCallback(env, url, base) {
+  const n = url.searchParams.get("state") || "", code = url.searchParams.get("code") || "";
+  if (!NONCE.test(n)) return { ok: false, text: "This sign-in link is broken. Start again from Vanta." };
+  const nh = await sha(n);
+  if (!(await accounts(env).isPending(nh))) return { ok: false, text: "This sign-in took too long or was already used. Start again from Vanta." };
+  if (!code) return { ok: false, text: "Discord didn't sign you in. Start again from Vanta." };
+  const tok = await fetch(`${DISCORD}/oauth2/token`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ client_id: env.DISCORD_CLIENT_ID, client_secret: env.DISCORD_CLIENT_SECRET, grant_type: "authorization_code", code, redirect_uri: `${base}/auth/discord/callback` }),
+  });
+  if (!tok.ok) return { ok: false, text: "Discord didn't accept the sign-in. Start again from Vanta." };
+  const { access_token } = await tok.json();
+  const me = await fetch(`${DISCORD}/users/@me`, { headers: { Authorization: `Bearer ${access_token}` } });
+  if (!me.ok) return { ok: false, text: "Couldn't read your Discord profile. Start again from Vanta." };
+  const d = await me.json();
+  const session = randomHex(32);
+  const user = await accounts(env).signIn(nh, await sha(session), session, {
+    discord: String(d.id), username: String(d.username || "").toLowerCase().slice(0, 32), name: String(d.global_name || d.username || "").slice(0, 40), avatar: d.avatar || "",
+  });
+  return user ? { ok: true, user } : { ok: false, text: "This sign-in took too long. Start again from Vanta." };
+}
+
+/** /api/auth/poll?n=: the app asking whether its sign-in finished. The session is handed out once. */
+async function authPoll(env, url) {
+  const n = url.searchParams.get("n") || "";
+  if (!NONCE.test(n)) return { status: 400, body: { error: "Bad request." } };
+  const r = await accounts(env).collect(await sha(n));
+  return { status: 200, body: r || { waiting: true } };
+}
+
+export class Accounts extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    const sql = this.sql = ctx.storage.sql;
+    sql.exec("CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, discord TEXT UNIQUE NOT NULL, username TEXT NOT NULL, name TEXT NOT NULL, avatar TEXT NOT NULL, created INTEGER NOT NULL)");
+    sql.exec("CREATE INDEX IF NOT EXISTS users_name ON users (username)");
+    sql.exec("CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, user INTEGER NOT NULL, created INTEGER NOT NULL, seen INTEGER NOT NULL)");
+    sql.exec("CREATE TABLE IF NOT EXISTS pending (nonce TEXT PRIMARY KEY, exp INTEGER NOT NULL, session TEXT, user INTEGER)");
+    sql.exec("CREATE TABLE IF NOT EXISTS clips (id TEXT PRIMARY KEY, user INTEGER NOT NULL, title TEXT NOT NULL, game TEXT NOT NULL, created INTEGER NOT NULL, exp INTEGER NOT NULL)");
+    sql.exec("CREATE INDEX IF NOT EXISTS clips_user ON clips (user, created)");
+  }
+
+  user(id) { return this.sql.exec("SELECT id, discord, username, name, avatar, created FROM users WHERE id=?", id).toArray()[0] || null; }
+
+  async pend(nonce, exp) {
+    this.sql.exec("DELETE FROM pending WHERE exp < ?", Date.now());
+    this.sql.exec("INSERT OR REPLACE INTO pending (nonce, exp) VALUES (?, ?)", nonce, exp);
+  }
+
+  async isPending(nonce) {
+    return this.sql.exec("SELECT 1 FROM pending WHERE nonce=? AND exp>=? AND session IS NULL", nonce, Date.now()).toArray().length > 0;
+  }
+
+  async signIn(nonce, sessionHash, session, d) {
+    if (!(await this.isPending(nonce))) return null;
+    const now = Date.now();
+    this.sql.exec("INSERT INTO users (discord, username, name, avatar, created) VALUES (?, ?, ?, ?, ?) ON CONFLICT(discord) DO UPDATE SET username=excluded.username, name=excluded.name, avatar=excluded.avatar",
+      d.discord, d.username, d.name, d.avatar, now);
+    const u = this.sql.exec("SELECT id FROM users WHERE discord=?", d.discord).one();
+    this.sql.exec("INSERT INTO sessions (hash, user, created, seen) VALUES (?, ?, ?, ?)", sessionHash, u.id, now, now);
+    this.sql.exec("UPDATE pending SET session=?, user=? WHERE nonce=?", session, u.id, nonce);
+    return this.user(u.id);
+  }
+
+  /** The finished sign-in for this code (once), or null while it's still waiting. */
+  async collect(nonce) {
+    const p = this.sql.exec("SELECT session, user, exp FROM pending WHERE nonce=?", nonce).toArray()[0];
+    if (!p) return { expired: true };
+    if (p.exp < Date.now()) { this.sql.exec("DELETE FROM pending WHERE nonce=?", nonce); return { expired: true }; }
+    if (!p.session) return null;
+    this.sql.exec("DELETE FROM pending WHERE nonce=?", nonce);
+    return { session: p.session, user: this.user(p.user) };
+  }
+
+  async bySession(hash) {
+    const s = this.sql.exec("SELECT user, seen FROM sessions WHERE hash=?", hash).toArray()[0];
+    if (!s) return null;
+    if (Date.now() - s.seen > 3600e3) this.sql.exec("UPDATE sessions SET seen=? WHERE hash=?", Date.now(), hash);
+    return this.user(s.user);
+  }
+
+  async signOut(hash) { this.sql.exec("DELETE FROM sessions WHERE hash=?", hash); }
+
+  async deleteUser(id) {
+    this.sql.exec("DELETE FROM clips WHERE user=?", id);
+    this.sql.exec("DELETE FROM sessions WHERE user=?", id);
+    this.sql.exec("DELETE FROM users WHERE id=?", id);
+  }
+
+  async addClip(user, c) {
+    this.sql.exec("DELETE FROM clips WHERE exp < ?", Date.now());
+    this.sql.exec("INSERT OR REPLACE INTO clips (id, user, title, game, created, exp) VALUES (?, ?, ?, ?, ?, ?)", c.id, user, c.title || "", c.game || "", c.created, c.exp);
+  }
+
+  async removeClip(id) { this.sql.exec("DELETE FROM clips WHERE id=?", id); }
+
+  /** A profile and its clips still up, newest first. */
+  async profile(username) {
+    const u = this.sql.exec("SELECT id, discord, username, name, avatar, created FROM users WHERE username=?", String(username).toLowerCase()).toArray()[0];
+    if (!u) return null;
+    const clips = this.sql.exec("SELECT id, title, game, created, exp FROM clips WHERE user=? AND exp>=? ORDER BY created DESC LIMIT 60", u.id, Date.now()).toArray();
+    return { user: u, clips };
+  }
+
+  async clipsOf(user) {
+    return this.sql.exec("SELECT id, title, game, created, exp FROM clips WHERE user=? AND exp>=? ORDER BY created DESC LIMIT 60", user, Date.now()).toArray();
+  }
+
+  async ownerOf(clipId) {
+    const r = this.sql.exec("SELECT user FROM clips WHERE id=?", clipId).toArray()[0];
+    return r ? this.user(r.user) : null;
+  }
+}

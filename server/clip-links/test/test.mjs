@@ -7,12 +7,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 
-const make = (vars = {}) => new Miniflare({
+const make = (vars = {}, extra = {}) => new Miniflare({
   modules: true,
   scriptPath: new URL("../src/index.js", import.meta.url).pathname,
-  durableObjects: { CLIP: { className: "Clip", useSQLite: true }, LEDGER: { className: "Ledger", useSQLite: true } },
+  durableObjects: { CLIP: { className: "Clip", useSQLite: true }, LEDGER: { className: "Ledger", useSQLite: true }, ACCOUNTS: { className: "Accounts", useSQLite: true } },
   bindings: { DAYS: "7", MAX_BYTES: String(200 * 1024 * 1024), CAP_BYTES: String(300 * 1024 * 1024), DAILY_UPLOADS: "8", DAILY_BYTES: String(1024 * 1024 * 1024), PUBLIC_URL: "", ...vars },
   compatibilityDate: "2025-06-01",
+  ...extra,
 });
 const H = "http://clips.test";
 let mf = make();
@@ -107,6 +108,78 @@ assert.ok(html.includes("Ace on &lt;Bind&gt; - Clipped VALORANT with Vanta"), "M
   assert.equal(o.title, "🔥 Ace on <Bind> - Clipped VALORANT with Vanta");
   assert.ok(o.provider_name.startsWith("Vanta"));
   assert.equal((await call("/oembed?url=nope")).status, 404);
+}
+
+// ── Accounts: sign-in steps that don't need Discord itself ──
+{
+  const nonce = "n".repeat(40);
+  assert.equal((await call(`/auth/discord/start?n=${nonce}`, { redirect: "manual" })).status, 503, "not set up without the Discord secrets");
+  assert.equal((await call("/auth/discord/start?n=short")).status, 400);
+  assert.deepEqual(await (await call(`/api/auth/poll?n=${nonce}`)).json(), { expired: true }, "a code that never started");
+  assert.equal((await call("/api/me")).status, 401);
+  assert.equal((await call("/api/me", { headers: { Authorization: "Session nope" } })).status, 401);
+  assert.equal((await call("/u/nobody")).status, 404);
+  r = await call(`/auth/discord/callback?state=${nonce}&code=x`);
+  assert.equal(r.status, 400, "a callback for a sign-in that wasn't started");
+}
+
+// ── Accounts: the whole sign-in with a stand-in for Discord ──
+{
+  const fakeDiscord = async req => {
+    const u = new URL(req.url);
+    if (u.hostname === "discord.com" && u.pathname === "/api/v10/oauth2/token") {
+      const f = new URLSearchParams(await req.text());
+      assert.equal(f.get("client_secret"), "shh");
+      assert.equal(f.get("code"), "good-code");
+      return Response.json({ access_token: "at", token_type: "Bearer" });
+    }
+    if (u.hostname === "discord.com" && u.pathname === "/api/v10/users/@me") return Response.json({ id: "80351110224678912", username: "X_x", global_name: "x_x", avatar: null });
+    return new Response("not here", { status: 404 });
+  };
+  const m3 = make({ DISCORD_CLIENT_ID: "123", DISCORD_CLIENT_SECRET: "shh" }, { outboundService: fakeDiscord });
+  const c3 = (path, init = {}) => m3.dispatchFetch(H + path, { ...init, headers: { "CF-Connecting-IP": "203.0.113.9", ...(init.headers || {}) } });
+  const nonce = "abcDEF0123456789_-abcDEF0123456789xyz";
+  let r3 = await c3(`/auth/discord/start?n=${nonce}`, { redirect: "manual" });
+  assert.equal(r3.status, 302);
+  const to = new URL(r3.headers.get("Location"));
+  assert.equal(to.hostname, "discord.com");
+  assert.equal(to.searchParams.get("state"), nonce);
+  assert.equal(to.searchParams.get("scope"), "identify");
+  assert.deepEqual(await (await c3(`/api/auth/poll?n=${nonce}`)).json(), { waiting: true });
+  r3 = await c3(`/auth/discord/callback?state=${nonce}&code=good-code`);
+  assert.equal(r3.status, 200, await r3.clone().text());
+  assert.ok((await r3.text()).includes("signed in, x_x"));
+  const got = await (await c3(`/api/auth/poll?n=${nonce}`)).json();
+  assert.equal(got.user.username, "x_x");
+  assert.match(got.session, /^[0-9a-f]{64}$/);
+  assert.deepEqual(await (await c3(`/api/auth/poll?n=${nonce}`)).json(), { expired: true }, "handed out once");
+  const sess = { Authorization: `Session ${got.session}` };
+  const meR = await (await c3("/api/me", { headers: sess })).json();
+  assert.equal(meR.user.name, "x_x");
+  assert.ok(meR.user.avatar.startsWith("https://cdn.discordapp.com/embed/avatars/"));
+  // A clip shared while signed in belongs to the account and shows on the profile.
+  r3 = await c3("/api/clips", { method: "POST", headers: sess, body: JSON.stringify({ size: 1000, title: "Ace", game: "VALORANT", author: "x_x" }) });
+  assert.equal(r3.status, 200);
+  const started = await r3.json();
+  const mine = await (await c3("/api/me", { headers: sess })).json();
+  assert.equal(mine.clips.length, 1);
+  assert.equal(mine.clips[0].id, started.id);
+  const prof = await (await c3("/u/x_x")).text();
+  assert.ok(prof.includes("@x_x") && prof.includes(`/t/${started.id}.jpg`));
+  // Someone else's clip isn't theirs.
+  r3 = await c3("/api/clips", { method: "POST", body: JSON.stringify({ size: 1000, title: "Other" }) });
+  assert.equal((await (await c3("/api/me", { headers: sess })).json()).clips.length, 1);
+  // Sign out, then delete.
+  await c3("/api/me/signout", { method: "POST", headers: sess });
+  assert.equal((await c3("/api/me", { headers: sess })).status, 401);
+  const n2 = "zzzDEF0123456789_-abcDEF0123456789xyz";
+  await c3(`/auth/discord/start?n=${n2}`, { redirect: "manual" });
+  await c3(`/auth/discord/callback?state=${n2}&code=good-code`);
+  const s2 = { Authorization: `Session ${(await (await c3(`/api/auth/poll?n=${n2}`)).json()).session}` };
+  assert.equal((await c3("/api/me", { method: "DELETE", headers: s2 })).status, 200);
+  assert.equal((await c3("/api/me", { headers: s2 })).status, 401);
+  assert.equal((await c3("/u/x_x")).status, 404, "deleted accounts are gone");
+  await m3.dispose();
 }
 
 // ── The page people open: views (not bots), map and agent, the Vanta badge ──
