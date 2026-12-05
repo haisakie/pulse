@@ -129,7 +129,7 @@ public sealed class BackgroundUse
     double _wall;
     DateTime _at = DateTime.MinValue;
 
-    static readonly HashSet<string> Skip = new(StringComparer.OrdinalIgnoreCase) { "Idle", "System", "Registry", "Memory Compression", "Secure System", "PulseOptimizer", "Pulse", "PresentMon" };
+    static readonly HashSet<string> Skip = new(StringComparer.OrdinalIgnoreCase) { "Idle", "System", "Registry", "Memory Compression", "Secure System", "PulseOptimizer", "Pulse", "Vanta", "PresentMon" };
 
     public BackgroundUse(int gamePid) => _gamePid = gamePid;
 

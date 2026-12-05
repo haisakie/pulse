@@ -85,11 +85,14 @@ public static class Updater
             string Url(string file) => $"https://github.com/{repo}/releases/download/v{version}/{file}";
 
             var sums = await http.GetStringAsync(Url("SHA256SUMS.txt"), ct);
-            var expected = sums.Split('\n').Select(l => l.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries))
-                .FirstOrDefault(p => p.Length == 2 && p[1].TrimStart('*') == "Pulse.exe")?[0]?.ToLowerInvariant();
+            // Vanta.exe from v0.8.0 on; Pulse.exe before (and still attached for older Vantas).
+            var lines = sums.Split('\n').Select(l => l.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries)).Where(p => p.Length == 2).ToList();
+            var pick = lines.FirstOrDefault(p => p[1].TrimStart('*') == "Vanta.exe") ?? lines.FirstOrDefault(p => p[1].TrimStart('*') == "Pulse.exe");
+            var expected = pick?[0]?.ToLowerInvariant();
+            var asset = pick?[1].TrimStart('*') ?? "Vanta.exe";
             if (string.IsNullOrEmpty(expected)) return "The new version doesn't list its checksum yet. Try again in a few minutes.";
 
-            using (var resp = await http.GetAsync(Url("Pulse.exe"), HttpCompletionOption.ResponseHeadersRead, ct))
+            using (var resp = await http.GetAsync(Url(asset), HttpCompletionOption.ResponseHeadersRead, ct))
             {
                 resp.EnsureSuccessStatusCode();
                 long total = resp.Content.Headers.ContentLength ?? 0, got = 0;
@@ -143,7 +146,7 @@ public static class Updater
     {
         if (!IsStagedName(Path.GetFileName(exe))) return exe;
         var dir = Path.GetDirectoryName(exe)!;
-        return new[] { "Pulse.exe", "PulseOptimizer.exe" }.Select(n => Path.Combine(dir, n)).FirstOrDefault(File.Exists) ?? Path.Combine(dir, "Pulse.exe");
+        return new[] { "Vanta.exe", "Pulse.exe", "PulseOptimizer.exe" }.Select(n => Path.Combine(dir, n)).FirstOrDefault(File.Exists) ?? Path.Combine(dir, "Pulse.exe");
     }
 
     /// <summary>Opens the first download name that isn't this exe and isn't held by anything.</summary>
