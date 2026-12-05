@@ -5,6 +5,16 @@ namespace PulseOptimizer.Tests;
 
 public class ClipLinkTests
 {
+    [Theory]
+    [InlineData("Ace", 5)]
+    [InlineData("3K", 3)]
+    [InlineData("4K on Bind", 4)]
+    [InlineData("1v3 clutch", 0)]
+    [InlineData("VALORANT", 0)]
+    [InlineData(null, 0)]
+    public void The_link_page_knows_the_kills_from_the_clip_title(string title, int kills) =>
+        Assert.Equal(kills, ClipLinks.KillsIn(title));
+
     [Fact]
     public void Discord_gets_a_small_embed_copy_of_big_link_files()
     {
