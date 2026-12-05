@@ -30,6 +30,36 @@ public static class Ffmpeg
     public static string LegacyExe => Path.Combine(Dir, "ffmpeg.exe");
     public static string Exe => File.Exists(EncoderExe) || !File.Exists(LegacyExe) ? EncoderExe : LegacyExe;
 
+    static string _queueFor;
+    static bool _queueOk = true;
+
+    /// <summary>
+    /// Does this FFmpeg take -thread_queue_size on an input? Older builds need it (a bigger queue so capture never
+    /// waits); FFmpeg 9 only takes it on outputs and refuses to start with it on an input ("cannot be applied to input
+    /// url"), which left recording with no picture from v0.7.9 on. Asked once per encoder file.
+    /// </summary>
+    public static bool InputQueueOption
+    {
+        get
+        {
+            try
+            {
+                var exe = Exe;
+                var key = exe + "|" + File.GetLastWriteTimeUtc(exe).Ticks;
+                if (_queueFor == key) return _queueOk;
+                var (code, err) = Task.Run(() => Run("-hide_banner -loglevel error -thread_queue_size 8 -f lavfi -i nullsrc=s=16x16:d=0.1 -frames:v 1 -f null -", timeoutMs: 15_000)).GetAwaiter().GetResult();
+                _queueOk = TakesInputQueue(code, err);
+                _queueFor = key;
+                return _queueOk;
+            }
+            catch { return true; }
+        }
+    }
+
+    /// <summary>The probe's answer: refused only when FFmpeg says the option can't go on an input.</summary>
+    internal static bool TakesInputQueue(int code, string err) =>
+        !(err ?? "").Contains("cannot be applied to input", StringComparison.OrdinalIgnoreCase) && !(code != 0 && (err ?? "").Contains("thread_queue_size", StringComparison.OrdinalIgnoreCase));
+
     /// <summary>
     /// Ends recorders an earlier Vanta left running (only Vanta's own encoder, never anyone else's ffmpeg.exe). A
     /// leftover keeps holding the screen capture and the encoder, so every new recording only gets a frame now and then.

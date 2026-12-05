@@ -47,6 +47,25 @@ public class ClipsTests
     }
 
     [Fact]
+    public void FFmpeg_9_builds_get_no_input_queue_option()
+    {
+        // What the FFmpeg 9.1 build in v0.7.9 and v0.8.0 answers: recording never started.
+        Assert.False(Ffmpeg.TakesInputQueue(-22, "Option thread_queue_size (set the maximum number of queued packets per stream on the muxer) cannot be applied to input url nullsrc=s=16x16:d=0.1 -- you are trying to apply an input option to an output file or vice versa."));
+        Assert.True(Ffmpeg.TakesInputQueue(0, ""));
+        var s = new ClipSettings { GameAudio = true };
+        var e = new Encoder("h264_nvenc", "h264", "NVIDIA", true);
+        try
+        {
+            ReplayRecorder.InputQueue = false;
+            var a = ReplayRecorder.Arguments(s, e, @"\\.\pipe\g", null);
+            Assert.DoesNotContain("thread_queue_size", a);
+            Assert.Contains("-f lavfi -i ddagrab", a);
+            Assert.Contains("-f f32le", a);
+        }
+        finally { ReplayRecorder.InputQueue = true; }
+    }
+
+    [Fact]
     public void Clip_times_come_from_when_frames_were_captured_not_when_they_arrived()
     {
         // Frames arrive late, by a varying amount (encoding, FFmpeg lining up the sound, the pipe). The overlay and
