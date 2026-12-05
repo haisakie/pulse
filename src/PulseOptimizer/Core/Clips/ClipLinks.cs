@@ -54,6 +54,13 @@ public static class ClipLinks
         if (size > MaxBytes) throw new InvalidOperationException("This clip is too long to share as a link. Trim it to a few minutes and try again.");
 
         var start = await Send<Started>(HttpMethod.Post, "/api/clips", null, Json(new { size, title, game, width, height, seconds, author = author ?? "" }), ct);
+        // The small copy Discord plays in the chat is made while the full one uploads (the GPU does it in seconds).
+        using var embedStop = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        var embed = Task.Run(() => EmbedCopy(file, size, seconds, embedStop.Token));
+        // The card's picture, from the upload copy itself (1280 wide, the shape the clip plays at); the library
+        // thumbnail is small and, for a stretched clip, still the recorded 4:3 shape.
+        var picture = await EmbedPicture(file, seconds, ct);
+        if (picture != null) thumbnail = picture;
         // The picture goes first (it's small), so a link pasted while the video uploads already shows it.
         if (thumbnail != null && File.Exists(thumbnail) && new FileInfo(thumbnail).Length < 1_500_000)
             try { await Send<JsonElement>(HttpMethod.Put, $"/api/clips/{start.id}/thumb", start.token, new ByteArrayContent(await File.ReadAllBytesAsync(thumbnail, ct)), ct); } catch (OperationCanceledException) { throw; } catch { }
@@ -108,17 +115,84 @@ public static class ClipLinks
                 // Cancelled because a part failed: report that part's error, not the cancel.
                 throw tasks.Select(t => t.Exception?.InnerException).FirstOrDefault(x => x is not null and not OperationCanceledException) ?? new InvalidOperationException("The upload didn't finish. Check your connection and try again.");
             }
+            // The embed copy goes up before the clip is marked done, so the first card Discord makes already uses it.
+            var (small, sw, sh) = await embed;
+            if (small != null)
+                try
+                {
+                    await using var f = File.OpenRead(small);
+                    await Send<JsonElement>(HttpMethod.Put, $"/api/clips/{start.id}/small?w={sw}&h={sh}", start.token, new StreamContent(f), ct);
+                }
+                catch (OperationCanceledException) { throw; }
+                catch { } // Discord falls back to the full copy
             await Send<JsonElement>(HttpMethod.Post, $"/api/clips/{start.id}/complete", start.token, Json(new { parts = parts.ToList() }), ct);
         }
         catch
         {
+            embedStop.Cancel();
             // Don't leave half an upload behind (it would count against the space).
             try { await Send<JsonElement>(HttpMethod.Delete, $"/api/clips/{start.id}", start.token, null, default); } catch { }
             throw;
         }
 
+        finally
+        {
+            try { var (small, _, _) = await embed; if (small != null) File.Delete(small); } catch { }
+            if (picture != null) try { File.Delete(picture); } catch { }
+        }
+
         progress?.Report(1);
         return new SharedLink { Id = start.id, Url = start.url, Token = start.token, Expires = start.expires.ToUniversalTime() };
+    }
+
+    /// <summary>The most an embed copy takes: Discord plays a video this size right in the chat.</summary>
+    internal const long EmbedMaxBytes = 24L * 1024 * 1024;
+
+    /// <summary>
+    /// Video bitrate (Mb/s) for the embed copy of a clip this long, or 0 when there's no need for one (the upload is
+    /// already small) or it would look too rough (a long clip: Discord gets the full copy then).
+    /// </summary>
+    internal static int EmbedMbps(long uploadBytes, double seconds)
+    {
+        if (uploadBytes <= EmbedMaxBytes) return 0;
+        double fits = EmbedMaxBytes * 0.9 * 8 / Math.Max(seconds, 1) / 1e6 - 0.13;   // 128 kb/s of sound
+        int mbps = (int)Math.Floor(Math.Min(fits, 6));
+        return mbps >= 2 ? mbps : 0;
+    }
+
+    /// <summary>Like Medal's "social" video: the clip at 1280 wide, up to 60 FPS, a few Mb/s.</summary>
+    static async Task<(string File, int Width, int Height)> EmbedCopy(string file, long size, double seconds, CancellationToken ct)
+    {
+        string dest = null;
+        try
+        {
+            int mbps = EmbedMbps(size, seconds);
+            if (mbps == 0) return default;
+            var e = Encoders.Pick(await Encoders.Available(), "h264");
+            if (e == null) return default;
+            dest = Path.Combine(Path.GetDirectoryName(file)!, $"{Path.GetFileNameWithoutExtension(file)}.embed.mp4");
+            var (code, _) = await Ffmpeg.Run($"-hide_banner -loglevel error -y -i \"{file}\" -map 0:v:0 -map 0:a:0? -vf \"scale=1280:-2:flags=bicubic,format=nv12\" -fpsmax 60 {Encoders.Options(e, mbps, 60, 1280L * 720 * 60, fast: true)} -c:a aac -b:a 128k -movflags +faststart \"{dest}\"", ct, timeoutMs: 180_000, background: true);
+            if (code != 0 || !File.Exists(dest) || new FileInfo(dest).Length > EmbedMaxBytes * 3 / 2) { try { File.Delete(dest); } catch { } return default; }
+            var (w, h) = await ClipLibrary.VideoSize(dest);
+            return (dest, w, h);
+        }
+        catch { if (dest != null) try { File.Delete(dest); } catch { } return default; }
+    }
+
+    /// <summary>The card's picture: a frame of the upload copy, 1280 wide.</summary>
+    static async Task<string> EmbedPicture(string file, double seconds, CancellationToken ct)
+    {
+        var dest = Path.Combine(Path.GetDirectoryName(file)!, $"{Path.GetFileNameWithoutExtension(file)}.card.jpg");
+        try
+        {
+            string ss = Math.Min(1, seconds / 2).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+            var (code, _) = await Ffmpeg.Run($"-hide_banner -loglevel error -y -ss {ss} -i \"{file}\" -frames:v 1 -update 1 -vf scale=1280:-2 -q:v 4 \"{dest}\"", ct, timeoutMs: 20_000);
+            if (code == 0 && File.Exists(dest) && new FileInfo(dest).Length is > 0 and < 1_500_000) return dest;
+        }
+        catch (OperationCanceledException) { throw; }
+        catch { }
+        try { File.Delete(dest); } catch { }
+        return null;
     }
 
     /// <summary>Takes a shared clip down now (instead of waiting for it to expire).</summary>
