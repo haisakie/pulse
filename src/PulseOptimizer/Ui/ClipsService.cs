@@ -100,8 +100,17 @@ public static class ClipsService
         {
             int left = Ffmpeg.EndLeftovers();
             if (left > 0) TweakEngine.AddLog("clips", $"Ended {left} recorder(s) an earlier Vanta left running");
+            Ffmpeg.DropLegacy();
         }
         catch { }
+        // Installed before the encoder got Vanta's name: fetch Vanta Encoder quietly. Recording carries on with the old
+        // one meanwhile, and the next recording uses the new one.
+        if (Ffmpeg.NeedsRename && Ffmpeg.ExpectedSha256.Length > 0)
+            _ = Task.Run(async () =>
+            {
+                try { await Ffmpeg.Install(null, CancellationToken.None); TweakEngine.AddLog("clips", "Updated the encoder to Vanta Encoder"); }
+                catch (Exception ex) { TweakEngine.AddLog("clips", "Couldn't update to Vanta Encoder yet: " + ex.Message); }
+            });
         if (_timer != null) return;
         // The screen's real shape, for stretched resolutions (read once; reading monitors takes a moment).
         _ = Task.Run(() =>

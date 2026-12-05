@@ -37,7 +37,7 @@ jobs:
         run: |
           Invoke-WebRequest -Uri "https://github.com/${{ github.repository }}/releases/latest/download/ffmpeg-win64.zip" -OutFile ff.zip -UseBasicParsing
           Expand-Archive ff.zip -DestinationPath ff
-          $exe = (Get-ChildItem ff -Recurse -Filter ffmpeg.exe | Select-Object -First 1).FullName
+          $exe = (Get-ChildItem ff -Recurse -Include VantaEncoder.exe, ffmpeg.exe | Select-Object -First 1).FullName
           "PULSE_FFMPEG_TEST=$exe" >> $env:GITHUB_ENV
       - name: Render
         if: always()

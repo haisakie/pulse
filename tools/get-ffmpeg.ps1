@@ -2,7 +2,7 @@ param(
     [Parameter(Mandatory = $true)][string]$Zip,      # where to write ffmpeg-win64.zip (attached to the release)
     [Parameter(Mandatory = $true)][string]$HashOut   # where to write its SHA-256 (built into Pulse)
 )
-# Packages FFmpeg for Pulse's opt-in Clips feature. Pulse doesn't carry FFmpeg: it downloads this zip from its own
+# Packages FFmpeg (as Vanta Encoder) for Pulse's opt-in Clips feature. Pulse doesn't carry FFmpeg: it downloads this zip from its own
 # release only when the user turns Clips on, and checks it against the SHA-256 built into that same Pulse release.
 # Source: BtbN/FFmpeg-Builds (GPL build, the newest stable release line), run by Pulse as a separate program.
 $ErrorActionPreference = 'Stop'
@@ -58,14 +58,41 @@ for ($try = 1; ; $try++) {
 Expand-Archive "$work/src.zip" -DestinationPath "$work/src"
 $exe = Get-ChildItem "$work/src" -Recurse -Filter ffmpeg.exe | Select-Object -First 1
 $license = Get-ChildItem "$work/src" -Recurse -Filter LICENSE.txt | Select-Object -First 1
-Copy-Item $exe.FullName "$work/pack/ffmpeg.exe"
+# Vanta Encoder: the same FFmpeg program under Vanta's name and icon (like Medal's "Medal Encoder"), so Task Manager
+# shows "Vanta Encoder" instead of an unexplained ffmpeg.exe. Only the file's name, icon and version text change (with
+# rcedit); the program itself is FFmpeg's, as built.
+$encoder = "$work/pack/VantaEncoder.exe"
+Copy-Item $exe.FullName $encoder
+$rcedit = "$work/rcedit.exe"
+$icon = Join-Path $PSScriptRoot '../src/PulseOptimizer/app.ico'
+try {
+    for ($try = 1; ; $try++) {
+        try { Invoke-WebRequest -Uri 'https://github.com/electron/rcedit/releases/download/v2.0.0/rcedit-x64.exe' -OutFile $rcedit -UseBasicParsing; break }
+        catch { if ($try -ge 4) { throw }; Start-Sleep -Seconds (10 * $try) }
+    }
+    $ver = ($asset.name -replace '^ffmpeg-n(\d+\.\d+).*', '$1')
+    & $rcedit $encoder --set-icon $icon `
+        --set-version-string FileDescription 'Vanta Encoder' `
+        --set-version-string ProductName 'Vanta Encoder' `
+        --set-version-string CompanyName 'Vanta' `
+        --set-version-string InternalName 'VantaEncoder' `
+        --set-version-string OriginalFilename 'VantaEncoder.exe' `
+        --set-version-string LegalCopyright 'FFmpeg (ffmpeg.org), GNU GPL. Packaged for Vanta.' `
+        --set-version-string Comments "FFmpeg $ver, used by Vanta's Clips to record and encode video."
+    if ($LASTEXITCODE -ne 0) { throw "rcedit exited with $LASTEXITCODE" }
+    Write-Host "Vanta Encoder: name and icon set"
+} catch {
+    # The name still changes; only the icon and description stay FFmpeg's.
+    Write-Host "::warning::Couldn't brand Vanta Encoder ($($_.Exception.Message)); it ships renamed only."
+}
 if ($license) { Copy-Item $license.FullName "$work/pack/LICENSE.txt" }
 @"
-FFmpeg for Pulse Optimizer's Clips feature.
+Vanta Encoder: FFmpeg for Vanta's Clips feature.
 
-FFmpeg is free software by the FFmpeg developers (https://ffmpeg.org), licensed under the GNU GPL (see LICENSE.txt).
-This copy is the unmodified build $($asset.name) from https://github.com/BtbN/FFmpeg-Builds, whose page links the
-exact source code and build scripts. Pulse runs it as a separate program; it is not part of Pulse's own code.
+VantaEncoder.exe is FFmpeg, free software by the FFmpeg developers (https://ffmpeg.org), licensed under the GNU GPL
+(see LICENSE.txt). It is the build $($asset.name) from https://github.com/BtbN/FFmpeg-Builds, whose page links the
+exact source code and build scripts; Vanta only renamed the file and gave it Vanta's icon and description. Vanta runs
+it as a separate program; it is not part of Vanta's own code.
 "@ | Set-Content "$work/pack/README.txt" -Encoding utf8
 
 New-Item -ItemType Directory -Force (Split-Path $Zip), (Split-Path $HashOut) | Out-Null
