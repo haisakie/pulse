@@ -62,8 +62,8 @@
         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
 
         <!-- ═════════ Library sidebar (like Medal): views, games, recording settings, storage ═════════ -->
-        <Border x:Name="ClipNav" Width="250" Margin="0,6,28,0" Background="{StaticResource CardFill}" BorderBrush="{StaticResource EdgeBrush}"
-                BorderThickness="1" CornerRadius="16" Padding="12,16,12,14">
+        <Border x:Name="ClipNav" Width="228" Margin="0,6,24,0" Background="{StaticResource CardFill}" BorderBrush="{StaticResource EdgeBrush}"
+                BorderThickness="1" CornerRadius="18" Padding="12,18,12,14">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Bottom" Margin="8,10,8,0">
                     <Button x:Name="ImportBtn" Style="{StaticResource GhostButton}" HorizontalAlignment="Stretch" Margin="-4,0,-4,12" Click="Import_Click"
