@@ -15,6 +15,8 @@ public static class MatchService
 {
     static GsiServer _gsi;
     static readonly LeagueLive League = new();
+    static readonly RocketLeagueLive Rocket = new();
+    static bool _rocketOn, _rocketSetUp;
     static readonly ValorantMatches Valorant = new();
     static System.Threading.Timer _watch;
     static bool _leagueOn, _valorantOn;
@@ -22,7 +24,7 @@ public static class MatchService
     static DateTime _sessionStart, _sessionSeen;
 
     /// <summary>Games whose recaps come from their own match data (the rest get session recaps).</summary>
-    static readonly HashSet<string> OwnRecaps = new(StringComparer.OrdinalIgnoreCase) { "VALORANT", "Counter-Strike 2", "League of Legends", "Dota 2" };
+    static readonly HashSet<string> OwnRecaps = new(StringComparer.OrdinalIgnoreCase) { "VALORANT", "Counter-Strike 2", "League of Legends", "Dota 2", "Rocket League" };
 
     static Core.Clips.ClipSettings S => TweakEngine.State.Clips;
 
@@ -68,6 +70,7 @@ public static class MatchService
         _watch?.Dispose();
         _gsi?.Dispose();
         League.Dispose();
+        Rocket.Dispose();
         Valorant.Dispose();
     }
 
@@ -92,6 +95,7 @@ public static class MatchService
             if (!Wanted)
             {
                 if (_leagueOn) { League.Stop(); _leagueOn = false; }
+                if (_rocketOn) { Rocket.Stop(); _rocketOn = false; }
                 // The lobby features only need VALORANT's match watcher.
                 if (ValorantWatch)
                 {
@@ -110,6 +114,15 @@ public static class MatchService
                 if (gsi.Start()) _gsi = gsi; else gsi.Dispose();
                 if (Ready.Count > 0) TweakEngine.AddLog("clips", "Auto clips set up for " + string.Join(", ", Ready));
             }
+            // Rocket League's Stats API is off until its .ini says otherwise: switch it on once (from the next game start).
+            if (!_rocketSetUp)
+            {
+                _rocketSetUp = true;
+                if (RocketLeagueLive.Enable()) TweakEngine.AddLog("clips", "Auto clips set up for Rocket League (from the next time it starts)");
+            }
+            bool rocket = RocketLeagueLive.InGame();
+            if (rocket && !_rocketOn) { Rocket.Start(); _rocketOn = true; }
+            else if (!rocket && _rocketOn) { Rocket.Stop(); _rocketOn = false; }
             bool league = LeagueLive.InGame();
             if (league && !_leagueOn) { League.Start(); _leagueOn = true; }
             else if (!league && _leagueOn) { League.Stop(); _leagueOn = false; }
