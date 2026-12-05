@@ -63,7 +63,7 @@ public static class QuickLink
                 {
                     Clipboard(url);
                     ClipToast.Show(Loc.T("Link copied"), Loc.T("It plays as soon as the upload finishes."), ClipToast.Kind.Ok);
-                }), author);
+                }), author, clip);
             });
             link.MadeUtc = DateTime.UtcNow;
             S.Links[name] = link;
