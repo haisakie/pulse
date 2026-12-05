@@ -136,6 +136,13 @@ async function clipPage(env, id, req) {
   // What Discord gets: the embed copy (1280 wide, small enough that it plays in the chat) when the app sent one.
   const es = meta.small ? `${b}/s/${id}.mp4` : src;
   const ew = meta.small?.width || w, eh = meta.small?.height || hgt;
+  // Size trial, part two: Discord shows a link that *is* a video (like an uploaded file) bigger than a page's card.
+  // ?v=7 sends Discord's bot to the video file; ?v=8 hands it the video itself. People still get the page.
+  const tv = new URL(req.url).searchParams.get("v");
+  if (meta.done && (tv === "7" || tv === "8") && BOT.test(req.headers.get("User-Agent") || "")) {
+    if (tv === "7") return Response.redirect(es, 302);
+    return obj.fetch(inner(req, meta.small ? "smallvideo" : "video"));
+  }
   const facts = [meta.seconds ? fmtTime(meta.seconds) : null, ago(meta.created), meta.done ? expiresIn(meta.exp) : null].filter(Boolean);
   // Like Medal's cards in Discord: the site line, the clipper's name, then "👊 3K - Clipped VALORANT with Vanta".
   const card = cardTitle(meta);
