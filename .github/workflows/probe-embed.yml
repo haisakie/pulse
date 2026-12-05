@@ -5,8 +5,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          U=https://vanta.vantaclips.workers.dev/clips/roblox-E3EE9uS2
-          for e in "" a; do echo "== e=$e"; curl -s -A "Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)" "$U?e=$e" | grep -o '<meta[^>]*>\|<link[^>]*oembed[^>]*>'; done
-          echo "== video"; curl -sI https://vanta.vantaclips.workers.dev/v/E3EE9uS2.mp4
-          curl -s -r 0-3000000 -o v.mp4 https://vanta.vantaclips.workers.dev/v/E3EE9uS2.mp4; sudo apt-get install -y -qq ffmpeg >/dev/null 2>&1; ffprobe -v error -show_entries stream=codec_name,profile,width,height,pix_fmt,r_frame_rate:format=size v.mp4
-          curl -s -o t.jpg https://vanta.vantaclips.workers.dev/t/E3EE9uS2.jpg; ffprobe -v error -show_entries stream=width,height t.jpg; ls -l t.jpg
+          U=https://vanta.vantaclips.workers.dev/clips/openvaim-rmAf9EXC
+          curl -s -A "Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)" "$U" | grep -o '<meta[^>]*>' 
+          curl -s -o t.jpg https://vanta.vantaclips.workers.dev/t/rmAf9EXC.jpg; file t.jpg; ls -l t.jpg
+          curl -sI https://vanta.vantaclips.workers.dev/s/rmAf9EXC.mp4 | head -3
+      - uses: actions/upload-artifact@v4
+        with: { name: thumb, path: t.jpg }
