@@ -626,6 +626,10 @@
                                             <Border Width="26" Height="26" CornerRadius="8" BorderBrush="#40FFFFFF" BorderThickness="1" Visibility="{Binding HasGameIcon}">
                                                 <Border.Background><ImageBrush ImageSource="{Binding GameIcon}" Stretch="UniformToFill"/></Border.Background>
                                             </Border>
+                                            <Border Height="22" CornerRadius="11" Padding="8,0" Margin="6,0,0,0" Background="#CC0B0B0E" BorderBrush="#26FFFFFF" BorderThickness="1" VerticalAlignment="Center"
+                                                    Visibility="{Binding HasDuration, Converter={StaticResource BoolToVis}}">
+                                                <TextBlock Text="{Binding Duration}" FontSize="11.5" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center"/>
+                                            </Border>
                                             <Border Height="22" CornerRadius="11" Padding="7,0" Margin="6,0,0,0" Background="#CC0B0B0E" VerticalAlignment="Center"
                                                     Visibility="{Binding Clip.Favorite, Converter={StaticResource BoolToVis}}">
                                                 <TextBlock Text="&#xE735;" Style="{StaticResource IconText}" FontSize="11" Foreground="#F5C451" VerticalAlignment="Center"/>
@@ -659,16 +663,35 @@
                                             <TextBlock Text="&#xE73E;" Style="{StaticResource IconText}" FontSize="11" Foreground="#0B0B0E" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding CheckVisibility}"/>
                                         </Border>
                                         <!-- bottom: title, details, length -->
-                                        <Grid VerticalAlignment="Bottom" Margin="14,0,12,12" IsHitTestVisible="False">
+                                        <Grid VerticalAlignment="Bottom" Margin="14,0,10,10">
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                            <StackPanel VerticalAlignment="Bottom">
+                                            <StackPanel VerticalAlignment="Bottom" IsHitTestVisible="False">
                                                 <TextBlock Text="{Binding Clip.Heading}" FontWeight="SemiBold" FontSize="15.5" Foreground="White" TextTrimming="CharacterEllipsis"/>
                                                 <TextBlock Text="{Binding Info}" FontSize="12" Foreground="#C8FFFFFF" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
                                             </StackPanel>
-                                            <Border Grid.Column="1" VerticalAlignment="Bottom" Margin="10,0,0,1" CornerRadius="7" Padding="7,2,7,3" Background="#B30B0B0E"
-                                                    BorderBrush="#26FFFFFF" BorderThickness="1" Visibility="{Binding HasDuration, Converter={StaticResource BoolToVis}}">
-                                                <TextBlock x:Name="DurText" Text="{Binding Duration}" FontSize="12" FontWeight="SemiBold" Foreground="White"/>
-                                            </Border>
+                                            <!-- Copy link: copies the clip's link, or makes one first -->
+                                            <Button Grid.Column="1" VerticalAlignment="Bottom" Margin="10,0,0,0" Tag="{Binding}" Click="CardLink_Click" Cursor="Hand"
+                                                    ToolTip="Copy a link that plays right in Discord (makes one if the clip doesn't have one yet)">
+                                                <Button.Template>
+                                                    <ControlTemplate TargetType="Button">
+                                                        <Border x:Name="Bd" CornerRadius="10" Padding="10,5,11,6" Background="#B3141419" BorderBrush="#33FFFFFF" BorderThickness="1">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <TextBlock Text="&#xE71B;" Style="{StaticResource IconText}" FontSize="12.5" Foreground="White" VerticalAlignment="Center"/>
+                                                                <TextBlock Text="{Binding LinkLabel}" FontSize="12.5" FontWeight="SemiBold" Foreground="White" Margin="7,0,0,0" VerticalAlignment="Center"/>
+                                                            </StackPanel>
+                                                        </Border>
+                                                        <ControlTemplate.Triggers>
+                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource AccentGradient}"/>
+                                                                <Setter TargetName="Bd" Property="BorderBrush" Value="#66FFFFFF"/>
+                                                            </Trigger>
+                                                            <Trigger Property="IsPressed" Value="True">
+                                                                <Setter TargetName="Bd" Property="Opacity" Value="0.85"/>
+                                                            </Trigger>
+                                                        </ControlTemplate.Triggers>
+                                                    </ControlTemplate>
+                                                </Button.Template>
+                                            </Button>
                                         </Grid>
                                         <!-- where the scrub is in the clip -->
                                         <Border x:Name="ScrubBar" Height="3" HorizontalAlignment="Left" VerticalAlignment="Bottom" Width="0" Background="{StaticResource AccentGradient}" IsHitTestVisible="False"/>

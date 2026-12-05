@@ -33,6 +33,12 @@ public class ClipVm : Observable
     }
     public string Info { get; init; }
 
+    string _linkLabel;
+    /// <summary>"Copy link", or how far making one has got ("Uploading 40%").</summary>
+    public string LinkLabel { get => _linkLabel ?? Loc.T("Copy link"); set { _linkLabel = value; Raise(); } }
+    /// <summary>A link for this card is being made.</summary>
+    public bool Busy => _linkLabel != null;
+
     /// <summary>The day heading the card sits under: "Today", "Yesterday", "Monday", or "November 28".</summary>
     public string Day
     {
@@ -1842,6 +1848,77 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
     }
 
     static void CopyLink(string url) { try { Clipboard.SetText(url); } catch { } }
+
+    /// <summary>
+    /// A card's Copy link: copies the whole clip's link if it has one, else makes one (like Share link in the editor,
+    /// with every sound track and nothing drawn on) and copies it, the card showing how far it's got.
+    /// </summary>
+    async void CardLink_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        if ((sender as FrameworkElement)?.Tag is not ClipVm vm || vm.Clip == null) return;
+        if (vm.Busy) return;   // already making it
+        var clip = vm.Clip;
+        var key = Path.GetFileName(clip.Path);
+        if (S.Links.TryGetValue(key, out var had) && !had.Expired && !string.IsNullOrEmpty(had.Id) && had.From < 0.05 && had.To < 0.05)
+        {
+            if (had.Unshared) { had.Unshared = false; TweakEngine.Save(); }
+            CopyLink(had.Url);
+            MainWindow.Instance.Toast(Loc.T("Link copied. Paste it anywhere: it plays right in Discord."), ToastKind.Success);
+            return;
+        }
+        if (!S.LinkNameChosen)
+        {
+            var picked = await LinkNameDialog.Ask(S.LinkName);
+            if (picked == null) return;
+            S.LinkName = picked; S.LinkNameChosen = true;
+            LinkNameBox.Text = picked;
+            TweakEngine.Save();
+        }
+        if (!S.LinksNoteSeen)
+        {
+            if (!await MainWindow.Instance.Confirm(Loc.T("Share clips as links?"),
+                    Loc.T("The clip is uploaded to Vanta's clip server, and anyone with the link can watch it, right inside Discord. Links last 7 days, then the clip is deleted."),
+                    Loc.T("Share"), Loc.T("Cancel"))) return;
+            S.LinksNoteSeen = true;
+            TweakEngine.Save();
+        }
+        var h264 = Encoders.Pick(_encoders, "h264");
+        if (h264 == null) { MainWindow.Instance.Toast(Loc.T("Clips isn't set up yet, so links can't be made."), ToastKind.Info); return; }
+        string file = null;
+        try
+        {
+            vm.LinkLabel = Loc.T("Getting ready…");
+            double seconds = clip.Seconds > 0 ? clip.Seconds : await ClipLibrary.Duration(clip.Path);
+            file = await ClipLibrary.ForLink(clip.Path, 0, 0, seconds, h264, Math.Max(S.BitrateMbps, 20), ClipLinks.MaxBytes, null, null, default);
+            var (w, h) = await ClipLibrary.VideoSize(file);
+            vm.LinkLabel = Loc.T("Uploading…");
+            var progress = new Progress<double>(p => vm.LinkLabel = Loc.F("Uploading {0}", p.ToString("0%", CultureInfo.CurrentCulture)));
+            bool early = false;
+            void Ready(string url) => Dispatcher.BeginInvoke(() =>
+            {
+                early = true;
+                CopyLink(url);
+                MainWindow.Instance.Toast(Loc.T("Link copied. It plays as soon as the upload finishes."), ToastKind.Success);
+            });
+            var link = await ClipLinks.Share(file, ClipLibrary.ThumbFor(clip.Path), LinkTitle(clip, 0, 0), clip.Game ?? "", w, h, seconds, progress, default, Ready, S.LinkAuthor);
+            link.From = 0; link.To = 0;
+            S.Links[key] = link;
+            TweakEngine.Save();
+            if (!early) { CopyLink(link.Url); MainWindow.Instance.Toast(Loc.T("Link copied. Paste it anywhere: it plays right in Discord."), ToastKind.Success); }
+            TweakEngine.AddLog("clips", $"Shared a link to {key}");
+        }
+        catch (Exception ex)
+        {
+            TweakEngine.AddLog("clips", "Copy link failed: " + ex.Message);
+            MainWindow.Instance.Toast(Loc.T("The link didn't work. Try again in a moment."), ToastKind.Warning);
+        }
+        finally
+        {
+            ClipLibrary.DropLinkFile(file);
+            vm.LinkLabel = null;
+        }
+    }
 
     void LinkName_Changed(object sender, KeyboardFocusChangedEventArgs e)
     {
