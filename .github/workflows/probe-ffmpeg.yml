@@ -1,0 +1,30 @@
+name: probe ffmpeg
+on: push
+jobs:
+  p:
+    runs-on: windows-latest
+    steps:
+      - shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://github.com/haisakie/pulse/releases/download/v0.8.0/VantaEncoder.zip" -OutFile e.zip -UseBasicParsing
+          Expand-Archive e.zip -DestinationPath enc
+          $exe = (Get-ChildItem enc -Recurse -Filter VantaEncoder.exe | Select-Object -First 1).FullName
+          & $exe -version | Select-Object -First 1
+          Write-Host "== with input queue"
+          & $exe -hide_banner -loglevel error -thread_queue_size 8 -f lavfi -i nullsrc=s=16x16:d=0.1 -frames:v 1 -f null - 2>&1
+          Write-Host "exit $LASTEXITCODE"
+          Write-Host "== without"
+          & $exe -hide_banner -loglevel error -f lavfi -i nullsrc=s=16x16:d=0.1 -frames:v 1 -f null - 2>&1
+          Write-Host "exit $LASTEXITCODE"
+          Write-Host "== raw pipe style input with queue"
+          & $exe -hide_banner -loglevel error -thread_queue_size 128 -f f32le -ar 48000 -ac 2 -i NUL -t 0.1 -f null - 2>&1
+          Write-Host "exit $LASTEXITCODE"
+          Write-Host "== ddagrab no queue"
+          & $exe -hide_banner -loglevel error -f lavfi -i ddagrab=output_idx=0:framerate=60:draw_mouse=0 -frames:v 5 -f null - 2>&1
+          Write-Host "exit $LASTEXITCODE"
+          Invoke-WebRequest -Uri "https://github.com/haisakie/pulse/releases/download/v0.7.8/ffmpeg-win64.zip" -OutFile old.zip -UseBasicParsing
+          Expand-Archive old.zip -DestinationPath old
+          $o = (Get-ChildItem old -Recurse -Include ffmpeg.exe,VantaEncoder.exe | Select-Object -First 1).FullName
+          Write-Host "== 0.7.8 build: $o"; & $o -version | Select-Object -First 1
+          & $o -hide_banner -loglevel error -thread_queue_size 8 -f lavfi -i nullsrc=s=16x16:d=0.1 -frames:v 1 -f null - 2>&1
+          Write-Host "exit $LASTEXITCODE"
