@@ -112,7 +112,7 @@ public static class Account
     }
 
     /// <summary>Deletes the account on the server (profile and list of shared clips). Null when it worked.</summary>
-    public static async Task<string> Delete()
+    public static async Task<string> DeleteAccount()
     {
         try
         {

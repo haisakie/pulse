@@ -1997,7 +1997,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         if (!await MainWindow.Instance.Confirm(Loc.T("Delete your Vanta account?"),
             Loc.T("Your profile and the list of clips you shared are deleted from Vanta's server. Links you already shared keep working until they expire. Your clips on this PC aren't touched."),
             Loc.T("Delete account"))) return;
-        var error = await Account.Delete();
+        var error = await Account.DeleteAccount();
         ShowAccount();
         MainWindow.Instance.Toast(error == null ? Loc.T("Account deleted") : Loc.T(error), error == null ? ToastKind.Success : ToastKind.Warning);
     }
