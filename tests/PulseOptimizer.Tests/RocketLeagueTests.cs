@@ -7,7 +7,8 @@ namespace PulseOptimizer.Tests;
 public class RocketLeagueTests
 {
     static string State(string target, bool replay = false) =>
-        $$"""{"Event":"UpdateState","Data":{"MatchGuid":"M1","Players":[{"Name":"x_x","TeamNum":0,"Goals":2,"Assists":1,"Saves":3,"Shots":4,"Demos":1,"Score":540},{"Name":"Bot","TeamNum":1,"Goals":1}],"Game":{"Arena":"Stadium_P","bReplay":{{(replay ? "true" : "false")}},"bHasTarget":true,"Target":{"Name":"{{target}}","Shortcut":1,"TeamNum":0},"Teams":[{"Name":"Blue","TeamNum":0,"Score":3},{"Name":"Orange","TeamNum":1,"Score":1}]}}}""";
+        """{"Event":"UpdateState","Data":{"MatchGuid":"M1","Players":[{"Name":"x_x","TeamNum":0,"Goals":2,"Assists":1,"Saves":3,"Shots":4,"Demos":1,"Score":540},{"Name":"Bot","TeamNum":1,"Goals":1}],"Game":{"Arena":"Stadium_P","bReplay":REPLAY,"bHasTarget":true,"Target":{"Name":"TARGET","Shortcut":1,"TeamNum":0},"Teams":[{"Name":"Blue","TeamNum":0,"Score":3},{"Name":"Orange","TeamNum":1,"Score":1}]}}}"""
+            .Replace("REPLAY", replay ? "true" : "false").Replace("TARGET", target);
 
     [Fact]
     public void Your_goals_demos_and_epic_saves_are_clipped_and_the_match_gets_a_recap()
