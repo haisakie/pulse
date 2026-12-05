@@ -6,6 +6,55 @@ namespace PulseOptimizer.Tests;
 public class ClipLinkTests
 {
     [Fact]
+    public async Task The_card_picture_is_branded_and_keeps_its_size()
+    {
+        var jpg = Path.Combine(Path.GetTempPath(), $"card-{Guid.NewGuid():N}.jpg");
+        var made = new Thread(() =>
+        {
+            var px = new byte[1280 * 720 * 4];
+            for (int i = 0; i < px.Length; i += 4) { px[i] = 120; px[i + 1] = 130; px[i + 2] = 140; px[i + 3] = 255; }
+            var src = System.Windows.Media.Imaging.BitmapSource.Create(1280, 720, 96, 96, System.Windows.Media.PixelFormats.Bgra32, null, px, 1280 * 4);
+            var enc = new System.Windows.Media.Imaging.JpegBitmapEncoder();
+            enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(src));
+            using var f = File.Create(jpg);
+            enc.Save(f);
+        });
+        made.SetApartmentState(ApartmentState.STA);
+        made.Start();
+        made.Join();
+        try
+        {
+            var before = new FileInfo(jpg).Length;
+            Assert.True(await CardPicture.Brand(jpg, "x_x", "3K", "Roblox"));
+            using var f = File.OpenRead(jpg);
+            var frame = System.Windows.Media.Imaging.BitmapDecoder.Create(f, System.Windows.Media.Imaging.BitmapCreateOptions.None, System.Windows.Media.Imaging.BitmapCacheOption.OnLoad).Frames[0];
+            Assert.Equal(1280, frame.PixelWidth);
+            Assert.Equal(720, frame.PixelHeight);
+            Assert.NotEqual(before, new FileInfo(jpg).Length);   // something was drawn on it
+        }
+        finally { File.Delete(jpg); }
+    }
+
+    [Theory]
+    [InlineData("Ace", "ACE")]
+    [InlineData("3K", "3K")]
+    [InlineData("Ace on Bind", "ACE")]
+    [InlineData("1v3 clutch", null)]
+    [InlineData("Roblox", null)]
+    public void The_card_picture_pill_shows_the_play(string title, string pill) =>
+        Assert.Equal(pill, CardPicture.PlayLabel(title));
+
+    [Theory]
+    [InlineData("Ace", 5)]
+    [InlineData("3K", 3)]
+    [InlineData("4K on Bind", 4)]
+    [InlineData("1v3 clutch", 0)]
+    [InlineData("VALORANT", 0)]
+    [InlineData(null, 0)]
+    public void The_link_page_knows_the_kills_from_the_clip_title(string title, int kills) =>
+        Assert.Equal(kills, ClipLinks.KillsIn(title));
+
+    [Fact]
     public void Discord_gets_a_small_embed_copy_of_big_link_files()
     {
         Assert.Equal(0, ClipLinks.EmbedMbps(20L * 1024 * 1024, 30));    // already small: Discord plays it as it is

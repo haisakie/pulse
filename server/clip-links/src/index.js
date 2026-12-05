@@ -59,7 +59,9 @@ const LIMIT_MSG = "Vanta's clip server has reached today's free limit. Try again
 const APP_NAME = "Vanta";
 const SITE_LINE = "Vanta - Clip what just happened with one key";
 const MARK = "data:image/png;base64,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";
-const APP_URL = "https://github.com/haisakie/pulse/releases/latest";
+const APP_URL = "https://vanta-gg.github.io/";
+// The app itself (Vanta.exe from v0.8.0, Pulse.exe before): the site's Download button decides, so this stays right.
+const DOWNLOAD_URL = "https://vanta-gg.github.io/#download";
 // Link previewers (Discord, Twitter/X, Slack, Telegram, WhatsApp, iMessage...): they read the page once and keep what
 // they saw, so a clip still uploading makes them wait a little for it instead of caching an empty card.
 const BOT = /discordbot|twitterbot|slackbot|telegrambot|whatsapp|facebookexternalhit|linkedinbot|embedly|skypeuripreview|applebot|iframely|redditbot|vkshare|bot\b/i;
@@ -102,6 +104,12 @@ async function start(req, env) {
     width: clampInt(body.width, 0, 7680),
     height: clampInt(body.height, 0, 4320),
     seconds: Math.max(0, Math.min(Number(body.seconds) || 0, 6 * 3600)),
+    // What the clip shows (from the match it was clipped in), like Medal's page: map, agent or hero, mode.
+    map: clean(body.map, 40),
+    agent: clean(body.agent, 40),
+    mode: clean(body.mode, 40),
+    kills: clampInt(body.kills, 0, 99),
+    views: 0,
     created: now,
     tokenHash: await sha(token),
   }, now + UNFINISHED_MS);
@@ -126,6 +134,8 @@ async function clipPage(env, id, req) {
       meta = await obj.info();
     }
   }
+  const bot = BOT.test(req.headers.get("User-Agent") || "");
+  if (meta && meta.done && !bot) meta.views = await obj.view();
   if (!meta)
     return page(env, "Clip not found", `<p class="note">This clip doesn't exist, or it was shared a while ago and has expired.</p>`, 404);
   const b = base(env);
@@ -136,13 +146,6 @@ async function clipPage(env, id, req) {
   // What Discord gets: the embed copy (1280 wide, small enough that it plays in the chat) when the app sent one.
   const es = meta.small ? `${b}/s/${id}.mp4` : src;
   const ew = meta.small?.width || w, eh = meta.small?.height || hgt;
-  // Size trial, part two: Discord shows a link that *is* a video (like an uploaded file) bigger than a page's card.
-  // ?v=7 sends Discord's bot to the video file; ?v=8 hands it the video itself. People still get the page.
-  const tv = new URL(req.url).searchParams.get("v");
-  if (meta.done && (tv === "7" || tv === "8") && BOT.test(req.headers.get("User-Agent") || "")) {
-    if (tv === "7") return Response.redirect(es, 302);
-    return obj.fetch(inner(req, meta.small ? "smallvideo" : "video"));
-  }
   const facts = [meta.seconds ? fmtTime(meta.seconds) : null, ago(meta.created), meta.done ? expiresIn(meta.exp) : null].filter(Boolean);
   // Like Medal's cards in Discord: the site line, the clipper's name, then "👊 3K - Clipped VALORANT with Vanta".
   const card = cardTitle(meta);
@@ -151,7 +154,7 @@ async function clipPage(env, id, req) {
 <link rel="alternate" type="application/json+oembed" href="${b}/oembed?url=${encodeURIComponent(link)}" title="${esc(card)}">
 <meta property="og:site_name" content="${esc(SITE_LINE)}">
 <meta property="og:title" content="${esc(card)}">
-<meta property="og:description" content="${esc(`Watch ${title}${who ? ` by ${who}` : ""}${meta.game ? ` and more ${meta.game} clips` : ""}, clipped with ${APP_NAME}.`)}">${who ? `
+<meta property="og:description" content="${esc(describe(meta, title, who))}">${who ? `
 <meta name="author" content="${esc(who)}">` : ""}
 <meta property="og:url" content="${link}">${img ? `
 <meta property="og:image" content="${img}">
@@ -184,11 +187,11 @@ async function clipPage(env, id, req) {
   const body = `
 <main class="wrap">
   <section class="main">
-    <div class="player" style="aspect-ratio:${w}/${hgt}">${player}</div>
+    <div class="player" style="aspect-ratio:${w}/${hgt}">${player}<a class="made" href="${APP_URL}"><img src="${MARK}" alt="" width="16" height="16">Clipped with ${APP_NAME}</a></div>
     <div class="info">
       <h1>${esc(title)}</h1>
       <div class="row">
-        <div class="facts">${who ? `<b class="who">${esc(who)}</b><i>·</i>` : ""}${meta.game ? `<span class="chip">${esc(meta.game)}</span>` : ""}${facts.map(f => `<span>${esc(f)}</span>`).join(`<i>·</i>`)}</div>
+        <div class="facts">${who ? `<b class="who">${esc(who)}</b><i>·</i>` : ""}${[meta.game, meta.map, meta.agent, meta.mode].filter(Boolean).map(c => `<span class="chip">${esc(c)}</span>`).join("")}${(meta.views ? [plural(meta.views, "view")] : []).concat(facts).map(f => `<span>${esc(f)}</span>`).join(`<i>·</i>`)}</div>
         <div class="acts">
           <button class="btn" id="copy" type="button">${ICON_LINK}<span>Copy link</span></button>
           ${meta.done ? `<a class="btn" href="${src}" download="${esc(fileName(title))}.mp4">${ICON_DL}<span>Download</span></a>` : ""}
@@ -199,15 +202,16 @@ async function clipPage(env, id, req) {
   <aside class="side">
     <div class="card cta">
       <div class="brand big"><img class="mark" src="${MARK}" alt="" width="30" height="30">${APP_NAME}</div>
-      <p>Instant replays, auto-clipped kills and links that play right inside Discord. Free.</p>
-      <a class="btn primary" href="${APP_URL}">Get ${APP_NAME}</a>
+      <p>${who ? `${esc(who)} clipped this with ${APP_NAME}. ` : ""}Instant replays, auto-clipped kills and links that play right inside Discord. Free.</p>
+      <a class="btn primary" href="${DOWNLOAD_URL}">${ICON_DL}<span>Download ${APP_NAME}</span></a>
     </div>
     <div class="card tips">
       <h3>About this clip</h3>
       <ul>
         <li>Plays in Discord with no Nitro</li>
         <li>${meta.done ? esc(expiresIn(meta.exp, true)) : "Link works as soon as it finishes uploading"}</li>
-        <li>${w}×${hgt}${meta.seconds ? ` · ${esc(fmtTime(meta.seconds))}` : ""}</li>
+        <li>${w}×${hgt}${meta.seconds ? ` · ${esc(fmtTime(meta.seconds))}` : ""}</li>${meta.kills ? `
+        <li>${meta.kills >= 5 ? "Ace" : plural(meta.kills, "kill")} in this clip</li>` : ""}
       </ul>
     </div>
   </aside>
@@ -231,10 +235,7 @@ ${meta.done ? "" : `(async function poll() {
   setTimeout(poll, 1500);
 })();`}
 </script>`;
-  // Size trial: ?v=1..6 give Discord different tag sets for the same clip (Discord caches per address, so each is
-  // fresh), to find which one it shows biggest. No ?v: the card as it is.
-  const trial = embedTrial(new URL(req.url).searchParams.get("v"), { meta, title, who, card, link, img, es, ew, eh });
-  return page(env, title, body, 200, trial ?? og + video, trial ? "no-store" : meta.done ? "public, max-age=300" : "no-store");
+  return page(env, title, body, 200, og + video, meta.done ? "public, max-age=300" : "no-store");
 }
 
 // ───────── the VALORANT tracker, for everyone, with no key of their own ─────────
@@ -279,40 +280,6 @@ async function valorant(req, env, url, ctx) {
   const out = new Response(text, { headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${ttl}` } });
   if (ctx && ctx.waitUntil) ctx.waitUntil(cache.put(cacheKey, out.clone())); else await cache.put(cacheKey, out.clone());
   return new Response(text, { headers: { "Content-Type": "application/json", "X-Cache": "miss", ...cors() } });
-}
-
-function embedTrial(v, { meta, title, who, card, link, img, es, ew, eh }) {
-  if (!meta.done || !/^[1-6]$/.test(v || "")) return null;
-  const n = +v;
-  const line = [who, meta.game].filter(Boolean).join(" · ");
-  // 1: exactly Medal's tag set (no oEmbed, no colour, no author, no stream tags), 1280×720.
-  // 2: Medal's set plus our purple bar. 3: video and picture only, no text at all.
-  // 4: Medal's set declared 1920×1080. 5: Medal's set with the picture declared 1920×1080 and the video 1280×720.
-  // 6: Medal's set with twitter:card summary_large_image instead of player.
-  const big = n === 4, vw = big ? 1920 : 1280, vh = big ? 1080 : 720;
-  const iw = n === 5 || big ? 1920 : 1280, ih = n === 5 || big ? 1080 : 720;
-  const text = n === 3 ? "" : `
-<meta property="og:title" content="${esc(title)}">
-<meta property="og:description" content="${esc(line || title)}">
-<meta property="og:site_name" content="${APP_NAME}">
-<meta name="twitter:title" content="${esc(title)}">
-<meta name="twitter:description" content="${esc(line || title)}">`;
-  return `${text}
-<meta property="og:url" content="${link}">${img ? `
-<meta property="og:image" content="${img}">
-<meta property="og:image:secure_url" content="${img}">
-<meta property="og:image:type" content="image/jpeg">
-<meta property="og:image:width" content="${iw}">
-<meta property="og:image:height" content="${ih}">
-<meta name="twitter:image" content="${img}">` : ""}
-<meta property="og:video" content="${es}">
-<meta property="og:video:secure_url" content="${es}">
-<meta property="og:video:type" content="video/mp4">
-<meta property="og:video:width" content="${vw}">
-<meta property="og:video:height" content="${vh}">
-<meta property="og:type" content="video.other">
-<meta name="twitter:card" content="${n === 6 ? "summary_large_image" : "player"}">${n === 2 ? `
-<meta name="theme-color" content="#8B5CF6">` : ""}`;
 }
 
 // oEmbed: where Discord reads the name line above the title (the clipper, like Medal's username) and the site.
@@ -383,6 +350,15 @@ export class Clip extends DurableObject {
     if (m.done) return { done: true, progress: 1 };
     const got = this.sql.exec("SELECT COALESCE(SUM(LENGTH(data)), 0) AS b FROM chunks").one().b;
     return { done: false, progress: m.size ? Math.min(got / m.size, 0.99) : 0 };
+  }
+
+  // One more view of the page (people, not link-preview bots). Returns the count.
+  async view() {
+    const m = this.meta();
+    if (!m || !m.done || Date.now() >= m.exp) return 0;
+    m.views = (m.views || 0) + 1;
+    this.save(m);
+    return m.views;
   }
 
   async info() {
@@ -635,7 +611,11 @@ function page(env, title, inner, status = 200, headTags = "", cache = null) {
   .wrap { width: min(1480px, calc(100% - 40px)); margin: 28px auto 60px; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; }
   @media (max-width: 1000px) { .wrap { grid-template-columns: 1fr; } }
   .player { width: 100%; max-height: 78vh; background: #000; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; }
+  .player { position: relative; }
   .player video { width: 100%; height: 100%; display: block; background: #000; }
+  .made { position: absolute; top: 14px; left: 14px; display: flex; align-items: center; gap: 7px; padding: 6px 11px 6px 8px; border-radius: 999px; background: rgba(7,7,11,.62); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.1); color: #E4E4EE; font-size: 12.5px; font-weight: 600; text-decoration: none; opacity: .85; transition: opacity .2s, background .2s; }
+  .made:hover { opacity: 1; background: rgba(139,92,246,.35); }
+  .player:has(video:hover) .made { opacity: .35; }
   .wait { width: 100%; height: 100%; background: #000 center/cover; position: relative; }
   .wait::before { content: ""; position: absolute; inset: 0; background: rgba(7,7,11,.72); backdrop-filter: blur(6px); }
   .wait-in { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--sub); }
@@ -678,6 +658,12 @@ function base(env) { return (env.PUBLIC_URL || ORIGIN).replace(/\/$/, ""); }
 function json(o, status = 200) { return new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json", ...cors() } }); }
 function cors() { return { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS", "Access-Control-Allow-Headers": "Authorization, Content-Type" }; }
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function plural(n, word) { return `${n.toLocaleString("en-US")} ${word}${n === 1 ? "" : "s"}`; }
+// The line under the card's title in Discord: who, what game, where, as what.
+function describe(meta, title, who) {
+  const bits = [meta.game, meta.map, meta.agent].filter(Boolean).join(" · ");
+  return `${who ? `${who} · ` : ""}${bits || title}${meta.kills >= 2 ? ` · ${meta.kills >= 5 ? "Ace" : meta.kills + " kills"}` : ""} · Clipped with ${APP_NAME}`;
+}
 function clean(s, max) { return typeof s === "string" ? s.replace(/[\u0000-\u001f]/g, "").trim().slice(0, max) : ""; }
 function clampInt(v, lo, hi) { v = Math.round(Number(v) || 0); return Math.max(lo, Math.min(hi, v)); }
 function fileName(s) { return String(s).replace(/[\\/:*?"<>|]+/g, " ").trim().slice(0, 80) || "clip"; }

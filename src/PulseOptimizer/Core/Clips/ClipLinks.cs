@@ -48,19 +48,25 @@ public static class ClipLinks
 
     /// <summary>Uploads <paramref name="file"/> (an H.264 MP4) and returns its link. <paramref name="progress"/> goes 0 → 1.</summary>
     public static async Task<SharedLink> Share(string file, string thumbnail, string title, string game, int width, int height, double seconds,
-        IProgress<double> progress = null, CancellationToken ct = default, Action<string> linkReady = null, string author = null)
+        IProgress<double> progress = null, CancellationToken ct = default, Action<string> linkReady = null, string author = null, string source = null)
     {
+        var facts = Facts(source, title);
         long size = new FileInfo(file).Length;
         if (size > MaxBytes) throw new InvalidOperationException("This clip is too long to share as a link. Trim it to a few minutes and try again.");
 
-        var start = await Send<Started>(HttpMethod.Post, "/api/clips", null, Json(new { size, title, game, width, height, seconds, author = author ?? "" }), ct);
+        var start = await Send<Started>(HttpMethod.Post, "/api/clips", null, Json(new { size, title, game, width, height, seconds, author = author ?? "", map = facts.Map, agent = facts.Agent, mode = facts.Mode, kills = facts.Kills }), ct);
         // The small copy Discord plays in the chat is made while the full one uploads (the GPU does it in seconds).
         using var embedStop = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var embed = Task.Run(() => EmbedCopy(file, size, seconds, embedStop.Token));
         // The card's picture, from the upload copy itself (1280 wide, the shape the clip plays at); the library
         // thumbnail is small and, for a stretched clip, still the recorded 4:3 shape.
         var picture = await EmbedPicture(file, seconds, ct);
-        if (picture != null) thumbnail = picture;
+        if (picture != null)
+        {
+            thumbnail = picture;
+            // Branded like Medal's: name and Vanta logo in the corner, the play and the game on pills.
+            try { await CardPicture.Brand(picture, author, title, game); } catch { }
+        }
         // The picture goes first (it's small), so a link pasted while the video uploads already shows it.
         if (thumbnail != null && File.Exists(thumbnail) && new FileInfo(thumbnail).Length < 1_500_000)
             try { await Send<JsonElement>(HttpMethod.Put, $"/api/clips/{start.id}/thumb", start.token, new ByteArrayContent(await File.ReadAllBytesAsync(thumbnail, ct)), ct); } catch (OperationCanceledException) { throw; } catch { }
@@ -143,6 +149,33 @@ public static class ClipLinks
 
         progress?.Report(1);
         return new SharedLink { Id = start.id, Url = start.url, Token = start.token, Expires = start.expires.ToUniversalTime() };
+    }
+
+    /// <summary>
+    /// What the link page shows about the clip, like Medal's: the map, agent and mode of the match it was clipped in
+    /// (from Vanta's match history, by when the clip was saved) and how many kills its title says ("3K", "Ace").
+    /// </summary>
+    internal static (string Map, string Agent, string Mode, int Kills) Facts(string clip, string title)
+    {
+        int kills = KillsIn(title);
+        try
+        {
+            if (clip == null || !File.Exists(clip)) return ("", "", "", kills);
+            var m = Pulse.Core.Games.MatchStore.ForTime(File.GetLastWriteTime(clip));
+            if (m == null || (m.Game.Length > 0 && !ClipFile.GameOf(Path.GetFileNameWithoutExtension(clip)).Equals(m.Game, StringComparison.OrdinalIgnoreCase)))
+                return ("", "", "", kills);
+            return (m.Map ?? "", m.Character ?? "", m.Mode ?? "", kills);
+        }
+        catch { return ("", "", "", kills); }
+    }
+
+    /// <summary>"Ace" → 5, "3K" → 3, "1v3 clutch" → 0.</summary>
+    internal static int KillsIn(string title)
+    {
+        if (string.IsNullOrEmpty(title)) return 0;
+        if (System.Text.RegularExpressions.Regex.IsMatch(title, @"\bAce\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) return 5;
+        var k = System.Text.RegularExpressions.Regex.Match(title, @"\b([2-9])K\b");
+        return k.Success ? int.Parse(k.Groups[1].Value) : 0;
     }
 
     /// <summary>The most an embed copy takes: Discord plays a video this size right in the chat.</summary>
