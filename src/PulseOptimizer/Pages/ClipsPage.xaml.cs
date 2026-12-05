@@ -966,6 +966,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
             _ => list.OrderByDescending(v => v.Clip.Created),
         };
         var shown = list.ToList();
+        if (ShowHero(shown, q) is { } hero) shown.Remove(hero);
         _shown = shown;
         _visible = Math.Max(PageSize, Math.Min(_visible, shown.Count));
         _cards = new System.Collections.ObjectModel.ObservableCollection<ClipVm>(shown.Take(_visible));
@@ -2559,85 +2560,99 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
 
     string _view = "all";
 
-    /// <summary>Library views, then one entry per game, then recording settings. Counts come from the loaded clips.</summary>
+    /// <summary>The top bar's tabs: the library views, then one per game (with its icon). Counts from the loaded clips.</summary>
     void BuildNav()
     {
         NavItems.Children.Clear();
-        void Section(string title, bool first = false) => NavItems.Children.Add(new TextBlock
-        {
-            Text = Loc.T(title), FontSize = 12.5, FontWeight = FontWeights.SemiBold,
-            Foreground = (Brush)FindResource("TextFaintBrush"), Margin = new Thickness(12, first ? 2 : 20, 0, 8),
-        });
-        Section("Library", first: true);
-        NavItem("all", "", "All clips", _allClips.Count);
-        NavItem("fav", "", "Favorites", _allClips.Count(v => v.Clip.Favorite));
-        if (_allClips.Any(v => v.Clip.Auto) || S.AutoClip) NavItem("auto", "", "Auto clips", _allClips.Count(v => v.Clip.Auto));
+        NavItem("all", "All clips", _allClips.Count);
+        NavItem("fav", "Favorites", _allClips.Count(v => v.Clip.Favorite));
+        if (_allClips.Any(v => v.Clip.Auto) || S.AutoClip) NavItem("auto", "Auto clips", _allClips.Count(v => v.Clip.Auto));
         int matches = Core.Games.MatchStore.All.Count();
-        if (matches > 0 || S.MatchRecaps) NavItem("matches", "", "Match recaps", matches);
-
+        if (matches > 0 || S.MatchRecaps) NavItem("matches", "Match recaps", matches);
         var games = _allClips.GroupBy(v => v.Clip.Game).Where(g => g.Key.Length > 0).OrderByDescending(g => g.Count()).ToList();
         if (games.Count > 0)
         {
-            Section("Games");
-            foreach (var g in games) NavItem("game:" + g.Key, "", g.Key, g.Count(), translate: false);
+            NavItems.Children.Add(new Border { Width = 1, Height = 22, Margin = new Thickness(4, 0, 12, 8), Background = (Brush)FindResource("BorderBrush"), VerticalAlignment = VerticalAlignment.Center });
+            foreach (var g in games) NavItem("game:" + g.Key, g.Key, g.Count(), translate: false, game: g.Key);
         }
-        Section("Recording");
-        NavItem("settings", "", "Clip settings", -1);
         if (_view.StartsWith("game:", StringComparison.Ordinal) && !games.Any(g => "game:" + g.Key == _view)) _view = "all";
+        ClipSettingsBtn.Tag = _view == "settings" ? "on" : null;
         UpdateStorage();
     }
 
-    void NavItem(string key, string glyph, string title, int count, bool translate = true, string game = null)
+    void NavItem(string key, string title, int count, bool translate = true, string game = null)
     {
         bool on = key == _view;
-        var g = new Grid();
-        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(32) });
-        g.ColumnDefinitions.Add(new ColumnDefinition());
-        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var glyphText = new TextBlock
-        {
-            Text = glyph, FontFamily = (FontFamily)FindResource("IconFont"), FontSize = 14, VerticalAlignment = VerticalAlignment.Center,
-            Foreground = (Brush)FindResource(on ? "AccentBrush" : "TextDimBrush"),
-        };
-        g.Children.Add(glyphText);
-        // Games show their own icon (found in the background), not a generic controller.
+        var row = new StackPanel { Orientation = Orientation.Horizontal };
         if (game != null)
         {
-            var icon = new Border { Width = 20, Height = 20, CornerRadius = new CornerRadius(5), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
-            g.Children.Add(icon);
+            var icon = new Border { Width = 18, Height = 18, CornerRadius = new CornerRadius(5), Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
+            row.Children.Add(icon);
             _ = Task.Run(() => Pulse.Core.Games.GameIcons.For(game)).ContinueWith(task =>
             {
                 if (task.Result == null) return;
                 icon.Background = new ImageBrush(task.Result) { Stretch = Stretch.UniformToFill };
                 icon.Visibility = Visibility.Visible;
-                glyphText.Visibility = Visibility.Collapsed;
             }, TaskScheduler.FromCurrentSynchronizationContext());
         }
-        var t = new TextBlock
+        row.Children.Add(new TextBlock
         {
-            Text = translate ? Loc.T(title) : title, FontSize = 14, FontWeight = on ? FontWeights.SemiBold : FontWeights.Normal, TextTrimming = TextTrimming.CharacterEllipsis,
-            Foreground = (Brush)FindResource(on ? "TextBrush" : "TextDimBrush"), VerticalAlignment = VerticalAlignment.Center,
-        };
-        Grid.SetColumn(t, 1);
-        g.Children.Add(t);
+            Text = translate ? Loc.T(title) : title, FontSize = 13.5, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center,
+            Foreground = (Brush)FindResource(on ? "TextBrush" : "TextDimBrush"), MaxWidth = 180, TextTrimming = TextTrimming.CharacterEllipsis,
+        });
         if (count >= 0)
+            row.Children.Add(new TextBlock
+            {
+                Text = count.ToString(CultureInfo.CurrentCulture), FontSize = 12, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
+                Foreground = (Brush)FindResource(on ? "AccentLineBrush" : "TextFaintBrush"),
+            });
+        var pill = new Border
         {
-            var c = new TextBlock { Text = count.ToString(CultureInfo.CurrentCulture), FontSize = 12.5, Foreground = (Brush)FindResource("TextFaintBrush"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
-            Grid.SetColumn(c, 2);
-            g.Children.Add(c);
-        }
-        var row = new Border
-        {
-            CornerRadius = new CornerRadius(10), Padding = new Thickness(12, 9, 12, 9), Margin = new Thickness(0, 1, 0, 1), Cursor = Cursors.Hand, Child = g,
-            Background = on ? (Brush)FindResource("AccentSoftBrush") : Brushes.Transparent, ToolTip = translate ? null : title,
+            CornerRadius = new CornerRadius(19), Padding = new Thickness(game != null ? 10 : 15, 8, 15, 8), Margin = new Thickness(0, 0, 8, 8), Cursor = Cursors.Hand, Child = row,
+            BorderThickness = new Thickness(1),
+            Background = (Brush)FindResource(on ? "AccentSoftBrush" : "SurfaceBrush"),
+            BorderBrush = (Brush)FindResource(on ? "AccentLineBrush" : "BorderBrush"),
+            ToolTip = translate ? null : title,
         };
         if (!on)
         {
-            row.MouseEnter += (_, _) => row.Background = (Brush)FindResource("Surface2Brush");
-            row.MouseLeave += (_, _) => row.Background = Brushes.Transparent;
+            pill.MouseEnter += (_, _) => pill.Background = (Brush)FindResource("Surface2Brush");
+            pill.MouseLeave += (_, _) => pill.Background = (Brush)FindResource("SurfaceBrush");
         }
-        row.MouseLeftButtonUp += (_, _) => SelectView(key);
-        NavItems.Children.Add(row);
+        pill.MouseLeftButtonUp += (_, _) => SelectView(key);
+        NavItems.Children.Add(pill);
+    }
+
+    void ClipSettings_Click(object sender, RoutedEventArgs e) => SelectView(_view == "settings" ? "all" : "settings");
+
+    void HeroPlay_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        if (HeroCard.Tag is ClipVm vm) Clip_Click(new FrameworkElement { Tag = vm }, null);
+    }
+
+    void HeroClip_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (sender is FrameworkElement f) f.Clip = new RectangleGeometry(new Rect(e.NewSize), 17, 17);
+    }
+
+    void HeroThumb_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (e.WidthChanged && sender is FrameworkElement f) f.Height = Math.Round(e.NewSize.Width * 9 / 16);
+    }
+
+    /// <summary>The newest clip, big at the top of All clips (newest first, no search): shown there, not again in the grid.</summary>
+    ClipVm ShowHero(List<ClipVm> shown, string query)
+    {
+        bool show = _view == "all" && _sort == "new" && query.Length == 0 && _matchFilter == null && shown.Count >= 2 && !_settingsOpen;
+        if (!show) { HeroCard.Visibility = Visibility.Collapsed; HeroCard.Tag = null; HeroCard.DataContext = null; return null; }
+        var vm = shown[0];
+        HeroCard.Tag = vm; HeroCard.DataContext = vm;
+        HeroStatClips.Text = _allClips.Count.ToString(CultureInfo.CurrentCulture);
+        HeroStatWeek.Text = _allClips.Count(v => v.Clip.Created >= DateTime.Now.AddDays(-7)).ToString(CultureInfo.CurrentCulture);
+        HeroStatSpace.Text = Format.Bytes(_allClips.Sum(v => v.Clip.Size));
+        HeroCard.Visibility = Visibility.Visible;
+        return vm;
     }
 
     void SelectView(string key)
@@ -2749,7 +2764,10 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
 
     void StartPlayBar(TimeSpan length)
     {
-        if (_previewCard == null || FindNamed<Border>(_previewCard, "PlayBar")?.RenderTransform is not ScaleTransform st || length <= TimeSpan.Zero) return;
+        if (_previewCard == null || FindNamed<Border>(_previewCard, "PlayBar") is not { } bar || length <= TimeSpan.Zero) return;
+        // its own transform: one from the card's template is frozen and can't be animated
+        var st = new ScaleTransform(0, 1);
+        bar.RenderTransform = st;
         st.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0, 1, length));
     }
 
@@ -2758,7 +2776,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         _previewDelay?.Stop();
         var card = _previewCard;
         _previewCard = null;
-        if (card != null && FindNamed<Border>(card, "PlayBar")?.RenderTransform is ScaleTransform st)
+        if (card != null && FindNamed<Border>(card, "PlayBar") is { } bar && bar.RenderTransform is ScaleTransform st && !st.IsFrozen)
         {
             double now = st.ScaleX;
             st.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(now, 0, TimeSpan.FromSeconds(0.2)));

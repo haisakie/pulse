@@ -61,36 +61,7 @@
     <Grid>
         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
 
-        <!-- ═════════ Library sidebar (like Medal): views, games, recording settings, storage ═════════ -->
-        <Border x:Name="ClipNav" Width="250" Margin="0,6,28,0" Background="{StaticResource CardFill}" BorderBrush="{StaticResource EdgeBrush}"
-                BorderThickness="1" CornerRadius="16" Padding="12,16,12,14">
-            <DockPanel>
-                <StackPanel DockPanel.Dock="Bottom" Margin="8,10,8,0">
-                    <Button x:Name="ImportBtn" Style="{StaticResource GhostButton}" HorizontalAlignment="Stretch" Margin="-4,0,-4,12" Click="Import_Click"
-                            ToolTip="Bring in clips from Medal, NVIDIA, Xbox Game Bar, Outplayed or any folder">
-                        <StackPanel Orientation="Horizontal">
-                            <ui:LineIcon Kind="folder" Width="15" Height="15"/>
-                            <TextBlock Text="Import from Medal" Margin="8,0,0,0"/>
-                        </StackPanel>
-                    </Button>
-                    <Border Height="1" Background="{StaticResource BorderBrush}" Margin="-8,0,-8,12"/>
-                    <Grid>
-                        <TextBlock Text="Storage" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextFaintBrush}"/>
-                        <Button Style="{StaticResource LinkButton}" Content="Open folder" FontSize="11.5" HorizontalAlignment="Right" Click="OpenFolder_Click"/>
-                    </Grid>
-                    <Grid Margin="0,8,0,0">
-                        <Border Style="{StaticResource BarTrack}" Height="5"/>
-                        <Border x:Name="StorageBar" Style="{StaticResource BarFill}" Height="5" HorizontalAlignment="Left" Width="0"/>
-                    </Grid>
-                    <TextBlock x:Name="StorageText" FontSize="11.5" Foreground="{StaticResource TextDimBrush}" Margin="0,6,0,0" TextWrapping="Wrap"/>
-                </StackPanel>
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel x:Name="NavItems"/>
-                </ScrollViewer>
-            </DockPanel>
-        </Border>
-
-        <ScrollViewer x:Name="Scroll" Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" ScrollChanged="Scroll_Changed">
+        <ScrollViewer x:Name="Scroll" Grid.ColumnSpan="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" ScrollChanged="Scroll_Changed">
             <StackPanel Margin="0,6,0,40">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Style="{StaticResource H1}" Text="Clips"/>
@@ -100,6 +71,34 @@
                 </StackPanel>
                 <TextBlock Style="{StaticResource Sub}" Margin="0,6,0,0" MaxWidth="760" HorizontalAlignment="Left"
                            Text="Instant replay that doesn't slow your game down. Press a key and the last minute is saved."/>
+
+                <!-- ═════════ Top bar: views and games as tabs; storage, import and settings on the right ═════════ -->
+                <Grid x:Name="ClipBar" Margin="0,22,0,0">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <WrapPanel x:Name="NavItems" VerticalAlignment="Center"/>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="16,0,0,0">
+                        <StackPanel Width="150" VerticalAlignment="Center" Margin="0,0,14,0" ToolTip="Space your clips use (old clips are removed past the limit)">
+                            <TextBlock x:Name="StorageText" FontSize="11.5" Foreground="{StaticResource TextDimBrush}" TextTrimming="CharacterEllipsis"/>
+                            <Grid Margin="0,6,0,0">
+                                <Border Style="{StaticResource BarTrack}" Height="4"/>
+                                <Border x:Name="StorageBar" Style="{StaticResource BarFill}" Height="4" HorizontalAlignment="Left" Width="0"/>
+                            </Grid>
+                        </StackPanel>
+                        <Button x:Name="ImportBtn" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Click="Import_Click"
+                                ToolTip="Bring in clips from Medal, NVIDIA, Xbox Game Bar, Outplayed or any folder">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:LineIcon Kind="folder" Width="14" Height="14"/>
+                                <TextBlock Text="Import" Margin="8,0,0,0"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="ClipSettingsBtn" Style="{StaticResource GhostButton}" Click="ClipSettings_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE713;" Style="{StaticResource IconText}" FontSize="13" VerticalAlignment="Center"/>
+                                <TextBlock Text="Clip settings" Margin="8,0,0,0"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
 
                 <!-- ═════════ The pitch (Clips off) ═════════ -->
                 <Border x:Name="PitchCard" CornerRadius="16" Padding="30,26" Margin="0,22,0,0" BorderThickness="1" ui:Anim.Reveal="True">
@@ -538,6 +537,71 @@
                 </Border>
 
                 <StackPanel x:Name="LibraryPanel">
+                <!-- ═════════ Latest clip: big, plays on hover, with quick stats ═════════ -->
+                <Border x:Name="HeroCard" Visibility="Collapsed" Margin="0,22,0,0" CornerRadius="18" Cursor="Hand"
+                        Background="{StaticResource CardFill}" BorderBrush="{StaticResource EdgeBrush}" BorderThickness="1"
+                        MouseLeftButtonUp="Clip_Click" MouseEnter="Card_Enter" MouseLeave="Card_Leave">
+                    <Grid SizeChanged="HeroClip_SizeChanged">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="1.5*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Grid x:Name="ThumbArea" Background="#0B0B0E" SizeChanged="HeroThumb_SizeChanged" VerticalAlignment="Top">
+                            <Image Source="{Binding Image}" Stretch="UniformToFill"/>
+                            <Border x:Name="PreviewHost" IsHitTestVisible="False"/>
+                            <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="12" CornerRadius="7" Padding="8,3,8,4" Background="#CC0B0B0E" IsHitTestVisible="False">
+                                <TextBlock Text="{Binding Duration}" FontSize="13" FontWeight="SemiBold" Foreground="White"/>
+                            </Border>
+                            <Border x:Name="PlayBar" Height="3" VerticalAlignment="Bottom" Background="{StaticResource AccentGradient}" IsHitTestVisible="False" RenderTransformOrigin="0,0.5">
+                                <Border.RenderTransform><ScaleTransform ScaleX="0"/></Border.RenderTransform>
+                            </Border>
+                        </Grid>
+                        <DockPanel Grid.Column="1" Margin="26,22,24,22">
+                            <!-- quick stats -->
+                            <Grid DockPanel.Dock="Bottom" Margin="0,18,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock x:Name="HeroStatClips" FontFamily="{StaticResource DisplayFont}" FontSize="22" FontWeight="Bold"/>
+                                    <TextBlock Text="clips" FontSize="12" Foreground="{StaticResource TextDimBrush}"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock x:Name="HeroStatWeek" FontFamily="{StaticResource DisplayFont}" FontSize="22" FontWeight="Bold"/>
+                                    <TextBlock Text="this week" FontSize="12" Foreground="{StaticResource TextDimBrush}"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock x:Name="HeroStatSpace" FontFamily="{StaticResource DisplayFont}" FontSize="22" FontWeight="Bold"/>
+                                    <TextBlock Text="used" FontSize="12" Foreground="{StaticResource TextDimBrush}"/>
+                                </StackPanel>
+                            </Grid>
+                            <Border DockPanel.Dock="Bottom" Height="1" Background="{StaticResource BorderBrush}" Margin="0,18,0,0"/>
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="7" Height="7" Fill="{StaticResource AccentGradient}" VerticalAlignment="Center"/>
+                                    <TextBlock Text="LATEST CLIP" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource AccentLineBrush}" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <TextBlock Text="{Binding Clip.Heading}" FontFamily="{StaticResource DisplayFont}" FontSize="28" FontWeight="Bold" Margin="0,10,0,0" TextWrapping="Wrap" MaxHeight="76" TextTrimming="CharacterEllipsis"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                    <Border Width="20" Height="20" CornerRadius="5" Margin="0,0,8,0" VerticalAlignment="Center" Visibility="{Binding HasGameIcon}">
+                                        <Border.Background><ImageBrush ImageSource="{Binding GameIcon}" Stretch="UniformToFill"/></Border.Background>
+                                    </Border>
+                                    <TextBlock Text="{Binding Clip.Game}" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <TextBlock Text="{Binding Info}" FontSize="12.5" Foreground="{StaticResource TextDimBrush}" Margin="0,6,0,0"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
+                                    <Button Style="{StaticResource PrimaryButton}" Padding="16,8" Click="HeroPlay_Click">
+                                        <StackPanel Orientation="Horizontal">
+                                            <ui:LineIcon Kind="play" Width="13" Height="13"/>
+                                            <TextBlock Text="Watch" Margin="8,0,0,0"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button x:Name="HeroLinkBtn" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Tag="{Binding}" Click="CardLink_Click">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE71B;" Style="{StaticResource IconText}" FontSize="13" VerticalAlignment="Center"/>
+                                            <TextBlock Text="{Binding LinkLabel}" Margin="8,0,0,0"/>
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </StackPanel>
+                        </DockPanel>
+                    </Grid>
+                </Border>
                 <!-- ═════════ Matches (recaps, like Medal) ═════════ -->
                 <StackPanel x:Name="MatchesPanel" Visibility="Collapsed" Margin="0,28,0,0">
                     <Grid Margin="0,0,0,12">
