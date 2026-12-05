@@ -26,7 +26,7 @@ public static class GameBoost
     public static readonly HashSet<string> Never = new(StringComparer.OrdinalIgnoreCase)
     {
         "Discord", "DiscordPTB", "DiscordCanary", "Spotify", "TeamSpeak", "ts3client_win64", "Mumble", "Guilded", "WhatsApp", "Telegram",
-        "obs64", "obs32", "Streamlabs OBS", "XSplit.Core", "Medal", "ShadowPlay", "nvcontainer", "NVIDIA Share", "NVIDIA Overlay", "ffmpeg",
+        "obs64", "obs32", "Streamlabs OBS", "XSplit.Core", "Medal", "ShadowPlay", "nvcontainer", "NVIDIA Share", "NVIDIA Overlay", "ffmpeg", "VantaEncoder",
         "audiodg", "dwm", "csrss", "explorer", "System", "Idle", "Registry", "smss", "wininit", "winlogon", "services", "lsass", "svchost", "fontdrvhost",
         "PulseOptimizer", "Pulse", "PresentMon", "vgc", "vgtray", "EasyAntiCheat", "EasyAntiCheat_EOS", "BEService", "FACEIT", "steam",
         "RTSS", "MSIAfterburner", "LosslessScaling", "LS",

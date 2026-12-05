@@ -17,21 +17,32 @@ public static class Ffmpeg
     public const string AssetName = "ffmpeg-win64.zip";
 
     public static string Dir => Path.Combine(TweakEngine.DataDir, "ffmpeg");
-    public static string Exe => Path.Combine(Dir, "ffmpeg.exe");
 
     /// <summary>
-    /// Ends recorders an earlier Pulse left running (only Pulse's own ffmpeg.exe, never anyone else's). A leftover keeps
-    /// holding the screen capture and the encoder, so every new recording only gets a frame now and then. Returns how
-    /// many were ended. Call at start-up, before Clips starts its own recorder.
+    /// Vanta Encoder: FFmpeg, packaged by Vanta's build under its own name and icon (like Medal's "Medal Encoder"), so
+    /// Task Manager shows what it is. FFmpeg itself is unchanged; its licence and source link come with it.
+    /// </summary>
+    public const string EncoderName = "VantaEncoder";
+    public static string EncoderExe => Path.Combine(Dir, EncoderName + ".exe");
+    /// <summary>What installs before the rename had (and a release whose zip was reused from one).</summary>
+    public static string LegacyExe => Path.Combine(Dir, "ffmpeg.exe");
+    public static string Exe => File.Exists(EncoderExe) || !File.Exists(LegacyExe) ? EncoderExe : LegacyExe;
+
+    /// <summary>
+    /// Ends recorders an earlier Vanta left running (only Vanta's own encoder, never anyone else's ffmpeg.exe). A
+    /// leftover keeps holding the screen capture and the encoder, so every new recording only gets a frame now and then.
+    /// Returns how many were ended. Call at start-up, before Clips starts its own recorder.
     /// </summary>
     public static int EndLeftovers()
     {
         int ended = 0;
-        foreach (var p in System.Diagnostics.Process.GetProcessesByName("ffmpeg"))
+        foreach (var name in new[] { EncoderName, "ffmpeg" })
+        foreach (var p in System.Diagnostics.Process.GetProcessesByName(name))
         {
             try
             {
-                if (string.Equals(p.MainModule?.FileName, Exe, StringComparison.OrdinalIgnoreCase))
+                var file = p.MainModule?.FileName;
+                if (string.Equals(file, EncoderExe, StringComparison.OrdinalIgnoreCase) || string.Equals(file, LegacyExe, StringComparison.OrdinalIgnoreCase))
                 {
                     p.Kill(true);
                     p.WaitForExit(3000);
@@ -43,7 +54,19 @@ public static class Ffmpeg
         }
         return ended;
     }
-    public static bool Installed => File.Exists(Exe);
+    public static bool Installed => File.Exists(EncoderExe) || File.Exists(LegacyExe);
+
+    /// <summary>Installed before the rename: has ffmpeg.exe but not Vanta Encoder yet.</summary>
+    public static bool NeedsRename => !File.Exists(EncoderExe) && File.Exists(LegacyExe);
+
+    /// <summary>
+    /// After Vanta Encoder is in place, the old ffmpeg.exe goes (only when nothing is running it). Call at start-up
+    /// after <see cref="EndLeftovers"/>.
+    /// </summary>
+    public static void DropLegacy()
+    {
+        try { if (File.Exists(EncoderExe) && File.Exists(LegacyExe)) File.Delete(LegacyExe); } catch { }
+    }
 
     /// <summary>Pulse's own version ("0.2.7"); "0.0.0" for test builds.</summary>
     public static string AppVersion
@@ -142,7 +165,7 @@ public static class Ffmpeg
                 entry.ExtractToFile(target, true);
             }
         File.Delete(zip);
-        if (!Installed) throw new InvalidOperationException("The FFmpeg download didn't contain ffmpeg.exe.");
+        if (!Installed) throw new InvalidOperationException("The encoder download didn't contain the encoder.");
     }
 
     /// <summary>Removes the downloaded engine (when Clips is turned off and the user wants the space back).</summary>
