@@ -13,7 +13,9 @@ public class InstallTests
     [InlineData(@"C:\Users\a\Downloads\Pulse.exe", true)]
     [InlineData(@"C:\Users\a\Desktop\Pulse.exe", true)]
     [InlineData(@"C:\Users\a\Downloads\Vanta (1)\Pulse.exe", true)]
-    [InlineData(@"C:\Users\a\AppData\Local\Programs\Vanta\Pulse.exe", false)]      // installed
+    [InlineData(@"C:\Users\a\AppData\Local\Programs\Vanta\Vanta.exe", false)]      // installed
+    [InlineData(@"C:\Users\a\AppData\Local\Programs\Vanta\Pulse.exe", true)]       // installed by v0.7.9: renamed to Vanta.exe
+    [InlineData(@"C:\Users\a\AppData\Local\Programs\Vanta\Pulse.update.exe", false)]
     [InlineData(@"C:\Program Files\Vanta\Pulse.exe", false)]                       // put there by hand: fine too
     [InlineData(@"C:\Users\a\AppData\Local\Temp\x\Pulse.exe", false)]
     [InlineData(@"C:\Users\a\Downloads\Pulse.update.exe", false)]                  // an update being swapped in
@@ -22,6 +24,9 @@ public class InstallTests
         Assert.Equal(move, Install.ShouldMove(exe, Inst, Temp, Keep));
 
     [Fact]
-    public void The_install_folder_is_where_installed_apps_live() =>
+    public void The_install_folder_is_where_installed_apps_live()
+    {
         Assert.EndsWith(Path.Combine("Programs", "Vanta"), Install.Dir);
+        Assert.Equal("Vanta.exe", Path.GetFileName(Install.Exe));
+    }
 }
