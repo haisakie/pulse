@@ -75,6 +75,7 @@
                             <TextBlock Style="{StaticResource NavHeader}" Text="CLIPS"/>
                             <RadioButton Style="{StaticResource NavButton}" Tag="clips" ui:Icon.Glyph="&#xE714;" ui:Icon.Path="M4 6 H20 V18 H4 Z M10 9.5 L15 12 L10 14.5 Z" Content="Clips" Checked="Nav_Checked" Click="Nav_Click"/>
                             <TextBlock Style="{StaticResource NavHeader}" Text="PERFORMANCE"/>
+                            <RadioButton Style="{StaticResource NavButton}" Tag="monitor" ui:Icon.Glyph="&#xE9D9;" ui:Icon.Path="M3 12 H7 L9.5 6 L13.5 18 L16 12 H21" Content="Monitor" Checked="Nav_Checked" Click="Nav_Click"/>
                             <RadioButton Style="{StaticResource NavButton}" Tag="diagnose" ui:Icon.Glyph="&#xE9D9;" ui:Icon.Path="M10.5 4 A6.5 6.5 0 1 1 10.49 4 M15.3 15.3 L20 20 M6.5 10.5 H8.3 L9.6 8.3 L11.4 12.7 L12.6 10.5 H14.5" Content="Diagnose" Checked="Nav_Checked" Click="Nav_Click"/>
                             <RadioButton Style="{StaticResource NavButton}" Tag="tweaks" ui:Icon.Glyph="&#xE945;" ui:Icon.Path="M6 4 V20 M12 4 V20 M18 4 V20 M4 15 H8 M10 8 H14 M16 12.5 H20" Content="Tweaks" Checked="Nav_Checked" Click="Nav_Click"/>
                             <RadioButton Style="{StaticResource NavButton}" Tag="measure" ui:Icon.Glyph="&#xE9D2;" ui:Icon.Path="M4.4 17 A8.5 8.5 0 1 1 19.6 17 M12 14 L16 9.5 M12 14 h0.01" Content="Measure" Checked="Nav_Checked" Click="Nav_Click"/>
@@ -139,7 +140,10 @@
                         <TextBlock x:Name="ClipsPillGame" FontSize="11.5" Foreground="{StaticResource TextDimBrush}" TextTrimming="CharacterEllipsis" MaxWidth="110" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Border>
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0" ToolTip="Live use of your processor, graphics card and memory">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0" Background="Transparent" Cursor="Hand"
+                            WindowChrome.IsHitTestVisibleInChrome="True" MouseLeftButtonUp="MiniStats_Click"
+                            ToolTip="What Vanta uses right now: the app and Vanta Encoder, which records your clips. Click for your whole PC (Monitor).">
+                    <TextBlock Text="VANTA" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
                     <StackPanel Width="46">
                         <TextBlock x:Name="MiniCpu" Text="—" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Left"/>
                         <TextBlock Text="CPU" FontSize="10.5" Foreground="{StaticResource TextFaintBrush}"/>
@@ -148,7 +152,7 @@
                         <TextBlock x:Name="MiniGpu" Text="—" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Left"/>
                         <TextBlock Text="GPU" FontSize="10.5" Foreground="{StaticResource TextFaintBrush}"/>
                     </StackPanel>
-                    <StackPanel Width="46">
+                    <StackPanel Width="56">
                         <TextBlock x:Name="MiniRam" Text="—" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Left"/>
                         <TextBlock Text="RAM" FontSize="10.5" Foreground="{StaticResource TextFaintBrush}"/>
                     </StackPanel>

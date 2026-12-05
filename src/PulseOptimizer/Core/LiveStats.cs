@@ -84,6 +84,9 @@ public static class LiveStats
     public static readonly List<double> Cpu = new(), Gpu = new(), Ram = new();
     public static double CpuNow, RamNow, RamUsedBytes, RamTotalBytes;
     public static double? GpuNow;
+    /// <summary>What Vanta itself uses (the app plus Vanta Encoder), for the title bar.</summary>
+    public static Monitor.AppUsage.Sample App;
+    static Monitor.AppUsage _app;
     public static event Action Updated;
 
     static DispatcherTimer _timer;
@@ -109,12 +112,16 @@ public static class LiveStats
             _sampling = true;
             try
             {
-                var (cpu, gpu, used, total) = await Task.Run(() =>
+                var (cpu, gpu, used, total, app) = await Task.Run(() =>
                 {
                     _gpu ??= new GpuMeter();
+                    _app ??= new Monitor.AppUsage();
                     var m = Native.Memory();
-                    return (_cpu.Sample(), _gpu.Sample(), (double)(m.ullTotalPhys - m.ullAvailPhys), (double)m.ullTotalPhys);
+                    Monitor.AppUsage.Sample a = null;
+                    try { a = _app.Read(); } catch { }
+                    return (_cpu.Sample(), _gpu.Sample(), (double)(m.ullTotalPhys - m.ullAvailPhys), (double)m.ullTotalPhys, a);
                 });
+                App = app;
                 CpuNow = cpu; GpuNow = gpu; RamUsedBytes = used; RamTotalBytes = total; RamNow = total > 0 ? used / total : 0;
                 Push(Cpu, cpu); Push(Ram, RamNow); Push(Gpu, gpu ?? 0);
                 Updated?.Invoke();
