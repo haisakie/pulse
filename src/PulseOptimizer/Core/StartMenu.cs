@@ -35,7 +35,7 @@ public static class StartMenu
         {
             var old = Path.Combine(Path.GetDirectoryName(path)!, OldShortcutName);
             var t = Target(old);
-            if (t != null && Path.GetFileName(t).Equals("Pulse.exe", StringComparison.OrdinalIgnoreCase)) File.Delete(old);
+            if (t != null && IsOurs(t)) File.Delete(old);
         }
         catch { }
         try
@@ -65,13 +65,15 @@ public static class StartMenu
             foreach (var lnk in new[] { ShortcutPath, Path.Combine(Path.GetDirectoryName(ShortcutPath)!, OldShortcutName) })
             {
                 var t = Target(lnk);
-                if (t != null && Path.GetFileName(t).Equals("Pulse.exe", StringComparison.OrdinalIgnoreCase)) File.Delete(lnk);
+                if (t != null && IsOurs(t)) File.Delete(lnk);
             }
         }
         catch { }
     }
 
     public static bool Exists => File.Exists(ShortcutPath);
+
+    static bool IsOurs(string target) => Path.GetFileName(target) is var n && (n.Equals("Pulse.exe", StringComparison.OrdinalIgnoreCase) || n.Equals("Vanta.exe", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>The program a shortcut opens, or null.</summary>
     static string Target(string lnk)

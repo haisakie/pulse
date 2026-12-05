@@ -14,7 +14,9 @@ namespace Pulse.Core.Clips;
 public static class Ffmpeg
 {
     public static string Repo => AppInfo.Repo;
-    public const string AssetName = "ffmpeg-win64.zip";
+    public const string AssetName = "VantaEncoder.zip";
+    /// <summary>The same file under its name before v0.8.0 (releases still carry it for older Vantas).</summary>
+    public const string OldAssetName = "ffmpeg-win64.zip";
 
     public static string Dir => Path.Combine(TweakEngine.DataDir, "ffmpeg");
 
@@ -128,11 +130,13 @@ public static class Ffmpeg
             sumsResp.EnsureSuccessStatusCode();
             var sums = await sumsResp.Content.ReadAsStringAsync(ct);
             expected = sums.Split('\n').Select(l => l.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries))
-                .FirstOrDefault(p => p.Length == 2 && p[1] == AssetName)?[0]?.ToLowerInvariant() ?? "";
+                .FirstOrDefault(p => p.Length == 2 && (p[1] == AssetName || p[1] == OldAssetName))?[0]?.ToLowerInvariant() ?? "";
             if (expected.Length == 0) throw new InvalidOperationException("The release doesn't list FFmpeg's checksum, so Vanta won't use it.");
         }
 
-        using (var resp = await FromAnyHome(http, AssetName, ct))
+        var first = await FromAnyHome(http, AssetName, ct);
+        if (!first.IsSuccessStatusCode) { first.Dispose(); first = await FromAnyHome(http, OldAssetName, ct); }
+        using (var resp = first)
         {
             if (!resp.IsSuccessStatusCode)
                 throw new InvalidOperationException($"Couldn't download FFmpeg (HTTP {(int)resp.StatusCode}). Check your internet connection and try again.");
