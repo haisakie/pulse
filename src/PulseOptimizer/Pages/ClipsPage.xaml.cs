@@ -48,7 +48,8 @@ public class ClipVm : Observable
             if (d == today) return Loc.T("Today");
             if (d == today.AddDays(-1)) return Loc.T("Yesterday");
             if (d > today.AddDays(-7)) return CultureInfo.CurrentCulture.DateTimeFormat.GetDayName(d.DayOfWeek);
-            return d.Year == today.Year ? d.ToString("MMMM d", CultureInfo.CurrentCulture) : d.ToString("MMMM d, yyyy", CultureInfo.CurrentCulture);
+            if (d > today.AddDays(-14)) return Loc.T("Last week");
+            return d.ToString("MMMM yyyy", CultureInfo.CurrentCulture);   // older: by month
         }
     }
 
@@ -112,8 +113,8 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
     public ClipsPage()
     {
         InitializeComponent();
-        LibraryPanel.SizeChanged += (_, e) => FitCards(e.NewSize.Width + 14);
-        Scroll.ScrollChanged += (_, _) => FitCards(LibraryPanel.ActualWidth + 14);
+        LibraryPanel.SizeChanged += (_, e) => FitCards(e.NewSize.Width + 16);
+        Scroll.ScrollChanged += (_, _) => FitCards(LibraryPanel.ActualWidth + 16);
         _usage.Tick += (_, _) => UpdateUsage();
         _playerTimer.Tick += (_, _) => PlayerTick();
         ClipsService.Changed += OnClipsChanged;
@@ -698,6 +699,8 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         if (signature == _librarySignature && _allClips.Count == clips.Count) { UpdateStorage(); return; }
         _librarySignature = signature;
         LibraryHeader.Visibility = on || clips.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        // With clips to show, the library is the page: no big title and blurb above it.
+        PageHead.Visibility = PageSub.Visibility = clips.Count > 0 && !_settingsOpen ? Visibility.Collapsed : Visibility.Visible;
         LibraryEmpty.Visibility = on && clips.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         ClipGrid.Visibility = clips.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         LibrarySummary.Text = clips.Count == 0 ? "" : Loc.F("{0} clips · {1}", clips.Count, Format.Bytes(clips.Sum(c => c.Size)));
@@ -2669,6 +2672,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         ShowMatches();
         UpdateStatus();
         ApplyLibraryFilter();
+        PageHead.Visibility = PageSub.Visibility = _allClips.Count > 0 && !_settingsOpen ? Visibility.Collapsed : Visibility.Visible;
         Scroll.ScrollToTop();
     }
 
@@ -2822,7 +2826,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         if (Math.Abs(width - _fitW) < 1) return; // nothing changed: don't touch the layout
         _fitW = width;
         // width already includes one trailing gap (the grid sticks out 14 px so every card can keep its right margin)
-        const double gap = 14, min = 240; // as many cards a row as fit, at least 240 px wide
+        const double gap = 16, min = 330; // big cards, as many a row as fit
         int cols = Math.Max(1, (int)(width / (min + gap)));
         double w = Math.Floor(width / cols - gap) - 0.5;
         Resources["ClipCardW"] = w;
