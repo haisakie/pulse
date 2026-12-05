@@ -358,7 +358,7 @@ public class ClipsTests
         var s = new ClipSettings { Resolution = "720", Microphone = true };
         var titles = new List<string>();
         var a = ReplayRecorder.Arguments(s, Nvenc, "G", "M", titles: titles);
-        Assert.Contains("scale=-2:720", a);
+        Assert.Contains("scale_d3d11=width=-2:height=720:format=nv12", a);   // resized on the graphics card
         Assert.Contains("[g1][m1]amix=inputs=2", a);
         Assert.Contains("-map [mix] -map [g2] -map [m2]", a);
         Assert.Equal(new[] { "All sound", "Game", "Microphone" }, titles);

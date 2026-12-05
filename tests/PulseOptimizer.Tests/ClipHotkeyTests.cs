@@ -55,7 +55,8 @@ public class ClipHotkeyTests
         var nv = new Pulse.Core.Clips.Encoder("h264_nvenc", "h264", "NVIDIA", true);
         var cpu = new Pulse.Core.Clips.Encoder("libx264", "h264", "CPU", false);
         Assert.Equal(ProcessPriorityClass.AboveNormal, ReplayRecorder.RecorderPriority(nv, 0));
-        Assert.Equal(ProcessPriorityClass.Normal, ReplayRecorder.RecorderPriority(nv, 1));
+        Assert.Equal(ProcessPriorityClass.AboveNormal, ReplayRecorder.RecorderPriority(nv, 1));   // still on the graphics card
+        Assert.Equal(ProcessPriorityClass.Normal, ReplayRecorder.RecorderPriority(nv, 2));        // the processor's turn
         Assert.Equal(ProcessPriorityClass.Normal, ReplayRecorder.RecorderPriority(cpu, 0));
     }
 
