@@ -82,6 +82,8 @@ public class ClipVm : Observable
     public bool HasDuration => Clip.Seconds > 0;
     public string FavGlyph => Clip.Favorite ? "\uE735" : "\uE734";
     public Brush FavBrush => Clip.Favorite ? new SolidColorBrush(Color.FromRgb(0xFB, 0xBF, 0x24)) : null;
+    /// <summary>The bottom bar's star: gold when a favorite, else dim.</summary>
+    public Brush FavBrushOrDim => Clip.Favorite ? new SolidColorBrush(Color.FromRgb(0xFB, 0xBF, 0x24)) : (Brush)Application.Current.TryFindResource("TextDimBrush") ?? Brushes.Gray;
 
     bool _selecting, _selected;
     /// <summary>The library is in "select" mode (cards show a check circle).</summary>
@@ -110,8 +112,8 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
     public ClipsPage()
     {
         InitializeComponent();
-        LibraryPanel.SizeChanged += (_, e) => FitCards(e.NewSize.Width + 18);
-        Scroll.ScrollChanged += (_, _) => FitCards(LibraryPanel.ActualWidth + 18);
+        LibraryPanel.SizeChanged += (_, e) => FitCards(e.NewSize.Width + 14);
+        Scroll.ScrollChanged += (_, _) => FitCards(LibraryPanel.ActualWidth + 14);
         _usage.Tick += (_, _) => UpdateUsage();
         _playerTimer.Tick += (_, _) => PlayerTick();
         ClipsService.Changed += OnClipsChanged;
@@ -119,7 +121,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         Core.Games.MomentLog.Added += OnMoments;
         MatchService.MatchAdded += _ => Dispatcher.InvokeAsync(LoadLibrary);
         // Leaving the page stops the player too (it used to keep ticking, and playing, in the background).
-        Unloaded += (_, _) => OnLeft();
+        Unloaded += (_, _) => { StopPreview(fade: false); OnLeft(); };
         _reload.Tick += (_, _) => { _reload.Stop(); LoadLibrary(); };
         _playerTimer.Interval = TimeSpan.FromMilliseconds(33);
         Timeline.Seek += Timeline_Seek;
@@ -684,6 +686,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
 
     async void LoadLibrary()
     {
+        StopPreview(fade: false);
         bool on = S.Enabled && Ffmpeg.Installed;
         int version = ++_libraryVersion;
         List<ClipFile> clips;
@@ -968,7 +971,6 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         _cards = new System.Collections.ObjectModel.ObservableCollection<ClipVm>(shown.Take(_visible));
         // Newest or oldest first: under day headings. Largest first: one grid.
         bool byDay = _sort != "big";
-        ClipGrid.ItemsPanel = byDay ? DayPanels : WrapPanels;
         if (byDay)
         {
             var cv = new System.Windows.Data.CollectionViewSource { Source = _cards };
@@ -1032,6 +1034,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
 
     async void Clip_Click(object sender, MouseButtonEventArgs e)
     {
+        StopPreview(fade: false);   // let go of the clip's file
         if ((sender as FrameworkElement)?.Tag is not ClipVm vm) return;
         if (SelectToggle.IsChecked == true) { vm.Selected = !vm.Selected; UpdateSelection(); return; }
         _open = vm;
@@ -2380,6 +2383,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
 
     async void DeleteSelected_Click(object sender, RoutedEventArgs e)
     {
+        StopPreview(fade: false);   // let go of the clip's file
         var picked = _allClips.Where(v => v.Selected).ToList();
         if (picked.Count == 0) return;
         if (!await MainWindow.Instance.Confirm(Loc.F("Delete {0} clips?", picked.Count), Loc.F("{0} will be freed. Favorites are deleted too if selected.", Format.Bytes(picked.Sum(v => v.Clip.Size))), "Delete")) return;
@@ -2404,6 +2408,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
     /// <summary>The trash button on a clip card: one confirm, then gone (no need to open the clip).</summary>
     async void CardDelete_Click(object sender, RoutedEventArgs e)
     {
+        StopPreview(fade: false);   // let go of the clip's file
         e.Handled = true;
         if ((sender as FrameworkElement)?.Tag is not ClipVm vm) return;
         if (!await MainWindow.Instance.Confirm("Delete this clip?", Loc.F("{0} ({1})", vm.Clip.Name, Format.Bytes(vm.Clip.Size)), "Delete")) return;
@@ -2450,6 +2455,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
     /// <summary>The pencil on a card: opens the clip with the title box ready to type in.</summary>
     void CardRename_Click(object sender, RoutedEventArgs e)
     {
+        StopPreview(fade: false);   // let go of the clip's file
         e.Handled = true;
         if ((sender as FrameworkElement)?.Tag is not ClipVm) return;
         Clip_Click(sender, null);
@@ -2669,58 +2675,114 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
     /// <summary>Fit as many cards as the width allows (each at least 260 wide), all the same size, 16:9 pictures.</summary>
     double _scrollBarW = 12, _fitW = -1;
 
-    static readonly ItemsPanelTemplate DayPanels = new(new FrameworkElementFactory(typeof(StackPanel)));
-    static readonly ItemsPanelTemplate WrapPanels = new(new FrameworkElementFactory(typeof(WrapPanel)));
 
     /// <summary>Rounds the card's picture to its corners (WPF's ClipToBounds is square).</summary>
     void CardClip_SizeChanged(object sender, SizeChangedEventArgs e)
     {
-        if (sender is Border b) b.Clip = new RectangleGeometry(new Rect(e.NewSize), 15, 15);
+        if (sender is FrameworkElement f) f.Clip = new RectangleGeometry(new Rect(e.NewSize), 13, 13);
     }
 
-    // Hover scrubbing: the card shows the frame of the clip under the mouse, from the clip's filmstrip (16 frames
-    // across the clip, the same one the editor's timeline uses). A missing filmstrip is made once, one at a time.
-    readonly Dictionary<string, ImageSource> _strips = new(StringComparer.OrdinalIgnoreCase);
-    readonly HashSet<string> _stripAsked = new(StringComparer.OrdinalIgnoreCase);
-    static readonly SemaphoreSlim StripGate = new(1, 1);
-    const int StripFrames = 16;
+    // Hover preview: resting on a card plays the clip in its picture, muted and looping. Smooth: it starts only after
+    // the mouse rests a moment (sweeping across cards starts nothing), the picture stays until the video is really
+    // playing, then the video fades in; a line along the bottom glides with it. One preview at a time, one player
+    // moved from card to card.
+    MediaElement _preview;
+    Border _previewCard;
+    DispatcherTimer _previewDelay;
+    const double PreviewFade = 0.22;
 
-    void Card_Move(object sender, MouseEventArgs e)
+    void Card_Enter(object sender, MouseEventArgs e)
     {
         if (sender is not Border card || card.Tag is not ClipVm vm || vm.Clip == null || vm.Selecting) return;
-        var scrub = FindNamed<System.Windows.Shapes.Rectangle>(card, "Scrub");
-        var bar = FindNamed<Border>(card, "ScrubBar");
-        if (scrub == null || bar == null) return;
-        double w = Math.Max(1, card.ActualWidth), f = Math.Clamp(e.GetPosition(card).X / w, 0, 0.9999);
-        bar.Width = f * w;
-        var path = vm.Clip.Path;
-        if (!_strips.TryGetValue(path, out var img))
-        {
-            var file = ClipLibrary.StripFor(path);
-            if (File.Exists(file) && File.GetLastWriteTimeUtc(file) >= File.GetLastWriteTimeUtc(path)) _strips[path] = img = LoadImage(file);
-            else if (_stripAsked.Add(path) && vm.Clip.Seconds > 0) _ = MakeStrip(path, vm.Clip.Seconds);
-        }
-        if (img == null) return;
-        int i = (int)(f * StripFrames);
-        if (scrub.Fill is not ImageBrush brush || brush.ImageSource != img)
-            scrub.Fill = brush = new ImageBrush(img) { Stretch = Stretch.UniformToFill, ViewboxUnits = BrushMappingMode.RelativeToBoundingBox };
-        brush.Viewbox = new Rect(i / (double)StripFrames, 0, 1.0 / StripFrames, 1);
-        scrub.Opacity = 1;
+        _previewDelay ??= new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(280) };
+        _previewDelay.Stop();
+        _previewDelay.Tick -= PreviewDelay_Tick;
+        _previewDelay.Tick += PreviewDelay_Tick;
+        _previewDelay.Tag = card;
+        _previewDelay.Start();
     }
 
-    async Task MakeStrip(string path, double seconds)
+    void PreviewDelay_Tick(object sender, EventArgs e)
     {
-        await StripGate.WaitAsync();
-        try { await ClipLibrary.Filmstrip(path, seconds, StripFrames); }
-        catch { }
-        finally { StripGate.Release(); }
+        _previewDelay.Stop();
+        if (_previewDelay.Tag is not Border card || !card.IsMouseOver || card.Tag is not ClipVm vm) return;
+        StartPreview(card, vm);
+    }
+
+    void StartPreview(Border card, ClipVm vm)
+    {
+        StopPreview(fade: false);
+        if (FindNamed<Border>(card, "PreviewHost") is not { } host || !File.Exists(vm.Clip.Path)) return;
+        _preview ??= CreatePreview();
+        _preview.Opacity = 0;
+        host.Child = _preview;
+        _previewCard = card;
+        try
+        {
+            _preview.Source = new Uri(vm.Clip.Path);
+            _preview.Position = TimeSpan.Zero;
+            _preview.Play();
+        }
+        catch { StopPreview(fade: false); }
+    }
+
+    MediaElement CreatePreview()
+    {
+        var m = new MediaElement { LoadedBehavior = MediaState.Manual, UnloadedBehavior = MediaState.Manual, IsMuted = true, Volume = 0, Stretch = Stretch.UniformToFill, ScrubbingEnabled = false };
+        RenderOptions.SetBitmapScalingMode(m, BitmapScalingMode.HighQuality);
+        m.MediaOpened += (_, _) =>
+        {
+            if (_previewCard == null) return;
+            // the first frames are on screen: fade the video in over the picture, and start the play line
+            m.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromSeconds(PreviewFade)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+            StartPlayBar(m.NaturalDuration.HasTimeSpan ? m.NaturalDuration.TimeSpan : TimeSpan.Zero);
+        };
+        m.MediaEnded += (_, _) =>
+        {
+            if (_previewCard == null) return;
+            m.Position = TimeSpan.Zero; m.Play();
+            StartPlayBar(m.NaturalDuration.HasTimeSpan ? m.NaturalDuration.TimeSpan : TimeSpan.Zero);
+        };
+        m.MediaFailed += (_, _) => StopPreview(fade: false);
+        return m;
+    }
+
+    void StartPlayBar(TimeSpan length)
+    {
+        if (_previewCard == null || FindNamed<Border>(_previewCard, "PlayBar")?.RenderTransform is not ScaleTransform st || length <= TimeSpan.Zero) return;
+        st.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0, 1, length));
+    }
+
+    void StopPreview(bool fade = true)
+    {
+        _previewDelay?.Stop();
+        var card = _previewCard;
+        _previewCard = null;
+        if (card != null && FindNamed<Border>(card, "PlayBar")?.RenderTransform is ScaleTransform st)
+        {
+            double now = st.ScaleX;
+            st.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(now, 0, TimeSpan.FromSeconds(0.2)));
+        }
+        var m = _preview;
+        if (m == null) return;
+        void Detach()
+        {
+            if (_previewCard != null) return;   // another card took it meanwhile
+            try { m.Stop(); m.Source = null; } catch { }
+            if (m.Parent is Border host) host.Child = null;
+        }
+        if (fade && m.Opacity > 0.01)
+        {
+            var anim = new DoubleAnimation(0, TimeSpan.FromSeconds(PreviewFade));
+            anim.Completed += (_, _) => Detach();
+            m.BeginAnimation(OpacityProperty, anim);
+        }
+        else { m.BeginAnimation(OpacityProperty, null); m.Opacity = 0; Detach(); }
     }
 
     void Card_Leave(object sender, MouseEventArgs e)
     {
-        if (sender is not Border card) return;
-        if (FindNamed<System.Windows.Shapes.Rectangle>(card, "Scrub") is { } scrub) scrub.Opacity = 0;
-        if (FindNamed<Border>(card, "ScrubBar") is { } bar) bar.Width = 0;
+        if (sender is Border card && (card == _previewCard || _previewDelay?.Tag == card)) StopPreview();
     }
 
     static T FindNamed<T>(DependencyObject root, string name) where T : FrameworkElement
@@ -2747,7 +2809,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         if (Math.Abs(width - _fitW) < 1) return; // nothing changed: don't touch the layout
         _fitW = width;
         // width already includes one trailing gap (the grid sticks out 14 px so every card can keep its right margin)
-        const double gap = 16, min = 250; // Medal-like: two or three cards a row even next to the sidebar
+        const double gap = 14, min = 240; // as many cards a row as fit, at least 240 px wide
         int cols = Math.Max(1, (int)(width / (min + gap)));
         double w = Math.Floor(width / cols - gap) - 0.5;
         Resources["ClipCardW"] = w;
