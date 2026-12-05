@@ -136,6 +136,13 @@ async function clipPage(env, id, req) {
   // What Discord gets: the embed copy (1280 wide, small enough that it plays in the chat) when the app sent one.
   const es = meta.small ? `${b}/s/${id}.mp4` : src;
   const ew = meta.small?.width || w, eh = meta.small?.height || hgt;
+  // Size trial, part two: Discord shows a link that *is* a video (like an uploaded file) bigger than a page's card.
+  // ?v=7 sends Discord's bot to the video file; ?v=8 hands it the video itself. People still get the page.
+  const tv = new URL(req.url).searchParams.get("v");
+  if (meta.done && (tv === "7" || tv === "8") && BOT.test(req.headers.get("User-Agent") || "")) {
+    if (tv === "7") return Response.redirect(es, 302);
+    return obj.fetch(inner(req, meta.small ? "smallvideo" : "video"));
+  }
   const facts = [meta.seconds ? fmtTime(meta.seconds) : null, ago(meta.created), meta.done ? expiresIn(meta.exp) : null].filter(Boolean);
   // Like Medal's cards in Discord: the site line, the clipper's name, then "👊 3K - Clipped VALORANT with Vanta".
   const card = cardTitle(meta);
@@ -224,7 +231,10 @@ ${meta.done ? "" : `(async function poll() {
   setTimeout(poll, 1500);
 })();`}
 </script>`;
-  return page(env, title, body, 200, og + video, meta.done ? "public, max-age=300" : "no-store");
+  // Size trial: ?v=1..6 give Discord different tag sets for the same clip (Discord caches per address, so each is
+  // fresh), to find which one it shows biggest. No ?v: the card as it is.
+  const trial = embedTrial(new URL(req.url).searchParams.get("v"), { meta, title, who, card, link, img, es, ew, eh });
+  return page(env, title, body, 200, trial ?? og + video, trial ? "no-store" : meta.done ? "public, max-age=300" : "no-store");
 }
 
 // ───────── the VALORANT tracker, for everyone, with no key of their own ─────────
@@ -269,6 +279,40 @@ async function valorant(req, env, url, ctx) {
   const out = new Response(text, { headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${ttl}` } });
   if (ctx && ctx.waitUntil) ctx.waitUntil(cache.put(cacheKey, out.clone())); else await cache.put(cacheKey, out.clone());
   return new Response(text, { headers: { "Content-Type": "application/json", "X-Cache": "miss", ...cors() } });
+}
+
+function embedTrial(v, { meta, title, who, card, link, img, es, ew, eh }) {
+  if (!meta.done || !/^[1-6]$/.test(v || "")) return null;
+  const n = +v;
+  const line = [who, meta.game].filter(Boolean).join(" · ");
+  // 1: exactly Medal's tag set (no oEmbed, no colour, no author, no stream tags), 1280×720.
+  // 2: Medal's set plus our purple bar. 3: video and picture only, no text at all.
+  // 4: Medal's set declared 1920×1080. 5: Medal's set with the picture declared 1920×1080 and the video 1280×720.
+  // 6: Medal's set with twitter:card summary_large_image instead of player.
+  const big = n === 4, vw = big ? 1920 : 1280, vh = big ? 1080 : 720;
+  const iw = n === 5 || big ? 1920 : 1280, ih = n === 5 || big ? 1080 : 720;
+  const text = n === 3 ? "" : `
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(line || title)}">
+<meta property="og:site_name" content="${APP_NAME}">
+<meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:description" content="${esc(line || title)}">`;
+  return `${text}
+<meta property="og:url" content="${link}">${img ? `
+<meta property="og:image" content="${img}">
+<meta property="og:image:secure_url" content="${img}">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="${iw}">
+<meta property="og:image:height" content="${ih}">
+<meta name="twitter:image" content="${img}">` : ""}
+<meta property="og:video" content="${es}">
+<meta property="og:video:secure_url" content="${es}">
+<meta property="og:video:type" content="video/mp4">
+<meta property="og:video:width" content="${vw}">
+<meta property="og:video:height" content="${vh}">
+<meta property="og:type" content="video.other">
+<meta name="twitter:card" content="${n === 6 ? "summary_large_image" : "player"}">${n === 2 ? `
+<meta name="theme-color" content="#8B5CF6">` : ""}`;
 }
 
 // oEmbed: where Discord reads the name line above the title (the clipper, like Medal's username) and the site.

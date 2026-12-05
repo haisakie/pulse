@@ -13,7 +13,7 @@ namespace Pulse.Core;
 public static class Install
 {
     public static string Dir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Vanta");
-    public static string Exe => Path.Combine(Dir, "Pulse.exe");
+    public static string Exe => Path.Combine(Dir, "Vanta.exe");
 
     /// <summary>Should a Vanta running from <paramref name="exe"/> move itself to <see cref="Dir"/>?</summary>
     internal static bool ShouldMove(string exe, string installDir, string tempDir, IEnumerable<string> keepDirs)
@@ -21,7 +21,9 @@ public static class Install
         if (string.IsNullOrEmpty(exe)) return false;
         var dir = Path.GetDirectoryName(Path.GetFullPath(exe))! + Path.DirectorySeparatorChar;
         bool Under(string root) => !string.IsNullOrEmpty(root) && dir.StartsWith(Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
-        if (Under(installDir) || Under(tempDir) || keepDirs.Any(Under)) return false;        // installed already, or an update swap
+        // Installed already. A Pulse.exe there (installed by v0.7.9) becomes Vanta.exe, so Task Manager and anti-cheats see Vanta.
+        if (Under(installDir)) return !Path.GetFileName(exe).Equals("Vanta.exe", StringComparison.OrdinalIgnoreCase) && !Updater.IsStagedName(Path.GetFileName(exe));
+        if (Under(tempDir) || keepDirs.Any(Under)) return false;        // an update swap, or put in Program Files by hand
         if (Updater.IsStagedName(Path.GetFileName(exe))) return false;
         // A build from source (bin\Debug, bin\Release, a publish folder) runs where it was built.
         if (dir.Contains(@"\bin\", StringComparison.OrdinalIgnoreCase) || dir.Contains(@"\publish\", StringComparison.OrdinalIgnoreCase)) return false;
