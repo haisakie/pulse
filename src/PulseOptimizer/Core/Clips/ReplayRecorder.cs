@@ -217,7 +217,20 @@ public sealed class ReplayRecorder : IDisposable
     }
 
     internal static ProcessPriorityClass RecorderPriority(Encoder e, int videoLevel) =>
-        e.Hardware && videoLevel == 0 ? ProcessPriorityClass.AboveNormal : ProcessPriorityClass.Normal;
+        e.Hardware && videoLevel < GpuSteps(e) ? ProcessPriorityClass.AboveNormal : ProcessPriorityClass.Normal;
+
+    /// <summary>How many of the video steps keep the picture on the graphics card (see <see cref="Arguments"/>).</summary>
+    internal static int GpuSteps(Encoder e) => e.TakesGpuFrames ? 2 : 1;
+
+    /// <summary>The last video step there is: the processor at 1080p.</summary>
+    public static int MaxVideoLevel(Encoder e) => GpuSteps(e) + 1;
+
+    /// <summary>Where the picture goes at a video step, for the log.</summary>
+    public static string VideoPath(Encoder e, int videoLevel) =>
+        videoLevel < GpuSteps(e) ? "on the graphics card" : videoLevel == GpuSteps(e) ? "converted on the processor" : "converted on the processor, at 1080p";
+
+    /// <summary>The last video step for this recorder's encoder.</summary>
+    public int MaxLevel => MaxVideoLevel(_encoder);
 
     /// <summary>The FFmpeg command line. Exposed for tests.</summary>
     internal static string Arguments(ClipSettings s, Encoder e, string gamePipe, string micPipe, IntPtr window = default,
@@ -252,13 +265,23 @@ public sealed class ReplayRecorder : IDisposable
         if (gamePipe != null) { a.Add(Raw(gamePipe)); gameIn = next++; }
         if (micPipe != null) { a.Add(Raw(micPipe)); micIn = next++; }
 
-        // Video: stays on the graphics card for NVIDIA/AMD at native size; otherwise downloaded once and scaled.
+        // Video. Each step down is only taken when the one before gave no picture on this PC (see MaxVideoLevel):
+        //  NVIDIA/AMD: 0 = the captured frames straight to the encoder (native size), or resized on the graphics card
+        //              for a chosen size; 1 = converted (and resized) on the graphics card; 2 = copied to the processor
+        //              and converted there; 3 = the same at 1080p.
+        //  Intel/CPU:  0 = mapped to Quick Sync (native) or the processor; 1 = the processor; 2 = the processor at 1080p.
+        // The processor steps cost over a whole CPU core at high frame rates (each frame copied off the card and
+        // converted), so they're the last resort: before, a chosen size or one failed start sent every frame that way.
         int h = s.Resolution switch { "1440" => 1440, "1080" => 1080, "720" => 720, _ => 0 };
-        if (videoLevel >= 2 && (h == 0 || h > 1080)) h = 1080;
+        int gpuSteps = GpuSteps(e);
+        int cpuStep = videoLevel - gpuSteps;          // < 0 while still on the graphics card
+        if (cpuStep >= 1 && (h == 0 || h > 1080)) h = 1080;
         string v;
-        if (h == 0 && videoLevel == 0 && e.TakesGpuFrames) v = src + "null[v]";
+        // Even sizes (a game window can be any size; encoders need even ones).
+        string gpuSize = h == 0 ? "width=trunc(iw/2)*2:height=trunc(ih/2)*2" : $"width=-2:height={h}";
+        if (e.TakesGpuFrames && videoLevel == 0 && h == 0) v = src + "null[v]";
+        else if (e.TakesGpuFrames && cpuStep < 0) v = src + $"scale_d3d11={gpuSize}:format=nv12[v]";
         else if (h == 0 && videoLevel == 0 && e.Vendor == "Intel") v = src + "hwmap=derive_device=qsv,format=qsv[v]";
-        // Native size, rounded to even numbers (a game window can be any size; encoders need even ones).
         else if (h == 0) v = src + "hwdownload,format=bgra,scale=trunc(iw/2)*2:trunc(ih/2)*2,format=nv12[v]";
         else v = src + $"hwdownload,format=bgra,scale=-2:{h}:flags=bilinear,format=nv12[v]";
 

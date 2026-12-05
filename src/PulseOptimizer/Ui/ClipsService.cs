@@ -288,7 +288,7 @@ public static class ClipsService
             _retryAfter = DateTime.Now.AddSeconds(5);
             return;
         }
-        if (_rec != null && (_rec.Stalled || !_rec.Running) && !_rec.HadVideo && _videoLevel < 2
+        if (_rec != null && (_rec.Stalled || !_rec.Running) && !_rec.HadVideo && _videoLevel < _rec.MaxLevel
             && (_levelHadPicture ? _stalls < 5 : ++_noPicture < 3))
         {
             if (_levelHadPicture) _stalls++;
@@ -300,7 +300,7 @@ public static class ClipsService
             _retryAfter = DateTime.Now.AddSeconds(3);
             return;
         }
-        if (_rec != null && (_rec.Stalled || !_rec.Running) && !_rec.HadVideo && _videoLevel < 2)
+        if (_rec != null && (_rec.Stalled || !_rec.Running) && !_rec.HadVideo && _videoLevel < _rec.MaxLevel)
         {
             _noPicture = 0;
             // No picture at all at this quality (some drivers or window sizes don't take the fastest path, which
@@ -370,6 +370,7 @@ public static class ClipsService
             catch { _ = Task.Run(rec.Dispose); throw; }
             if (gen != _generation || _rec != null) { _ = Task.Run(rec.Dispose); return; } // settings changed or Vanta is closing
             _rec = rec;
+            TweakEngine.AddLog("clips", $"Recording with {enc.Name}, picture {ReplayRecorder.VideoPath(enc, _videoLevel)} (step {_videoLevel})");
             Set(ClipsState.Recording);
         }
         catch (Exception ex)

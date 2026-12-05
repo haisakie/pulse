@@ -358,7 +358,7 @@ public class ClipsTests
         var s = new ClipSettings { Resolution = "720", Microphone = true };
         var titles = new List<string>();
         var a = ReplayRecorder.Arguments(s, Nvenc, "G", "M", titles: titles);
-        Assert.Contains("scale=-2:720", a);
+        Assert.Contains("scale_d3d11=width=-2:height=720:format=nv12", a);   // resized on the graphics card
         Assert.Contains("[g1][m1]amix=inputs=2", a);
         Assert.Contains("-map [mix] -map [g2] -map [m2]", a);
         Assert.Equal(new[] { "All sound", "Game", "Microphone" }, titles);
@@ -619,12 +619,30 @@ public class ReplayStoreTests
         var s = new Pulse.Core.Clips.ClipSettings { Resolution = "native" };
         var e = new Pulse.Core.Clips.Encoder("h264_nvenc", "h264", "NVIDIA", true);
         var fast = Pulse.Core.Clips.ReplayRecorder.Arguments(s, e, null, null);
-        var safe = Pulse.Core.Clips.ReplayRecorder.Arguments(s, e, null, null, videoLevel: 1);
-        var small = Pulse.Core.Clips.ReplayRecorder.Arguments(s, e, null, null, videoLevel: 2);
+        var gpu = Pulse.Core.Clips.ReplayRecorder.Arguments(s, e, null, null, videoLevel: 1);
+        var safe = Pulse.Core.Clips.ReplayRecorder.Arguments(s, e, null, null, videoLevel: 2);
+        var small = Pulse.Core.Clips.ReplayRecorder.Arguments(s, e, null, null, videoLevel: 3);
         Assert.Contains("[0:v]null[v]", fast);          // straight to the encoder, the proven path
-        Assert.DoesNotContain("scale_d3d11", fast);     // it starved the encoder on some drivers
+        Assert.DoesNotContain("scale_d3d11", fast);     // it starved the encoder on some drivers: never the first try
+        Assert.Contains("scale_d3d11=width=trunc(iw/2)*2:height=trunc(ih/2)*2:format=nv12", gpu);   // still on the card
+        Assert.DoesNotContain("hwdownload", gpu);
+        Assert.Contains("hwdownload", safe);            // the processor only after the card's ways gave no picture
         Assert.Contains("trunc(iw/2)*2", safe);
         Assert.Contains("scale=-2:1080", small);
+        Assert.Equal(3, Pulse.Core.Clips.ReplayRecorder.MaxVideoLevel(e));
+    }
+
+    [Fact]
+    public void A_chosen_size_is_resized_on_the_graphics_card_not_the_processor()
+    {
+        var amd = new Pulse.Core.Clips.Encoder("h264_amf", "h264", "AMD", true);
+        var a = Pulse.Core.Clips.ReplayRecorder.Arguments(new Pulse.Core.Clips.ClipSettings { Resolution = "1080" }, amd, null, null);
+        Assert.Contains("scale_d3d11=width=-2:height=1080:format=nv12", a);
+        Assert.DoesNotContain("hwdownload", a);
+        // Intel and the CPU encoder keep their steps
+        var qsv = new Pulse.Core.Clips.Encoder("h264_qsv", "h264", "Intel", true);
+        Assert.Contains("hwmap=derive_device=qsv", Pulse.Core.Clips.ReplayRecorder.Arguments(new Pulse.Core.Clips.ClipSettings { Resolution = "native" }, qsv, null, null));
+        Assert.Contains("scale=-2:1080", Pulse.Core.Clips.ReplayRecorder.Arguments(new Pulse.Core.Clips.ClipSettings { Resolution = "native" }, qsv, null, null, videoLevel: 2));
     }
 
     [Fact]
