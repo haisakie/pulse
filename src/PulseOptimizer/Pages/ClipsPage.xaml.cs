@@ -33,6 +33,19 @@ public class ClipVm : Observable
     }
     public string Info { get; init; }
 
+    /// <summary>The day heading the card sits under: "Today", "Yesterday", "Monday", or "November 28".</summary>
+    public string Day
+    {
+        get
+        {
+            var d = Clip.Created.Date; var today = DateTime.Today;
+            if (d == today) return Loc.T("Today");
+            if (d == today.AddDays(-1)) return Loc.T("Yesterday");
+            if (d > today.AddDays(-7)) return CultureInfo.CurrentCulture.DateTimeFormat.GetDayName(d.DayOfWeek);
+            return d.Year == today.Year ? d.ToString("MMMM d", CultureInfo.CurrentCulture) : d.ToString("MMMM d, yyyy", CultureInfo.CurrentCulture);
+        }
+    }
+
     ImageSource _gameIcon;
     bool _gameIconAsked;
     /// <summary>The game's own icon, found in the background the first time a card shows it.</summary>
@@ -947,7 +960,16 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         _shown = shown;
         _visible = Math.Max(PageSize, Math.Min(_visible, shown.Count));
         _cards = new System.Collections.ObjectModel.ObservableCollection<ClipVm>(shown.Take(_visible));
-        ClipGrid.ItemsSource = _cards;
+        // Newest or oldest first: under day headings. Largest first: one grid.
+        bool byDay = _sort != "big";
+        ClipGrid.ItemsPanel = byDay ? DayPanels : WrapPanels;
+        if (byDay)
+        {
+            var cv = new System.Windows.Data.CollectionViewSource { Source = _cards };
+            cv.GroupDescriptions.Add(new System.Windows.Data.PropertyGroupDescription(nameof(ClipVm.Day)));
+            ClipGrid.ItemsSource = cv.View;
+        }
+        else ClipGrid.ItemsSource = _cards;
         ClipGrid.Visibility = shown.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         LibraryNoMatch.Visibility = _allClips.Count > 0 && shown.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -2569,6 +2591,72 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
 
     /// <summary>Fit as many cards as the width allows (each at least 260 wide), all the same size, 16:9 pictures.</summary>
     double _scrollBarW = 12, _fitW = -1;
+
+    static readonly ItemsPanelTemplate DayPanels = new(new FrameworkElementFactory(typeof(StackPanel)));
+    static readonly ItemsPanelTemplate WrapPanels = new(new FrameworkElementFactory(typeof(WrapPanel)));
+
+    /// <summary>Rounds the card's picture to its corners (WPF's ClipToBounds is square).</summary>
+    void CardClip_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (sender is Border b) b.Clip = new RectangleGeometry(new Rect(e.NewSize), 15, 15);
+    }
+
+    // Hover scrubbing: the card shows the frame of the clip under the mouse, from the clip's filmstrip (16 frames
+    // across the clip, the same one the editor's timeline uses). A missing filmstrip is made once, one at a time.
+    readonly Dictionary<string, ImageSource> _strips = new(StringComparer.OrdinalIgnoreCase);
+    readonly HashSet<string> _stripAsked = new(StringComparer.OrdinalIgnoreCase);
+    static readonly SemaphoreSlim StripGate = new(1, 1);
+    const int StripFrames = 16;
+
+    void Card_Move(object sender, MouseEventArgs e)
+    {
+        if (sender is not Border card || card.Tag is not ClipVm vm || vm.Clip == null || vm.Selecting) return;
+        var scrub = FindNamed<System.Windows.Shapes.Rectangle>(card, "Scrub");
+        var bar = FindNamed<Border>(card, "ScrubBar");
+        if (scrub == null || bar == null) return;
+        double w = Math.Max(1, card.ActualWidth), f = Math.Clamp(e.GetPosition(card).X / w, 0, 0.9999);
+        bar.Width = f * w;
+        var path = vm.Clip.Path;
+        if (!_strips.TryGetValue(path, out var img))
+        {
+            var file = ClipLibrary.StripFor(path);
+            if (File.Exists(file) && File.GetLastWriteTimeUtc(file) >= File.GetLastWriteTimeUtc(path)) _strips[path] = img = LoadImage(file);
+            else if (_stripAsked.Add(path) && vm.Clip.Seconds > 0) _ = MakeStrip(path, vm.Clip.Seconds);
+        }
+        if (img == null) return;
+        int i = (int)(f * StripFrames);
+        if (scrub.Fill is not ImageBrush brush || brush.ImageSource != img)
+            scrub.Fill = brush = new ImageBrush(img) { Stretch = Stretch.UniformToFill, ViewboxUnits = BrushMappingMode.RelativeToBoundingBox };
+        brush.Viewbox = new Rect(i / (double)StripFrames, 0, 1.0 / StripFrames, 1);
+        scrub.Opacity = 1;
+    }
+
+    async Task MakeStrip(string path, double seconds)
+    {
+        await StripGate.WaitAsync();
+        try { await ClipLibrary.Filmstrip(path, seconds, StripFrames); }
+        catch { }
+        finally { StripGate.Release(); }
+    }
+
+    void Card_Leave(object sender, MouseEventArgs e)
+    {
+        if (sender is not Border card) return;
+        if (FindNamed<System.Windows.Shapes.Rectangle>(card, "Scrub") is { } scrub) scrub.Opacity = 0;
+        if (FindNamed<Border>(card, "ScrubBar") is { } bar) bar.Width = 0;
+    }
+
+    static T FindNamed<T>(DependencyObject root, string name) where T : FrameworkElement
+    {
+        int n = VisualTreeHelper.GetChildrenCount(root);
+        for (int i = 0; i < n; i++)
+        {
+            var c = VisualTreeHelper.GetChild(root, i);
+            if (c is T t && t.Name == name) return t;
+            if (FindNamed<T>(c, name) is { } found) return found;
+        }
+        return null;
+    }
 
     void FitCards(double width)
     {

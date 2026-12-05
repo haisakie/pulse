@@ -238,7 +238,7 @@ public static class ClipLibrary
         Directory.CreateDirectory(System.IO.Path.GetDirectoryName(strip)!);
         // Slightly fewer frames per second than needed so the tile always fills before the clip ends.
         var rate = (frames / Math.Max(seconds, 1) * 0.98).ToString("0.#####", CultureInfo.InvariantCulture);
-        var (code, _) = await Ffmpeg.Run($"-hide_banner -loglevel error -y -i \"{clip}\" -an -vf fps={rate},{SquarePixels},scale=160:-2,tile={frames}x1 -frames:v 1 -q:v 5 \"{strip}\"", timeoutMs: 60_000);
+        var (code, _) = await Ffmpeg.Run($"-hide_banner -loglevel error -y -i \"{clip}\" -an -vf fps={rate},{SquarePixels},scale=320:-2,tile={frames}x1 -frames:v 1 -q:v 5 \"{strip}\"", timeoutMs: 60_000);
         return code == 0 && File.Exists(strip) ? strip : null;
     }
 

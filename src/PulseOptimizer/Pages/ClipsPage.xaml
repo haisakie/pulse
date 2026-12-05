@@ -573,38 +573,72 @@
                            Text="No clips yet. Start a game and press the hotkey after a good moment."/>
                 <ItemsControl x:Name="ClipGrid" Visibility="Collapsed" Margin="0,0,-18,0">
                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <!-- Newest or oldest first: clips sit under the day they were saved (Today, Yesterday, Monday…) -->
+                    <ItemsControl.GroupStyle>
+                        <GroupStyle>
+                            <GroupStyle.HeaderTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" Margin="0,6,0,14">
+                                        <Border Width="4" Height="16" CornerRadius="2" Background="{StaticResource AccentGradient}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                        <Border Margin="10,0,0,0" Padding="8,2" CornerRadius="9" Background="{StaticResource Surface2Brush}" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding ItemCount}" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource TextDimBrush}"/>
+                                        </Border>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </GroupStyle.HeaderTemplate>
+                            <GroupStyle.Panel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></GroupStyle.Panel>
+                            <GroupStyle.ContainerStyle>
+                                <Style TargetType="GroupItem"><Setter Property="Margin" Value="0,0,0,10"/></Style>
+                            </GroupStyle.ContainerStyle>
+                        </GroupStyle>
+                    </ItemsControl.GroupStyle>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border x:Name="CardBd" Width="{DynamicResource ClipCardW}" Margin="0,0,18,18" CornerRadius="14" ClipToBounds="True" Cursor="Hand"
-                                    Background="{StaticResource CardFill}" BorderBrush="{StaticResource EdgeBrush}" BorderThickness="1"
-                                    MouseLeftButtonUp="Clip_Click" Tag="{Binding}" RenderTransformOrigin="0.5,0.5">
+                            <!-- A poster: the picture fills the card, the title sits on it. Hover to scrub through the clip. -->
+                            <Border x:Name="CardBd" Width="{DynamicResource ClipCardW}" Height="{DynamicResource ClipThumbH}" Margin="0,0,18,18" CornerRadius="16" Cursor="Hand"
+                                    Background="#0B0B0E" BorderBrush="{StaticResource EdgeBrush}" BorderThickness="1"
+                                    MouseLeftButtonUp="Clip_Click" MouseMove="Card_Move" MouseLeave="Card_Leave" Tag="{Binding}" RenderTransformOrigin="0.5,0.5">
                                 <Border.RenderTransform><TranslateTransform x:Name="CardLift"/></Border.RenderTransform>
-                                <StackPanel>
-                                    <!-- Picture with the length in the corner; the card's tools show on hover -->
-                                    <Grid Height="{DynamicResource ClipThumbH}" Background="#0B0B0E">
+                                <Border CornerRadius="15" SizeChanged="CardClip_SizeChanged">
+                                    <Grid>
                                         <Image x:Name="Thumb" Source="{Binding Image}" Stretch="UniformToFill" RenderTransformOrigin="0.5,0.5">
                                             <Image.RenderTransform><ScaleTransform x:Name="ThumbZoom"/></Image.RenderTransform>
                                         </Image>
+                                        <!-- the scrub preview: a frame of the clip under the mouse -->
+                                        <Rectangle x:Name="Scrub" Opacity="0" IsHitTestVisible="False"/>
                                         <Border IsHitTestVisible="False">
                                             <Border.Background>
                                                 <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                    <GradientStop Color="#00000000" Offset="0.55"/>
-                                                    <GradientStop Color="#99000000" Offset="1"/>
+                                                    <GradientStop Color="#59000000" Offset="0"/>
+                                                    <GradientStop Color="#00000000" Offset="0.28"/>
+                                                    <GradientStop Color="#00000000" Offset="0.42"/>
+                                                    <GradientStop Color="#E6050508" Offset="1"/>
                                                 </LinearGradientBrush>
                                             </Border.Background>
                                         </Border>
-                                        <Border x:Name="PlayHint" Width="54" Height="54" CornerRadius="27" Background="#E68B5CF6" Opacity="0"
+                                        <Border x:Name="PlayHint" Width="46" Height="46" CornerRadius="23" Background="#E68B5CF6" Opacity="0" IsHitTestVisible="False"
                                                 HorizontalAlignment="Center" VerticalAlignment="Center">
-                                            <ui:LineIcon Kind="play" Width="22" Height="22" Foreground="White" Margin="3,0,0,0" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            <ui:LineIcon Kind="play" Width="18" Height="18" Foreground="White" Margin="3,0,0,0" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                         </Border>
-                                        <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="10" CornerRadius="6" Padding="8,3,8,4" Background="#CC0B0B0E"
-                                                Visibility="{Binding HasDuration, Converter={StaticResource BoolToVis}}">
-                                            <TextBlock Text="{Binding Duration}" FontSize="12.5" FontWeight="SemiBold" Foreground="White"/>
-                                        </Border>
-                                        <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10" CornerRadius="7" Padding="7,4" Background="#CC0B0B0E"
-                                                Visibility="{Binding Clip.Favorite, Converter={StaticResource BoolToVis}}">
-                                            <TextBlock Text="&#xE735;" Style="{StaticResource IconText}" FontSize="12" Foreground="#F5C451"/>
-                                        </Border>
+                                        <!-- top left: the game, favorite, auto -->
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10">
+                                            <Border Width="26" Height="26" CornerRadius="8" BorderBrush="#40FFFFFF" BorderThickness="1" Visibility="{Binding HasGameIcon}">
+                                                <Border.Background><ImageBrush ImageSource="{Binding GameIcon}" Stretch="UniformToFill"/></Border.Background>
+                                            </Border>
+                                            <Border Height="22" CornerRadius="11" Padding="7,0" Margin="6,0,0,0" Background="#CC0B0B0E" VerticalAlignment="Center"
+                                                    Visibility="{Binding Clip.Favorite, Converter={StaticResource BoolToVis}}">
+                                                <TextBlock Text="&#xE735;" Style="{StaticResource IconText}" FontSize="11" Foreground="#F5C451" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <Border Height="22" CornerRadius="11" Padding="7,0" Margin="6,0,0,0" Background="#CC0B0B0E" VerticalAlignment="Center"
+                                                    Visibility="{Binding Clip.Auto, Converter={StaticResource BoolToVis}}" ToolTip="Clipped automatically">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="&#xE945;" Style="{StaticResource IconText}" FontSize="11" Foreground="{StaticResource WarnBrush}" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="Auto" FontSize="11" FontWeight="SemiBold" Foreground="White" Margin="5,0,0,0" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </StackPanel>
+                                        <!-- the card's tools, on hover -->
                                         <StackPanel x:Name="CardTools" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" Opacity="0"
                                                     Visibility="{Binding DeleteVisibility}">
                                             <Button Style="{StaticResource IconButton}" Background="#CC0B0B0E" Tag="{Binding}" Click="CardRename_Click" ToolTip="Rename" Margin="0,0,4,0">
@@ -624,27 +658,22 @@
                                                 Background="{Binding CheckBrush}" Visibility="{Binding SelectVisibility}">
                                             <TextBlock Text="&#xE73E;" Style="{StaticResource IconText}" FontSize="11" Foreground="#0B0B0E" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding CheckVisibility}"/>
                                         </Border>
-                                    </Grid>
-                                    <!-- The game's icon, the title (the play, "3K", or the game), then size and when -->
-                                    <Grid Margin="14,13,14,15">
-                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                        <Border Width="34" Height="34" CornerRadius="9" Margin="0,0,12,0" VerticalAlignment="Center" Visibility="{Binding HasGameIcon}">
-                                            <Border.Background><ImageBrush ImageSource="{Binding GameIcon}" Stretch="UniformToFill"/></Border.Background>
-                                        </Border>
-                                        <Border Width="34" Height="34" CornerRadius="9" Margin="0,0,12,0" VerticalAlignment="Center" Background="{StaticResource IconTileFill}"
-                                                BorderBrush="{StaticResource EdgeBrush}" BorderThickness="1" Visibility="{Binding NoGameIcon}">
-                                            <ui:LineIcon Kind="clips" Width="16" Height="16" Foreground="{StaticResource TextDimBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                        </Border>
-                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                            <StackPanel Orientation="Horizontal">
-                                                <TextBlock Text="&#xE945;" Style="{StaticResource IconText}" FontSize="12" Foreground="{StaticResource WarnBrush}" Margin="0,0,6,0" VerticalAlignment="Center"
-                                                           Visibility="{Binding Clip.Auto, Converter={StaticResource BoolToVis}}" ToolTip="Clipped automatically"/>
-                                                <TextBlock Text="{Binding Clip.Heading}" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis"/>
+                                        <!-- bottom: title, details, length -->
+                                        <Grid VerticalAlignment="Bottom" Margin="14,0,12,12" IsHitTestVisible="False">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                            <StackPanel VerticalAlignment="Bottom">
+                                                <TextBlock Text="{Binding Clip.Heading}" FontWeight="SemiBold" FontSize="15.5" Foreground="White" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="{Binding Info}" FontSize="12" Foreground="#C8FFFFFF" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
                                             </StackPanel>
-                                            <TextBlock Text="{Binding Info}" FontSize="12.5" Foreground="{StaticResource TextDimBrush}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
-                                        </StackPanel>
+                                            <Border Grid.Column="1" VerticalAlignment="Bottom" Margin="10,0,0,1" CornerRadius="7" Padding="7,2,7,3" Background="#B30B0B0E"
+                                                    BorderBrush="#26FFFFFF" BorderThickness="1" Visibility="{Binding HasDuration, Converter={StaticResource BoolToVis}}">
+                                                <TextBlock x:Name="DurText" Text="{Binding Duration}" FontSize="12" FontWeight="SemiBold" Foreground="White"/>
+                                            </Border>
+                                        </Grid>
+                                        <!-- where the scrub is in the clip -->
+                                        <Border x:Name="ScrubBar" Height="3" HorizontalAlignment="Left" VerticalAlignment="Bottom" Width="0" Background="{StaticResource AccentGradient}" IsHitTestVisible="False"/>
                                     </Grid>
-                                </StackPanel>
+                                </Border>
                             </Border>
                             <DataTemplate.Triggers>
                                 <Trigger SourceName="CardBd" Property="IsMouseOver" Value="True">
@@ -653,8 +682,8 @@
                                         <DoubleAnimation Storyboard.TargetName="PlayHint" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.18"/>
                                         <DoubleAnimation Storyboard.TargetName="CardTools" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.18"/>
                                         <DoubleAnimation Storyboard.TargetName="CardLift" Storyboard.TargetProperty="Y" To="-4" Duration="0:0:0.35"><DoubleAnimation.EasingFunction><ui:SpringEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
-                                        <DoubleAnimation Storyboard.TargetName="ThumbZoom" Storyboard.TargetProperty="ScaleX" To="1.04" Duration="0:0:0.5"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
-                                        <DoubleAnimation Storyboard.TargetName="ThumbZoom" Storyboard.TargetProperty="ScaleY" To="1.04" Duration="0:0:0.5"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetName="ThumbZoom" Storyboard.TargetProperty="ScaleX" To="1.05" Duration="0:0:0.6"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetName="ThumbZoom" Storyboard.TargetProperty="ScaleY" To="1.05" Duration="0:0:0.6"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
                                     </Storyboard></BeginStoryboard></Trigger.EnterActions>
                                     <Trigger.ExitActions><BeginStoryboard><Storyboard>
                                         <DoubleAnimation Storyboard.TargetName="PlayHint" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.2"/>
@@ -666,7 +695,6 @@
                                 </Trigger>
                             </DataTemplate.Triggers>
                         </DataTemplate>
-
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
                 </StackPanel>
