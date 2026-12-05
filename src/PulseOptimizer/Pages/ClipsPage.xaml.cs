@@ -1291,13 +1291,14 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         var title = LinkTitle(clip, from, to);
         var game = clip.Game ?? "";
         var thumb = ClipLibrary.ThumbFor(clip.Path);
+        var clipPath = clip.Path;
         var author = S.LinkAuthor;
         _upTask = Task.Run(async () =>
         {
             try
             {
                 var (w, h) = await ClipLibrary.VideoSize(file);
-                var link = await ClipLinks.Share(file, thumb, title, game, w, h, seconds, new Progress<double>(p => _upProgress = p), cts.Token, null, author);
+                var link = await ClipLinks.Share(file, thumb, title, game, w, h, seconds, new Progress<double>(p => _upProgress = p), cts.Token, null, author, clipPath);
                 link.From = from; link.To = to; link.Unshared = true; link.MadeUtc = DateTime.UtcNow;
                 await Dispatcher.InvokeAsync(() => { S.Links[name] = link; TweakEngine.Save(); });
                 return link;
@@ -1828,7 +1829,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
                 steps[1].Detail = Loc.T("Link copied");
                 MainWindow.Instance.Toast(Loc.T("Link copied. It plays as soon as the upload finishes."), ToastKind.Success);
             });
-            var link = await ClipLinks.Share(file, ClipLibrary.ThumbFor(clip.Path), title, clip.Game ?? "", w, h, seconds, progress, cancel.Token, Ready, S.LinkAuthor);
+            var link = await ClipLinks.Share(file, ClipLibrary.ThumbFor(clip.Path), title, clip.Game ?? "", w, h, seconds, progress, cancel.Token, Ready, S.LinkAuthor, clip.Path);
             MainWindow.Instance.AllowStepStop(null); // the link exists now
             link.From = from; link.To = to;
             S.Links[key] = link;
@@ -1907,7 +1908,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
                 CopyLink(url);
                 MainWindow.Instance.Toast(Loc.T("Link copied. It plays as soon as the upload finishes."), ToastKind.Success);
             });
-            var link = await ClipLinks.Share(file, ClipLibrary.ThumbFor(clip.Path), LinkTitle(clip, 0, 0), clip.Game ?? "", w, h, seconds, progress, default, Ready, S.LinkAuthor);
+            var link = await ClipLinks.Share(file, ClipLibrary.ThumbFor(clip.Path), LinkTitle(clip, 0, 0), clip.Game ?? "", w, h, seconds, progress, default, Ready, S.LinkAuthor, clip.Path);
             link.From = 0; link.To = 0;
             S.Links[key] = link;
             TweakEngine.Save();

@@ -48,7 +48,7 @@ public static class InstantLinks
             // Your name for the clip first (it can be named while the link is being made), then the play, then the game.
             var title = S.Names.TryGetValue(key, out var named) && named is { Length: > 0 } ? named
                 : S.Titles.TryGetValue(key, out var t) ? t : ClipFile.GameOf(key);
-            var link = await ClipLinks.Share(file, ClipLibrary.ThumbFor(clip), title, ClipFile.GameOf(Path.GetFileNameWithoutExtension(clip)), w, h, seconds, author: S.LinkAuthor);
+            var link = await ClipLinks.Share(file, ClipLibrary.ThumbFor(clip), title, ClipFile.GameOf(Path.GetFileNameWithoutExtension(clip)), w, h, seconds, author: S.LinkAuthor, source: clip);
             link.Unshared = true;
             link.MadeUtc = DateTime.UtcNow;
             System.Windows.Application.Current?.Dispatcher.Invoke(() =>

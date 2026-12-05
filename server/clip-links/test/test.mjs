@@ -40,7 +40,7 @@ async function upload(file, meta = {}, ip) {
 }
 
 // ── Start, parts, complete ──
-const { s, parts } = await upload(mp4, { title: "Ace on <Bind>", game: "VALORANT", width: 1920, height: 1080, seconds: 12.4 });
+const { s, parts } = await upload(mp4, { title: "Ace on <Bind>", game: "VALORANT", width: 1920, height: 1080, seconds: 12.4, map: "Bind", agent: "Jett", mode: "Competitive", kills: 5, author: "x_x" });
 assert.match(s.id, /^[A-Za-z0-9]{8}$/);
 assert.ok(s.token.length >= 32);
 assert.equal(parts.length, 3);
@@ -107,6 +107,19 @@ assert.ok(html.includes("Ace on &lt;Bind&gt; - Clipped VALORANT with Vanta"), "M
   assert.equal(o.title, "🔥 Ace on <Bind> - Clipped VALORANT with Vanta");
   assert.ok(o.provider_name.startsWith("Vanta"));
   assert.equal((await call("/oembed?url=nope")).status, 404);
+}
+
+// ── The page people open: views (not bots), map and agent, the Vanta badge ──
+{
+  const human = { headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131" } };
+  await call(`/c/${s.id}`, human);
+  const page2 = await (await call(`/c/${s.id}`, human)).text();
+  assert.ok(page2.includes("2 views"), "two people opened it (Discord's bot doesn't count)");
+  for (const chip of ["VALORANT", "Bind", "Jett", "Competitive"]) assert.ok(page2.includes(`<span class="chip">${chip}</span>`), chip);
+  assert.ok(page2.includes("Clipped with Vanta</a>"), "the badge on the player");
+  assert.ok(page2.includes("Ace in this clip"));
+  assert.match(page2, /<meta property="og:description" content="x_x · VALORANT · Bind · Jett · Ace · Clipped with Vanta">/);
+  assert.ok(page2.includes("x_x clipped this with Vanta."));
 }
 
 // ── The embed copy: Discord gets the small 1280-wide video, the page keeps the full one ──
