@@ -2565,8 +2565,8 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         NavItems.Children.Clear();
         void Section(string title, bool first = false) => NavItems.Children.Add(new TextBlock
         {
-            Text = Loc.T(title), FontSize = 12.5, FontWeight = FontWeights.SemiBold,
-            Foreground = (Brush)FindResource("TextFaintBrush"), Margin = new Thickness(12, first ? 2 : 20, 0, 8),
+            Text = Loc.T(title).ToUpper(CultureInfo.CurrentCulture), FontSize = 11, FontWeight = FontWeights.SemiBold,
+            Foreground = (Brush)FindResource("TextFaintBrush"), Margin = new Thickness(12, first ? 2 : 22, 0, 8),
         });
         Section("Library", first: true);
         NavItem("all", "", "All clips", _allClips.Count);
@@ -2579,7 +2579,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         if (games.Count > 0)
         {
             Section("Games");
-            foreach (var g in games) NavItem("game:" + g.Key, "", g.Key, g.Count(), translate: false);
+            foreach (var g in games) NavItem("game:" + g.Key, "", g.Key, g.Count(), translate: false, game: g.Key);
         }
         Section("Recording");
         NavItem("settings", "", "Clip settings", -1);
@@ -2591,19 +2591,19 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
     {
         bool on = key == _view;
         var g = new Grid();
-        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(32) });
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(30) });
         g.ColumnDefinitions.Add(new ColumnDefinition());
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var glyphText = new TextBlock
         {
             Text = glyph, FontFamily = (FontFamily)FindResource("IconFont"), FontSize = 14, VerticalAlignment = VerticalAlignment.Center,
-            Foreground = (Brush)FindResource(on ? "AccentBrush" : "TextDimBrush"),
+            Foreground = (Brush)FindResource(on ? "AccentLineBrush" : "TextDimBrush"),
         };
         g.Children.Add(glyphText);
         // Games show their own icon (found in the background), not a generic controller.
         if (game != null)
         {
-            var icon = new Border { Width = 20, Height = 20, CornerRadius = new CornerRadius(5), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
+            var icon = new Border { Width = 20, Height = 20, CornerRadius = new CornerRadius(6), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
             g.Children.Add(icon);
             _ = Task.Run(() => Pulse.Core.Games.GameIcons.For(game)).ContinueWith(task =>
             {
@@ -2615,26 +2615,36 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         }
         var t = new TextBlock
         {
-            Text = translate ? Loc.T(title) : title, FontSize = 14, FontWeight = on ? FontWeights.SemiBold : FontWeights.Normal, TextTrimming = TextTrimming.CharacterEllipsis,
+            Text = translate ? Loc.T(title) : title, FontSize = 13.5, FontWeight = on ? FontWeights.SemiBold : FontWeights.Normal, TextTrimming = TextTrimming.CharacterEllipsis,
             Foreground = (Brush)FindResource(on ? "TextBrush" : "TextDimBrush"), VerticalAlignment = VerticalAlignment.Center,
         };
         Grid.SetColumn(t, 1);
         g.Children.Add(t);
         if (count >= 0)
         {
-            var c = new TextBlock { Text = count.ToString(CultureInfo.CurrentCulture), FontSize = 12.5, Foreground = (Brush)FindResource("TextFaintBrush"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
+            // the count in a small pill, accent when selected
+            var c = new Border
+            {
+                CornerRadius = new CornerRadius(8), Padding = new Thickness(7, 1, 7, 2), Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
+                Background = on ? (Brush)FindResource("AccentGradient") : (Brush)FindResource("Surface2Brush"),
+                Child = new TextBlock { Text = count.ToString(CultureInfo.CurrentCulture), FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = on ? Brushes.White : (Brush)FindResource("TextFaintBrush") },
+            };
             Grid.SetColumn(c, 2);
             g.Children.Add(c);
         }
+        // selected: a soft accent fill with a gradient bar on the left edge
+        var bar = new Border { Width = 3, CornerRadius = new CornerRadius(2), Margin = new Thickness(-12, 3, 0, 3), HorizontalAlignment = HorizontalAlignment.Left, Background = (Brush)FindResource("AccentGradient"), Visibility = on ? Visibility.Visible : Visibility.Collapsed };
+        Grid.SetColumnSpan(bar, 3);
+        g.Children.Add(bar);
         var row = new Border
         {
-            CornerRadius = new CornerRadius(10), Padding = new Thickness(12, 9, 12, 9), Margin = new Thickness(0, 1, 0, 1), Cursor = Cursors.Hand, Child = g,
+            CornerRadius = new CornerRadius(10), Padding = new Thickness(12, 8, 10, 8), Margin = new Thickness(0, 1, 0, 1), Cursor = Cursors.Hand, Child = g,
             Background = on ? (Brush)FindResource("AccentSoftBrush") : Brushes.Transparent, ToolTip = translate ? null : title,
         };
         if (!on)
         {
-            row.MouseEnter += (_, _) => row.Background = (Brush)FindResource("Surface2Brush");
-            row.MouseLeave += (_, _) => row.Background = Brushes.Transparent;
+            row.MouseEnter += (_, _) => { row.Background = (Brush)FindResource("Surface2Brush"); t.Foreground = (Brush)FindResource("TextBrush"); };
+            row.MouseLeave += (_, _) => { row.Background = Brushes.Transparent; t.Foreground = (Brush)FindResource("TextDimBrush"); };
         }
         row.MouseLeftButtonUp += (_, _) => SelectView(key);
         NavItems.Children.Add(row);
@@ -2749,7 +2759,10 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
 
     void StartPlayBar(TimeSpan length)
     {
-        if (_previewCard == null || FindNamed<Border>(_previewCard, "PlayBar")?.RenderTransform is not ScaleTransform st || length <= TimeSpan.Zero) return;
+        if (_previewCard == null || FindNamed<Border>(_previewCard, "PlayBar") is not { } bar || length <= TimeSpan.Zero) return;
+        // its own transform: the one from the card's template is frozen and can't be animated
+        var st = new ScaleTransform(0, 1);
+        bar.RenderTransform = st;
         st.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0, 1, length));
     }
 
@@ -2758,7 +2771,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         _previewDelay?.Stop();
         var card = _previewCard;
         _previewCard = null;
-        if (card != null && FindNamed<Border>(card, "PlayBar")?.RenderTransform is ScaleTransform st)
+        if (card != null && FindNamed<Border>(card, "PlayBar")?.RenderTransform is ScaleTransform { IsFrozen: false } st)
         {
             double now = st.ScaleX;
             st.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(now, 0, TimeSpan.FromSeconds(0.2)));
