@@ -6683,5 +6683,17 @@
  "Stays open while you point at it": "Sigue abierto mientras lo señalas",
  "Save copy with your sound mix": "Guardar copia con tu mezcla de sonido",
  "Each sound in this clip: mute it or set its volume": "Cada sonido del clip: siléncialo o ajusta su volumen",
- "Audio (mixed)": "Audio (mezclado)"
+ "Audio (mixed)": "Audio (mezclado)",
+ "No clip yet": "Aún no hay clips",
+ "Clip something first, then press it again.": "Graba un clip primero y vuelve a pulsarlo.",
+ "Paste it anywhere: it plays right in Discord.": "Pégalo donde quieras: se reproduce en Discord.",
+ "Getting your link…": "Preparando tu enlace…",
+ "It's copied as soon as it's ready.": "Se copia en cuanto esté listo.",
+ "Keep playing: it's copied in a second.": "Sigue jugando: se copia en un segundo.",
+ "It plays as soon as the upload finishes.": "Se reproduce en cuanto termine de subirse.",
+ "Couldn't make the link": "No se pudo crear el enlace",
+ "No video encoder found.": "No se encontró un codificador de vídeo.",
+ "Copy link": "Copiar enlace",
+ "Copy link hotkey": "Atajo para copiar enlace",
+ "Copies a link to your newest clip without leaving the game. Paste it in Discord: it plays as soon as it's uploaded.": "Copia un enlace a tu último clip sin salir del juego. Pégalo en Discord: se reproduce en cuanto se sube."
 }
