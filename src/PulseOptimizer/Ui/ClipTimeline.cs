@@ -34,7 +34,7 @@ public class ClipTimeline : FrameworkElement
     public List<double> Markers { get => _markers; set { _markers = value ?? new(); InvalidateVisual(); } }
 
     List<(double T, string Kind)> _moments = new();
-    const double LaneTop = StripTop + StripH + 6, LaneH = 18;
+    const double LaneTop = StripTop + StripH + 7, LaneH = 22;
 
     /// <summary>Kills and deaths in the clip (seconds, "kill"/"death"), drawn in a lane under the filmstrip.</summary>
     public List<(double T, string Kind)> Moments
@@ -48,12 +48,15 @@ public class ClipTimeline : FrameworkElement
         }
     }
 
-    static readonly Brush KillFill = Freeze(new SolidColorBrush(Color.FromRgb(0x10, 0xB9, 0x81)));
-    static readonly Brush DeathFill = Freeze(new SolidColorBrush(Color.FromRgb(0xEF, 0x44, 0x44)));
-    static readonly Brush BadgeShadow = Freeze(new SolidColorBrush(Color.FromArgb(0x66, 0, 0, 0)));
-    static readonly Pen BadgeRing = FreezePen(new Pen(new SolidColorBrush(Color.FromArgb(0x40, 0xFF, 0xFF, 0xFF)), 1));
-    static readonly Pen KillLine = FreezePen(new Pen(new SolidColorBrush(Color.FromArgb(0xE6, 0x34, 0xD3, 0x99)), 2));
-    static readonly Pen DeathLine = FreezePen(new Pen(new SolidColorBrush(Color.FromArgb(0xE6, 0xF8, 0x71, 0x71)), 2));
+    // Kill colours climb with the streak: a first kill is green, then cyan, violet, amber, and an ace burns pink-red.
+    static readonly Color[] StreakColors =
+    {
+        Color.FromRgb(0x34, 0xD3, 0x99), Color.FromRgb(0x22, 0xD3, 0xEE), Color.FromRgb(0xA7, 0x8B, 0xFA),
+        Color.FromRgb(0xFB, 0xBF, 0x24), Color.FromRgb(0xFB, 0x71, 0x85),
+    };
+    static readonly Color DeathColor = Color.FromRgb(0xF4, 0x3F, 0x5E);
+    static readonly Brush ChipBack = Freeze(new SolidColorBrush(Color.FromRgb(0x12, 0x13, 0x19)));
+    static readonly Brush ChipShadow = Freeze(new SolidColorBrush(Color.FromArgb(0x80, 0, 0, 0)));
     static Brush Freeze(Brush b) { b.Freeze(); return b; }
     static Pen FreezePen(Pen p) { p.Freeze(); return p; }
 
@@ -141,45 +144,51 @@ public class ClipTimeline : FrameworkElement
             dc.DrawGeometry(amber, null, g);
         }
 
-        // Kills and deaths: a thin coloured line through the filmstrip at the exact moment, and a small badge under it
-        // (crosshair for a kill, cross for a death; a quick multi-kill is one badge with its count), like Medal's.
+        // Kills and deaths: a glowing line through the filmstrip at the exact moment, and a chip under it: a crosshair
+        // for a kill (coloured by how far into a streak it is, "2K", "3K"… "ACE" on the streak's last kill) and a
+        // skull for a death. Chips that would overlap are merged.
+        _chips.Clear();
         if (_moments.Count > 0)
         {
-            var glyph = new Pen(Brushes.White, 1.5) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }; glyph.Freeze();
-            var groups = new List<(double X, string Kind, int Count)>();
-            foreach (var (t, kind) in _moments.Where(x => x.T >= 0 && x.T <= Duration).OrderBy(x => x.T))
-            {
-                double x0 = X(t);
-                if (groups.Count > 0 && groups[^1].Kind == kind && x0 - groups[^1].X < 16) groups[^1] = (groups[^1].X, kind, groups[^1].Count + 1);
-                else groups.Add((x0, kind, 1));
-            }
-            var countFace = new Typeface((FontFamily)TryFindResource("UiFont") ?? new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
+            foreach (var c in Chips()) _chips.Add(c);
             double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
-            foreach (var (xm, kind, count) in groups)
+            var bold = new Typeface((FontFamily)TryFindResource("UiFont") ?? new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
+            for (int i = 0; i < _chips.Count; i++)
             {
-                bool kill = kind == "kill";
-                var fill = kill ? KillFill : DeathFill;
-                dc.DrawLine(kill ? KillLine : DeathLine, new Point(xm, StripTop + 3), new Point(xm, StripTop + StripH - 3));
-                FormattedText num = count > 1 ? new FormattedText(count.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture, FlowDirection.LeftToRight, countFace, 10.5, Brushes.White, dpi) : null;
-                double w = num == null ? 18 : 18 + num.Width + 4, h = 18, top = LaneTop;
-                var badge = new Rect(xm - w / 2, top, w, h);
-                dc.DrawRoundedRectangle(BadgeShadow, null, new Rect(badge.X, badge.Y + 1.5, badge.Width, badge.Height), h / 2, h / 2);
-                dc.DrawRoundedRectangle(fill, BadgeRing, badge, h / 2, h / 2);
-                double gx = badge.Left + 9, cy = top + h / 2;
-                if (kill)
+                var c = _chips[i];
+                bool hot = i == _hover;
+                var col = c.Color;
+                // the line through the picture: strong at the top, fading down, with a small notch on the edge
+                var fade = new LinearGradientBrush(Color.FromArgb(0xF0, col.R, col.G, col.B), Color.FromArgb(0x30, col.R, col.G, col.B), 90); fade.Freeze();
+                var line = new Pen(fade, hot ? 2.5 : 2); line.Freeze();
+                dc.DrawLine(line, new Point(c.X, StripTop + 2), new Point(c.X, StripTop + StripH - 2));
+                var notch = new SolidColorBrush(col); notch.Freeze();
+                var tri = new StreamGeometry();
+                using (var g = tri.Open())
                 {
-                    dc.DrawEllipse(null, glyph, new Point(gx, cy), 3.2, 3.2);
-                    dc.DrawLine(glyph, new Point(gx - 5.5, cy), new Point(gx - 3.2, cy));
-                    dc.DrawLine(glyph, new Point(gx + 3.2, cy), new Point(gx + 5.5, cy));
-                    dc.DrawLine(glyph, new Point(gx, cy - 5.5), new Point(gx, cy - 3.2));
-                    dc.DrawLine(glyph, new Point(gx, cy + 3.2), new Point(gx, cy + 5.5));
+                    g.BeginFigure(new Point(c.X - 4, StripTop), true, true);
+                    g.LineTo(new Point(c.X + 4, StripTop), true, false);
+                    g.LineTo(new Point(c.X, StripTop + 5), true, false);
                 }
-                else
-                {
-                    dc.DrawLine(glyph, new Point(gx - 3.2, cy - 3.2), new Point(gx + 3.2, cy + 3.2));
-                    dc.DrawLine(glyph, new Point(gx + 3.2, cy - 3.2), new Point(gx - 3.2, cy + 3.2));
-                }
-                if (num != null) dc.DrawText(num, new Point(gx + 7, cy - num.Height / 2));
+                tri.Freeze();
+                dc.DrawGeometry(notch, null, tri);
+
+                // the chip
+                FormattedText label = c.Label == null ? null : new FormattedText(c.Label, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, bold, 10.5, notch, dpi);
+                double h = LaneH - 2, w = label == null ? h + 2 : h + label.Width + 6, scale = hot ? 1.12 : 1;
+                var chip = new Rect(c.X - w / 2, LaneTop + 1, w, h);
+                dc.PushTransform(new ScaleTransform(scale, scale, c.X, chip.Top + h / 2));
+                var glow = new RadialGradientBrush(Color.FromArgb(hot ? (byte)0x90 : (byte)0x55, col.R, col.G, col.B), Color.FromArgb(0, col.R, col.G, col.B)); glow.Freeze();
+                dc.DrawEllipse(glow, null, new Point(c.X, chip.Top + h / 2), w / 2 + 10, h / 2 + 8);
+                dc.DrawRoundedRectangle(ChipShadow, null, new Rect(chip.X, chip.Y + 1.5, chip.Width, chip.Height), 7, 7);
+                var tint = new SolidColorBrush(Color.FromArgb(0x2E, col.R, col.G, col.B)); tint.Freeze();
+                var ring = new Pen(notch, 1.3); ring.Freeze();
+                dc.DrawRoundedRectangle(ChipBack, null, chip, 7, 7);
+                dc.DrawRoundedRectangle(tint, ring, chip, 7, 7);
+                double gx = chip.Left + h / 2 + 1, cy = chip.Top + h / 2;
+                if (c.Kill) DrawCrosshair(dc, gx, cy, col); else DrawSkull(dc, gx, cy, col);
+                if (label != null) dc.DrawText(label, new Point(gx + 8, cy - label.Height / 2));
+                dc.Pop();
             }
         }
 
@@ -188,6 +197,88 @@ public class ClipTimeline : FrameworkElement
         var head = new Pen(Brushes.White, 2); head.Freeze();
         dc.DrawLine(head, new Point(xp, RulerH - 2), new Point(xp, StripTop + StripH + 2));
         dc.DrawRoundedRectangle(Brushes.White, null, new Rect(xp - 6, RulerH - 8, 12, 10), 3, 3);
+    }
+
+    sealed record Chip(double X, double T, bool Kill, int Count, string Label, Color Color, string Tip);
+    readonly List<Chip> _chips = new();
+    int _hover = -1;
+
+    /// <summary>
+    /// The chips to draw: kills in a streak (each within 6 s of the last, no death between) climb in colour, and the
+    /// streak's last kill says "2K", "3K", "4K" or "ACE"; moments closer than a chip's width share one chip.
+    /// </summary>
+    List<Chip> Chips()
+    {
+        var list = _moments.Where(m => m.T >= 0 && m.T <= Duration).OrderBy(m => m.T).ToList();
+        var streak = new int[list.Count];
+        var streakLen = new int[list.Count];
+        int run = 0, start = 0;
+        for (int i = 0; i < list.Count; i++)
+        {
+            if (list[i].Kind != "kill") { run = 0; continue; }
+            bool goesOn = run > 0 && list[i].T - list[i - 1].T <= 6;
+            if (!goesOn) { run = 0; start = i; }
+            streak[i] = ++run;
+            for (int j = start; j <= i; j++) streakLen[j] = run;
+        }
+        var chips = new List<Chip>();
+        for (int i = 0; i < list.Count; i++)
+        {
+            var (t, kind) = list[i];
+            bool kill = kind == "kill";
+            double x = X(t);
+            int n = kill ? streak[i] : 1;
+            var col = kill ? StreakColors[Math.Min(n, StreakColors.Length) - 1] : DeathColor;
+            bool last = kill && n == streakLen[i] && n > 1;
+            string label = last ? (n >= 5 ? "ACE" : n + "K") : null;
+            string when = Label(t);
+            string tip = kill ? (label != null ? $"{label} · {when}" : n > 1 ? $"Kill {n} · {when}" : $"Kill · {when}") : $"Death · {when}";
+            // merge with the previous chip when they'd overlap (same kind only)
+            if (chips.Count > 0 && chips[^1].Kill == kill && x - chips[^1].X < 22)
+            {
+                var p = chips[^1];
+                chips[^1] = p with { Count = p.Count + 1, Color = col, Label = label ?? (kill ? (p.Count + 1) + "×" : (p.Count + 1) + "×"), Tip = p.Tip + "\n" + tip };
+                continue;
+            }
+            chips.Add(new Chip(x, t, kill, 1, label, col, tip));
+        }
+        return chips;
+    }
+
+    static void DrawCrosshair(DrawingContext dc, double x, double y, Color col)
+    {
+        var b = new SolidColorBrush(col); b.Freeze();
+        var pen = new Pen(b, 1.6) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }; pen.Freeze();
+        dc.DrawEllipse(null, pen, new Point(x, y), 3.6, 3.6);
+        dc.DrawLine(pen, new Point(x - 6.2, y), new Point(x - 3.8, y));
+        dc.DrawLine(pen, new Point(x + 3.8, y), new Point(x + 6.2, y));
+        dc.DrawLine(pen, new Point(x, y - 6.2), new Point(x, y - 3.8));
+        dc.DrawLine(pen, new Point(x, y + 3.8), new Point(x, y + 6.2));
+        dc.DrawEllipse(b, null, new Point(x, y), 1.1, 1.1);
+    }
+
+    /// <summary>A small skull: a round head, a jaw with teeth, two eyes and a nose cut out.</summary>
+    static void DrawSkull(DrawingContext dc, double x, double y, Color col)
+    {
+        var b = new SolidColorBrush(col); b.Freeze();
+        var head = new CombinedGeometry(GeometryCombineMode.Union,
+            new EllipseGeometry(new Point(x, y - 1.2), 5.2, 4.8),
+            new RectangleGeometry(new Rect(x - 3.1, y + 1.6, 6.2, 3.6), 1.2, 1.2));
+        var eyes = new GeometryGroup();
+        eyes.Children.Add(new EllipseGeometry(new Point(x - 2.1, y - 1.0), 1.45, 1.6));
+        eyes.Children.Add(new EllipseGeometry(new Point(x + 2.1, y - 1.0), 1.45, 1.6));
+        var nose = new StreamGeometry();
+        using (var g = nose.Open())
+        {
+            g.BeginFigure(new Point(x, y + 0.9), true, true);
+            g.LineTo(new Point(x - 0.9, y + 2.2), true, false);
+            g.LineTo(new Point(x + 0.9, y + 2.2), true, false);
+        }
+        eyes.Children.Add(nose);
+        eyes.Children.Add(new RectangleGeometry(new Rect(x - 0.35, y + 3.4, 0.7, 1.9)));   // a gap between teeth
+        var skull = new CombinedGeometry(GeometryCombineMode.Exclude, head, eyes);
+        skull.Freeze();
+        dc.DrawGeometry(b, null, skull);
     }
 
     static void DrawHandle(DrawingContext dc, double x, Brush b)
@@ -208,7 +299,7 @@ public class ClipTimeline : FrameworkElement
         if (_moments.Count > 0 && p.Y >= LaneTop - 2)
         {
             var near = _moments.OrderBy(m => Math.Abs(X(m.T) - p.X)).First();
-            if (Math.Abs(X(near.T) - p.X) <= 10) { _drag = Drag.Playhead; Apply(X(Math.Max(0, near.T - 1.5))); _drag = Drag.None; e.Handled = true; return; }
+            if (Math.Abs(X(near.T) - p.X) <= 12) { _drag = Drag.Playhead; Apply(X(Math.Max(0, near.T - 1.5))); _drag = Drag.None; e.Handled = true; return; }
         }
         bool onStrip = p.Y >= StripTop - 4 && p.Y <= StripTop + StripH + 4;
         if (onStrip && Math.Abs(p.X - X(Start)) <= HandleW) _drag = Drag.Start;
@@ -229,8 +320,28 @@ public class ClipTimeline : FrameworkElement
     {
         var p = e.GetPosition(this);
         if (_drag != Drag.None) { Apply(p.X); return; }
+        // Over a kill or death chip: it grows and says what it was and when.
+        int hover = -1;
+        if (_chips.Count > 0 && p.Y >= LaneTop - 2)
+        {
+            int best = -1; double bd = 14;
+            for (int i = 0; i < _chips.Count; i++) { double d = Math.Abs(_chips[i].X - p.X); if (d < bd) { bd = d; best = i; } }
+            hover = best;
+        }
+        if (hover != _hover)
+        {
+            _hover = hover;
+            ToolTip = hover >= 0 ? _chips[hover].Tip : null;
+            InvalidateVisual();
+        }
         bool onHandle = p.Y >= StripTop - 4 && (Math.Abs(p.X - X(Start)) <= HandleW || Math.Abs(p.X - X(End)) <= HandleW);
         Cursor = onHandle ? Cursors.SizeWE : Cursors.Hand;
+    }
+
+    protected override void OnMouseLeave(MouseEventArgs e)
+    {
+        base.OnMouseLeave(e);
+        if (_hover >= 0) { _hover = -1; ToolTip = null; InvalidateVisual(); }
     }
 
     protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
