@@ -341,6 +341,21 @@
                         </Grid>
                         <Grid Style="{StaticResource Row}">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource RowLabel}" Text="Vanta account"/>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Border x:Name="AccountPic" Width="30" Height="30" CornerRadius="15" Margin="0,0,10,0" Visibility="Collapsed" Background="{StaticResource SurfaceBrush}"/>
+                                <TextBlock x:Name="AccountText" Style="{StaticResource Body}" FontSize="12" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="420"
+                                           Text="Sign in with Discord: every link you share goes on your Vanta profile, a page with your clips that anyone can open."/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Orientation="Horizontal">
+                                <Button x:Name="ProfileBtn" Style="{StaticResource GhostButton}" Content="Open profile" Margin="0,0,8,0" Click="Profile_Click" Visibility="Collapsed"/>
+                                <Button x:Name="AccountBtn" Style="{StaticResource PrimaryButton}" Content="Sign in with Discord" Click="Account_Click"/>
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock x:Name="DeleteAccountLink" HorizontalAlignment="Right" Margin="0,-4,0,6" FontSize="11.5" Foreground="{StaticResource TextFaintBrush}" Cursor="Hand" Visibility="Collapsed"
+                                   Text="Delete my Vanta account" TextDecorations="Underline" MouseLeftButtonUp="DeleteAccount_Click"/>
+                        <Grid Style="{StaticResource Row}">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                             <TextBlock Style="{StaticResource RowLabel}" Text="Your name on links"/>
                             <TextBlock Grid.Column="1" Style="{StaticResource Body}" FontSize="12" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="460" HorizontalAlignment="Left"
                                        Text="Shown on your clip links and in Discord, like a Medal username. Leave it empty to stay anonymous."/>

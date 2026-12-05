@@ -261,6 +261,8 @@ public static class ClipLinks
     {
         using var req = new HttpRequestMessage(method, Server + path) { Content = content };
         if (token != null) req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        // Starting a link while signed in puts it on your profile.
+        else if (method == HttpMethod.Post && path == "/api/clips") Account.Authorize(req);
         using var res = await Http.SendAsync(req, ct);
         var body = await res.Content.ReadAsStringAsync(ct);
         if (!res.IsSuccessStatusCode)
