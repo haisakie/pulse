@@ -1,0 +1,31 @@
+seed 8: [Parsed_mandelbrot_0 @ 000002c361a7d880] [Eval @ 000000e2ed3fd910] Invalid chars '=s=1280x720' at the end of expression '0.01=s=1280x720'
+[Parsed_mandelbrot_0 @ 000002c361a7d880] Unable to parse "end_scale" option value "0.01=s=1280x720"
+[Parsed_mandelbrot_0 @ 000002c361a7d880] Error setting option end_scale to value 0.01=s=1280x720.
+[AVFilterGraph @ 000002c361a03740] Error processing filtergraph: Invalid argument
+[in#0 @ 000002c3619f6b40] Error opening input: Invalid argument
+Error opening input file mandelbrot=end_scale=0.01=s=1280x720:r=30.
+Error opening input files: Invalid argument
+ok seeded 9 clips
+ok first open
+ok setup
+ok monitor
+ok aim
+ok pad overlay
+viewer 97a-viewer-s0: shown after 0.1 s
+viewer 97a-viewer-s0: browser ready after 2.5 s
+viewer 97a-viewer-s0: navigating after 2.7 s
+viewer 97a-viewer-s0: loaded after 5.1 s
+viewer 97a-viewer-s0: reset after 5.1 s
+viewer 97a-viewer-s0: opened
+viewer 97a-viewer-s0: 1000x788, drawing 750x630 at 125,79
+viewer 97b-viewer-s2: shown after 0.0 s
+viewer 97b-viewer-s2: browser ready after 0.6 s
+viewer 97b-viewer-s2: navigating after 0.7 s
+viewer 97b-viewer-s2: loaded after 2.5 s
+viewer 97b-viewer-s2: reset after 2.5 s
+viewer 97b-viewer-s2: opened
+viewer 97b-viewer-s2: 1000x788, drawing 784x557 at 108,115
+ok game banner
+ok macro simple
+ok clip editor
+ok flyout

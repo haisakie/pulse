@@ -1,0 +1,19 @@
+2026-12-05 10:52:49.706  --- Vanta 0.1.0 started. Drawing: graphics card; screen 64 Hz; Windows 10.0.26100.0; 4 threads
+2026-12-05 10:52:50.033  window didn't answer for 214 ms (on home)
+2026-12-05 10:52:50.349  slow work on the window thread: 146 ms in MediaContext.RenderMessageHandler (Render, on home)
+2026-12-05 10:52:50.448  switch to home: built now in 13 ms; 13 frames in 0.7 s (19 fps), usual frame 31.3 ms, longest 165 ms, 4 hitches
+2026-12-05 10:52:57.715  window didn't answer for 173 ms (on monitor)
+2026-12-05 10:52:58.344  switch to monitor: built now in 2 ms; 22 frames in 0.7 s (31 fps), usual frame 31.3 ms, longest 47 ms, 0 hitches
+2026-12-05 10:53:00.890  window didn't answer for 227 ms (on aim)
+2026-12-05 10:53:01.585  switch to aim: built now in 61 ms; 26 frames in 0.7 s (37 fps), usual frame 31.3 ms, longest 47 ms, 0 hitches
+2026-12-05 10:53:05.787  window didn't answer for 906 ms (on aim)
+2026-12-05 10:53:07.724  window didn't answer for 326 ms (on aim)
+2026-12-05 10:53:10.863  window didn't answer for 123 ms (on aim)
+2026-12-05 10:53:14.173  slow work on the window thread: 98 ms in MediaContext.RenderMessageHandler (Render, on games)
+2026-12-05 10:53:14.194  window didn't answer for 329 ms (on games)
+2026-12-05 10:53:14.796  switch to games: built now in 243 ms; 21 frames in 0.7 s (30 fps), usual frame 31.3 ms, longest 94 ms, 1 hitches
+2026-12-05 10:53:18.387  switch to macros: built now in 4 ms; 26 frames in 0.7 s (37 fps), usual frame 31.3 ms, longest 47 ms, 0 hitches
+2026-12-05 10:53:20.947  slow work on the window thread: 142 ms in MainWindow.<ShowBuilt>b__0 (Background, on clips)
+2026-12-05 10:53:21.132  slow work on the window thread: 111 ms in MediaContext.RenderMessageHandler (Render, on clips)
+2026-12-05 10:53:21.513  switch to clips: built now in 20 ms; 15 frames in 0.7 s (21 fps), usual frame 31.3 ms, longest 141 ms, 2 hitches
+2026-12-05 10:53:26.022  window didn't answer for 219 ms (on clips)
