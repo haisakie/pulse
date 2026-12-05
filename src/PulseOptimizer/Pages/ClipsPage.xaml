@@ -614,10 +614,6 @@
                                             </Border.Background>
                                         </Border>
                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8">
-                                            <Border Height="22" CornerRadius="11" Padding="7,0" Background="#CC0B0B0E" VerticalAlignment="Center" Margin="0,0,6,0"
-                                                    Visibility="{Binding Clip.Favorite, Converter={StaticResource BoolToVis}}">
-                                                <TextBlock Text="&#xE735;" Style="{StaticResource IconText}" FontSize="11" Foreground="#F5C451" VerticalAlignment="Center"/>
-                                            </Border>
                                             <Border Height="22" CornerRadius="11" Padding="7,0" Background="#CC0B0B0E" VerticalAlignment="Center"
                                                     Visibility="{Binding Clip.Auto, Converter={StaticResource BoolToVis}}" ToolTip="Clipped automatically">
                                                 <StackPanel Orientation="Horizontal">
