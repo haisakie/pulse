@@ -600,7 +600,8 @@ public static class ClipsService
                 S.Titles[Path.GetFileNameWithoutExtension(path)] = title;
                 TweakEngine.Save();
             }
-            Feedback.Saved(S, seconds, title != null ? Loc.F("{0} clipped", Loc.T(title)) : null, playSound: title != null, clip: path);
+            QuickLink.Newest = path;
+            Feedback.Saved(S, seconds, title != null ? Loc.T("Clip saved") + " · " + Loc.T(title) : null, playSound: title != null, clip: path);
             Saved?.Invoke(path); // show it in the library now; the picture follows
             _ = Task.Run(async () =>
             {
@@ -716,7 +717,7 @@ public static class ClipsService
 
     // ───────── Hotkey ─────────
 
-    const int HotkeyId = 0x5011, QuickId = 0x5012, ShotId = 0x5013, SessionId = 0x5014, MarkId = 0x5015;
+    const int HotkeyId = 0x5011, QuickId = 0x5012, ShotId = 0x5013, SessionId = 0x5014, MarkId = 0x5015, LinkId = 0x5016;
     const int WM_HOTKEY = 0x0312;
     const int MOD_NOREPEAT = 0x4000;
 
@@ -739,11 +740,13 @@ public static class ClipsService
                     else if (id == ShotId) { handled = true; _ = SaveScreenshot(); }
                     else if (id == SessionId) { handled = true; _ = ToggleSession(); }
                     else if (id == MarkId) { handled = true; Bookmark(); }
+                    else if (id == LinkId) { handled = true; _ = QuickLink.CopyNewest(); }
                 }
                 return IntPtr.Zero;
             });
         }
-        foreach (var id in new[] { HotkeyId, QuickId, ShotId, SessionId, MarkId }) UnregisterHotKey(_hotkeyWindow.Handle, id);
+        foreach (var id in new[] { HotkeyId, QuickId, ShotId, SessionId, MarkId, LinkId }) UnregisterHotKey(_hotkeyWindow.Handle, id);
+        ClipToast.LinkKeyText = S.Enabled && S.LinkHotkey ? HotkeyText(S.LinkModifiers, S.LinkKey) : null;
         if (S.ScreenshotKey == 0x2C) { S.ScreenshotKey = 0x76; S.ScreenshotModifiers = 1; } // never take Print Screen from the Snipping Tool (back to Alt+F7)
 
         // The keyboard listener first: it hears the hotkey while other keys are held and next to other apps.
@@ -763,6 +766,7 @@ public static class ClipsService
                 if (S.Screenshot) list.Add(new(S.ScreenshotModifiers, S.ScreenshotKey, () => _ = SaveScreenshot()));
                 if (S.SessionHotkey) list.Add(new(S.SessionModifiers, S.SessionKey, () => _ = ToggleSession()));
                 if (S.BookmarkHotkey) list.Add(new(S.BookmarkModifiers, S.BookmarkKey, Bookmark));
+                if (S.LinkHotkey) list.Add(new(S.LinkModifiers, S.LinkKey, () => _ = QuickLink.CopyNewest()));
             }
             _hook.Set(list);
             _hotkeyOk = S.Enabled;
@@ -775,6 +779,7 @@ public static class ClipsService
         _hotkeyOk = S.Enabled && RegisterHotKey(_hotkeyWindow.Handle, HotkeyId, S.HotkeyModifiers | MOD_NOREPEAT, S.HotkeyKey);
         QuickOk = !(S.Enabled && S.QuickClip) || RegisterHotKey(_hotkeyWindow.Handle, QuickId, S.QuickModifiers | MOD_NOREPEAT, S.QuickKey);
         ShotOk = !(S.Enabled && S.Screenshot) || RegisterHotKey(_hotkeyWindow.Handle, ShotId, S.ScreenshotModifiers | MOD_NOREPEAT, S.ScreenshotKey);
+        if (S.Enabled && S.LinkHotkey) RegisterHotKey(_hotkeyWindow.Handle, LinkId, S.LinkModifiers | MOD_NOREPEAT, S.LinkKey);
     }
 
     /// <summary>"Alt+F10" for the current hotkey.</summary>

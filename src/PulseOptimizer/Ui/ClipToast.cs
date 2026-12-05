@@ -46,6 +46,9 @@ public static class ClipToast
     static readonly TimeSpan MaxHover = TimeSpan.FromSeconds(8);
     static DateTime _due;
 
+    /// <summary>The copy-link hotkey ("Alt+F11"), shown on a saved clip's popup; null when it's off.</summary>
+    public static string LinkKeyText { get; set; }
+
     /// <summary>Where the popup shows: TopRight, TopLeft, BottomRight or BottomLeft.</summary>
     public static string Corner { get => _corner; set => _corner = value is "TopLeft" or "BottomRight" or "BottomLeft" ? value : "TopRight"; }
 
@@ -65,7 +68,8 @@ public static class ClipToast
         Clickable(_clip != null);
         var card = Card(app, title, detail, kind, clip);
         // "Clipping…" waits for the save (with a safety limit); results stay a moment so you can read them.
-        var stay = kind == Kind.Saving ? TimeSpan.FromSeconds(15) : TimeSpan.FromSeconds(kind == Kind.Ok ? 3.2 : 4.5);
+        // A saved clip with "Copy link" on it stays a little longer, so there's time to reach for it.
+        var stay = kind == Kind.Saving ? TimeSpan.FromSeconds(15) : TimeSpan.FromSeconds(kind == Kind.Ok ? (_clip != null ? 5 : 3.2) : 4.5);
         Present(app, card, stay, kind);
     }
 
@@ -330,6 +334,44 @@ public static class ClipToast
         scope.RegisterName("Drain", drain);
 
         var body = new StackPanel { Children = { picture, row } };
+        // "Copy link · Alt+F11" under a saved clip: click it (the popup is clickable then) or press the key in game.
+        if (kind == Kind.Ok && clip != null)
+        {
+            var dim = new SolidColorBrush(Color.FromRgb(0xA9, 0xA6, 0xA0));
+            var chip = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            chip.Children.Add(new TextBlock { Text = "\uE71B", FontFamily = (FontFamily)app.FindResource("IconFont"), FontSize = 13, Foreground = accent, VerticalAlignment = VerticalAlignment.Center });
+            chip.Children.Add(new TextBlock { Text = Loc.T("Copy link"), FontSize = 12.5, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
+            var bar = new Grid { Margin = new Thickness(14, 0, 14, 12) };
+            bar.ColumnDefinitions.Add(new ColumnDefinition());
+            bar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var button = new Border
+            {
+                CornerRadius = new CornerRadius(8), Padding = new Thickness(10, 7, 10, 7), Cursor = Cursors.Hand,
+                Background = new SolidColorBrush(Color.FromArgb(0x16, 0xFF, 0xFF, 0xFF)),
+                BorderBrush = new SolidColorBrush(Color.FromArgb(0x1F, 0xFF, 0xFF, 0xFF)), BorderThickness = new Thickness(1),
+                Child = new Grid { Children = { chip } },
+            };
+            Grid.SetColumnSpan(button, 2);
+            if (LinkKeyText is { Length: > 0 } keys)
+            {
+                var key = new Border
+                {
+                    CornerRadius = new CornerRadius(5), Padding = new Thickness(6, 2, 6, 2), Margin = new Thickness(0, 0, 10, 0),
+                    HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center,
+                    Background = new SolidColorBrush(Color.FromArgb(0x22, 0xFF, 0xFF, 0xFF)), IsHitTestVisible = false,
+                    Child = new TextBlock { Text = keys, FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = dim },
+                };
+                Grid.SetColumn(key, 1);
+                bar.Children.Add(button);
+                bar.Children.Add(key);
+            }
+            else bar.Children.Add(button);
+            button.MouseEnter += (_, _) => button.Background = new SolidColorBrush(Color.FromArgb(0x26, 0xFF, 0xFF, 0xFF));
+            button.MouseLeave += (_, _) => button.Background = new SolidColorBrush(Color.FromArgb(0x16, 0xFF, 0xFF, 0xFF));
+            // Handled here, so the click doesn't also open the clip.
+            button.MouseLeftButtonUp += (_, e) => { e.Handled = true; _ = QuickLink.Copy(clip); };
+            body.Children.Add(bar);
+        }
         var card = new Border
         {
             Width = Width, CornerRadius = new CornerRadius(12), ClipToBounds = true,

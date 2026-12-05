@@ -63,6 +63,11 @@ public class ClipSettings
     public int SessionModifiers { get; set; } = 1; // Alt
     public int SessionKey { get; set; } = 0x78;    // F9 → Alt+F9
 
+    /// <summary>Copy a link to the newest clip (also on the clip-saved popup): it uploads and is copied in seconds.</summary>
+    public bool LinkHotkey { get; set; } = true;
+    public int LinkModifiers { get; set; } = 1; // Alt
+    public int LinkKey { get; set; } = 0x7A;    // F11 → Alt+F11
+
     /// <summary>Bookmark the moment: clips and recordings that include it show a marker on the timeline.</summary>
     public bool BookmarkHotkey { get; set; } = true;
     public int BookmarkModifiers { get; set; } = 1; // Alt

@@ -307,6 +307,16 @@
                             </StackPanel>
                             <CheckBox x:Name="MarkSwitch" Grid.Column="2" Style="{StaticResource Switch}" Click="Setting_Click"/>
                         </Grid>
+                        <Grid Style="{StaticResource Row}">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource RowLabel}" Text="Copy link hotkey"/>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                <Button x:Name="LinkKeyBtn" Style="{StaticResource GhostButton}" MinWidth="140" Tag="link" Click="Hotkey_Click" PreviewKeyDown="Hotkey_KeyDown"/>
+                                <TextBlock HorizontalAlignment="Left" Style="{StaticResource Body}" FontSize="12" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" Margin="12,0,0,0" TextWrapping="Wrap" MaxWidth="360"
+                                           Text="Copies a link to your newest clip without leaving the game. Paste it in Discord: it plays as soon as it's uploaded."/>
+                            </StackPanel>
+                            <CheckBox x:Name="LinkKeySwitch" Grid.Column="2" Style="{StaticResource Switch}" Click="Setting_Click"/>
+                        </Grid>
 
                         <Grid Style="{StaticResource Row}">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>

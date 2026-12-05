@@ -503,6 +503,8 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         ShotBtn.Content = ClipsService.HotkeyText(S.ScreenshotModifiers, S.ScreenshotKey);
         SessionBtn.Content = ClipsService.HotkeyText(S.SessionModifiers, S.SessionKey);
         MarkBtn.Content = ClipsService.HotkeyText(S.BookmarkModifiers, S.BookmarkKey);
+        LinkKeyBtn.Content = ClipsService.HotkeyText(S.LinkModifiers, S.LinkKey);
+        LinkKeySwitch.IsChecked = S.LinkHotkey;
         SessionSwitch.IsChecked = S.SessionHotkey;
         MarkSwitch.IsChecked = S.BookmarkHotkey;
         QuickSwitch.IsChecked = S.QuickClip;
@@ -571,6 +573,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         S.Screenshot = ShotSwitch.IsChecked == true;
         S.SessionHotkey = SessionSwitch.IsChecked == true;
         S.BookmarkHotkey = MarkSwitch.IsChecked == true;
+        S.LinkHotkey = LinkKeySwitch.IsChecked == true;
         Changed(restart: sender != TraySwitch && sender != SoundSwitch && sender != PopupSwitch && sender != AutoClipSwitch && sender != HighlightsSwitch && sender != InstantLinksSwitch && sender != RecapSwitch);
     }
 
@@ -622,7 +625,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
     // Hotkeys: click a button, then press the keys.
     string _hotkeyTarget;
 
-    Button HotkeyButton(string target) => target switch { "quick" => QuickBtn, "shot" => ShotBtn, "session" => SessionBtn, "mark" => MarkBtn, _ => HotkeyBtn };
+    Button HotkeyButton(string target) => target switch { "quick" => QuickBtn, "shot" => ShotBtn, "session" => SessionBtn, "mark" => MarkBtn, "link" => LinkKeyBtn, _ => HotkeyBtn };
 
     void Hotkey_Click(object sender, RoutedEventArgs e)
     {
@@ -655,7 +658,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         {
             ("main", S.HotkeyModifiers, S.HotkeyKey, true), ("quick", S.QuickModifiers, S.QuickKey, S.QuickClip),
             ("shot", S.ScreenshotModifiers, S.ScreenshotKey, S.Screenshot), ("session", S.SessionModifiers, S.SessionKey, S.SessionHotkey),
-            ("mark", S.BookmarkModifiers, S.BookmarkKey, S.BookmarkHotkey),
+            ("mark", S.BookmarkModifiers, S.BookmarkKey, S.BookmarkHotkey), ("link", S.LinkModifiers, S.LinkKey, S.LinkHotkey),
         };
         bool taken = others.Any(o => o.Target != _hotkeyTarget && o.On && o.Mods == mods && o.Key == vk);
         if (taken) { HotkeyButton(_hotkeyTarget).Content = Loc.T("Already used by another Vanta hotkey"); return; }
@@ -666,6 +669,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
             case "shot": S.ScreenshotModifiers = mods; S.ScreenshotKey = vk; S.Screenshot = true; break;
             case "session": S.SessionModifiers = mods; S.SessionKey = vk; S.SessionHotkey = true; break;
             case "mark": S.BookmarkModifiers = mods; S.BookmarkKey = vk; S.BookmarkHotkey = true; break;
+            case "link": S.LinkModifiers = mods; S.LinkKey = vk; S.LinkHotkey = true; break;
             default: S.HotkeyModifiers = mods; S.HotkeyKey = vk; break;
         }
         Changed(restart: true);
