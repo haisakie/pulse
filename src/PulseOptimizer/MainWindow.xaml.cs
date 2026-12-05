@@ -252,8 +252,9 @@ public partial class MainWindow : Window
         if (_currentKey != null && _currentKey != key && !_goingBack) { _history.Push(_currentKey); if (_history.Count > 30) _history.TrimExcess(); }
         _goingBack = false;
         _currentKey = key;
-        // Clips uses the room a wide screen has (a grid of clips); the other pages read better at a set width.
-        Stage.MaxWidth = key == "clips" ? 1720 : 1240;
+        // Clips fills the whole window (a grid of clips, as many a row as fit); the other pages read better at a set width.
+        Stage.MaxWidth = key == "clips" ? double.PositiveInfinity : 1240;
+        Stage.Margin = key == "clips" ? new Thickness(24, 6, 24, 0) : new Thickness(40, 6, 40, 0);
         if (old != page)
         {
             // The page you leave: a kept one is only hidden (it stays laid out); the others leave the host.
