@@ -2631,14 +2631,12 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         if (HeroCard.Tag is ClipVm vm) Clip_Click(new FrameworkElement { Tag = vm }, null);
     }
 
-    void HeroClip_SizeChanged(object sender, SizeChangedEventArgs e)
-    {
-        if (sender is FrameworkElement f) f.Clip = new RectangleGeometry(new Rect(e.NewSize), 17, 17);
-    }
-
+    /// <summary>The spotlight's picture: 16:9, its left corners rounded to the card's (the right edge stays straight).</summary>
     void HeroThumb_SizeChanged(object sender, SizeChangedEventArgs e)
     {
-        if (e.WidthChanged && sender is FrameworkElement f) f.Height = Math.Round(e.NewSize.Width * 9 / 16);
+        if (sender is not FrameworkElement f) return;
+        if (e.WidthChanged) f.Height = Math.Round(e.NewSize.Width * 9 / 16);
+        f.Clip = new RectangleGeometry(new Rect(0, 0, f.ActualWidth + 40, f.ActualHeight), 17, 17);
     }
 
     /// <summary>The newest clip, big at the top of All clips (newest first, no search): shown there, not again in the grid.</summary>

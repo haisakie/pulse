@@ -541,7 +541,7 @@
                 <Border x:Name="HeroCard" Visibility="Collapsed" Margin="0,22,0,0" CornerRadius="18" Cursor="Hand"
                         Background="{StaticResource CardFill}" BorderBrush="{StaticResource EdgeBrush}" BorderThickness="1"
                         MouseLeftButtonUp="Clip_Click" MouseEnter="Card_Enter" MouseLeave="Card_Leave">
-                    <Grid SizeChanged="HeroClip_SizeChanged">
+                    <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="1.5*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                         <Grid x:Name="ThumbArea" Background="#0B0B0E" SizeChanged="HeroThumb_SizeChanged" VerticalAlignment="Top">
                             <Image Source="{Binding Image}" Stretch="UniformToFill"/>
