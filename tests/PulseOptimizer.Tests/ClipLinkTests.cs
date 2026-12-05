@@ -6,6 +6,27 @@ namespace PulseOptimizer.Tests;
 public class ClipLinkTests
 {
     [Fact]
+    public async Task The_discord_video_overlays_are_made_at_the_video_size()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), $"ov-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(dir);
+        try
+        {
+            string full = Path.Combine(dir, "full.png"), mark = Path.Combine(dir, "mark.png");
+            Assert.True(await CardPicture.Overlays(1280, 720, "x_x", "Ace", "VALORANT", full, mark));
+            foreach (var f in new[] { full, mark })
+            {
+                using var s = File.OpenRead(f);
+                var frame = System.Windows.Media.Imaging.BitmapDecoder.Create(s, System.Windows.Media.Imaging.BitmapCreateOptions.None, System.Windows.Media.Imaging.BitmapCacheOption.OnLoad).Frames[0];
+                Assert.Equal(1280, frame.PixelWidth);
+                Assert.Equal(720, frame.PixelHeight);
+            }
+            Assert.True(new FileInfo(full).Length > new FileInfo(mark).Length);   // the full design has more on it
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact]
     public async Task The_card_picture_is_branded_and_keeps_its_size()
     {
         var jpg = Path.Combine(Path.GetTempPath(), $"card-{Guid.NewGuid():N}.jpg");
@@ -57,7 +78,7 @@ public class ClipLinkTests
     [Fact]
     public void Discord_gets_a_small_embed_copy_of_big_link_files()
     {
-        Assert.Equal(0, ClipLinks.EmbedMbps(20L * 1024 * 1024, 30));    // already small: Discord plays it as it is
+        Assert.Equal(5, ClipLinks.EmbedMbps(20L * 1024 * 1024, 30));    // small clips get one too: it carries the card design
         Assert.Equal(5, ClipLinks.EmbedMbps(110L * 1024 * 1024, 31));   // a 1440p link copy: about 5 Mb/s at 1280 wide
         Assert.Equal(6, ClipLinks.EmbedMbps(60L * 1024 * 1024, 10));    // never more than 6 Mb/s
         Assert.Equal(0, ClipLinks.EmbedMbps(190L * 1024 * 1024, 300));  // too long to look good that small: full copy

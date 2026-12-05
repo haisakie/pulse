@@ -57,7 +57,7 @@ public static class ClipLinks
         var start = await Send<Started>(HttpMethod.Post, "/api/clips", null, Json(new { size, title, game, width, height, seconds, author = author ?? "", map = facts.Map, agent = facts.Agent, mode = facts.Mode, kills = facts.Kills }), ct);
         // The small copy Discord plays in the chat is made while the full one uploads (the GPU does it in seconds).
         using var embedStop = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        var embed = Task.Run(() => EmbedCopy(file, size, seconds, embedStop.Token));
+        var embed = Task.Run(() => EmbedCopy(file, size, seconds, author, title, game, embedStop.Token));
         // The card's picture, from the upload copy itself (1280 wide, the shape the clip plays at); the library
         // thumbnail is small and, for a stretched clip, still the recorded 4:3 shape.
         var picture = await EmbedPicture(file, seconds, ct);
@@ -182,34 +182,54 @@ public static class ClipLinks
     internal const long EmbedMaxBytes = 24L * 1024 * 1024;
 
     /// <summary>
-    /// Video bitrate (Mb/s) for the embed copy of a clip this long, or 0 when there's no need for one (the upload is
-    /// already small) or it would look too rough (a long clip: Discord gets the full copy then).
+    /// Video bitrate (Mb/s) for the embed copy of a clip this long, or 0 when it would look too rough (a long clip:
+    /// Discord gets the full copy then). Made for short clips too: it carries the card design Discord shows.
     /// </summary>
     internal static int EmbedMbps(long uploadBytes, double seconds)
     {
-        if (uploadBytes <= EmbedMaxBytes) return 0;
         double fits = EmbedMaxBytes * 0.9 * 8 / Math.Max(seconds, 1) / 1e6 - 0.13;   // 128 kb/s of sound
         int mbps = (int)Math.Floor(Math.Min(fits, 6));
         return mbps >= 2 ? mbps : 0;
     }
 
     /// <summary>Like Medal's "social" video: the clip at 1280 wide, up to 60 FPS, a few Mb/s.</summary>
-    static async Task<(string File, int Width, int Height)> EmbedCopy(string file, long size, double seconds, CancellationToken ct)
+    static async Task<(string File, int Width, int Height)> EmbedCopy(string file, long size, double seconds, string author, string title, string game, CancellationToken ct)
     {
-        string dest = null;
+        string dest = null, full = null, mark = null;
         try
         {
             int mbps = EmbedMbps(size, seconds);
             if (mbps == 0) return default;
             var e = Encoders.Pick(await Encoders.Available(), "h264");
             if (e == null) return default;
-            dest = Path.Combine(Path.GetDirectoryName(file)!, $"{Path.GetFileNameWithoutExtension(file)}.embed.mp4");
-            var (code, _) = await Ffmpeg.Run($"-hide_banner -loglevel error -y -i \"{file}\" -map 0:v:0 -map 0:a:0? -vf \"scale=1280:-2:flags=bicubic,format=nv12\" -fpsmax 60 {Encoders.Options(e, mbps, 60, 1280L * 720 * 60, fast: true)} -c:a aac -b:a 128k -movflags +faststart \"{dest}\"", ct, timeoutMs: 180_000, background: true);
+            var stem = Path.Combine(Path.GetDirectoryName(file)!, Path.GetFileNameWithoutExtension(file));
+            dest = stem + ".embed.mp4";
+            // 1280 wide, the clip's shape, even sizes.
+            var (sw, sh) = await ClipLibrary.VideoSize(file);
+            int ow = 1280, oh = sw > 0 && sh > 0 ? Math.Max(2, (int)Math.Round(1280.0 * sh / sw / 2) * 2) : 720;
+            // Discord's card shows the video's first frame: the design is drawn over the first seconds, then only the
+            // small mark stays (like Medal's).
+            full = stem + ".full.png"; mark = stem + ".mark.png";
+            bool branded = await CardPicture.Overlays(ow, oh, author, title, game, full, mark);
+            string vf = $"[0:v]scale={ow}:{oh}:flags=bicubic,setsar=1[b]";
+            string inputs = $"-i \"{file}\"";
+            if (branded)
+            {
+                string t = CardPicture.FullSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                inputs += $" -loop 1 -i \"{full}\" -loop 1 -i \"{mark}\"";
+                vf += $";[b][1:v]overlay=0:0:shortest=1:enable='lt(t,{t})'[c];[c][2:v]overlay=0:0:shortest=1:enable='gte(t,{t})',format=nv12[v]";
+            }
+            else vf += ";[b]format=nv12[v]";
+            var (code, _) = await Ffmpeg.Run($"-hide_banner -loglevel error -y {inputs} -filter_complex \"{vf}\" -map [v] -map 0:a:0? -fpsmax 60 {Encoders.Options(e, mbps, 60, 1280L * 720 * 60, fast: true)} -c:a aac -b:a 128k -movflags +faststart \"{dest}\"", ct, timeoutMs: 180_000, background: true);
             if (code != 0 || !File.Exists(dest) || new FileInfo(dest).Length > EmbedMaxBytes * 3 / 2) { try { File.Delete(dest); } catch { } return default; }
             var (w, h) = await ClipLibrary.VideoSize(dest);
             return (dest, w, h);
         }
         catch { if (dest != null) try { File.Delete(dest); } catch { } return default; }
+        finally
+        {
+            foreach (var f in new[] { full, mark }) if (f != null) try { File.Delete(f); } catch { }
+        }
     }
 
     /// <summary>The card's picture: a frame of the upload copy, 1280 wide.</summary>
