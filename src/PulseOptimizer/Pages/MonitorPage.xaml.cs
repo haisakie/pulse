@@ -335,7 +335,7 @@ public partial class MonitorPage : UserControl, IPage
         if (r.GpuCoreMhz is double core) Row(_gpuRows, "Core clock", $"{core:0} MHz");
         if (r.GpuPowerW is double pw) Row(_gpuRows, "Power", r.GpuPowerLimitW is double lim ? $"{pw:0} / {lim:0} W" : $"{pw:0} W");
         if (r.GpuFanPercent is double fan) Row(_gpuRows, "Fan", $"{fan:0}%");
-        if (r.VramUsed is double vu) Row(_gpuRows, "Video memory", r.VramTotal is double vt ? $"{Format.Bytes(vu)} / {Format.Bytes(vt, 0)}" : Format.Bytes(vu));
+        if (r.VramUsed is double vu && vu > 0) Row(_gpuRows, "Video memory", r.VramTotal is double vt ? $"{Format.Bytes(vu)} / {Format.Bytes(vt, 0)}" : Format.Bytes(vu));
         if (r.GpuLimit is { } lim2) Row(_gpuRows, "Held back by", Loc.T(lim2), lim2 == "Power limit" ? Yellow : Red);
         _gpuS.Set(H("gpu", r.GpuLoad ?? 0), 1);
 
@@ -362,7 +362,7 @@ public partial class MonitorPage : UserControl, IPage
             var head = new Grid { Margin = new Thickness(0, 12, 0, 0) };
             head.ColumnDefinitions.Add(new ColumnDefinition());
             head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            head.Children.Add(new TextBlock { Text = $"{d.Name} {d.Label}".Trim() + (d.System ? " · " + Loc.T("Windows") : ""), FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White });
+            head.Children.Add(new TextBlock { Text = $"{d.Name} {d.Label}".Trim() + (d.System && !d.Label.Contains("Windows", StringComparison.OrdinalIgnoreCase) ? " · " + Loc.T("Windows") : ""), FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White });
             var free = new TextBlock { Text = Loc.F("{0} free of {1}", Format.Bytes(d.Free, 0), Format.Bytes(d.Total, 0)), FontSize = 12, Foreground = B(Color.FromRgb(0x9A, 0x9D, 0xA6)) };
             Grid.SetColumn(free, 1);
             head.Children.Add(free);
