@@ -246,9 +246,9 @@ public static class Stats
     }
 
     /// <summary>A map's record for one player, with rounds won on attack and on defense.</summary>
-    public sealed record MapDetail(string Map, int Wins, int Losses, int AtkWon, int AtkPlayed, int DefWon, int DefPlayed, PlayerTotals Totals)
+    public sealed record MapDetail(string Map, int Wins, int Losses, int AtkWon, int AtkPlayed, int DefWon, int DefPlayed, PlayerTotals Totals, int Draws = 0)
     {
-        public int Matches => Wins + Losses;
+        public int Matches => Wins + Losses + Draws;
         public double WinPct => Matches > 0 ? 100.0 * Wins / Matches : double.NaN;
         public double AtkPct => AtkPlayed > 0 ? 100.0 * AtkWon / AtkPlayed : double.NaN;
         public double DefPct => DefPlayed > 0 ? 100.0 * DefWon / DefPlayed : double.NaN;
@@ -259,13 +259,13 @@ public static class Stats
         var list = new List<MapDetail>();
         foreach (var g in matches.Where(m => m.Map.Length > 0 && m.Players.Any(p => p.Id == id)).GroupBy(m => m.Map))
         {
-            int w = 0, l = 0, aw = 0, ap = 0, dw = 0, dp = 0;
+            int w = 0, l = 0, d = 0, aw = 0, ap = 0, dw = 0, dp = 0;
             var tot = new PlayerTotals();
             foreach (var m in g)
             {
                 var team = m.TeamOf(id);
                 int res = m.Outcome(team);
-                if (res > 0) w++; else if (res < 0) l++;
+                if (res > 0) w++; else if (res < 0) l++; else d++;
                 foreach (var r in m.Rounds.Where(r => r.Winner.Length > 0))
                 {
                     if (m.Attacking(team, r.N)) { ap++; if (r.Winner == team) aw++; }
@@ -273,7 +273,7 @@ public static class Stats
                 }
                 tot.Add(Analysis.Totals(m, id));
             }
-            list.Add(new MapDetail(g.Key, w, l, aw, ap, dw, dp, tot));
+            list.Add(new MapDetail(g.Key, w, l, aw, ap, dw, dp, tot, d));
         }
         return list.OrderByDescending(x => x.Matches).ThenByDescending(x => x.WinPct).ToList();
     }

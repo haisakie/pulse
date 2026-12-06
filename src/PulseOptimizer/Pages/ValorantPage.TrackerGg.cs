@@ -396,6 +396,14 @@ public partial class ValorantPage
         var body = new StackPanel();
         // Level and record.
         var top = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 12) };
+        // Rating first, like tracker sites: the rank icon and its name.
+        if (p.Tier >= 3)
+        {
+            var rating = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 18, 0), VerticalAlignment = VerticalAlignment.Center };
+            if (MatchArt.RankIcon(p.Tier) is { } ri) rating.Children.Add(Pic(ri, 40, 40, 10));
+            rating.Children.Add(LabelValue("Rating", ValorantMatches.RankName(p.Tier), TgText, 22));
+            top.Children.Add(rating);
+        }
         if (p.Level > 0) top.Children.Add(LabelValue("Level", p.Level.ToString(CultureInfo.CurrentCulture), TgText, 22).Also(s => { s.Margin = new Thickness(0, 0, 18, 0); s.VerticalAlignment = VerticalAlignment.Center; }));
         top.Children.Add(WinRing(o.Wins, o.Losses));
         if (o.Draws > 0) top.Children.Add(Txt(Loc.F("{0} draws", o.Draws), 11.5, TgDim).Also(t => t.Margin = new Thickness(12, 0, 0, 0)));
@@ -452,7 +460,57 @@ public partial class ValorantPage
         }
         body.Children.Add(grid);
         sp.Children.Add(TgBox(body, 14));
+        sp.Children.Add(ScoreStrip(p, ms, o));
         return sp;
+    }
+
+    /// <summary>
+    /// The strip under the overview, like tracker.gg's Tracker Score row: Vanta Score (0–1000, averaged over the
+    /// matches shown) beside round win %, KAST, ACS and DDΔ per round, each with how it ranks.
+    /// </summary>
+    FrameworkElement ScoreStrip(Profile p, List<VMatch> ms, Overview o)
+    {
+        int won = 0, played = 0;
+        foreach (var m in ms)
+        {
+            var team = m.TeamOf(p.Puuid);
+            if (string.IsNullOrEmpty(team)) continue;
+            foreach (var r in m.Rounds) { if (r.Winner.Length == 0) continue; played++; if (r.Winner == team) won++; }
+        }
+        double roundWin = played > 0 ? 100.0 * won / played : double.NaN;
+        double score = ms.Select(m => ScoreOf(m, p.Puuid)).Where(x => !double.IsNaN(x)).DefaultIfEmpty(double.NaN).Average();
+        var g = new Grid { Margin = new Thickness(0, 8, 0, 0) };
+        for (int i = 0; i < 5; i++) g.ColumnDefinitions.Add(new ColumnDefinition { Width = i == 0 ? new GridLength(1.3, GridUnitType.Star) : new GridLength(1, GridUnitType.Star) });
+        void Cell(int col, FrameworkElement e)
+        {
+            var b = new Border { Background = B(col == 0 ? TgHead : TgPanel), Padding = new Thickness(12, 10, 12, 10), BorderBrush = B(TgLine), BorderThickness = new Thickness(col == 0 ? 0 : 1, 0, 0, 0), Child = e };
+            Grid.SetColumn(b, col); g.Children.Add(b);
+        }
+        var first = new StackPanel { Orientation = Orientation.Horizontal };
+        first.Children.Add(Txt("V", 22, TgRed, true).Also(t => { t.Margin = new Thickness(0, 0, 10, 0); t.VerticalAlignment = VerticalAlignment.Center; }));
+        var fs = new StackPanel();
+        fs.Children.Add(Txt(Loc.T("Vanta Score"), 11, TgDim));
+        var val = new TextBlock { VerticalAlignment = VerticalAlignment.Bottom };
+        val.Inlines.Add(new System.Windows.Documents.Run(double.IsNaN(score) ? "–" : N(score, "0")) { FontSize = 18, FontWeight = FontWeights.Bold, Foreground = B(TgText) });
+        val.Inlines.Add(new System.Windows.Documents.Run(" /1000") { FontSize = 10, Foreground = B(TgDim) });
+        fs.Children.Add(val);
+        first.Children.Add(fs);
+        first.ToolTip = Loc.T("One match's overall impact (0–1000), averaged over these matches.");
+        Cell(0, first);
+        FrameworkElement Stat(string label, string value, string topId, double raw, Color c)
+        {
+            var t = topId != null ? Tracker.TopPercentOf(topId, raw, p.Console) : double.NaN;
+            var st = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
+            st.Children.Add(Txt(Loc.T(label), 11, TgDim, false, HorizontalAlignment.Center));
+            st.Children.Add(Txt(value, 16, c, true, HorizontalAlignment.Center));
+            if (!double.IsNaN(t)) st.Children.Add(Txt(Loc.F("Top {0:0}%", t), 10, t <= 25 ? TgWin : TgDim, false, HorizontalAlignment.Center));
+            return st;
+        }
+        Cell(1, Stat("Round Win %", double.IsNaN(roundWin) ? "–" : N(roundWin, "0.0") + "%", null, 0, double.IsNaN(roundWin) ? TgDim : roundWin >= 50 ? TgWin : TgLoss));
+        Cell(2, Stat("KAST", double.IsNaN(o.KastPct) ? "–" : N(o.KastPct, "0.0") + "%", "kast", o.KastPct, TgText));
+        Cell(3, Stat("ACS", N(o.Acs, "0.0"), "acs", o.Acs, TgText));
+        Cell(4, Stat("DDΔ/Round", Signed(o.DdPerRound), "dd", o.DdPerRound, SignColor(o.DdPerRound)));
+        return new Border { CornerRadius = new CornerRadius(4), ClipToBounds = true, Child = g };
     }
 
     // ───────── agents ─────────
@@ -464,7 +522,7 @@ public partial class ValorantPage
             ? new[] { "Agent", "Role", "Matches", "Win %", "K/D", "KDA", "ADR", "ACS", "DDΔ", "HS%", "KAST", "Best Map" }
             : new[] { "Agent", "Matches", "Win %", "K/D", "ADR", "ACS", "DDΔ", "Best Map" };
         // The overview's column is narrow (beside the left rail), so the short table packs tighter and stacks Best Map.
-        var widths = full ? new double[] { 0, 90, 66, 66, 56, 56, 58, 58, 56, 56, 58, 190 } : new double[] { 0, 58, 58, 48, 52, 52, 50, 104 };
+        var widths = full ? new double[] { 0, 80, 60, 62, 52, 52, 56, 56, 54, 52, 54, 120 } : new double[] { 0, 58, 58, 48, 52, 52, 50, 104 };
         var g = new Grid();
         foreach (var w in widths) g.ColumnDefinitions.Add(new ColumnDefinition { Width = w > 0 ? new GridLength(w) : new GridLength(1, GridUnitType.Star), MinWidth = w > 0 ? 0 : full ? 150 : 110 });
         int r = 0;
@@ -489,7 +547,7 @@ public partial class ValorantPage
             nm.Children.Add(Txt(Hours(a.PlayMs), 11, TgDim));
             name.Children.Add(nm);
             var best = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-            if (a.BestMap.Length > 0 && !full)
+            if (a.BestMap.Length > 0)
             {
                 var stack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Right };
                 stack.Children.Add(Txt(a.BestMap, 12.5, TgText, true, HorizontalAlignment.Right));
@@ -858,12 +916,13 @@ public partial class ValorantPage
         return g;
     }
 
-    /// <summary>The little tags on a match row: clutches won and lost, multi-kills, high KAST.</summary>
+    /// <summary>The little tags on a match row: clutches won, multi-kills, high KAST.</summary>
     static List<(string Text, Color C)> Badges(VMatch m, string id)
     {
         var list = new List<(string, Color)>();
-        foreach (var g in Stats.Clutches(m, id).GroupBy(c => (c.Vs, c.Won)).OrderByDescending(g => g.Key.Won).ThenByDescending(g => g.Key.Vs))
-            list.Add(($"1v{g.Key.Vs} {(g.Key.Won ? Loc.T("Clutch") : Loc.T("Lost"))}" + (g.Count() > 1 ? $" x{g.Count()}" : ""), g.Key.Won ? TgYellow : TgLoss));
+        // Clutches won only, like tracker sites (lost ones are on the match's own page).
+        foreach (var g in Stats.Clutches(m, id).Where(c => c.Won).GroupBy(c => c.Vs).OrderByDescending(g => g.Key))
+            list.Add(($"1v{g.Key} {Loc.T("Clutch")}" + (g.Count() > 1 ? $" x{g.Count()}" : ""), TgYellow));
         var mk = Stats.MultiKills(m, id);
         if (mk[5] > 0) list.Insert(0, (Loc.T("Ace") + (mk[5] > 1 ? $" x{mk[5]}" : ""), TgYellow));
         if (mk[4] > 0) list.Add(("4k" + (mk[4] > 1 ? $" x{mk[4]}" : ""), TgYellow));

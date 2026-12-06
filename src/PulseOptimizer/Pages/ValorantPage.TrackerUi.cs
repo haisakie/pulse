@@ -159,7 +159,8 @@ public partial class ValorantPage
         stage.Children.Add(ring);
         sp.Children.Add(stage);
 
-        sp.Children.Add(new TextBlock { Text = Spaced(Loc.T(word).ToUpper(CultureInfo.CurrentCulture)), FontSize = 14, FontWeight = FontWeights.Bold, Foreground = B(c), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 8, 0, 0) });
+        sp.Children.Add(new TextBlock { Text = Spaced(Loc.T(word).ToUpper(CultureInfo.CurrentCulture)), FontSize = 14, FontWeight = FontWeights.Bold, Foreground = B(c), HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) }
+            .Also(t => { if (word.Length > 16) t.FontSize = 12; }));
         if (sub.Length > 0)
             sp.Children.Add(new TextBlock { Text = Spaced(sub.ToUpper(CultureInfo.CurrentCulture)), FontSize = 10.5, FontWeight = FontWeights.SemiBold, Foreground = B(Color.FromRgb(0x84, 0x8D, 0x99)), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 5, 0, 0) });
         sp.Children.Add(new TextBlock
