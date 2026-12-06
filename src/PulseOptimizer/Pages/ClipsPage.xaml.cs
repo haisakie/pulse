@@ -495,6 +495,10 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         PadViewerBox.Text = S.PadViewerUrl ?? "";
         InstantLinksSwitch.IsChecked = S.InstantLinks;
         LinkNameBox.Text = S.LinkName ?? "";
+        ShowAccount();
+        Account.Changed -= AccountChanged;
+        Account.Changed += AccountChanged;
+        _ = Account.Refresh();
         RecapSwitch.IsChecked = S.MatchRecaps;
         OpenAfterSwitch.IsChecked = S.OpenClipsAfterClip;
         FolderText.Text = S.ClipsFolder;
@@ -1929,6 +1933,73 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
             ClipLibrary.DropLinkFile(file);
             vm.LinkLabel = null;
         }
+    }
+
+    // ───────── Vanta account ─────────
+
+    CancellationTokenSource _signIn;
+
+    void AccountChanged() => Dispatcher.BeginInvoke(ShowAccount);
+
+    void ShowAccount()
+    {
+        var u = Account.User;
+        bool on = Account.SignedIn;
+        AccountBtn.IsEnabled = true;
+        AccountBtn.Content = Loc.T(on ? "Sign out" : "Sign in with Discord");
+        AccountBtn.Style = (Style)FindResource(on ? "GhostButton" : "PrimaryButton");
+        ProfileBtn.Visibility = on && u != null ? Visibility.Visible : Visibility.Collapsed;
+        DeleteAccountLink.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+        AccountPic.Visibility = on && u != null ? Visibility.Visible : Visibility.Collapsed;
+        if (on && u != null)
+        {
+            AccountText.Text = Loc.F("Signed in as {0} (@{1}). Links you share go on your profile.", u.Name, u.Username);
+            try
+            {
+                var img = new System.Windows.Media.Imaging.BitmapImage();
+                img.BeginInit(); img.UriSource = new Uri(u.Avatar); img.DecodePixelWidth = 60; img.EndInit();
+                AccountPic.Background = new System.Windows.Media.ImageBrush(img) { Stretch = System.Windows.Media.Stretch.UniformToFill };
+            }
+            catch { }
+        }
+        else if (on) AccountText.Text = Loc.T("Signed in.");
+        else AccountText.Text = Loc.T("Sign in with Discord: every link you share goes on your Vanta profile, a page with your clips that anyone can open.");
+    }
+
+    async void Account_Click(object sender, RoutedEventArgs e)
+    {
+        if (Account.SignedIn) { await Account.SignOut(); MainWindow.Instance.Toast(Loc.T("Signed out")); return; }
+        if (_signIn != null) { _signIn.Cancel(); return; }   // pressed again while waiting: stop waiting
+        _signIn = new CancellationTokenSource();
+        AccountBtn.Content = Loc.T("Waiting for Discord… (cancel)");
+        AccountText.Text = Loc.T("Approve Vanta in the browser window that opened, then come back here.");
+        string error;
+        try { error = await Account.SignIn(_signIn.Token); }
+        catch (OperationCanceledException) { error = null; }
+        finally { _signIn = null; }
+        ShowAccount();
+        if (error != null) MainWindow.Instance.Toast(Loc.T(error), ToastKind.Warning);
+        else if (Account.User is { } u)
+        {
+            MainWindow.Instance.Toast(Loc.F("Signed in as {0}", u.Name), ToastKind.Success);
+            // Your Discord name on links, unless you already picked one.
+            if (!S.LinkNameChosen || string.IsNullOrWhiteSpace(S.LinkName)) { S.LinkName = u.Name; S.LinkNameChosen = true; LinkNameBox.Text = u.Name; TweakEngine.Save(); }
+        }
+    }
+
+    void Profile_Click(object sender, RoutedEventArgs e)
+    {
+        if (Account.User?.Profile is { } url) try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true }); } catch { }
+    }
+
+    async void DeleteAccount_Click(object sender, MouseButtonEventArgs e)
+    {
+        if (!await MainWindow.Instance.Confirm(Loc.T("Delete your Vanta account?"),
+            Loc.T("Your profile and the list of clips you shared are deleted from Vanta's server. Links you already shared keep working until they expire. Your clips on this PC aren't touched."),
+            Loc.T("Delete account"))) return;
+        var error = await Account.DeleteAccount();
+        ShowAccount();
+        MainWindow.Instance.Toast(error == null ? Loc.T("Account deleted") : Loc.T(error), error == null ? ToastKind.Success : ToastKind.Warning);
     }
 
     void LinkName_Changed(object sender, KeyboardFocusChangedEventArgs e)

@@ -30,7 +30,7 @@ public class SafetyTests
         AssertNotUsed(@"\b(HttpClient|WebClient|WebRequest|TcpClient|UdpClient|Socket|ClientWebSocket)\b",
             "Pulse never sends anything, and only downloads from its own GitHub releases: the opt-in Clips download of " +
             "FFmpeg (Ffmpeg.cs) and the update check and install (Updater.cs). The lag checks only send pings (NetworkCheck.cs). " +
-            "Match recaps read the games' own data: League's Live Client API on 127.0.0.1 (LeagueLive.cs), Rocket League's Stats API WebSocket on 127.0.0.1 (RocketLeagueLive.cs) and, for VALORANT, " +
+            "Vanta accounts sign in with Discord through Vanta's own clip server (Account.cs). Match recaps read the games' own data: League's Live Client API on 127.0.0.1 (LeagueLive.cs), Rocket League's Stats API WebSocket on 127.0.0.1 (RocketLeagueLive.cs) and, for VALORANT, " +
             "your own last match from Riot with the Riot Client's local login (ValorantMatches.cs), plus the opt-in live lobby " +
             "(the players in your current match and their ranks, from Riot the same way: ValorantLobby.cs). The PC guide downloads " +
             "its latest prices and news from Pulse's own website (GuideLive.cs). The VALORANT store reads your own store from Riot " +
@@ -44,7 +44,7 @@ public class SafetyTests
             "The Deadlock page reads GameBanana's public Deadlock mod list and downloads the mods the user picks, only from gamebanana.com (GameBanana.cs), " +
             "and reads public hero and build win rates from deadlock-api.com (DeadlockBuilds.cs). " +
             "The VALORANT tracker can look a Riot ID up without the Riot Client, through Vanta's own server or, with the user's own key, the HenrikDev API (api.henrikdev.xyz) (ValorantWeb.cs)",
-            "ValorantWeb.cs", "GameBanana.cs", "DeadlockBuilds.cs", "Ffmpeg.cs", "Updater.cs", "LeagueLive.cs", "RocketLeagueLive.cs", "ValorantMatches.cs", "ValorantLobby.cs", "GuideLive.cs", "ValorantStore.cs", "DriverCheck.cs", "ValorantSearch.cs", "SpeedTest.cs", "DeviceArt.cs", "BrawlhallaApi.cs", "ClipLinks.cs", "ServerPing.cs", "PadViewer.cs");
+            "ValorantWeb.cs", "GameBanana.cs", "DeadlockBuilds.cs", "Ffmpeg.cs", "Updater.cs", "LeagueLive.cs", "RocketLeagueLive.cs", "ValorantMatches.cs", "ValorantLobby.cs", "GuideLive.cs", "ValorantStore.cs", "DriverCheck.cs", "ValorantSearch.cs", "SpeedTest.cs", "DeviceArt.cs", "BrawlhallaApi.cs", "ClipLinks.cs", "Account.cs", "ServerPing.cs", "PadViewer.cs");
 
     [Fact]
     public void Deadlock_builds_only_read_deadlock_api()

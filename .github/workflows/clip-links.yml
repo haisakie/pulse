@@ -41,6 +41,8 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       HENRIK_KEY: ${{ secrets.HENRIK_KEY }}
+      DISCORD_CLIENT_ID: ${{ secrets.DISCORD_CLIENT_ID }}
+      DISCORD_CLIENT_SECRET: ${{ secrets.DISCORD_CLIENT_SECRET }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -94,6 +96,13 @@ jobs:
         if: steps.check.outputs.ok == 'true' && steps.live.outputs.done != 'true'
         run: |
           if [ -n "$HENRIK_KEY" ]; then printf '%s' "$HENRIK_KEY" | npx wrangler secret put HENRIK_KEY; else echo "::notice::Add a HenrikDev API key as the repository secret HENRIK_KEY so the tracker works without the Riot Client."; fi
+      - name: Sign in with Discord (repository secrets DISCORD_CLIENT_ID and DISCORD_CLIENT_SECRET)
+        if: steps.check.outputs.ok == 'true' && steps.live.outputs.done != 'true'
+        run: |
+          if [ -n "$DISCORD_CLIENT_ID" ] && [ -n "$DISCORD_CLIENT_SECRET" ]; then
+            printf '%s' "$DISCORD_CLIENT_ID" | npx wrangler secret put DISCORD_CLIENT_ID
+            printf '%s' "$DISCORD_CLIENT_SECRET" | npx wrangler secret put DISCORD_CLIENT_SECRET
+          else echo "::notice::Add DISCORD_CLIENT_ID and DISCORD_CLIENT_SECRET as repository secrets to turn on Sign in with Discord."; fi
       - name: Old links still open (Catbox videos)
         if: steps.check.outputs.ok == 'true' && steps.live.outputs.done != 'true'
         run: |
