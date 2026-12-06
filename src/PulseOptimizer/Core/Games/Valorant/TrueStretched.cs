@@ -83,7 +83,8 @@ public static class TrueStretched
                     Follow(On && running);
                 }
                 catch { }
-                await Task.Delay(500);
+                // Twice a second only while it matters (on, VALORANT open); otherwise a nap that costs nothing in games.
+                await Task.Delay(On && running ? 500 : 3000);
             }
         });
     }

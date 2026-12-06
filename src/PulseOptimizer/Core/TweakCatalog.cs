@@ -797,7 +797,67 @@ public static class TweakCatalog
             Tradeoff = "On a hard drive or with many startup apps, the desktop can feel busy for the first seconds. Fewer startup apps (Startup apps page) helps more.",
             Actions = { CU(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize", "StartupDelayInMSec", 0) }
         },
+
+        // ───────── deeper ones (0.8.6): each measurable, reversible, and gated to where it helps ─────────
+        new Tweak
+        {
+            Id = "core-parking", Category = TweakCategory.Performance, Risk = Risk.Moderate,
+            Evidence = Evidence.Gated, Proof = ProofMetric.FrameTime,
+            SourceName = "Microsoft Learn: Processor power management options", SourceUrl = SrcCoreParking,
+            Title = "Keep every CPU core awake (core parking off)",
+            Summary = "Stops Windows putting CPU cores to sleep between bursts of work, so a game's threads never wait for a core to wake.",
+            Explain = "Core parking lets Windows switch off idle cores to save power. When a game suddenly needs more threads, a parked core takes a moment to come back, which can show up as a stutter in 1% lows. This sets the plan's minimum unparked cores to 100% while plugged in. Battery settings are left alone.",
+            Changes = "Active power plan → Processor performance core parking min cores = 100% (plugged in). Undo puts back the exact value it had.",
+            Gain = "Can steady 1% lows in CPU-heavy games on CPUs that park cores (common on Balanced). No change if your plan already keeps them awake. Measure 1% lows.",
+            Tradeoff = "A few watts more at idle while plugged in.",
+            Gate = () => !SystemInfo.HasBattery ? Yes() : SystemInfo.IsPluggedIn ? Yes("Laptop: applies to plugged in only, battery is unchanged.") : No("Plug in first: this only changes the plugged-in setting."),
+            Actions = { new PowerSettingSnapAction("54533251-82be-4824-96c1-47b60b740d00", "0cc5b647-c1df-4637-891a-dec35c318583", 100) }
+        },
+        new Tweak
+        {
+            Id = "power-throttling", Category = TweakCategory.Performance, Risk = Risk.Moderate,
+            Evidence = Evidence.Gated, Proof = ProofMetric.FrameTime,
+            SourceName = "Microsoft Learn: Power throttling (EcoQoS)", SourceUrl = SrcPowerThrottling,
+            Title = "Stop Windows throttling apps it thinks are in the background",
+            Summary = "Windows' power throttling (EcoQoS) slows apps it decides are in the background, which can include Discord, your recorder or a second game window.",
+            Explain = "On recent Intel and AMD CPUs, Windows runs 'background' programs on efficient cores at lower speeds to save power. It sometimes guesses wrong: voice chat, overlays, clip recording or a game on a second screen get slowed. Turning power throttling off makes Windows run everything at full speed while plugged in.",
+            Changes = @"HKLM\SYSTEM\CurrentControlSet\Control\Power\PowerThrottling → PowerThrottlingOff = 1. Undo removes it (Windows' default).",
+            Gain = "Fixes stutters or crackle in voice and recording apps caused by throttling. No change for the game in the foreground.",
+            Tradeoff = "Laptops use more battery: background apps no longer get slowed to save power.",
+            RestartNote = "Restart needed",
+            Gate = () => !SystemInfo.HasBattery ? Yes() : SystemInfo.IsPluggedIn ? Yes("Laptop: uses more battery when unplugged.") : No("Plug in first: on battery this costs noticeably more power."),
+            Actions = { LM(@"SYSTEM\CurrentControlSet\Control\Power\PowerThrottling", "PowerThrottlingOff", 1) }
+        },
+        new Tweak
+        {
+            Id = "memory-integrity", Category = TweakCategory.Performance, Risk = Risk.Advanced,
+            Evidence = Evidence.Documented, Proof = ProofMetric.FrameTime,
+            SourceName = "Microsoft Support: Options to optimize gaming performance in Windows 11", SourceUrl = SrcGamingVbs,
+            Title = "Turn off Memory Integrity while you game",
+            Summary = "Microsoft's own gaming advice: Memory Integrity (Core isolation) can cost performance in some games, and turning it off can help.",
+            Explain = "Memory Integrity uses virtualization to stop malicious drivers loading. Microsoft says it can affect gaming performance in some configurations, and suggests gamers who want to prioritize performance can turn it off while playing and back on afterwards. Vanta turns it off; undo turns it back on.",
+            Changes = @"HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity → Enabled = 0. Undo sets it back to what it was.",
+            Gain = "Some games gain a few percent FPS, mostly on older CPUs. Many see no change. Measure before keeping it.",
+            Tradeoff = "Your PC is more exposed to malicious drivers while it's off. If an anti-cheat (for example VALORANT's Vanguard) asks you to turn it on, undo this.",
+            RestartNote = "Restart needed",
+            Gate = () => MemoryIntegrityGate(),
+            Actions = { LM(@"SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity", "Enabled", 0, def: 1) }
+        },
     };
+
+    const string SrcCoreParking = "https://learn.microsoft.com/en-us/windows-hardware/customize/power-settings/options-for-perf-state-engine-cpminparkedcores";
+    const string SrcPowerThrottling = "https://learn.microsoft.com/en-us/windows/win32/procthread/quality-of-service";
+    const string SrcGamingVbs = "https://support.microsoft.com/en-us/windows/options-to-optimize-gaming-performance-in-windows-11-a255f612-2949-4373-a566-ff6f3f474613";
+
+    static GateResult MemoryIntegrityGate()
+    {
+        const string key = @"SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity";
+        if (Reg.Get(RegistryHive.LocalMachine, key, "Locked") is int locked && locked == 1)
+            return No("It's locked on by your organization or firmware, so it can't be changed here.");
+        return Reg.Get(RegistryHive.LocalMachine, key, "Enabled") is int on && on == 1
+            ? Yes()
+            : No("Memory Integrity is already off on this PC.");
+    }
 
     const string SrcWindowed = "https://support.microsoft.com/en-us/topic/3f006843-2c7e-4ed0-9a5e-f9389e535952";
     const string SrcGraphicsPage = "https://devblogs.microsoft.com/directx/navigating-the-redesigned-graphics-settings-page/";
