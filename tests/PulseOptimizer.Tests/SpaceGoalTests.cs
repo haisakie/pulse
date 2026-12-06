@@ -8,6 +8,20 @@ public class SpaceGoalTests
     const long GB = 1L << 30;
 
     [Fact]
+    public void Settings_go_first_with_the_safe_items_and_programs_after_your_files()
+    {
+        var items = new[]
+        {
+            new GoalItem { Kind = GoalKind.Program, Title = "Game" },
+            new GoalItem { Kind = GoalKind.YourFiles, Title = "File" },
+            new GoalItem { Kind = GoalKind.Setting, Title = "Hibernation file" },
+            new GoalItem { Kind = GoalKind.RecycleBin, Title = "Bin" },
+        };
+        Assert.Equal(new[] { "Hibernation file", "File", "Game", "Bin" }, SpaceGoal.InOrder(items).Select(i => i.Title));
+        Assert.Equal("Windows setting: can be undone", items[2].KindText);
+    }
+
+    [Fact]
     public void Needed_is_what_is_missing_to_the_goal()
     {
         Assert.Equal(30 * GB, SpaceGoal.Needed(50 * GB, 20 * GB));

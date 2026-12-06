@@ -13,6 +13,8 @@ public enum GoalKind
     Program,
     /// <summary>The Recycle Bin itself: emptying it is what actually frees the space of recycled files.</summary>
     RecycleBin,
+    /// <summary>A Windows setting that frees space (turning off hibernation), applied as a tweak with a backup.</summary>
+    Setting,
 }
 
 /// <summary>One thing in the plan. Nothing is picked until the user picks it.</summary>
@@ -28,6 +30,7 @@ public class GoalItem : Observable
         GoalKind.Safe => "Safe to remove",
         GoalKind.YourFiles => "Your file: goes to the Recycle Bin",
         GoalKind.Program => "Program: opens its uninstaller",
+        GoalKind.Setting => "Windows setting: can be undone",
         _ => "Empties the Recycle Bin",
     });
 
@@ -38,6 +41,7 @@ public class GoalItem : Observable
     public CleanCategory Category { get; init; }
     public ReviewFile File { get; init; }
     public AppEntry App { get; init; }
+    public Tweak Tweak { get; init; }
 }
 
 /// <summary>
@@ -87,12 +91,26 @@ public static class SpaceGoal
             });
         }
 
-        cancel.ThrowIfCancellationRequested();
-        progress?.Report(Loc.T("Looking for big files you haven't opened in a while…"));
+        // The hibernation file: as big as a good part of your RAM, unused if you never hibernate.
         try
         {
-            foreach (var f in DeclutterEngine.OldInstallers().Concat(DeclutterEngine.LargeOldFiles(cancel)))
-                items.Add(new GoalItem { Kind = GoalKind.YourFiles, Title = f.Name, Detail = f.Folder + " · " + Loc.T(f.AgeText), Bytes = f.Size, File = f });
+            var hib = Path.Combine(Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\", "hiberfil.sys");
+            long hibBytes = File.Exists(hib) ? new FileInfo(hib).Length : 0;
+            if (hibBytes >= 512L << 20 && TweakCatalog.All.FirstOrDefault(t => t.Id == "hibernate") is { } tw)
+                items.Add(new GoalItem { Kind = GoalKind.Setting, Title = Loc.T("Hibernation file"), Detail = Loc.T("Turns off hibernation and Fast Startup. Sleep still works; undo any time in Tweaks."), Bytes = hibBytes, Tweak = tw });
+        }
+        catch { }
+
+        cancel.ThrowIfCancellationRequested();
+        progress?.Report(Loc.T("Looking for big files in your folders…"));
+        try
+        {
+            // For a goal, every sizeable file counts (not only big, untouched-for-months ones like the quick review):
+            // over 100 MB and not changed in the last two weeks, plus old installers in Downloads.
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var f in DeclutterEngine.OldInstallers().Concat(DeclutterEngine.BigFiles(100L << 20, TimeSpan.FromDays(14), 300, cancel)))
+                if (seen.Add(f.Path))
+                    items.Add(new GoalItem { Kind = GoalKind.YourFiles, Title = f.Name, Detail = f.Folder + " · " + Loc.T(f.AgeText), Bytes = f.Size, File = f });
         }
         catch (OperationCanceledException) { throw; }
         catch { }
@@ -101,7 +119,10 @@ public static class SpaceGoal
         progress?.Report(Loc.T("Measuring games and programs…"));
         try
         {
-            foreach (var a in DeclutterEngine.Apps().Where(a => a.Size >= 1L << 30 && a.Advice != AppAdvice.Keep))
+            // Every program and game of 100 MB or more on the Windows drive (the goal is that drive's free space).
+            var sysRoot = Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\";
+            foreach (var a in DeclutterEngine.Apps().Where(a => a.Size >= 100L << 20 && a.Advice != AppAdvice.Keep && !a.Removed
+                && (string.IsNullOrEmpty(a.InstallLocation) || a.InstallLocation.StartsWith(sysRoot, StringComparison.OrdinalIgnoreCase))))
             {
                 cancel.ThrowIfCancellationRequested();
                 items.Add(new GoalItem { Kind = GoalKind.Program, Title = a.Name, Detail = Loc.T(a.Kind == "Game" ? "Game" : "Program") + (a.Why.Length > 0 ? " · " + Loc.T(a.Why) : ""), Bytes = a.Size, App = a });
@@ -120,13 +141,14 @@ public static class SpaceGoal
     /// </summary>
     /// <summary>The order things are removed in: quick safe clean-ups first, then your files, then programs.</summary>
     public static List<GoalItem> InOrder(IReadOnlyList<GoalItem> picked) =>
-        picked.OrderBy(i => i.Kind switch { GoalKind.Safe => 0, GoalKind.YourFiles => 1, GoalKind.Program => 2, _ => 3 }).ToList();
+        picked.OrderBy(i => i.Kind switch { GoalKind.Safe => 0, GoalKind.Setting => 0, GoalKind.YourFiles => 1, GoalKind.Program => 2, _ => 3 }).ToList();
 
     /// <summary>Removes one item. True when it went.</summary>
     public static async Task<bool> FreeOne(GoalItem i)
     {
         if (i.Category != null) return await Task.Run(() => Cleaner.Clean(i.Category)) > 0 || i.Bytes == 0;
         if (i.File != null) return await DeclutterEngine.RecycleAsync(new[] { i.File }) > 0;
+        if (i.Tweak != null) return await Task.Run(() => { TweakEngine.Apply(i.Tweak); return true; });
         if (i.App != null)
             return (i.App.IsStoreApp ? await Task.Run(() => DeclutterEngine.RemoveStoreApp(i.App)) : await Task.Run(() => DeclutterEngine.StartUninstaller(i.App))).ok;
         return false;

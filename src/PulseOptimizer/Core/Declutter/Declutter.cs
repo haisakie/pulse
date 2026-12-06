@@ -238,6 +238,37 @@ public static class DeclutterEngine
         return list.OrderByDescending(f => f.Size).Take(60).ToList();
     }
 
+    /// <summary>
+    /// Files of at least <paramref name="minBytes"/> in your folders (desktop, documents, downloads, videos, music,
+    /// pictures and the clips folder) not changed for <paramref name="untouched"/>, biggest first. Game installs are
+    /// left out (they're removed as programs).
+    /// </summary>
+    public static List<ReviewFile> BigFiles(long minBytes, TimeSpan untouched, int take, CancellationToken cancel = default)
+    {
+        var cutoff = DateTime.Now - untouched;
+        var roots = new[]
+        {
+            Env(Environment.SpecialFolder.Desktop), Env(Environment.SpecialFolder.MyDocuments), DownloadsFolder,
+            Env(Environment.SpecialFolder.MyVideos), Env(Environment.SpecialFolder.MyMusic), Env(Environment.SpecialFolder.MyPictures),
+            TweakEngine.State?.Clips?.ClipsFolder,
+        }.Where(d => !string.IsNullOrEmpty(d) && Directory.Exists(d)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        // A folder inside another root is walked once (Videos holds the clips folder by default).
+        roots = roots.Where(r => !roots.Any(o => o != r && r.StartsWith(o.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase))).ToList();
+        var games = PcDiagnostics.GameInstallFolders();
+        var list = new List<ReviewFile>();
+        foreach (var root in roots)
+            foreach (var f in SafeFiles(root, Deep))
+            {
+                if (cancel.IsCancellationRequested) return list;
+                long len;
+                try { len = f.Length; } catch { continue; }
+                if (len < minBytes || f.LastWriteTime > cutoff) continue;
+                if (games.Any(g => f.FullName.StartsWith(g, StringComparison.OrdinalIgnoreCase))) continue;
+                list.Add(new ReviewFile { Path = f.FullName, Size = len, Modified = f.LastWriteTime, Selected = false });
+            }
+        return list.OrderByDescending(f => f.Size).Take(take).ToList();
+    }
+
     static IEnumerable<FileInfo> SafeFiles(string dir, EnumerationOptions o)
     {
         try { return new DirectoryInfo(dir).EnumerateFiles("*", o); }
