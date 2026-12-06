@@ -173,6 +173,7 @@ public class UiShots
                         if (key == "home") { Save(root, Path.Combine(dir, "02b-home-full.png"), W, 1500); Save(root, Path.Combine(dir, "02-home.png"), W, H); }
                         if (key == "games") { Save(root, Path.Combine(dir, "03b-games-full.png"), W, 1400); Save(root, Path.Combine(dir, $"{n - 1:00}-{key}.png"), W, H); }
                         // VALORANT: every tracker view in full, a match, and the store.
+                        if (key == "valorant") log.Add("valorant page host: " + (win.FindName("Stage")?.GetType().Name ?? "none") + " / " + string.Join(",", ((win.FindName("Stage") as Panel)?.Children.Cast<object>() ?? Array.Empty<object>()).Select(c => c.GetType().Name)));
                         if (key == "valorant" && win.FindName("Stage") is Panel stage && stage.Children.OfType<Pulse.Pages.ValorantPage>().FirstOrDefault() is { } vp)
                         {
                             var t = typeof(Pulse.Pages.ValorantPage);
