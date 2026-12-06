@@ -145,7 +145,7 @@ public class UiShots
                     setupField.SetValue(win, null);
                 }
                 var want = Environment.GetEnvironmentVariable("PULSE_UI_PAGES");
-                var pages = (string.IsNullOrWhiteSpace(want) ? "home,monitor,games,clips,crosshair,roblox,diagnose,tweaks,measure,speed,report,gpu,cleanup,startup,fresh,macros,reaction,mouse,guide,security,safety,settings" : want)
+                var pages = (string.IsNullOrWhiteSpace(want) ? "home,monitor,games,valorant,clips,crosshair,roblox,diagnose,tweaks,measure,speed,report,gpu,cleanup,startup,fresh,macros,reaction,mouse,guide,security,safety,settings" : want)
                     .Split(',', StringSplitOptions.RemoveEmptyEntries);
                 // A few Deadlock games for its page's frame rate card (like the ones on a real PC).
                 var playLog = rep;

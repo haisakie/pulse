@@ -156,6 +156,98 @@ public class TrackerGgTests
         Assert.True(d.Sum(x => x.Matches) <= ms.Count);
         Assert.All(d, x => Assert.True(x.AtkWon <= x.AtkPlayed && x.DefWon <= x.DefPlayed));
     }
+
+    /// <summary>
+    /// Pictures of the tracker for a person to look at (not a check): set PULSE_SHOTS to a folder and run this test
+    /// on Windows (with the VALORANT art from tools/get-match-art.py in place).
+    /// </summary>
+    [Fact]
+    public void Screenshots()
+    {
+        var dir = Environment.GetEnvironmentVariable("PULSE_SHOTS");
+        if (string.IsNullOrEmpty(dir)) return;
+        Directory.CreateDirectory(dir);
+        Exception error = null;
+        var t = new Thread(() =>
+        {
+            try { Shoot(dir); }
+            catch (Exception ex) { error = ex; }
+        });
+        t.SetApartmentState(ApartmentState.STA);
+        t.Start();
+        t.Join();
+        if (error != null) throw new Exception("Screenshots failed", error);
+    }
+
+    static void Shoot(string dir)
+    {
+        if (Application.Current == null)
+        {
+            var app = new Application();
+            app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/Pulse;component/Themes/Theme.xaml") });
+        }
+        var matches = FakeMatches.Make(24);
+        var real = matches.Where(m => VMatch.Counts(m.Queue)).ToList();
+        var profile = Tracker.FromYourMatches(real, "me");
+        profile.Name = "dilan#fps";
+        profile.Level = 120;
+        profile.Tier = 15; profile.Rr = 49; profile.Peak = 16;
+
+        var page = new Pulse.Pages.ValorantPage();
+        var type = page.GetType();
+        const BindingFlags F = BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
+        void Set(string field, object value) => type.GetField(field, F)!.SetValue(null, value);
+        object Call(string method, params object[] args) => type.GetMethod(method, F)!.Invoke(page, args);
+
+        // Deathmatch games come from the saved matches; for pictures, add them to the profile's list.
+        profile.Matches = matches.Where(m => m.Players.Any(p => p.Id == "me")).OrderByDescending(m => m.StartUtc).ToList();
+
+        foreach (var view in new[] { "overview", "matches", "performance", "agents", "maps", "weapons", "encounters" })
+        {
+            Set("_trView", view);
+            Set("_trQueue", "competitive");
+            var panel = new StackPanel();
+            foreach (var el in (IEnumerable<FrameworkElement>)Call("ProfileView", profile)) panel.Children.Add(el);
+            Save(panel, Path.Combine(dir, $"profile-{view}.png"), 1440);
+        }
+        Set("_trQueue", "deathmatch");
+        Set("_trView", "matches");
+        var dm = new StackPanel();
+        foreach (var el in (IEnumerable<FrameworkElement>)Call("ProfileView", profile)) dm.Children.Add(el);
+        Save(dm, Path.Combine(dir, "profile-deathmatch.png"), 1440);
+
+        var search = (FrameworkElement)Call("SearchCard");
+        Save(new Border { Background = new SolidColorBrush(Color.FromRgb(0x17, 0x18, 0x1C)), Padding = new Thickness(20), Child = search }, Path.Combine(dir, "search.png"), 900);
+
+        var match = real[0];
+        foreach (var tab in new[] { "scoreboard", "performance", "economy", "rounds", "duels", "autopsy" })
+        {
+            Set("_trMatchTab", tab);
+            var panel = new StackPanel { Background = new SolidColorBrush(Color.FromRgb(0x19, 0x1E, 0x25)) };
+            panel.Children.Add((FrameworkElement)Call("MatchHeader", match));
+            panel.Children.Add((FrameworkElement)Call("MatchTabBar", match));
+            panel.Children.Add((FrameworkElement)Call("MatchTabBody", match, "me"));
+            Save(panel, Path.Combine(dir, $"match-{tab}.png"), 1180);
+        }
+    }
+
+    static void Save(FrameworkElement content, string path, double width)
+    {
+        var host = new Border { Background = new SolidColorBrush(Color.FromRgb(0x0B, 0x0C, 0x10)), Padding = new Thickness(16), Width = width, Child = content };
+        for (int i = 0; i < 3; i++)
+        {
+            host.Measure(new Size(width, double.PositiveInfinity));
+            host.Arrange(new Rect(host.DesiredSize));
+            host.UpdateLayout();
+        }
+        var h = Math.Min(9000, Math.Max(10, host.ActualHeight));
+        var rtb = new RenderTargetBitmap((int)width, (int)h, 96, 96, PixelFormats.Pbgra32);
+        rtb.Render(host);
+        var enc = new PngBitmapEncoder();
+        enc.Frames.Add(BitmapFrame.Create(rtb));
+        using var f = File.Create(path);
+        enc.Save(f);
+    }
 }
 
 public class ReworkTests
