@@ -232,6 +232,7 @@ public partial class MainWindow : Window
                 "gpu" => new GpuPage(),
                 "report" => new ReportPage(),
                 "speed" => new SpeedTestPage(),
+                "monitor" => new MonitorPage(),
                 "settings" => new SettingsPage(),
                 "crosshair" => new CrosshairPage(),
                 "games" => new GamesPage(),
