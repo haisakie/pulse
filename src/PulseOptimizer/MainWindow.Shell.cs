@@ -8,10 +8,10 @@ using Pulse.Ui;
 namespace Pulse;
 
 /// <summary>
-/// The window's navigation: a floating dock with the six sections (Home, Games, Clips, Performance, Gear, Safety) and
-/// search; a light pill slides to the open section. Sections with several pages show them on a row under the dock,
-/// with a red underline under the open page. Ctrl+K searches every page.
-/// The page list is the NavPanel in MainWindow.xaml; each section header there starts a section.
+/// The window's navigation: five sections across the top (Home, Games, Clips, PC, Gear) as plain text with a short
+/// violet line under the open one, and a second row with every page of the open section (Debloat, Macros…), so nothing
+/// is hidden. Settings sits behind the gear icon. Ctrl+K searches every page; Ctrl+1…5 jumps between sections.
+/// The page list is the (hidden) NavPanel in MainWindow.xaml; each section header there starts a section.
 /// </summary>
 public partial class MainWindow
 {
@@ -21,6 +21,7 @@ public partial class MainWindow
     readonly Dictionary<RadioButton, Section> _sectionOf = new();
     readonly Dictionary<Section, RadioButton> _sectionTab = new();
     readonly Dictionary<Section, string> _lastInSection = new();
+    readonly Dictionary<string, RadioButton> _subTab = new();
     Section _shownSection;
 
     static string SectionName(string header) => header.Trim().ToUpperInvariant() switch
@@ -28,10 +29,9 @@ public partial class MainWindow
         "HOME" => "Home",
         "GAMES" => "Games",
         "CLIPS" => "Clips",
-        "PLAY" => "Play",
-        "PERFORMANCE" => "Performance",
+        "PC" => "PC",
         "GEAR" => "Gear",
-        "SAFETY" => "Safety",
+        "SETTINGS" => "Settings",
         _ => header,
     };
 
@@ -43,7 +43,6 @@ public partial class MainWindow
         {
             if (child is TextBlock header)
             {
-                // The sidebar shows every section's pages under its name (like ExitLag's), so the headers stay.
                 cur = new Section(SectionName(header.Text), new());
                 header.Text = Loc.T(cur.Name).ToUpper(System.Globalization.CultureInfo.CurrentCulture);
                 _sections.Add(cur);
@@ -56,7 +55,8 @@ public partial class MainWindow
         }
         foreach (var sec in _sections)
         {
-            var tab = new RadioButton { Style = (Style)FindResource("DockTab"), Content = Loc.T(sec.Name), GroupName = "Sections" };
+            if (sec.Name == "Settings") continue;   // the gear icon opens it
+            var tab = new RadioButton { Style = (Style)FindResource("TopTab"), Content = Loc.T(sec.Name), GroupName = "Sections" };
             System.Windows.Shell.WindowChrome.SetIsHitTestVisibleInChrome(tab, true);
             var s = sec;
             tab.Checked += (_, _) =>
@@ -66,90 +66,90 @@ public partial class MainWindow
                 var key = _lastInSection.TryGetValue(s, out var k) ? k : (string)s.Pages[0].Tag;
                 Navigate(key);
             };
-            tab.MouseEnter += (_, _) => { HoverDock(tab); if (s.Pages.Count > 1) OpenFlyoutSoon(s, tab); else CloseFlyoutSoon(0); };
-            tab.MouseLeave += (_, _) => CloseFlyoutSoon(160);
-            tab.PreviewMouseLeftButtonDown += (_, _) => CloseFlyoutSoon(0);
             _sectionTab[sec] = tab;
             SectionTabs.Children.Add(tab);
         }
         ShowSection(_sections.FirstOrDefault());
         PreviewKeyDown += OnShellKey;
-        SectionTabs.MouseLeave += (_, _) => DockHover.BeginAnimation(OpacityProperty, Motion.To(0, 220, Motion.Out));
         // The back button on a mouse goes to the page before.
         PreviewMouseDown += (_, e) => { if (e.ChangedButton == MouseButton.XButton1) { e.Handled = true; GoBack(); } };
     }
 
+    void Settings_Click(object sender, RoutedEventArgs e) => Navigate("settings");
+
+    /// <summary>Shows the section's pages on the second row (hidden for one-page sections like Home and Clips).</summary>
     void ShowSection(Section sec)
     {
         if (sec == null || sec == _shownSection) return;
         _shownSection = sec;
-        // Every page stays listed in the sidebar; the section only decides the keyboard shortcuts and the header.
-        if (_sectionTab.TryGetValue(sec, out var tab) && tab.IsChecked != true) { _suppressNav = true; tab.IsChecked = true; _suppressNav = false; }
-        SubNavRow.Visibility = Visibility.Collapsed;
-        SubNavHeight.Height = new GridLength(0);
+        foreach (var t in _sectionTab.Values) { _suppressNav = true; t.IsChecked = false; _suppressNav = false; }
+        if (_sectionTab.TryGetValue(sec, out var tab)) { _suppressNav = true; tab.IsChecked = true; _suppressNav = false; Slide(TabLine, TabLineT, tab, SectionTabs); }
+        else TabLine.BeginAnimation(OpacityProperty, Motion.To(0, 160, Motion.Out));
+
+        SubTabs.Children.Clear();
+        _subTab.Clear();
+        SubLine.BeginAnimation(WidthProperty, null);
+        SubLine.Width = 0;
+        bool rows = sec.Pages.Count > 1;
+        SubNavRow.Visibility = rows ? Visibility.Visible : Visibility.Collapsed;
+        SubNavHeight.Height = new GridLength(rows ? 46 : 0);
+        if (!rows) return;
+        int i = 0;
+        foreach (var page in sec.Pages)
+        {
+            var key = (string)page.Tag;
+            var sub = new RadioButton { Style = (Style)FindResource("SubTab"), Content = page.Content, GroupName = "SubPages", Tag = key };
+            sub.Checked += (_, _) => { if (!_suppressNav) Navigate(key); };
+            _subTab[key] = sub;
+            SubTabs.Children.Add(sub);
+            // The row comes in quickly, left to right (opacity and a few pixels only: cheap for the graphics card).
+            var shift = new TranslateTransform(0, 4);
+            sub.RenderTransform = shift;
+            sub.BeginAnimation(OpacityProperty, Motion.FromTo(0, 1, 220, Motion.Out, i * 18));
+            shift.BeginAnimation(TranslateTransform.YProperty, Motion.To(0, 320, Motion.Glide, i * 18));
+            i++;
+        }
     }
 
-    bool _navPlaced;
-
-    /// <summary>Slides the sidebar's violet pill to the open page (it stretches a little on the way, like a spring).</summary>
+    /// <summary>Marks the open page: its section's tab, and its link on the second row.</summary>
     void MarkPage(RadioButton rb)
     {
         if (rb == null) return;
-        if (_sectionOf.TryGetValue(rb, out var sec))
+        if (!_sectionOf.TryGetValue(rb, out var sec)) return;
+        ShowSection(sec);
+        var key = (string)rb.Tag;
+        _lastInSection[sec] = key;
+        var page = rb.Content as string ?? "";
+        PageTitle.Text = string.Equals(Loc.T(sec.Name), page, StringComparison.CurrentCultureIgnoreCase) ? page : Loc.T(sec.Name) + "   ›   " + page;
+        if (_subTab.TryGetValue(key, out var sub))
         {
-            ShowSection(sec);
-            _lastInSection[sec] = (string)rb.Tag;
-            var page = rb.Content as string ?? "";
-            PageTitle.Text = string.Equals(Loc.T(sec.Name), page, StringComparison.CurrentCultureIgnoreCase) ? page : Loc.T(sec.Name) + "   ›   " + page;
+            _suppressNav = true; sub.IsChecked = true; _suppressNav = false;
+            Slide(SubLine, SubLineT, sub, SubTabs);
+            sub.BringIntoView();
         }
-        if (rb.ActualHeight == 0) { Dispatcher.BeginInvoke(() => MarkPage(rb), System.Windows.Threading.DispatcherPriority.Loaded); return; }
-        var y = rb.TranslatePoint(new Point(0, 0), NavPanel).Y;
-        NavHighlight.Height = rb.ActualHeight;
-        if (!_navPlaced)
-        {
-            _navPlaced = true;
-            NavHighlightT.Y = y;
-            NavHighlight.BeginAnimation(OpacityProperty, Motion.To(1, 260, Motion.Out));
-        }
-        else NavHighlightT.BeginAnimation(TranslateTransform.YProperty, Motion.To(y, 520, Motion.Snap));
-        rb.BringIntoView();
     }
 
-    /// <summary>Slides the light pill in the dock behind the open section.</summary>
-    void MoveDockHighlight(RadioButton tab)
+    /// <summary>
+    /// Moves a marker line under an item: it slides and resizes with a short spring, so switching feels quick and
+    /// connected. Only a transform and a width change: no layout of the page underneath.
+    /// </summary>
+    void Slide(Border line, TranslateTransform t, FrameworkElement target, FrameworkElement within)
     {
-        if (tab == null) return;
-        Dock.UpdateLayout();
-        // Before the window is laid out the tab has no size yet: try again once it has.
-        if (tab.ActualWidth == 0) { Dispatcher.BeginInvoke(() => MoveDockHighlight(tab), System.Windows.Threading.DispatcherPriority.Loaded); return; }
-        var x = tab.TranslatePoint(new Point(0, 0), SectionTabs).X;
-        DockHighlight.Height = tab.ActualHeight;
-        if (DockHighlight.Width == 0 || double.IsNaN(DockHighlight.Width))
+        if (target.ActualWidth == 0) { Dispatcher.BeginInvoke(() => { if (target.ActualWidth > 0) Slide(line, t, target, within); }, System.Windows.Threading.DispatcherPriority.Loaded); return; }
+        var label = target is ContentControl cc && cc.Template?.FindName("Label", cc) is FrameworkElement l ? l : target;
+        var x = label.TranslatePoint(new Point(0, 0), within).X;
+        var w = label.ActualWidth;
+        line.BeginAnimation(OpacityProperty, Motion.To(1, 160, Motion.Out));
+        if (line.Width == 0 || double.IsNaN(line.Width))
         {
-            DockHighlight.Width = tab.ActualWidth;
-            DockHighlightT.X = x;
+            t.BeginAnimation(TranslateTransform.XProperty, null);
+            line.BeginAnimation(WidthProperty, null);
+            t.X = x; line.Width = w;
             return;
         }
-        DockHighlightT.BeginAnimation(TranslateTransform.XProperty, Motion.To(x, 600, Motion.Snap));
-        DockHighlight.BeginAnimation(WidthProperty, Motion.To(tab.ActualWidth, 600, Motion.Snap));
+        t.BeginAnimation(TranslateTransform.XProperty, Motion.To(x, 420, Motion.Snap));
+        line.BeginAnimation(WidthProperty, Motion.To(w, 420, Motion.Snap));
     }
-
-    /// <summary>A faint pill that follows the mouse along the dock.</summary>
-    void HoverDock(RadioButton tab)
-    {
-        var x = tab.TranslatePoint(new Point(0, 0), SectionTabs).X;
-        DockHover.Height = tab.ActualHeight;
-        bool shown = DockHover.Opacity > 0.05;
-        if (!shown) { DockHoverT.BeginAnimation(TranslateTransform.XProperty, null); DockHoverT.X = x; DockHover.BeginAnimation(WidthProperty, null); DockHover.Width = tab.ActualWidth; }
-        else
-        {
-            DockHoverT.BeginAnimation(TranslateTransform.XProperty, Motion.To(x, 480, Motion.Snap));
-            DockHover.BeginAnimation(WidthProperty, Motion.To(tab.ActualWidth, 480, Motion.Snap));
-        }
-        DockHover.BeginAnimation(OpacityProperty, Motion.To(tab.IsChecked == true ? 0 : 1, 180, Motion.Out));
-    }
-
-    // ───────── Flyouts: every page of a section, one hover away ─────────
 
     static readonly Dictionary<string, string> PageBlurb = new()
     {

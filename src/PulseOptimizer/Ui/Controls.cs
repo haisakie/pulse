@@ -229,3 +229,59 @@ public class IconOnlyVisibility : IMultiValueConverter
         v.Length == 2 && v[0] is true && v[1] is not true ? Visibility.Visible : Visibility.Collapsed;
     public object[] ConvertBack(object value, Type[] t, object p, CultureInfo c) => throw new NotSupportedException();
 }
+
+/// <summary>
+/// The frame-time line on Home: one session's average frame time over the match (lower is smoother), with a faint
+/// fill, a dashed line at the session average, and spikes left visible. Drawn once per session, so it costs nothing.
+/// </summary>
+public class FrameTimeChart : FrameworkElement
+{
+    public static readonly DependencyProperty BrushProperty = DependencyProperty.Register(nameof(Brush), typeof(Brush), typeof(FrameTimeChart),
+        new FrameworkPropertyMetadata(Brushes.White, FrameworkPropertyMetadataOptions.AffectsRender));
+    public Brush Brush { get => (Brush)GetValue(BrushProperty); set => SetValue(BrushProperty, value); }
+
+    public static readonly DependencyProperty GuideProperty = DependencyProperty.Register(nameof(Guide), typeof(Brush), typeof(FrameTimeChart),
+        new FrameworkPropertyMetadata(Brushes.Gray, FrameworkPropertyMetadataOptions.AffectsRender));
+    public Brush Guide { get => (Brush)GetValue(GuideProperty); set => SetValue(GuideProperty, value); }
+
+    IReadOnlyList<float> _values = Array.Empty<float>();
+    public void SetValues(IReadOnlyList<float> values) { _values = values?.ToArray() ?? Array.Empty<float>(); InvalidateVisual(); }
+
+    /// <summary>The value range drawn: a little room under the fastest stretch and over the slowest spike.</summary>
+    internal static (double Lo, double Hi) Range(IReadOnlyList<float> v)
+    {
+        double min = v.Min(), max = v.Max();
+        double span = Math.Max(max - min, Math.Max(0.5, min * 0.15));
+        return (Math.Max(0, min - span * 0.6), max + span * 0.25);
+    }
+
+    protected override void OnRender(DrawingContext dc)
+    {
+        double w = ActualWidth, h = ActualHeight;
+        if (w <= 0 || h <= 0 || _values.Count < 2) return;
+        var (lo, hi) = Range(_values);
+        double Y(double v) => h - (v - lo) / (hi - lo) * h;
+        double step = w / (_values.Count - 1);
+        var line = new StreamGeometry();
+        var fill = new StreamGeometry();
+        using (var c = line.Open())
+        {
+            c.BeginFigure(new Point(0, Y(_values[0])), false, false);
+            for (int i = 1; i < _values.Count; i++) c.LineTo(new Point(i * step, Y(_values[i])), true, true);
+        }
+        using (var c = fill.Open())
+        {
+            c.BeginFigure(new Point(0, h), true, true);
+            for (int i = 0; i < _values.Count; i++) c.LineTo(new Point(i * step, Y(_values[i])), false, false);
+            c.LineTo(new Point(w, h), false, false);
+        }
+        line.Freeze(); fill.Freeze();
+        var fillBrush = Brush.CloneCurrentValue();
+        fillBrush.Opacity = 0.12;
+        dc.DrawGeometry(fillBrush, null, fill);
+        double avg = _values.Average(x => (double)x);
+        var dash = new Pen(Guide, 1) { DashStyle = new DashStyle(new double[] { 2, 4 }, 0) };
+        dc.DrawLine(dash, new Point(0, Y(avg)), new Point(w, Y(avg)));
+        dc.DrawGeometry(null, new Pen(Brush, 1.5) { LineJoin = PenLineJoin.Round }, line);
+    }
+}

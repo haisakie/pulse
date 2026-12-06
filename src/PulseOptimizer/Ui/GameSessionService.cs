@@ -195,6 +195,7 @@ public static class GameSessionService
                 var (frames, secs, avg, low) = e.Frames.Tally.Result();
                 s.Frames = frames; s.FrameSeconds = secs; s.AvgFps = avg; s.Low1 = low;
                 s.Stutters = e.Frames.Tally.Stutters();
+                s.FrameTimeline = e.Frames.Tally.Timeline();
                 s.HitchesCounted = true;
                 s.Boosted = e.Boosted;
             }

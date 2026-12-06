@@ -1,25 +1,39 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media.Animation;
+using System.Windows.Media;
 using Pulse.Core;
+using Pulse.Core.Clips;
 using Pulse.Core.Games;
+using Pulse.Core.Reports;
 using Pulse.Ui;
 
 namespace Pulse.Pages;
 
-/// <summary>The dashboard: PC health, live load, shortcuts and the game library.</summary>
+/// <summary>
+/// Home, editorial: your last game as one big number and a sentence, its frame-time line, the numbers that matter in a
+/// row, then your PC right now, the checkup and your latest clips. Everything heavy (games, clip files, thumbnails,
+/// hardware names) loads off the UI thread; entrances animate opacity and transforms only, so the page stays smooth.
+/// </summary>
 public partial class HomePage : UserControl, IPage
 {
-    bool _loaded;
+    bool _loaded, _animatedIn;
+    Action _mainAction = () => MainWindow.Instance.Navigate("diagnose", DiagnosePage.Last == null ? "run" : null);
 
     public HomePage()
     {
         InitializeComponent();
+        // Load bars grow with a scale transform (no layout pass per frame).
+        foreach (var bar in new[] { CpuBar, GpuBar, RamBar })
+        {
+            bar.Width = double.NaN;
+            bar.HorizontalAlignment = HorizontalAlignment.Stretch;
+            bar.RenderTransformOrigin = new Point(0, 0.5);
+            bar.RenderTransform = new ScaleTransform(0, 1);
+        }
         Loaded += (_, _) =>
         {
             LiveStats.Updated += UpdateLive;
             DiagnosePage.Completed += ShowHealth;
-            LiveDot.BeginAnimation(OpacityProperty, Motion.Idle(new DoubleAnimation(1, 0.25, TimeSpan.FromSeconds(0.9)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever }, 20));
             UpdateLive();
         };
         Unloaded += (_, _) =>
@@ -48,185 +62,258 @@ public partial class HomePage : UserControl, IPage
 
     public async void OnShown(object parameter)
     {
-        var hour = DateTime.Now.Hour;
-        Greeting.Text = Loc.T(hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening");
-        ShowHealth();
-        UpdateStats();
         StartupCard.Visibility = AppStartup.IsOn || TweakEngine.State.Settings.StartupCardDismissed || TweakEngine.State.Settings.AskedStartWithWindows ? Visibility.Collapsed : Visibility.Visible;
+        ShowHealth();
+        ShowSession(null);   // straight away from saved data; the game's name and button follow once games are known
+        AnimateIn();
+        _ = LoadClipsAsync();
 
         if (!_loaded)
         {
             _loaded = true;
-            var (cpu, gpu, ram, os) = await Task.Run(() => (SystemInfo.Cpu, SystemInfo.GpuText, Format.Bytes(SystemInfo.TotalRam, 0), SystemInfo.OsName));
-            PcLine.Text = Loc.F("{0} on {1}", cpu, os);
+            var (cpu, gpu) = await Task.Run(() => (SystemInfo.Cpu, SystemInfo.GpuText));
             CpuName.Text = cpu;
             GpuName.Text = gpu;
-            RamName.Text = Loc.F("{0} installed", ram);
         }
 
-        var games = await LatencyPlan.GamesAsync();
-        GamesLoading.Visibility = Visibility.Collapsed;
-        var real = games.Where(g => !g.Game.IsAddTile && g.Game.Id != "other").ToList();
-        // Your own games first; fill up to 8 with supported ones so the strip is never empty.
-        var mine = real.Where(g => g.Installed || g.Running).ToList();
-        GameStrip.ItemsSource = mine.Concat(real.Except(mine)).Take(Math.Max(8, mine.Count)).ToList();
-        ShowHero(real);
-        int installed = real.Count(g => g.Installed);
-        GameStat.Text = installed == 0 ? Loc.F("{0} games supported", real.Count) : Loc.F("{0} installed, {1} supported", installed, real.Count);
+        try
+        {
+            var games = await LatencyPlan.GamesAsync();
+            ShowSession(games.Where(g => !g.Game.IsAddTile && g.Game.Id != "other").ToList());
+        }
+        catch { }
     }
 
-    void UpdateStats()
+    /// <summary>The first time Home shows: headline, chart and rows rise a few pixels while fading up, one after another.</summary>
+    void AnimateIn()
     {
-        var d = SystemInfo.SystemDrive;
-        DeclutterStat.Text = Loc.F("{0} free on {1}", Format.Bytes(d.AvailableFreeSpace), d.Name.TrimEnd('\\'));
-        int n = TweakEngine.State.Applied.Count;
-        TweakStat.Text = n == 0 ? Loc.T("None applied yet") : Loc.F("{0} applied, all undoable", n);
-        var c = TweakEngine.State.Clips;
-        ClipStat.Text = c is { Enabled: true }
-            ? Loc.F("{0} saves the last {1} s", ClipsService.HotkeyText(c.HotkeyModifiers, c.HotkeyKey), c.ReplaySeconds)
-            : Loc.T("Save your best moments with a hotkey");
+        if (_animatedIn) return;
+        _animatedIn = true;
+        int i = 0;
+        foreach (FrameworkElement el in new FrameworkElement[] { Kick, Headline, Lede, Chart, MetricsRow })
+        {
+            var t = new TranslateTransform(0, 10);
+            el.RenderTransform = t;
+            el.Opacity = 0;
+            double delay = 40 + i++ * 55;
+            el.BeginAnimation(OpacityProperty, Motion.FromTo(0, 1, 380, Motion.Out, delay));
+            t.BeginAnimation(TranslateTransform.YProperty, Motion.FromTo(10, 0, 520, Motion.Glide, delay));
+        }
     }
+
+    // ───────── The headline: your last game ─────────
+
+    PlaySession LastSession() =>
+        TweakEngine.State.Report?.Sessions?
+            .Where(x => x.Minutes >= 2 && !string.IsNullOrWhiteSpace(x.Game))
+            .OrderByDescending(x => x.End).FirstOrDefault();
+
+    void ShowSession(List<GameItem> games)
+    {
+        var last = LastSession();
+        if (last == null) { ShowWelcome(); return; }
+
+        var item = games?.FirstOrDefault(g => g.Game.IsNamed(last.Game) || string.Equals(g.Name, last.Game, StringComparison.OrdinalIgnoreCase));
+        string name = item?.Name ?? last.Game;
+        Kick.Text = Loc.F("{0} in {1} · {2}", Cap(Ago(last.End)), name, Duration(last.Minutes));
+
+        if (last.HasFps)
+        {
+            HeadNum.Text = $"{last.AvgFps:0}";
+            HeadUnit.Text = " fps";
+            var (word, _) = GameBanner.Feel(last);
+            (LedeStrong.Text, LedeRest.Text) = word switch
+            {
+                "Smooth" => (Loc.T("It ran smooth."), Loc.F("Your slowest moments still held {0} fps.", $"{last.Low1:0}")),
+                "Some stutter" => (Loc.T("Mostly smooth, with a few hitches."), Loc.F("Your slowest moments dropped to {0} fps.", $"{last.Low1:0}")),
+                _ => (Loc.T("It ran rough."), Loc.F("Your slowest moments fell to {0} fps. Optimizing the game usually helps.", $"{last.Low1:0}")),
+            };
+        }
+        else
+        {
+            HeadNum.Text = Duration(last.Minutes);
+            HeadUnit.Text = "";
+            LedeStrong.Text = Loc.F("You played {0}.", name);
+            LedeRest.Text = Loc.T("Vanta couldn't read the frame rate for this one, so there's no smoothness score.");
+        }
+
+        ShowChart(last);
+        ShowMetrics(last);
+
+        if (item != null)
+        {
+            var id = item.Game.Id;
+            MainBtnText.Text = Loc.F("Optimize {0}", name);
+            _mainAction = () => MainWindow.Instance.Navigate("games", id);
+        }
+    }
+
+    void ShowWelcome()
+    {
+        Kick.Text = Loc.T("Welcome to Vanta");
+        HeadNum.Text = Loc.T("Ready");
+        HeadUnit.Text = "";
+        LedeStrong.Text = Loc.T("Play a game and Vanta shows how smooth it ran.");
+        LedeRest.Text = Loc.T("Every match: your frame rate, your slowest moments and any stutter you'd feel.");
+        Chart.SetValues(null);
+        ChartEmpty.Visibility = Visibility.Visible;
+        ChartAvg.Text = ChartStart.Text = ChartMid.Text = ChartEnd.Text = "";
+        MetricsRow.Visibility = Visibility.Collapsed;
+        MainBtnText.Text = Loc.T("Run a checkup");
+    }
+
+    void ShowChart(PlaySession s)
+    {
+        var line = s.FrameTimeline;
+        if (line is { Count: >= 2 })
+        {
+            Chart.SetValues(line);
+            ChartEmpty.Visibility = Visibility.Collapsed;
+            ChartAvg.Text = Loc.F("{0} MS AVG", (line.Average()).ToString("0.0", System.Globalization.CultureInfo.CurrentCulture));
+            var start = s.Start;
+            ChartStart.Text = start.ToString("t");
+            ChartMid.Text = start.AddMinutes(s.Minutes / 2).ToString("t");
+            ChartEnd.Text = s.End.ToString("t");
+        }
+        else
+        {
+            // Sessions from before the line was recorded: say so instead of drawing a made-up one.
+            Chart.SetValues(null);
+            ChartEmpty.Visibility = Visibility.Visible;
+            ChartEmpty.Text = Loc.T("Your next game draws its frame-time line here. Flat is smooth; spikes are hitches.");
+            ChartAvg.Text = s.HasFps && s.AvgFps > 0 ? Loc.F("{0} MS AVG", (1000 / s.AvgFps).ToString("0.0", System.Globalization.CultureInfo.CurrentCulture)) : "";
+            ChartStart.Text = ChartMid.Text = ChartEnd.Text = "";
+        }
+    }
+
+    void ShowMetrics(PlaySession s)
+    {
+        Metrics.Children.Clear();
+        MetricsRow.Visibility = Visibility.Visible;
+        if (s.HasFps)
+        {
+            Metrics.Children.Add(Metric($"{s.AvgFps:0}", Loc.T("Average FPS"), null));
+            Metrics.Children.Add(Metric($"{s.Low1:0}", Loc.T("1% low"), null));
+            if (s.AvgFps > 0) Metrics.Children.Add(Metric(Loc.F("{0} ms", (1000 / s.AvgFps).ToString("0.0", System.Globalization.CultureInfo.CurrentCulture)), Loc.T("Frame time"), null));
+            Metrics.Children.Add(Metric($"{s.Stutters}", Loc.T("Stutters"), s.Stutters > 0 ? "WarnBrush" : null));
+            Metrics.Children.Add(Metric(Duration(s.Minutes), Loc.T("Played"), null));
+            var (word, brush) = GameBanner.Feel(s);
+            FeltDot.Fill = (Brush)FindResource(brush);
+            FeltText.Text = word switch { "Smooth" => Loc.T("Felt smooth"), "Some stutter" => Loc.T("Some stutter"), _ => Loc.T("Felt choppy") };
+            FeltDot.Visibility = FeltText.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            Metrics.Children.Add(Metric(Duration(s.Minutes), Loc.T("Played"), null));
+            Metrics.Children.Add(Metric(Ago(s.End), Loc.T("Last played"), null));
+            FeltDot.Visibility = FeltText.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    FrameworkElement Metric(string value, string label, string brush)
+    {
+        var sp = new StackPanel { Margin = new Thickness(0, 0, 56, 0) };
+        sp.Children.Add(new TextBlock
+        {
+            Text = value, FontFamily = (FontFamily)FindResource("DisplayFont"), FontSize = 24, FontWeight = FontWeights.Bold,
+            Foreground = (Brush)FindResource(brush ?? "TextBrush"),
+        });
+        sp.Children.Add(new TextBlock { Text = label, FontSize = 12, Foreground = (Brush)FindResource("TextDimBrush"), Margin = new Thickness(0, 4, 0, 0) });
+        return sp;
+    }
+
+    void MainBtn_Click(object sender, RoutedEventArgs e) => _mainAction();
+    void AllGames_Click(object sender, RoutedEventArgs e) => MainWindow.Instance.Navigate("games");
+
+    // ───────── Your PC right now ─────────
 
     void UpdateLive()
     {
-        ClipsUse.Text = ClipsService.State == ClipsState.Recording
-            ? Loc.F("Clips is using {0}% CPU and {1}", ClipsService.CpuPercent.ToString("0.0", System.Globalization.CultureInfo.CurrentCulture), Format.Bytes(ClipsService.TotalMemory))
-            : Loc.T(TweakEngine.State.Clips is { Enabled: true } ? "Clips is waiting for a game. It uses nothing until then." : "Clips is off. It uses nothing until you turn it on.");
         if (LiveStats.Cpu.Count == 0) return;
         CpuText.Text = $"{LiveStats.CpuNow * 100:0}%";
         GpuText.Text = LiveStats.GpuNow is double g ? $"{g * 100:0}%" : "n/a";
         RamText.Text = $"{LiveStats.RamNow * 100:0}%";
         RamName.Text = Loc.F("{0} of {1} in use", Format.Bytes(LiveStats.RamUsedBytes), Format.Bytes(LiveStats.RamTotalBytes, 0));
-        CpuSpark.SetValues(LiveStats.Cpu);
-        GpuSpark.SetValues(LiveStats.Gpu);
-        RamSpark.SetValues(LiveStats.Ram);
+        Grow(CpuBar, LiveStats.CpuNow);
+        Grow(GpuBar, LiveStats.GpuNow ?? 0);
+        Grow(RamBar, LiveStats.RamNow);
     }
+
+    static void Grow(FrameworkElement bar, double v)
+    {
+        if (bar.RenderTransform is ScaleTransform st)
+            st.BeginAnimation(ScaleTransform.ScaleXProperty, Motion.To(Math.Clamp(v, 0, 1), 450, Motion.Out));
+    }
+
+    void Monitor_Click(object sender, System.Windows.Input.MouseButtonEventArgs e) => MainWindow.Instance.Navigate("monitor");
+
+    // ───────── Checkup ─────────
 
     void ShowHealth()
     {
         var f = DiagnosePage.Last;
-        if (f == null || f.Count == 0) return;
-        int ok = f.Count(x => x.Severity == Severity.Ok);
+        if (f == null || f.Count == 0)
+        {
+            CheckText.Text = Loc.T("Not run yet. In about a minute Vanta looks for real problems, like a monitor stuck at 60 Hz or memory running slow.");
+            return;
+        }
         var issues = f.Where(x => x.Severity is Severity.Problem or Severity.Check).OrderBy(x => x.Severity == Severity.Problem ? 0 : 1).ThenBy(x => x.Rank).ToList();
-        HealthBig.Text = $"{ok}/{f.Count}";
-        HealthSmall.Text = Loc.T("checks pass");
-        HealthRing.Value = 0;
-        HealthRing.AnimateTo(100.0 * ok / f.Count);
-        HealthTitle.Text = issues.Count == 0 ? Loc.T("Everything looks good") : issues.Count == 1 ? Loc.T("1 thing to fix") : Loc.F("{0} things to fix", issues.Count);
-        HealthText.Text = Loc.T(issues.Count == 0 ? "No problems found in the last checkup." : "The biggest ones first:");
+        int ok = f.Count(x => x.Severity == Severity.Ok);
+        CheckWhen.Text = Loc.F("{0} of {1} pass", ok, f.Count);
+        CheckText.Inlines.Clear();
+        if (issues.Count == 0) CheckText.Inlines.Add(new System.Windows.Documents.Run(Loc.T("Everything looks good. No problems in the last checkup.")));
+        else
+        {
+            CheckText.Inlines.Add(new System.Windows.Documents.Run(issues.Count == 1 ? Loc.T("1 thing to fix") : Loc.F("{0} things to fix", issues.Count)) { Foreground = (Brush)FindResource("TextBrush") });
+            CheckText.Inlines.Add(new System.Windows.Documents.Run(Loc.T(", the biggest first:")));
+        }
         IssueList.ItemsSource = issues.Take(3).ToList();
-        HealthBtnText.Text = Loc.T(issues.Count == 0 ? "Run again" : "Fix these now");
+        CheckBtnText.Text = Loc.T(issues.Count == 0 ? "Run it again  →" : "Fix these  →");
     }
 
     void Health_Click(object sender, RoutedEventArgs e) =>
         MainWindow.Instance.Navigate("diagnose", DiagnosePage.Last == null ? "run" : null);
 
-    void Tile_Click(object sender, RoutedEventArgs e) =>
-        MainWindow.Instance.Navigate((sender as FrameworkElement)?.Tag as string);
+    // ───────── Recent clips ─────────
 
-    // ───────── The hero ─────────
+    sealed record ClipRow(string Path, string Title, string Meta, string Length, ImageSource Thumb);
 
-    Action _heroAction = () => MainWindow.Instance.Navigate("diagnose");
-    GameBanner _banner;
-
-    /// <summary>
-    /// The game you played last (from the play sessions Pulse records for the weekly report): its art, how it ran,
-    /// and a button to optimize it. Before any session it stays the welcome: run a checkup.
-    /// </summary>
-    void ShowHero(List<GameItem> games)
+    async Task LoadClipsAsync()
     {
-        var sessions = TweakEngine.State.Report?.Sessions;
-        var last = sessions?.Where(x => x.Minutes >= 2 && !string.IsNullOrWhiteSpace(x.Game)).OrderByDescending(x => x.End).FirstOrDefault();
-        if (last == null) return;
-        var item = games.FirstOrDefault(g => g.Game.IsNamed(last.Game) || string.Equals(g.Name, last.Game, StringComparison.OrdinalIgnoreCase));
-        string name = item?.Name ?? last.Game;
-
-        // The game's banner (the same one each game has on the Games page) takes the welcome's place.
-        if (Hero.Parent is Panel host)
+        List<ClipRow> rows;
+        try
         {
-            _banner ??= new GameBanner(320);
-            if (_banner.Parent == null) host.Children.Insert(host.Children.IndexOf(Hero), _banner);
-            Hero.Visibility = Visibility.Collapsed;
-            _banner.Show(item, name, Loc.T("Continue playing"), GameBanner.SessionsOf(item?.Game, name));
-            _banner.ClearButtons();
-            if (item != null) { var gid = item.Game.Id; _banner.AddButton(Loc.F("Optimize {0}", name), true, () => MainWindow.Instance.Navigate("games", gid)); }
-            _banner.AddButton(Loc.T("Your games"), item == null, () => MainWindow.Instance.Navigate("games"));
-            return;
+            var s = TweakEngine.State.Clips ??= new ClipSettings();
+            rows = await Task.Run(() => ClipLibrary.List(s)
+                .OrderByDescending(c => c.Created).Take(3)
+                .Select(c => new ClipRow(c.Path, c.Heading, Loc.F("{0} · {1}", c.Game, Ago(c.Created)),
+                    c.Seconds > 0 ? $"{(int)c.Seconds / 60}:{(int)c.Seconds % 60:00}" : "",
+                    ClipsPage.LoadImage(c.Thumbnail)))   // frozen, so safe to hand to the UI thread
+                .ToList());
         }
+        catch { rows = new(); }
 
-        HeroKicker.Text = Loc.T("Continue playing");
-        HeroTitle.Text = name;
-        HeroMeta.Text = Loc.F("Last played {0}, for {1}.", Ago(last.End), Duration(last.Minutes));
-
-        // How it ran: average, 1% low, and a plain word for how smooth that is.
-        HeroStats.Children.Clear();
-        if (last.HasFps)
+        ClipList.ItemsSource = rows;
+        ClipsEmpty.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (rows.Count == 0)
         {
-            var (word, brush) = Pulse.Ui.GameBanner.Feel(last);   // the same rule as everywhere else: hitches you'd feel
-            HeroStats.Children.Add(Stat(last.AvgFps, Loc.T("average FPS"), 0));
-            HeroStats.Children.Add(Stat(last.Low1, Loc.T("1% low"), 90));
-            HeroStats.Children.Add(Stat(Loc.T(word), Loc.T("how it felt"), brush));
-        }
-        else HeroStats.Children.Add(Stat(Duration(last.Minutes), Loc.T("played"), null));
-        HeroStats.Visibility = Visibility.Visible;
-
-        if (item != null)
-        {
-            HeroBtnText.Text = Loc.F("Optimize {0}", name);
-            var id = item.Game.Id;
-            _heroAction = () => MainWindow.Instance.Navigate("games", id);
-        }
-
-        // Art: Steam's wide hero when this PC has it; otherwise the game's colors with its cover standing on the right.
-        var wide = item == null ? null : GameArt.Hero(item.Game);
-        if (wide != null)
-        {
-            HeroArt.Background = new System.Windows.Media.ImageBrush(wide) { Stretch = System.Windows.Media.Stretch.UniformToFill, AlignmentX = System.Windows.Media.AlignmentX.Right };
-            // The art settles in: it fades up while easing back from a slight zoom.
-            var zoom = new System.Windows.Media.ScaleTransform(1.08, 1.08);
-            HeroArt.RenderTransform = zoom;
-            HeroArt.BeginAnimation(OpacityProperty, Motion.FromTo(0, 0.95, 700, Motion.Out));
-            zoom.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, Motion.FromTo(1.08, 1, 1600));
-            zoom.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, Motion.FromTo(1.08, 1, 1600));
-            HeroLight.Visibility = Visibility.Collapsed;
-        }
-        else if (item != null)
-        {
-            HeroBase.Background = item.Tint;
-            if (item.Tint is System.Windows.Media.SolidColorBrush tint) HeroLightStop.Color = System.Windows.Media.Color.FromArgb(0x66, tint.Color.R, tint.Color.G, tint.Color.B);
-            var cover = item.CoverImage ?? GameArt.Bundled(item.Name);
-            if (cover != null)
-            {
-                HeroCoverCard.Background = new System.Windows.Media.ImageBrush(cover) { Stretch = System.Windows.Media.Stretch.UniformToFill };
-                HeroCoverCard.Visibility = Visibility.Visible;
-                // The cover drops into place with a little spring.
-                var lift = new System.Windows.Media.TranslateTransform();
-                HeroCoverCard.RenderTransform = new System.Windows.Media.TransformGroup { Children = { new System.Windows.Media.RotateTransform(4), lift } };
-                HeroCoverCard.BeginAnimation(OpacityProperty, Motion.FromTo(0, 1, 400, Motion.Out, 120));
-                lift.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, Motion.FromTo(40, 0, 900, Motion.Snap, 120));
-            }
+            var c = TweakEngine.State.Clips;
+            ClipsEmpty.Text = c is { Enabled: true }
+                ? Loc.F("No clips yet. Press {0} in a game to save the last {1} seconds.", ClipsService.HotkeyText(c.HotkeyModifiers, c.HotkeyKey), c.ReplaySeconds)
+                : Loc.T("Clips is off. Turn it on to save your best moments with a hotkey.");
         }
     }
 
-    /// <summary>A number that counts up as the hero comes in.</summary>
-    FrameworkElement Stat(double value, string label, double delay)
+    void Clip_Click(object sender, RoutedEventArgs e)
     {
-        var el = Stat("0", label, null);
-        Motion.CountUp((TextBlock)((StackPanel)el).Children[0], value, "0", 1100, 250 + delay);
-        return el;
+        if ((sender as FrameworkElement)?.DataContext is ClipRow r) MainWindow.Instance.Navigate("clips", "open:" + r.Path);
     }
 
-    FrameworkElement Stat(string value, string label, string brush)
-    {
-        var sp = new StackPanel { Margin = new Thickness(0, 0, 32, 0) };
-        sp.Children.Add(new TextBlock
-        {
-            Text = value, FontFamily = (System.Windows.Media.FontFamily)FindResource("DisplayFont"), FontSize = 24, FontWeight = FontWeights.Bold,
-            Foreground = (System.Windows.Media.Brush)FindResource(brush ?? "TextBrush"),
-        });
-        sp.Children.Add(new TextBlock { Text = label, FontSize = 12.5, Foreground = (System.Windows.Media.Brush)FindResource("TextDimBrush"), Margin = new Thickness(0, 2, 0, 0) });
-        return sp;
-    }
+    void Clips_Click(object sender, RoutedEventArgs e) => MainWindow.Instance.Navigate("clips");
+
+    // ───────── Helpers ─────────
+
+    static string Cap(string s) => string.IsNullOrEmpty(s) ? s : char.ToUpper(s[0]) + s[1..];
 
     static string Ago(DateTime when)
     {
@@ -238,11 +325,4 @@ public partial class HomePage : UserControl, IPage
     }
 
     static string Duration(double minutes) => minutes < 60 ? Loc.F("{0} min", (int)Math.Round(minutes)) : Loc.F("{0} h {1} min", (int)(minutes / 60), (int)Math.Round(minutes % 60));
-
-    void HeroBtn_Click(object sender, RoutedEventArgs e) => _heroAction();
-
-    void Game_Click(object sender, RoutedEventArgs e)
-    {
-        if ((sender as FrameworkElement)?.DataContext is GameItem g) MainWindow.Instance.Navigate("games", g.Game.Id);
-    }
 }

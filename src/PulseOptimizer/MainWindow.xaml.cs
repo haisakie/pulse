@@ -756,11 +756,9 @@ public partial class MainWindow : Window
             LogoGlowImage.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(800)) { EasingFunction = ease });
             start = 0.9;
         }
-        // After the entrance the glow starts bright and eases down, so the hand-over is seamless.
-        var compose = System.Windows.Media.Animation.HandoffBehavior.Compose;
-        LogoGlowImage.BeginAnimation(OpacityProperty, intro ? Breathe(1, 0.35, start) : Breathe(0.35, 1, start), compose);
-        Scale(LogoGlowScale, intro ? Breathe(1.12, 0.9, start) : Breathe(0.9, 1.12, start), compose);
-        Scale(LogoScale, Breathe(1, 1.04, start), compose);
+        // The redesign keeps the mark still after its entrance: no breathing glow (it read as decoration, and a
+        // still logo costs nothing at all).
+        _ = start; _ = (Func<double, double, double, System.Windows.Media.Animation.DoubleAnimation>)Breathe;
     }
 
     void GoLean(bool dropScreens)
