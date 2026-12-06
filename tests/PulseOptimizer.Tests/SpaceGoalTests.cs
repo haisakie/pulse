@@ -22,6 +22,36 @@ public class SpaceGoalTests
     }
 
     [Fact]
+    public void Windows_old_goes_early_and_says_it_cant_be_undone()
+    {
+        var items = new[]
+        {
+            new GoalItem { Kind = GoalKind.Program, Title = "Game" },
+            new GoalItem { Kind = GoalKind.WindowsCleanup, Title = "Windows.old", Run = () => true },
+        };
+        Assert.Equal("Windows.old", SpaceGoal.InOrder(items)[0].Title);
+        Assert.Contains("can't go back", items[1].KindText);
+    }
+
+    [Fact]
+    public void A_Windows_cleanup_item_runs_its_action()
+    {
+        bool ran = false;
+        var ok = SpaceGoal.FreeOne(new GoalItem { Kind = GoalKind.WindowsCleanup, Run = () => ran = true }).GetAwaiter().GetResult();
+        Assert.True(ok);
+        Assert.True(ran);
+    }
+
+    [Fact]
+    public void The_cleaner_knows_driver_leftovers_and_developer_caches()
+    {
+        var ids = Pulse.Core.Cleaner.Categories.Select(c => c.Id).ToList();
+        Assert.Contains("drivers", ids);
+        Assert.Contains("dev", ids);
+        Assert.Equal(ids.Count, ids.Distinct().Count());
+    }
+
+    [Fact]
     public void Needed_is_what_is_missing_to_the_goal()
     {
         Assert.Equal(30 * GB, SpaceGoal.Needed(50 * GB, 20 * GB));

@@ -347,6 +347,32 @@ public static class DeclutterEngine
     public static long WindowsOldSize(CancellationToken cancel = default) =>
         FolderSize(Path.Combine(SystemInfo.SystemDrive.Name, "Windows.old"), cancel);
 
+    /// <summary>
+    /// Removes Windows.old (and leftover upgrade setup files) with Windows' own Disk Cleanup, the supported way: tick
+    /// its "Previous Windows installation(s)" and "Temporary Windows installation files" handlers for one saved run,
+    /// run it, then take the ticks away again. After this, going back to the previous Windows version isn't possible.
+    /// </summary>
+    public static (bool ok, long freed) RemoveWindowsOld()
+    {
+        const string caches = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\VolumeCaches";
+        const string flag = "StateFlags0042";
+        var handlers = new[] { "Previous Installations", "Temporary Setup Files" };
+        var before = SystemInfo.SystemDrive.AvailableFreeSpace;
+        try
+        {
+            foreach (var h in handlers) Reg.Set(RegistryHive.LocalMachine, $@"{caches}\{h}", flag, 2, RegistryValueKind.DWord);
+            var r = Shell.Run(Path.Combine(Environment.SystemDirectory, "cleanmgr.exe"), "/sagerun:42", (int)TimeSpan.FromMinutes(40).TotalMilliseconds);
+            var freed = Math.Max(SystemInfo.SystemDrive.AvailableFreeSpace - before, 0);
+            TweakEngine.AddLog("clean", $"Removed the previous Windows installation: freed {Format.Bytes(freed)}");
+            return (!Directory.Exists(Path.Combine(SystemInfo.SystemDrive.Name, "Windows.old")) || freed > 0, freed);
+        }
+        catch { return (false, 0); }
+        finally
+        {
+            foreach (var h in handlers) try { Reg.Delete(RegistryHive.LocalMachine, $@"{caches}\{h}", flag); } catch { }
+        }
+    }
+
     /// <summary>Asks DISM whether a component cleanup is worth it (about a minute). DISM doesn't report a reliable size, so only the verdict is used.</summary>
     public static (bool recommended, long bytes) AnalyzeComponentStore()
     {

@@ -15,6 +15,8 @@ public enum GoalKind
     RecycleBin,
     /// <summary>A Windows setting that frees space (turning off hibernation), applied as a tweak with a backup.</summary>
     Setting,
+    /// <summary>Windows' own Disk Cleanup removing the previous Windows installation (Windows.old): can't be undone.</summary>
+    WindowsCleanup,
 }
 
 /// <summary>One thing in the plan. Nothing is picked until the user picks it.</summary>
@@ -31,6 +33,7 @@ public class GoalItem : Observable
         GoalKind.YourFiles => "Your file: goes to the Recycle Bin",
         GoalKind.Program => "Program: opens its uninstaller",
         GoalKind.Setting => "Windows setting: can be undone",
+        GoalKind.WindowsCleanup => "Windows cleanup: can't go back to the old Windows",
         _ => "Empties the Recycle Bin",
     });
 
@@ -42,6 +45,7 @@ public class GoalItem : Observable
     public ReviewFile File { get; init; }
     public AppEntry App { get; init; }
     public Tweak Tweak { get; init; }
+    public Func<bool> Run { get; init; }
 }
 
 /// <summary>
@@ -101,6 +105,21 @@ public static class SpaceGoal
         }
         catch { }
 
+        // The previous Windows installation, often 15 GB or more after a big upgrade.
+        try
+        {
+            long old = DeclutterEngine.WindowsOldSize(cancel);
+            if (old >= 512L << 20)
+                items.Add(new GoalItem
+                {
+                    Kind = GoalKind.WindowsCleanup, Title = Loc.T("Previous Windows installation"), Bytes = old,
+                    Detail = Loc.T("Windows.old, kept after a big Windows upgrade so you can go back. Removed with Windows' own Disk Cleanup; afterwards going back isn't possible."),
+                    Run = () => DeclutterEngine.RemoveWindowsOld().ok,
+                });
+        }
+        catch (OperationCanceledException) { throw; }
+        catch { }
+
         cancel.ThrowIfCancellationRequested();
         progress?.Report(Loc.T("Looking for big files in your folders…"));
         try
@@ -141,7 +160,7 @@ public static class SpaceGoal
     /// </summary>
     /// <summary>The order things are removed in: quick safe clean-ups first, then your files, then programs.</summary>
     public static List<GoalItem> InOrder(IReadOnlyList<GoalItem> picked) =>
-        picked.OrderBy(i => i.Kind switch { GoalKind.Safe => 0, GoalKind.Setting => 0, GoalKind.YourFiles => 1, GoalKind.Program => 2, _ => 3 }).ToList();
+        picked.OrderBy(i => i.Kind switch { GoalKind.Safe => 0, GoalKind.Setting => 0, GoalKind.WindowsCleanup => 0, GoalKind.YourFiles => 1, GoalKind.Program => 2, _ => 3 }).ToList();
 
     /// <summary>Removes one item. True when it went.</summary>
     public static async Task<bool> FreeOne(GoalItem i)
@@ -149,6 +168,7 @@ public static class SpaceGoal
         if (i.Category != null) return await Task.Run(() => Cleaner.Clean(i.Category)) > 0 || i.Bytes == 0;
         if (i.File != null) return await DeclutterEngine.RecycleAsync(new[] { i.File }) > 0;
         if (i.Tweak != null) return await Task.Run(() => { TweakEngine.Apply(i.Tweak); return true; });
+        if (i.Run != null) return await Task.Run(i.Run);
         if (i.App != null)
             return (i.App.IsStoreApp ? await Task.Run(() => DeclutterEngine.RemoveStoreApp(i.App)) : await Task.Run(() => DeclutterEngine.StartUninstaller(i.App))).ok;
         return false;
