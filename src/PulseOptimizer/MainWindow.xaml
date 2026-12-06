@@ -83,7 +83,7 @@
         </Border>
 
         <!-- ═════════ Header: live readouts, recording badge, language and window buttons ═════════ -->
-        <Grid Grid.Row="0" Grid.Column="1" Margin="32,0,0,0">
+        <Grid Grid.Row="0" Grid.Column="1" Margin="40,0,0,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
@@ -182,7 +182,7 @@
 
         <!-- Kept for the code that used to show a row of pages under the dock: everything is in the sidebar now. -->
         <!-- The open section's pages, as text links; the same short line marks the open page -->
-        <Grid x:Name="SubNavRow" Grid.Row="1" Grid.Column="1" Margin="32,0,32,0" Visibility="Collapsed">
+        <Grid x:Name="SubNavRow" Grid.Row="1" Grid.Column="1" Margin="40,0,40,0" Visibility="Collapsed">
             <Border VerticalAlignment="Bottom" Height="1" Background="{StaticResource BorderBrush}"/>
             <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Focusable="False">
                 <Grid>
@@ -199,7 +199,7 @@
             <!-- Pages sit in a centered column, so lines stay readable on wide and maximized windows -->
             <!-- The stage moves as one when a page comes in. Most pages are shown in PageHost; heavy ones (Clips) stay
                  laid out on the stage and are only hidden, so coming back to them doesn't lay out hundreds of cards again. -->
-            <Grid x:Name="Stage" Margin="40,6,40,0" MaxWidth="1240">
+            <Grid x:Name="Stage" Margin="40,14,40,0" MaxWidth="1240">
                 <Grid.RenderTransform><TranslateTransform x:Name="PageHostT"/></Grid.RenderTransform>
                 <ContentControl x:Name="PageHost" Focusable="False"/>
             </Grid>
