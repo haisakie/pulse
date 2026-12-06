@@ -513,7 +513,6 @@ public partial class ValorantPage
             .GroupBy(a => a).OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefault();
         var mine = p.IsYou ? CoachMatches() : null;
         var mmr = p.IsYou ? Tracker.Mmr(mine, _trRr) : null;
-        if (_trView == "insights" && !p.IsYou) _trView = "overview";
         yield return Header(p, mainAgent, mmr);
         yield return ProfileNav(p);
 
@@ -528,7 +527,17 @@ public partial class ValorantPage
             yield break;
         }
 
-        if (_trView == "overview" && p.Matches.Count > 0)
+        foreach (var e in TrackerBody(p, mmr)) yield return e;
+    }
+
+    /// <summary>
+    /// Vanta's own reads on a profile (not on tracker sites): cheating signals, smurf chance, win rate and K/D gauges,
+    /// the competitive acts and the skills compared with players at their rank. On the Vanta insights tab, so the
+    /// Overview stays laid out like tracker.gg.
+    /// </summary>
+    IEnumerable<FrameworkElement> VantaReads(Profile p)
+    {
+        if (p.Matches.Count > 0)
         {
             // Gauges.
             var t = p.Totals;
@@ -574,8 +583,6 @@ public partial class ValorantPage
             sk.Children.Add(row);
             yield return Card2(sk, Purple);
         }
-
-        foreach (var e in TrackerBody(p, mmr)) yield return e;
     }
 
     /// <summary>A section that can't show yet: what it needs, and (when Pulse has few of your matches) a button to fetch them.</summary>

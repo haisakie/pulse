@@ -204,7 +204,7 @@ public partial class ValorantPage
         Item("maps", "Maps");
         Item("weapons", "Weapons");
         Item("encounters", "Encounters", isNew: true);
-        if (p.IsYou) Item("insights", "Vanta insights");
+        Item("insights", "Vanta insights");
         Item("crosshairs", "Crosshairs", () => MainWindow.Instance.Navigate("crosshair"));
         return new Border
         {
@@ -345,15 +345,17 @@ public partial class ValorantPage
                 yield return EncountersGg(p);
                 break;
             case "insights":
-                foreach (var e in InsightCards(p, mmr)) yield return e;
+                foreach (var e in VantaReads(p)) yield return e;
+                if (p.IsYou) foreach (var e in InsightCards(p, mmr)) yield return e;
                 break;
             default:
             {
                 var rail = new StackPanel { Margin = new Thickness(0, 0, 14, 0) };
+                // Like tracker.gg's left column: accuracy, roles, top weapons, top maps.
+                rail.Children.Add(AccuracyGg(ms, id));
                 rail.Children.Add(RolesGg(ms, id));
                 rail.Children.Add(TopWeaponsGg(ms, id));
                 rail.Children.Add(TopMapsGg(ms, id));
-                rail.Children.Add(AccuracyGg(ms, id));
                 var main = new StackPanel();
                 main.Children.Add(ActOverviewGg(p, ms));
                 main.Children.Add(TgHeading(Loc.T("Top agents"), Loc.T("by playtime"), Loc.T("All Agents"), () => { _trView = "agents"; Build(); }));
@@ -370,7 +372,7 @@ public partial class ValorantPage
             }
         }
         if (!p.FromYourMatches) yield return Faint(Loc.T("Searched profiles start with the player's last 10 matches; load more on the Matches tab. Only anonymous numbers from them are kept (each player's rank and stats, no names), to make skill comparisons more accurate."), 11.5, 6);
-        if (!p.IsYou && _trView == "overview") yield return Faint(Loc.T("Cheating signals and smurf chance add up warning signs; they're hints, not proof. Some players are just good, or improving fast."), 11.5, 4);
+        if (!p.IsYou && _trView == "insights") yield return Faint(Loc.T("Cheating signals and smurf chance add up warning signs; they're hints, not proof. Some players are just good, or improving fast."), 11.5, 4);
     }
 
     // ───────── overview (right column) ─────────
