@@ -304,7 +304,7 @@ public partial class ValorantPage
         int RankOf(SbRow r) => dm ? (_trPeaks.TryGetValue(r.P.Id, out var pk) ? pk.Peak : 0) : r.P.Tier;
         var cols = new (string Key, string Head, string Tip, double W)[]
         {
-            dm ? ("rank", "Peak Rank", "Their highest rank ever", 86) : ("rank", "Match Rank", "Their rank in this match", 86), ("pulse", "Pulse", "Vanta Score: one match's overall impact (0–1000)", 74), ("acs", "ACS", "Average combat score", 58),
+            dm ? ("rank", "Peak Rank", "Their highest rank ever", 86) : ("rank", "Match Rank", "Their rank in this match", 86), ("pulse", "Vanta", "Vanta Score: one match's overall impact (0–1000)", 74), ("acs", "ACS", "Average combat score", 58),
             ("k", "K", "Kills", 44), ("d", "D", "Deaths", 44), ("a", "A", "Assists", 44), ("pm", "+/-", "Kills minus deaths", 48), ("kd", "K/D", "Kills per death", 52),
             ("dd", "DDΔ", "Damage dealt minus taken, per round", 56), ("adr", "ADR", "Damage per round", 60), ("hs", "HS%", "Headshot rate", 54), ("kast", "KAST", "Rounds with a kill, assist, survival or trade", 58),
             ("fk", "FK", "First kills", 42), ("fd", "FD", "First deaths", 42), ("mk", "MK", "Rounds with 3 or more kills", 42),
