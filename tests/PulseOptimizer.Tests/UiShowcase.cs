@@ -170,7 +170,7 @@ public class UiShowcase
             if (i is 37 or 112 or 151) v += 1.6 + rnd.NextDouble();
             line.Add((float)Math.Round(v, 2));
         }
-        var end = DateTime.Today.AddHours(-1.5);
+        var end = DateTime.Now.AddHours(-1);
         rep.Sessions.Add(new Pulse.Core.Reports.PlaySession
         {
             Game = "VALORANT", Start = end.AddMinutes(-48), End = end, Frames = 694_000, FrameSeconds = 2880, AvgFps = 241, Low1 = 188,
@@ -179,7 +179,7 @@ public class UiShowcase
         for (int i = 0; i < 8; i++)
         {
             double avg = 105 + rnd.Next(0, 110), secs = 300 + rnd.Next(0, 1500);
-            var start = DateTime.Now.AddDays(-1).AddHours(-3 * i);
+            var start = DateTime.Now.AddDays(-2).AddHours(-3 * i);
             rep.Sessions.Add(new Pulse.Core.Reports.PlaySession { Game = "Deadlock", Start = start, End = start.AddSeconds(secs + 20), Frames = (long)(avg * secs), FrameSeconds = secs, AvgFps = avg, Low1 = 25 + rnd.Next(0, 32) });
         }
     }
