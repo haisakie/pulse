@@ -172,6 +172,33 @@ public class UiShots
                         // Home is long: also the whole page, as if the window were tall enough.
                         if (key == "home") { Save(root, Path.Combine(dir, "02b-home-full.png"), W, 1500); Save(root, Path.Combine(dir, "02-home.png"), W, H); }
                         if (key == "games") { Save(root, Path.Combine(dir, "03b-games-full.png"), W, 1400); Save(root, Path.Combine(dir, $"{n - 1:00}-{key}.png"), W, H); }
+                        // VALORANT: every tracker view in full, a match, and the store.
+                        if (key == "valorant" && win.FindName("Stage") is Panel stage && stage.Children.OfType<Pulse.Pages.ValorantPage>().FirstOrDefault() is { } vp)
+                        {
+                            var t = typeof(Pulse.Pages.ValorantPage);
+                            var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+                            void Call(string m, params object[] a) => t.GetMethod(m, flags)?.Invoke(vp, a);
+                            foreach (var view in new[] { "overview", "matches", "performance", "agents", "maps", "weapons", "encounters" })
+                            {
+                                try
+                                {
+                                    t.GetField("_trView", flags)?.SetValue(vp, view);
+                                    Call("Build");
+                                    Pump(1500);
+                                    Save(root, Path.Combine(dir, $"v-{view}.png"), W, 2400);
+                                }
+                                catch (Exception ex) { log.Add($"FAIL valorant {view}: {ex.InnerException?.Message ?? ex.Message}"); }
+                            }
+                            try
+                            {
+                                var first = Pulse.Core.Games.Valorant.VStore.All.FirstOrDefault();
+                                if (first != null) { Call("OpenMatch", first.Id); Pump(2000); Save(root, Path.Combine(dir, "v-match.png"), W, 2000); Call("CloseMatch"); }
+                            }
+                            catch (Exception ex) { log.Add($"FAIL valorant match: {ex.InnerException?.Message ?? ex.Message}"); }
+                            try { Call("ShowTab", "store", false); Pump(2500); Save(root, Path.Combine(dir, "v-store.png"), W, 1600); }
+                            catch (Exception ex) { log.Add($"FAIL valorant store: {ex.InnerException?.Message ?? ex.Message}"); }
+                            Save(root, Path.Combine(dir, $"{n - 1:00}-{key}.png"), W, H);
+                        }
                         log.Add("ok " + key);
                     }
                     catch (Exception ex) { log.Add($"FAIL {key}: {ex.GetType().Name}: {ex.Message}"); }

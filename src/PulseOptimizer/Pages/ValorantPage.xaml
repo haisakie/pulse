@@ -5,7 +5,7 @@
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
         <StackPanel>
             <TextBlock Style="{StaticResource H1}" Text="VALORANT"/>
-            <TextBlock Style="{StaticResource Sub}" Margin="0,4,0,0" Text="Your coach, heatmaps, death review, store and live lobby, from your own matches."/>
+            <TextBlock Style="{StaticResource Sub}" Margin="0,4,0,0" Text="Look up any player like on tracker sites: rank, stats, agents, maps, weapons and every match. Plus your store."/>
             <Grid Margin="0,18,0,0">
                 <Border VerticalAlignment="Bottom" Height="1" Background="{StaticResource BorderBrush}"/>
                 <StackPanel x:Name="Tabs" Orientation="Horizontal"/>
