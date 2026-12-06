@@ -15,6 +15,8 @@ public static class MatchService
 {
     static GsiServer _gsi;
     static readonly LeagueLive League = new();
+    static readonly RocketLeagueLive Rocket = new();
+    static bool _rocketOn, _rocketSetUp;
     static readonly ValorantMatches Valorant = new();
     static System.Threading.Timer _watch;
     static bool _leagueOn, _valorantOn;
@@ -22,7 +24,7 @@ public static class MatchService
     static DateTime _sessionStart, _sessionSeen;
 
     /// <summary>Games whose recaps come from their own match data (the rest get session recaps).</summary>
-    static readonly HashSet<string> OwnRecaps = new(StringComparer.OrdinalIgnoreCase) { "VALORANT", "Counter-Strike 2", "League of Legends", "Dota 2" };
+    static readonly HashSet<string> OwnRecaps = new(StringComparer.OrdinalIgnoreCase) { "VALORANT", "Counter-Strike 2", "League of Legends", "Dota 2", "Rocket League" };
 
     static Core.Clips.ClipSettings S => TweakEngine.State.Clips;
 
@@ -37,6 +39,11 @@ public static class MatchService
         MatchEvents.Highlight += OnHighlight;
         MatchEvents.Finished += OnFinished;
         MatchEvents.Moments += list => MomentLog.Add(list);
+        // True stretched: stretch when you load into a match, native again when it ends.
+        ValorantMatches.InGame += () => Pulse.Core.Games.Valorant.TrueStretched.EnterMatch();
+        ValorantMatches.LeftMatch += () => Pulse.Core.Games.Valorant.TrueStretched.LeaveMatch();
+        // Vanta closed (or crashed) while stretched last time: native first.
+        if (Pulse.Core.Games.Valorant.TrueStretched.Active && !ValorantMatches.Running()) Pulse.Core.Games.Valorant.TrueStretched.LeaveMatch();
         ValorantMatches.InGame += () =>
         {
             if (LobbyOn) LobbyOverlay.MatchFound();
@@ -68,7 +75,9 @@ public static class MatchService
         _watch?.Dispose();
         _gsi?.Dispose();
         League.Dispose();
+        Rocket.Dispose();
         Valorant.Dispose();
+        Pulse.Core.Games.Valorant.TrueStretched.LeaveMatch();
     }
 
     static bool Wanted => S is { Enabled: true } && (S.AutoClip || S.MatchRecaps);
@@ -79,7 +88,7 @@ public static class MatchService
     /// VALORANT's match watcher: for the kills and deaths on clips' timelines (whenever Clips is on), the summary after
     /// a match, and match highlights.
     /// </summary>
-    static bool ValorantWatch => S is { Enabled: true } || S is { AfterMatchLobby: true } || S is { PostMatchSummary: true } || S is { ValorantHighlights: true };
+    static bool ValorantWatch => S is { Enabled: true } || S is { AfterMatchLobby: true } || S is { PostMatchSummary: true } || S is { ValorantHighlights: true } || Pulse.Core.Games.Valorant.TrueStretched.On;
 
     /// <summary>Every 5 seconds: start or stop the game integrations.</summary>
     static void Watch()
@@ -87,11 +96,14 @@ public static class MatchService
         // A match file that never got its match (a remake, a crash): don't keep it past 100 minutes.
         if (ClipsService.TapeActive && ClipsService.TapeSeconds > 100 * 60)
             System.Windows.Application.Current?.Dispatcher.BeginInvoke(ClipsService.DropMatchTape);
+        // VALORANT closed mid-match (or crashed): back to native.
+        if (Pulse.Core.Games.Valorant.TrueStretched.Active && !ValorantMatches.Running()) Pulse.Core.Games.Valorant.TrueStretched.LeaveMatch();
         try
         {
             if (!Wanted)
             {
                 if (_leagueOn) { League.Stop(); _leagueOn = false; }
+                if (_rocketOn) { Rocket.Stop(); _rocketOn = false; }
                 // The lobby features only need VALORANT's match watcher.
                 if (ValorantWatch)
                 {
@@ -110,6 +122,15 @@ public static class MatchService
                 if (gsi.Start()) _gsi = gsi; else gsi.Dispose();
                 if (Ready.Count > 0) TweakEngine.AddLog("clips", "Auto clips set up for " + string.Join(", ", Ready));
             }
+            // Rocket League's Stats API is off until its .ini says otherwise: switch it on once (from the next game start).
+            if (!_rocketSetUp)
+            {
+                _rocketSetUp = true;
+                if (RocketLeagueLive.Enable()) TweakEngine.AddLog("clips", "Auto clips set up for Rocket League (from the next time it starts)");
+            }
+            bool rocket = RocketLeagueLive.InGame();
+            if (rocket && !_rocketOn) { Rocket.Start(); _rocketOn = true; }
+            else if (!rocket && _rocketOn) { Rocket.Stop(); _rocketOn = false; }
             bool league = LeagueLive.InGame();
             if (league && !_leagueOn) { League.Start(); _leagueOn = true; }
             else if (!league && _leagueOn) { League.Stop(); _leagueOn = false; }

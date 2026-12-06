@@ -14,9 +14,18 @@ class_name = "Clip"
 name = "LEDGER"
 class_name = "Ledger"
 
+# Vanta accounts (Sign in with Discord), profiles and who shared what.
+[[durable_objects.bindings]]
+name = "ACCOUNTS"
+class_name = "Accounts"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Clip", "Ledger"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Accounts"]
 
 [vars]
 # Links last this long; each clip deletes itself then.

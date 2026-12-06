@@ -143,6 +143,8 @@ public class ClipSettings
     public bool LinkNameDefaulted { get; set; }
     /// <summary>You picked the name on your links (or Anonymous): asked once, the first time you share.</summary>
     public bool LinkNameChosen { get; set; }
+    /// <summary>The Vanta account session (Sign in with Discord), encrypted with DPAPI for this Windows user.</summary>
+    public string AccountSession { get; set; } = "";
     /// <summary>The name links show: yours, or "Anonymous".</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public string LinkAuthor => LinkNameChosen && !string.IsNullOrWhiteSpace(LinkName) ? LinkName.Trim() : "Anonymous";

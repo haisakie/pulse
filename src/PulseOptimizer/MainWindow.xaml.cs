@@ -159,11 +159,15 @@ public partial class MainWindow : Window
 
     void UpdateMini()
     {
-        MiniCpu.Text = $"{LiveStats.CpuNow * 100:0}%";
-        MiniGpu.Text = LiveStats.GpuNow is double g ? $"{g * 100:0}%" : "n/a";
-        MiniRam.Text = $"{LiveStats.RamNow * 100:0}%";
+        // What Vanta itself uses (the app and Vanta Encoder), like its row in Task Manager. The whole PC is on Monitor.
+        if (LiveStats.App is not { } a) return;
+        MiniCpu.Text = a.Cpu < 0.001 ? "0%" : a.Cpu < 0.1 ? $"{a.Cpu * 100:0.0}%" : $"{a.Cpu * 100:0}%";
+        MiniGpu.Text = a.Gpu is double g ? (g < 0.1 && g > 0 ? $"{g * 100:0.0}%" : $"{g * 100:0}%") : "n/a";
+        MiniRam.Text = a.Memory >= 1024L * 1024 * 1024 ? $"{a.Memory / 1073741824.0:0.0} GB" : $"{a.Memory / 1048576.0:0} MB";
 
     }
+
+    void MiniStats_Click(object sender, System.Windows.Input.MouseButtonEventArgs e) => Navigate("monitor");
 
     // ───────── Navigation ─────────
 
@@ -232,6 +236,7 @@ public partial class MainWindow : Window
                 "gpu" => new GpuPage(),
                 "report" => new ReportPage(),
                 "speed" => new SpeedTestPage(),
+                "monitor" => new MonitorPage(),
                 "settings" => new SettingsPage(),
                 "crosshair" => new CrosshairPage(),
                 "games" => new GamesPage(),
