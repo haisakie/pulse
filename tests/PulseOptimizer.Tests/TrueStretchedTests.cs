@@ -79,6 +79,29 @@ public class TrueStretchedTests
         Assert.Equal("[Somewhere]\nx=1\n", TrueStretched.WithStretchSettings("[Somewhere]\nx=1\n"));
     }
 
+    [Theory]
+    [InlineData("1920x1440", 1920, 1440)]
+    [InlineData(" 1440 x 1080 ", 1440, 1080)]
+    [InlineData("1280×960", 1280, 960)]
+    [InlineData("1728*1080", 1728, 1080)]
+    [InlineData("1600,1200", 1600, 1200)]
+    [InlineData("1080 1080", 1080, 1080)]
+    [InlineData("1920X1440", 1920, 1440)]
+    public void Any_typed_resolution_is_read(string text, int w, int h)
+    {
+        Assert.True(TrueStretched.TryParse(text, out var a, out var b));
+        Assert.Equal((w, h), (a, b));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("1920")]
+    [InlineData("abc x def")]
+    [InlineData("100x100")]
+    [InlineData("99999x1440")]
+    [InlineData("1920x1440x60")]
+    public void Nonsense_is_refused(string text) => Assert.False(TrueStretched.TryParse(text, out _, out _));
+
     [Fact]
     public void It_is_off_until_turned_on()
     {

@@ -308,7 +308,6 @@ public partial class GamesPage : UserControl, IPage
         if (_stretchCard != null) { PlanPanel.Children.Remove(_stretchCard); _stretchCard = null; }
         if (g.Game.Id != "valorant") return;
         var st = TweakEngine.State.Stretched;
-        var offered = Pulse.Core.Games.Valorant.TrueStretched.Offered();
         var accent = Color.FromRgb(0xFF, 0x46, 0x55);
 
         var title = new TextBlock { Text = Loc.T("True stretched, automatic"), FontSize = 16, FontWeight = FontWeights.Bold, Foreground = Brushes.White };
@@ -328,29 +327,48 @@ public partial class GamesPage : UserControl, IPage
         Grid.SetColumn(sw, 1);
         head.Children.Add(sw);
 
-        // The resolutions the screen offers that stretch (4:3, 5:4, 16:10).
-        var chips = new WrapPanel { Margin = new Thickness(0, 12, 0, 0) };
-        var note = new TextBlock { FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0), MaxWidth = 640, HorizontalAlignment = HorizontalAlignment.Left, Foreground = (Brush)FindResource("TextFaintBrush") };
+        // Type any resolution; the ones you've used stay as chips to pick again. Nothing is forced.
+        var entry = new TextBox { Style = (Style)FindResource("SearchBox"), Tag = Loc.T("e.g. 1920x1440"), Width = 170, Text = $"{st.Width}x{st.Height}", ToolTip = Loc.T("Width x height, for example 1920x1440 or 1440x1080") };
+        var use = new Button { Content = Loc.T("Use"), Style = (Style)FindResource("PrimaryButton"), Margin = new Thickness(8, 0, 0, 0) };
+        var typeRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 14, 0, 0) };
+        typeRow.Children.Add(new TextBlock { Text = Loc.T("Resolution"), FontSize = 12.5, Foreground = (Brush)FindResource("TextDimBrush"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) });
+        typeRow.Children.Add(entry);
+        typeRow.Children.Add(use);
+        var chips = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
+        var note = new TextBlock { FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0), MaxWidth = 640, HorizontalAlignment = HorizontalAlignment.Left, Foreground = (Brush)FindResource("TextFaintBrush") };
         void Chips()
         {
             chips.Children.Clear();
-            var list = offered.Count > 0 ? offered : Pulse.Core.Games.Valorant.TrueStretched.Presets.ToList();
-            foreach (var (w, h) in list.Take(8))
+            var recent = (st.Recent ?? new()).ToList();
+            if (recent.Count == 0) recent.Add($"{st.Width}x{st.Height}");
+            if (recent.Count > 0) chips.Children.Add(new TextBlock { Text = Loc.T("Recent"), FontSize = 11.5, Foreground = (Brush)FindResource("TextFaintBrush"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 8) });
+            foreach (var r in recent)
             {
+                if (!Pulse.Core.Games.Valorant.TrueStretched.TryParse(r, out var w, out var h)) continue;
                 bool on = st.Width == w && st.Height == h;
-                bool have = offered.Contains((w, h));
-                var b = new Button
-                {
-                    Content = $"{w}×{h}", Style = (Style)FindResource(on ? "PrimaryButton" : "GhostButton"), Margin = new Thickness(0, 0, 8, 8),
-                    IsEnabled = have, ToolTip = have ? null : Loc.T("Your graphics card doesn't offer this one yet: add it as a custom resolution in the NVIDIA, AMD or Intel panel."),
-                };
-                b.Click += (_, _) => { st.Width = w; st.Height = h; TweakEngine.Save(); Chips(); };
+                var b = new Button { Content = $"{w}×{h}", Style = (Style)FindResource(on ? "PrimaryButton" : "GhostButton"), Margin = new Thickness(0, 0, 8, 8) };
+                b.Click += (_, _) => { Pulse.Core.Games.Valorant.TrueStretched.Use(w, h); entry.Text = $"{w}x{h}"; Chips(); };
                 chips.Children.Add(b);
             }
-            note.Text = offered.Contains((st.Width, st.Height))
-                ? Loc.F("Uses {0}×{1}. In your graphics card's panel, set scaling to Full-screen (stretch), done on the GPU, once. In VALORANT, use Windowed Fullscreen.", st.Width, st.Height)
+            note.Foreground = (Brush)FindResource("TextFaintBrush");
+            note.Text = Pulse.Core.Games.Valorant.TrueStretched.ScreenOffers(st.Width, st.Height)
+                ? Loc.F("Uses {0}×{1}. In your graphics card's panel, set scaling to Full-screen (stretch), done on the GPU, once.", st.Width, st.Height)
                 : Loc.F("{0}×{1} isn't offered by your graphics card yet. Create it once as a custom resolution (NVIDIA Control Panel → Change resolution → Customize), with scaling set to Full-screen.", st.Width, st.Height);
         }
+        void Apply()
+        {
+            if (!Pulse.Core.Games.Valorant.TrueStretched.TryParse(entry.Text, out var w, out var h))
+            {
+                note.Text = Loc.T("Type it as width x height, for example 1920x1440.");
+                note.Foreground = new SolidColorBrush(accent);
+                return;
+            }
+            Pulse.Core.Games.Valorant.TrueStretched.Use(w, h);
+            entry.Text = $"{w}x{h}";
+            Chips();
+        }
+        use.Click += (_, _) => Apply();
+        entry.KeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Enter) { Apply(); e.Handled = true; } };
         Chips();
         sw.Click += (_, _) =>
         {
@@ -362,6 +380,7 @@ public partial class GamesPage : UserControl, IPage
 
         var body = new StackPanel();
         body.Children.Add(head);
+        body.Children.Add(typeRow);
         body.Children.Add(chips);
         body.Children.Add(note);
         _stretchCard = new Border
