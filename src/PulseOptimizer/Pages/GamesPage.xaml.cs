@@ -357,6 +357,7 @@ public partial class GamesPage : UserControl, IPage
             st.On = sw.IsChecked == true;
             TweakEngine.Save();
             if (!st.On) Pulse.Core.Games.Valorant.TrueStretched.LeaveMatch();
+            else if (!Pulse.Core.Games.Live.ValorantMatches.Running()) Pulse.Core.Games.Valorant.TrueStretched.EnsureGameSettings();
         };
 
         var body = new StackPanel();
