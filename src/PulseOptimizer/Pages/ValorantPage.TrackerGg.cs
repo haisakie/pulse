@@ -585,7 +585,7 @@ public partial class ValorantPage
             r++;
         }
         if (list.Count == 0) { g.RowDefinitions.Add(new RowDefinition()); var e = Txt(Loc.T("No agents played here yet."), 12, TgDim).Also(t => t.Margin = new Thickness(14)); Grid.SetRow(e, r); Grid.SetColumnSpan(e, widths.Length); g.Children.Add(e); }
-        return TgBox(full ? new ScrollViewer { HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = g.Also(x => x.MinWidth = 1040) } : g);
+        return TgBox(full ? new ScrollViewer { HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = g.Also(x => x.MinWidth = 860) } : g);
     }
 
     // ───────── the side rail ─────────
@@ -606,7 +606,7 @@ public partial class ValorantPage
             var mid = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             mid.Children.Add(Txt(Loc.T(r.Role), 11, TgDim));
             mid.Children.Add(Txt(Loc.T("WR") + " " + N(r.WinPct, "0.0") + "%", 14, TgText, true));
-            mid.Children.Add(Txt($"{r.Wins}W - {r.Losses}L", 10.5, TgDim));
+            mid.Children.Add(Txt($"{r.Wins}W - {r.Losses}L" + (r.Draws > 0 ? $" - {r.Draws}D" : ""), 10.5, TgDim));
             Grid.SetColumn(mid, 1); g.Children.Add(mid);
             var right = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             right.Children.Add(Txt("KDA " + N(r.Kda, "0.00"), 14, TgText, true, HorizontalAlignment.Right));
@@ -660,7 +660,7 @@ public partial class ValorantPage
         head.Children.Add(Txt(Loc.T("Map"), 11, TgDim));
         head.Children.Add(Txt(Loc.T("Win %"), 11, TgDim, false, HorizontalAlignment.Right));
         box.Children.Add(head);
-        foreach (var m in list) box.Children.Add(MapBanner(m.Map, 40, Txt(m.Map, 14, TgText, true), N(m.WinPct, "0.0") + "%", $"{m.Wins}W - {m.Losses}L", m.WinPct >= 50 ? TgYellow : TgLoss));
+        foreach (var m in list) box.Children.Add(MapBanner(m.Map, 40, Txt(m.Map, 14, TgText, true), N(m.WinPct, "0.0") + "%", $"{m.Wins}W - {m.Losses}L" + (m.Draws > 0 ? $" - {m.Draws}D" : ""), m.WinPct >= 50 ? TgYellow : TgLoss));
         if (list.Count == 0) box.Children.Add(Txt(Loc.T("No matches yet."), 12, TgDim).Also(t => t.Margin = new Thickness(12)));
         box.Children.Add(TgWide("View All Maps", () => { _trView = "maps"; Build(); }));
         sp.Children.Add(TgBox(box));
@@ -1115,7 +1115,7 @@ public partial class ValorantPage
             row.Children.Add(StatColumnsMaps(
                 Txt(m.Matches.ToString(CultureInfo.CurrentCulture), 14, TgText, true),
                 Txt(N(m.WinPct, "0.0") + "%", 14, m.WinPct >= 50 ? TgYellow : TgLoss, true),
-                Txt($"{m.Wins} - {m.Losses}", 13, TgSub),
+                Txt($"{m.Wins} - {m.Losses}" + (m.Draws > 0 ? $" ({m.Draws}D)" : ""), 13, TgSub),
                 Txt(N(t.KdRatio, "0.00"), 14, KdColor(t.KdRatio), true),
                 Txt(N(t.Adr, "0"), 14, TgText, true),
                 Txt(N(t.Acs, "0"), 14, TgText, true),
