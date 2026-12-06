@@ -39,6 +39,10 @@ public static class Cleaner
     static string Roaming(string rel) => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), rel);
     static string LocalLow(string rel) => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "AppData", "LocalLow", rel);
     static string Win(string rel) => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), rel);
+    /// <summary>A folder inside Steam's own install (from the registry), or nothing when Steam isn't installed.</summary>
+    static string SteamDir(string rel) =>
+        Reg.Get(Microsoft.Win32.RegistryHive.CurrentUser, @"Software\Valve\Steam", "SteamPath") is string steam && steam.Length > 0
+            ? Path.Combine(steam.Replace('/', '\\'), rel) : null;
     static string ProgramData(string rel) => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), rel);
 
     static IEnumerable<string> SubDirs(string dir)
@@ -130,6 +134,48 @@ public static class Cleaner
                 new CleanTarget(Roaming(@"discord\GPUCache")),
                 new CleanTarget(Roaming(@"Spotify\Browser\Cache")),
                 new CleanTarget(Local(@"Spotify\Data")),
+                // Steam's own web cache, logs and crash dumps (never games, downloads or shader caches).
+                new CleanTarget(SteamDir(@"appcache\httpcache")),
+                new CleanTarget(SteamDir("logs")),
+                new CleanTarget(SteamDir("dumps")),
+                new CleanTarget(Local(@"EpicGamesLauncher\Saved\Logs")),
+                new CleanTarget(ProgramData(@"Battle.net\Agent\data\cache")),
+                new CleanTarget(Local(@"Battle.net\BrowserCaches")),
+                new CleanTarget(Local(@"Electronic Arts\EA Desktop\CEF\BrowserCache")),
+                new CleanTarget(Local(@"Riot Games\Riot Client\Logs")),
+                // Chat and work apps built on the same browser engine.
+                new CleanTarget(Roaming(@"Slack\Cache")), new CleanTarget(Roaming(@"Slack\Code Cache")), new CleanTarget(Roaming(@"Slack\GPUCache")),
+                new CleanTarget(Roaming(@"Microsoft\Teams\Cache")), new CleanTarget(Roaming(@"Microsoft\Teams\Code Cache")), new CleanTarget(Roaming(@"Microsoft\Teams\GPUCache")),
+                new CleanTarget(Roaming(@"Code\Cache")), new CleanTarget(Roaming(@"Code\CachedData")), new CleanTarget(Roaming(@"Code\GPUCache")),
+                new CleanTarget(Roaming(@"Zoom\data\Cache")),
+            }
+        },
+        new CleanCategory
+        {
+            Id = "drivers", Name = "Driver installer leftovers", Glyph = "", Selected = true,
+            Description = "Unpacked NVIDIA and AMD driver installers left after the driver was installed. Your drivers keep working; a new installer comes with the next update.",
+            MinAge = TimeSpan.FromDays(1),
+            Targets = () => new[]
+            {
+                new CleanTarget(Path.Combine(SystemInfo.SystemDrive.Name, "NVIDIA")),
+                new CleanTarget(Path.Combine(SystemInfo.SystemDrive.Name, "AMD")),
+                new CleanTarget(ProgramData(@"NVIDIA Corporation\Downloader")),
+                new CleanTarget(ProgramData(@"AMD\PPC\download")),
+            }
+        },
+        new CleanCategory
+        {
+            Id = "dev", Name = "Developer download caches", Glyph = "", Selected = false,
+            Description = "Packages npm, Yarn, pip and similar tools keep so the next install is quicker. They download again when needed; your projects aren't touched.",
+            Targets = () => new[]
+            {
+                new CleanTarget(Local("npm-cache")),
+                new CleanTarget(Roaming("npm-cache")),
+                new CleanTarget(Local(@"Yarn\Cache")),
+                new CleanTarget(Local(@"pip\Cache")),
+                new CleanTarget(Local(@"pnpm-cache")),
+                new CleanTarget(Local(@"go-build")),
+                new CleanTarget(Local(@"NuGet\v3-cache")),
             }
         },
         new CleanCategory

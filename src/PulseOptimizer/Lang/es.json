@@ -6764,5 +6764,8 @@
  "Your graphics card doesn't offer this one yet: add it as a custom resolution in the NVIDIA, AMD or Intel panel.": "Tu tarjeta gráfica aún no ofrece esta: añádela como resolución personalizada en el panel de NVIDIA, AMD o Intel.",
  "Uses {0}×{1}. In your graphics card's panel, set scaling to Full-screen (stretch), done on the GPU, once. In VALORANT, use Windowed Fullscreen.": "Usa {0}×{1}. En el panel de tu tarjeta gráfica, pon el escalado en Pantalla completa (estirar), hecho en la GPU, una vez. En VALORANT, usa Pantalla completa en ventana.",
  "{0}×{1} isn't offered by your graphics card yet. Create it once as a custom resolution (NVIDIA Control Panel → Change resolution → Customize), with scaling set to Full-screen.": "Tu tarjeta gráfica aún no ofrece {0}×{1}. Créala una vez como resolución personalizada (Panel de control de NVIDIA → Cambiar resolución → Personalizar), con el escalado en Pantalla completa.",
- "True stretched didn't switch": "El stretched no se activó"
+ "True stretched didn't switch": "El stretched no se activó",
+ "Windows setting: can be undone": "Ajuste de Windows: se puede deshacer",
+ "Turns off hibernation and Fast Startup. Sleep still works; undo any time in Tweaks.": "Desactiva la hibernación y el Inicio rápido. La suspensión sigue funcionando; deshazlo cuando quieras en Ajustes.",
+ "Looking for big files in your folders…": "Buscando archivos grandes en tus carpetas…"
 }

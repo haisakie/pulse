@@ -238,6 +238,37 @@ public static class DeclutterEngine
         return list.OrderByDescending(f => f.Size).Take(60).ToList();
     }
 
+    /// <summary>
+    /// Files of at least <paramref name="minBytes"/> in your folders (desktop, documents, downloads, videos, music,
+    /// pictures and the clips folder) not changed for <paramref name="untouched"/>, biggest first. Game installs are
+    /// left out (they're removed as programs).
+    /// </summary>
+    public static List<ReviewFile> BigFiles(long minBytes, TimeSpan untouched, int take, CancellationToken cancel = default)
+    {
+        var cutoff = DateTime.Now - untouched;
+        var roots = new[]
+        {
+            Env(Environment.SpecialFolder.Desktop), Env(Environment.SpecialFolder.MyDocuments), DownloadsFolder,
+            Env(Environment.SpecialFolder.MyVideos), Env(Environment.SpecialFolder.MyMusic), Env(Environment.SpecialFolder.MyPictures),
+            TweakEngine.State?.Clips?.ClipsFolder,
+        }.Where(d => !string.IsNullOrEmpty(d) && Directory.Exists(d)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        // A folder inside another root is walked once (Videos holds the clips folder by default).
+        roots = roots.Where(r => !roots.Any(o => o != r && r.StartsWith(o.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase))).ToList();
+        var games = PcDiagnostics.GameInstallFolders();
+        var list = new List<ReviewFile>();
+        foreach (var root in roots)
+            foreach (var f in SafeFiles(root, Deep))
+            {
+                if (cancel.IsCancellationRequested) return list;
+                long len;
+                try { len = f.Length; } catch { continue; }
+                if (len < minBytes || f.LastWriteTime > cutoff) continue;
+                if (games.Any(g => f.FullName.StartsWith(g, StringComparison.OrdinalIgnoreCase))) continue;
+                list.Add(new ReviewFile { Path = f.FullName, Size = len, Modified = f.LastWriteTime, Selected = false });
+            }
+        return list.OrderByDescending(f => f.Size).Take(take).ToList();
+    }
+
     static IEnumerable<FileInfo> SafeFiles(string dir, EnumerationOptions o)
     {
         try { return new DirectoryInfo(dir).EnumerateFiles("*", o); }
@@ -315,6 +346,32 @@ public static class DeclutterEngine
 
     public static long WindowsOldSize(CancellationToken cancel = default) =>
         FolderSize(Path.Combine(SystemInfo.SystemDrive.Name, "Windows.old"), cancel);
+
+    /// <summary>
+    /// Removes Windows.old (and leftover upgrade setup files) with Windows' own Disk Cleanup, the supported way: tick
+    /// its "Previous Windows installation(s)" and "Temporary Windows installation files" handlers for one saved run,
+    /// run it, then take the ticks away again. After this, going back to the previous Windows version isn't possible.
+    /// </summary>
+    public static (bool ok, long freed) RemoveWindowsOld()
+    {
+        const string caches = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\VolumeCaches";
+        const string flag = "StateFlags0042";
+        var handlers = new[] { "Previous Installations", "Temporary Setup Files" };
+        var before = SystemInfo.SystemDrive.AvailableFreeSpace;
+        try
+        {
+            foreach (var h in handlers) Reg.Set(RegistryHive.LocalMachine, $@"{caches}\{h}", flag, 2, RegistryValueKind.DWord);
+            var r = Shell.Run(Path.Combine(Environment.SystemDirectory, "cleanmgr.exe"), "/sagerun:42", (int)TimeSpan.FromMinutes(40).TotalMilliseconds);
+            var freed = Math.Max(SystemInfo.SystemDrive.AvailableFreeSpace - before, 0);
+            TweakEngine.AddLog("clean", $"Removed the previous Windows installation: freed {Format.Bytes(freed)}");
+            return (!Directory.Exists(Path.Combine(SystemInfo.SystemDrive.Name, "Windows.old")) || freed > 0, freed);
+        }
+        catch { return (false, 0); }
+        finally
+        {
+            foreach (var h in handlers) try { Reg.Delete(RegistryHive.LocalMachine, $@"{caches}\{h}", flag); } catch { }
+        }
+    }
 
     /// <summary>Asks DISM whether a component cleanup is worth it (about a minute). DISM doesn't report a reliable size, so only the verdict is used.</summary>
     public static (bool recommended, long bytes) AnalyzeComponentStore()
