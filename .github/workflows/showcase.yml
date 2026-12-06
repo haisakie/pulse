@@ -4,6 +4,8 @@ name: Showcase video
 
 on:
   workflow_dispatch:
+  push:
+    branches: [showcase]
 
 permissions:
   contents: write
