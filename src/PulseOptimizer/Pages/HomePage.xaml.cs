@@ -195,7 +195,8 @@ public partial class HomePage : UserControl, IPage
             Metrics.Children.Add(Metric($"{s.AvgFps:0}", Loc.T("Average FPS"), null));
             Metrics.Children.Add(Metric($"{s.Low1:0}", Loc.T("1% low"), null));
             if (s.AvgFps > 0) Metrics.Children.Add(Metric(Loc.F("{0} ms", (1000 / s.AvgFps).ToString("0.0", System.Globalization.CultureInfo.CurrentCulture)), Loc.T("Frame time"), null));
-            Metrics.Children.Add(Metric($"{s.Stutters}", Loc.T("Stutters"), s.Stutters > 0 ? "WarnBrush" : null));
+            // Older sessions didn't count hitches; a "0" there would contradict how it felt.
+            if (s.HitchesCounted) Metrics.Children.Add(Metric($"{s.Stutters}", Loc.T("Stutters"), s.Stutters > 0 ? "WarnBrush" : null));
             Metrics.Children.Add(Metric(Duration(s.Minutes), Loc.T("Played"), null));
             var (word, brush) = GameBanner.Feel(s);
             FeltDot.Fill = (Brush)FindResource(brush);
