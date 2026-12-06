@@ -6758,5 +6758,11 @@
  "The sign-in expired. Try again.": "O login expirou. Tente de novo.",
  "The sign-in took too long. Try again.": "O login demorou demais. Tente de novo.",
  "The server didn't delete it. Try again in a minute.": "O servidor não excluiu. Tente de novo em um minuto.",
- "Couldn't reach the server. Check your connection.": "Não foi possível falar com o servidor. Verifique sua conexão."
+ "Couldn't reach the server. Check your connection.": "Não foi possível falar com o servidor. Verifique sua conexão.",
+ "True stretched, automatic": "True stretched automático",
+ "Vanta switches your screen to the stretched resolution the moment you load into a match, and back to native when the match ends (or VALORANT closes). The same as doing it in the NVIDIA panel each game, without the alt-tab. VALORANT itself isn't touched.": "O Vanta muda sua tela para a resolução esticada assim que você entra na partida e volta para a nativa quando ela termina (ou o VALORANT fecha). O mesmo que fazer no painel da NVIDIA toda partida, sem alt-tab. O VALORANT em si não é mexido.",
+ "Your graphics card doesn't offer this one yet: add it as a custom resolution in the NVIDIA, AMD or Intel panel.": "Sua placa de vídeo ainda não oferece esta: adicione como resolução personalizada no painel da NVIDIA, AMD ou Intel.",
+ "Uses {0}×{1}. In your graphics card's panel, set scaling to Full-screen (stretch), done on the GPU, once. In VALORANT, use Windowed Fullscreen.": "Usa {0}×{1}. No painel da sua placa de vídeo, coloque a escala em Tela cheia (esticar), feita na GPU, uma vez. No VALORANT, use Tela cheia em janela.",
+ "{0}×{1} isn't offered by your graphics card yet. Create it once as a custom resolution (NVIDIA Control Panel → Change resolution → Customize), with scaling set to Full-screen.": "Sua placa de vídeo ainda não oferece {0}×{1}. Crie uma vez como resolução personalizada (Painel de controle da NVIDIA → Alterar resolução → Personalizar), com a escala em Tela cheia.",
+ "True stretched didn't switch": "O stretched não foi ativado"
 }

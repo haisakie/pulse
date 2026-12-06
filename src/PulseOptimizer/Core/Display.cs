@@ -84,6 +84,9 @@ public static class Displays
     static extern bool EnumDisplaySettings(string device, int mode, ref DEVMODE dm);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     static extern int ChangeDisplaySettingsEx(string device, ref DEVMODE dm, IntPtr hwnd, uint flags, IntPtr param);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "ChangeDisplaySettingsExW")]
+    static extern int ChangeDisplaySettingsExNull(string device, IntPtr dm, IntPtr hwnd, uint flags, IntPtr param);
+    const int DM_DISPLAYFIXEDOUTPUT = 0x20000000, DMDFO_STRETCH = 1;
 
     const int ENUM_CURRENT_SETTINGS = -1;
     const int ATTACHED = 0x1, PRIMARY = 0x4;
@@ -234,6 +237,48 @@ ConvertTo-Json -Depth 5 -Compress -InputObject $out";
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// For true stretched: switches the screen to a lower resolution for now only (not saved: a restart, or
+    /// <see cref="RestoreSaved"/>, brings back the normal one), at the highest refresh rate Windows lists for it, asking
+    /// for the picture to be stretched to fill the screen. Null when it worked, else why not.
+    /// </summary>
+    public static string Stretch(string device, int width, int height)
+    {
+        var cur = NewMode();
+        if (!EnumDisplaySettings(device, ENUM_CURRENT_SETTINGS, ref cur)) return "Windows couldn't read the current display mode.";
+        DEVMODE target = default;
+        bool found = false;
+        for (int m = 0; ; m++)
+        {
+            var dm = NewMode();
+            if (!EnumDisplaySettings(device, m, ref dm)) break;
+            if (dm.dmPelsWidth != width || dm.dmPelsHeight != height || dm.dmBitsPerPel != cur.dmBitsPerPel) continue;
+            if (!found || dm.dmDisplayFrequency > target.dmDisplayFrequency) { target = dm; found = true; }
+        }
+        if (!found) return $"{width}×{height} isn't a resolution your graphics card offers yet.";
+        target.dmFields = DM_PELSWIDTH | DM_PELSHEIGHT | DM_DISPLAYFREQUENCY | DM_DISPLAYFIXEDOUTPUT;
+        target.dmDisplayFixedOutput = DMDFO_STRETCH;
+        int r = ChangeDisplaySettingsEx(device, ref target, IntPtr.Zero, 0, IntPtr.Zero);
+        if (r != DISP_CHANGE_SUCCESSFUL)
+        {
+            // Some drivers won't take the scaling in the same request: switch the mode alone (the driver's own
+            // scaling setting decides then).
+            target.dmFields = DM_PELSWIDTH | DM_PELSHEIGHT | DM_DISPLAYFREQUENCY;
+            r = ChangeDisplaySettingsEx(device, ref target, IntPtr.Zero, 0, IntPtr.Zero);
+        }
+        return r == DISP_CHANGE_SUCCESSFUL ? null : $"Windows didn't switch to {width}×{height} (code {r}).";
+    }
+
+    /// <summary>Back to the screen's saved (normal) mode, undoing <see cref="Stretch"/>.</summary>
+    public static bool RestoreSaved(string device) => ChangeDisplaySettingsExNull(device, IntPtr.Zero, IntPtr.Zero, 0, IntPtr.Zero) == DISP_CHANGE_SUCCESSFUL;
+
+    /// <summary>The current width and height of a screen.</summary>
+    public static (int Width, int Height)? CurrentSize(string device)
+    {
+        var cur = NewMode();
+        return EnumDisplaySettings(device, ENUM_CURRENT_SETTINGS, ref cur) ? (cur.dmPelsWidth, cur.dmPelsHeight) : null;
     }
 
     /// <summary>Switches a display to a mode Windows already lists as supported. Returns the previous mode for undo.</summary>
