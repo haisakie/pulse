@@ -140,7 +140,10 @@
                         <TextBlock x:Name="ClipsPillGame" FontSize="11.5" Foreground="{StaticResource TextDimBrush}" TextTrimming="CharacterEllipsis" MaxWidth="110" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Border>
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0" ToolTip="Live use of your processor, graphics card and memory">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0" Background="Transparent" Cursor="Hand"
+                            WindowChrome.IsHitTestVisibleInChrome="True" MouseLeftButtonUp="MiniStats_Click"
+                            ToolTip="What Vanta uses right now: the app and Vanta Encoder, which records your clips. Click for your whole PC (Monitor).">
+                    <TextBlock Text="VANTA" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
                     <StackPanel Width="46">
                         <TextBlock x:Name="MiniCpu" Text="—" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Left"/>
                         <TextBlock Text="CPU" FontSize="10.5" Foreground="{StaticResource TextFaintBrush}"/>
@@ -149,7 +152,7 @@
                         <TextBlock x:Name="MiniGpu" Text="—" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Left"/>
                         <TextBlock Text="GPU" FontSize="10.5" Foreground="{StaticResource TextFaintBrush}"/>
                     </StackPanel>
-                    <StackPanel Width="46">
+                    <StackPanel Width="56">
                         <TextBlock x:Name="MiniRam" Text="—" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Left"/>
                         <TextBlock Text="RAM" FontSize="10.5" Foreground="{StaticResource TextFaintBrush}"/>
                     </StackPanel>
