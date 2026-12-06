@@ -52,8 +52,55 @@ public static class TrueStretched
         return a < s - 0.05 && a >= 1.2 && h >= 720;
     }
 
-    /// <summary>Loaded into a match: stretch.</summary>
+    static CancellationTokenSource _wait;
+    static readonly string Log = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VALORANT", "Saved", "Logs", "ShooterGame.log");
+
+    /// <summary>
+    /// The Riot Client says "in a match" while the loading screen (the player cards) is still up; switching then leaves
+    /// VALORANT letterboxed with black bars. So wait for VALORANT's own log to say gameplay started (the map is loaded),
+    /// then stretch.
+    /// </summary>
     public static void EnterMatch()
+    {
+        if (!On || Active) return;
+        _wait?.Cancel();
+        var cts = _wait = new CancellationTokenSource();
+        long from = 0;
+        try { from = File.Exists(Log) ? new FileInfo(Log).Length : 0; } catch { }
+        _ = Task.Run(async () =>
+        {
+            var until = DateTime.UtcNow.AddMinutes(5);
+            while (!cts.IsCancellationRequested && DateTime.UtcNow < until)
+            {
+                try { await Task.Delay(400, cts.Token); } catch { return; }
+                if (GameplayStartedSince(ref from)) { if (!cts.IsCancellationRequested) Stretch(); return; }
+            }
+            if (!cts.IsCancellationRequested) TweakEngine.AddLog("games", "True stretched: VALORANT never said the match started, so the screen was left as it was");
+        });
+    }
+
+    /// <summary>New lines in VALORANT's log since <paramref name="from"/> include "Gameplay started".</summary>
+    static bool GameplayStartedSince(ref long from)
+    {
+        try
+        {
+            if (!File.Exists(Log)) return false;
+            using var fs = new FileStream(Log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            if (fs.Length < from) from = 0;            // VALORANT started a new log
+            if (fs.Length == from) return false;
+            fs.Seek(from, SeekOrigin.Begin);
+            using var r = new StreamReader(fs);
+            var text = r.ReadToEnd();
+            from = fs.Length;
+            return IsGameplayStart(text);
+        }
+        catch { return false; }
+    }
+
+    /// <summary>VALORANT writes "Gameplay started at local time …" once the map has loaded and play begins.</summary>
+    internal static bool IsGameplayStart(string logText) => logText?.Contains("Gameplay started", StringComparison.Ordinal) == true;
+
+    static void Stretch()
     {
         lock (Gate)
         {
@@ -72,6 +119,7 @@ public static class TrueStretched
     /// <summary>The match ended, VALORANT closed or Vanta is closing: back to native.</summary>
     public static void LeaveMatch()
     {
+        _wait?.Cancel();
         lock (Gate)
         {
             if (!Active) return;
