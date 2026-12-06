@@ -179,11 +179,12 @@ public class UiShots
                             var t = typeof(Pulse.Pages.ValorantPage);
                             var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
                             void Call(string m, params object[] a) => t.GetMethod(m, flags)?.Invoke(vp, a);
-                            foreach (var view in new[] { "overview", "matches", "performance", "agents", "maps", "weapons", "encounters" })
+                            foreach (var view in new[] { "overview", "matches", "performance", "agents", "maps", "weapons", "encounters", "insights" })
                             {
                                 try
                                 {
-                                    t.GetField("_trView", flags)?.SetValue(vp, view);
+                                    // _trView is static (the page remembers the view across visits).
+                                    t.GetField("_trView", flags | System.Reflection.BindingFlags.Static)?.SetValue(vp, view);
                                     Call("Build");
                                     Pump(1500);
                                     Save(root, Path.Combine(dir, $"v-{view}.png"), W, 2400);

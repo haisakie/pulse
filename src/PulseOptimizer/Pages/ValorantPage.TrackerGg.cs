@@ -463,9 +463,10 @@ public partial class ValorantPage
         var heads = full
             ? new[] { "Agent", "Role", "Matches", "Win %", "K/D", "KDA", "ADR", "ACS", "DDΔ", "HS%", "KAST", "Best Map" }
             : new[] { "Agent", "Matches", "Win %", "K/D", "ADR", "ACS", "DDΔ", "Best Map" };
-        var widths = full ? new double[] { 0, 90, 66, 66, 56, 56, 58, 58, 56, 56, 58, 190 } : new double[] { 0, 70, 70, 60, 64, 64, 60, 210 };
+        // The overview's column is narrow (beside the left rail), so the short table packs tighter and stacks Best Map.
+        var widths = full ? new double[] { 0, 90, 66, 66, 56, 56, 58, 58, 56, 56, 58, 190 } : new double[] { 0, 58, 58, 48, 52, 52, 50, 104 };
         var g = new Grid();
-        foreach (var w in widths) g.ColumnDefinitions.Add(new ColumnDefinition { Width = w > 0 ? new GridLength(w) : new GridLength(1, GridUnitType.Star), MinWidth = w > 0 ? 0 : 150 });
+        foreach (var w in widths) g.ColumnDefinitions.Add(new ColumnDefinition { Width = w > 0 ? new GridLength(w) : new GridLength(1, GridUnitType.Star), MinWidth = w > 0 ? 0 : full ? 150 : 110 });
         int r = 0;
         g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         for (int c = 0; c < heads.Length; c++)
@@ -488,7 +489,14 @@ public partial class ValorantPage
             nm.Children.Add(Txt(Hours(a.PlayMs), 11, TgDim));
             name.Children.Add(nm);
             var best = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-            if (a.BestMap.Length > 0)
+            if (a.BestMap.Length > 0 && !full)
+            {
+                var stack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Right };
+                stack.Children.Add(Txt(a.BestMap, 12.5, TgText, true, HorizontalAlignment.Right));
+                stack.Children.Add(Txt(N(a.BestMapWin) + "% " + Loc.T("WR"), 11, a.BestMapWin >= 50 ? TgBlue : TgLoss, true, HorizontalAlignment.Right));
+                best.Children.Add(stack);
+            }
+            else if (a.BestMap.Length > 0)
             {
                 best.Children.Add(Txt(a.BestMap, 13, TgText, true));
                 best.Children.Add(Txt("  " + N(a.BestMapWin) + "% " + Loc.T("WR"), 13, a.BestMapWin >= 50 ? TgBlue : TgLoss, true));
