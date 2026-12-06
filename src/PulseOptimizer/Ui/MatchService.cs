@@ -37,6 +37,11 @@ public static class MatchService
         MatchEvents.Highlight += OnHighlight;
         MatchEvents.Finished += OnFinished;
         MatchEvents.Moments += list => MomentLog.Add(list);
+        // True stretched: stretch when you load into a match, native again when it ends.
+        ValorantMatches.InGame += () => Pulse.Core.Games.Valorant.TrueStretched.EnterMatch();
+        ValorantMatches.LeftMatch += () => Pulse.Core.Games.Valorant.TrueStretched.LeaveMatch();
+        // Vanta closed (or crashed) while stretched last time: native first.
+        if (Pulse.Core.Games.Valorant.TrueStretched.Active && !ValorantMatches.Running()) Pulse.Core.Games.Valorant.TrueStretched.LeaveMatch();
         ValorantMatches.InGame += () =>
         {
             if (LobbyOn) LobbyOverlay.MatchFound();
@@ -69,6 +74,7 @@ public static class MatchService
         _gsi?.Dispose();
         League.Dispose();
         Valorant.Dispose();
+        Pulse.Core.Games.Valorant.TrueStretched.LeaveMatch();
     }
 
     static bool Wanted => S is { Enabled: true } && (S.AutoClip || S.MatchRecaps);
@@ -79,7 +85,7 @@ public static class MatchService
     /// VALORANT's match watcher: for the kills and deaths on clips' timelines (whenever Clips is on), the summary after
     /// a match, and match highlights.
     /// </summary>
-    static bool ValorantWatch => S is { Enabled: true } || S is { AfterMatchLobby: true } || S is { PostMatchSummary: true } || S is { ValorantHighlights: true };
+    static bool ValorantWatch => S is { Enabled: true } || S is { AfterMatchLobby: true } || S is { PostMatchSummary: true } || S is { ValorantHighlights: true } || Pulse.Core.Games.Valorant.TrueStretched.On;
 
     /// <summary>Every 5 seconds: start or stop the game integrations.</summary>
     static void Watch()
@@ -87,6 +93,8 @@ public static class MatchService
         // A match file that never got its match (a remake, a crash): don't keep it past 100 minutes.
         if (ClipsService.TapeActive && ClipsService.TapeSeconds > 100 * 60)
             System.Windows.Application.Current?.Dispatcher.BeginInvoke(ClipsService.DropMatchTape);
+        // VALORANT closed mid-match (or crashed): back to native.
+        if (Pulse.Core.Games.Valorant.TrueStretched.Active && !ValorantMatches.Running()) Pulse.Core.Games.Valorant.TrueStretched.LeaveMatch();
         try
         {
             if (!Wanted)

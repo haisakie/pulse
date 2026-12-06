@@ -35,6 +35,8 @@ public sealed class ValorantMatches : IDisposable
 
     /// <summary>Raised (on a worker thread) when you load into a match.</summary>
     public static event Action InGame;
+    /// <summary>Raised (on a worker thread) when you leave a match: the end screen, the menus or the lobby.</summary>
+    public static event Action LeftMatch;
     /// <summary>How often the presence is read, and how long to keep asking for a match after one ends.</summary>
     static readonly TimeSpan PresenceEvery = TimeSpan.FromSeconds(3), CatchUpFor = TimeSpan.FromMinutes(3);
     Dictionary<string, string> _agents, _maps;
@@ -60,7 +62,11 @@ public sealed class ValorantMatches : IDisposable
                 string now = null;
                 try { now = await LoopState(); } catch { }
                 // Left the match (to the menus, the end screen or the lobby): get the result right away.
-                if (before == "INGAME" && now != null && now != "INGAME") await CatchUp(token);
+                if (before == "INGAME" && now != null && now != "INGAME")
+                {
+                    try { LeftMatch?.Invoke(); } catch { }
+                    await CatchUp(token);
+                }
                 // Just loaded into a match: the live lobby (if it's on) can show both teams.
                 if (now == "INGAME" && before != null && before != "INGAME") try { InGame?.Invoke(); } catch { }
                 if (now != null) before = now;

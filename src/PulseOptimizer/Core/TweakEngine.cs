@@ -89,6 +89,8 @@ public class AppState
     public Pulse.Core.Roblox.RobloxSettings Roblox { get; set; } = new();
     /// <summary>The Clips page: instant replay settings and favorite clips.</summary>
     public Pulse.Core.Clips.ClipSettings Clips { get; set; } = new();
+    /// <summary>VALORANT true stretched: switch the screen to a stretched resolution for each match.</summary>
+    public Pulse.Core.Games.Valorant.StretchedSettings Stretched { get; set; } = new();
     public Pulse.Core.Audio.SoundBoostSettings SoundBoost { get; set; } = new();
     public Pulse.Core.Reaction.ReactionSettings Reaction { get; set; } = new();
     public Pulse.Core.Aim.AimSettings Aim { get; set; } = new();

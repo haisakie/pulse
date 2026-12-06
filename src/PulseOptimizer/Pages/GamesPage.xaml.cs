@@ -292,10 +292,85 @@ public partial class GamesPage : UserControl, IPage
         ShowLastCheck();
         UpdateBar();
         ShowAuto();
+        ShowStretched(g);
         LibraryView.Visibility = Visibility.Collapsed;
         DetailView.Visibility = Visibility.Visible;
         DetailScroll.ScrollToTop();
         Anim.Play(PlanPanel);
+    }
+
+    // ───────── VALORANT: true stretched, switched for you ─────────
+
+    Border _stretchCard;
+
+    void ShowStretched(GameItem g)
+    {
+        if (_stretchCard != null) { PlanPanel.Children.Remove(_stretchCard); _stretchCard = null; }
+        if (g.Game.Id != "valorant") return;
+        var st = TweakEngine.State.Stretched;
+        var offered = Pulse.Core.Games.Valorant.TrueStretched.Offered();
+        var accent = Color.FromRgb(0xFF, 0x46, 0x55);
+
+        var title = new TextBlock { Text = Loc.T("True stretched, automatic"), FontSize = 16, FontWeight = FontWeights.Bold, Foreground = Brushes.White };
+        var text = new TextBlock
+        {
+            Text = Loc.T("Vanta switches your screen to the stretched resolution the moment you load into a match, and back to native when the match ends (or VALORANT closes). The same as doing it in the NVIDIA panel each game, without the alt-tab. VALORANT itself isn't touched."),
+            FontSize = 12.5, Foreground = (Brush)FindResource("TextDimBrush"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0), MaxWidth = 640, HorizontalAlignment = HorizontalAlignment.Left,
+        };
+        var sw = new CheckBox { Style = (Style)FindResource("Switch"), IsChecked = st.On, VerticalAlignment = VerticalAlignment.Top };
+        var head = new Grid();
+        head.ColumnDefinitions.Add(new ColumnDefinition());
+        head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var words = new StackPanel();
+        words.Children.Add(title);
+        words.Children.Add(text);
+        head.Children.Add(words);
+        Grid.SetColumn(sw, 1);
+        head.Children.Add(sw);
+
+        // The resolutions the screen offers that stretch (4:3, 5:4, 16:10).
+        var chips = new WrapPanel { Margin = new Thickness(0, 12, 0, 0) };
+        var note = new TextBlock { FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0), MaxWidth = 640, HorizontalAlignment = HorizontalAlignment.Left, Foreground = (Brush)FindResource("TextFaintBrush") };
+        void Chips()
+        {
+            chips.Children.Clear();
+            var list = offered.Count > 0 ? offered : Pulse.Core.Games.Valorant.TrueStretched.Presets.ToList();
+            foreach (var (w, h) in list.Take(8))
+            {
+                bool on = st.Width == w && st.Height == h;
+                bool have = offered.Contains((w, h));
+                var b = new Button
+                {
+                    Content = $"{w}×{h}", Style = (Style)FindResource(on ? "PrimaryButton" : "GhostButton"), Margin = new Thickness(0, 0, 8, 8),
+                    IsEnabled = have, ToolTip = have ? null : Loc.T("Your graphics card doesn't offer this one yet: add it as a custom resolution in the NVIDIA, AMD or Intel panel."),
+                };
+                b.Click += (_, _) => { st.Width = w; st.Height = h; TweakEngine.Save(); Chips(); };
+                chips.Children.Add(b);
+            }
+            note.Text = offered.Contains((st.Width, st.Height))
+                ? Loc.F("Uses {0}×{1}. In your graphics card's panel, set scaling to Full-screen (stretch), done on the GPU, once. In VALORANT, use Windowed Fullscreen.", st.Width, st.Height)
+                : Loc.F("{0}×{1} isn't offered by your graphics card yet. Create it once as a custom resolution (NVIDIA Control Panel → Change resolution → Customize), with scaling set to Full-screen.", st.Width, st.Height);
+        }
+        Chips();
+        sw.Click += (_, _) =>
+        {
+            st.On = sw.IsChecked == true;
+            TweakEngine.Save();
+            if (!st.On) Pulse.Core.Games.Valorant.TrueStretched.LeaveMatch();
+        };
+
+        var body = new StackPanel();
+        body.Children.Add(head);
+        body.Children.Add(chips);
+        body.Children.Add(note);
+        _stretchCard = new Border
+        {
+            CornerRadius = new CornerRadius(12), Padding = new Thickness(22, 18, 22, 18), Margin = new Thickness(0, 0, 0, 16), BorderThickness = new Thickness(1),
+            BorderBrush = new SolidColorBrush(Color.FromArgb(0x55, accent.R, accent.G, accent.B)),
+            Background = new LinearGradientBrush(Color.FromArgb(0x22, accent.R, accent.G, accent.B), Color.FromArgb(0x08, accent.R, accent.G, accent.B), 45),
+            Child = body,
+        };
+        PlanPanel.Children.Insert(PlanPanel.Children.IndexOf(AutoCard) + 1, _stretchCard);
     }
 
     GameBanner _banner;
