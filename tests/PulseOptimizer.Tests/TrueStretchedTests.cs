@@ -17,6 +17,14 @@ public class TrueStretchedTests
         Assert.Equal(stretch, TrueStretched.IsStretchShape(w, h, sw, sh));
 
     [Fact]
+    public void It_waits_for_the_map_not_the_loading_screen()
+    {
+        Assert.False(TrueStretched.IsGameplayStart("[2026.12.06-08.58.01:120][  1]LogShooterGameState: Display: Match loading"));
+        Assert.True(TrueStretched.IsGameplayStart("[2026.12.06-08.58.41:003][900]LogShooterGameState: Display: Gameplay started at local time 41.25"));
+        Assert.False(TrueStretched.IsGameplayStart(null));
+    }
+
+    [Fact]
     public void It_is_off_until_turned_on()
     {
         var s = new StretchedSettings();
