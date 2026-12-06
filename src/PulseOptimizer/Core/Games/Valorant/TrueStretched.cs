@@ -52,53 +52,79 @@ public static class TrueStretched
         return a < s - 0.05 && a >= 1.2 && h >= 720;
     }
 
-    static CancellationTokenSource _wait;
     static readonly string Log = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VALORANT", "Saved", "Logs", "ShooterGame.log");
 
-    /// <summary>
-    /// The Riot Client says "in a match" while the loading screen (the player cards) is still up; switching then leaves
-    /// VALORANT letterboxed with black bars. So wait for VALORANT's own log to say gameplay started (the map is loaded),
-    /// then stretch.
-    /// </summary>
-    public static void EnterMatch()
+    // ───────── When: VALORANT's own log ─────────
+    // VALORANT writes "Transitioning from TransitionToInGame to InGame" the moment the loading screen goes and the map
+    // shows (round 1 buy phase, in every mode: competitive, deathmatch, the range), and "Transitioning from InGame to …"
+    // the moment you leave the match. Following those lines is exact to the second, unlike the Riot Client's presence
+    // (which says "in a match" during the loading screen and can blip out mid-match) or "Gameplay started" (which
+    // deathmatch never writes and which fires every round in competitive).
+
+    static long _pos;
+    static DateTime _logBorn;
+    static string _flow;          // VALORANT's last flow state from its log: MainMenu, Pregame, TransitionToInGame, InGame…
+    static bool _started;
+
+    /// <summary>Starts following VALORANT's log (twice a second, a few bytes each time). Safe to call more than once.</summary>
+    public static void Start(Func<bool> valorantRunning)
     {
-        if (!On || Active) return;
-        _wait?.Cancel();
-        var cts = _wait = new CancellationTokenSource();
-        long from = 0;
-        try { from = File.Exists(Log) ? new FileInfo(Log).Length : 0; } catch { }
+        if (_started) return;
+        _started = true;
         _ = Task.Run(async () =>
         {
-            var until = DateTime.UtcNow.AddMinutes(5);
-            while (!cts.IsCancellationRequested && DateTime.UtcNow < until)
+            bool running = false; var checkedAt = DateTime.MinValue;
+            while (true)
             {
-                try { await Task.Delay(400, cts.Token); } catch { return; }
-                if (GameplayStartedSince(ref from)) { if (!cts.IsCancellationRequested) Stretch(); return; }
+                try
+                {
+                    // Is VALORANT running: every 3 s is plenty (it's a process lookup); the log itself twice a second.
+                    if (On && DateTime.UtcNow - checkedAt > TimeSpan.FromSeconds(3)) { running = valorantRunning(); checkedAt = DateTime.UtcNow; }
+                    Follow(On && running);
+                }
+                catch { }
+                await Task.Delay(500);
             }
-            if (!cts.IsCancellationRequested) TweakEngine.AddLog("games", "True stretched: VALORANT never said the match started, so the screen was left as it was");
         });
     }
 
-    /// <summary>New lines in VALORANT's log since <paramref name="from"/> include "Gameplay started".</summary>
-    static bool GameplayStartedSince(ref long from)
+    static void Follow(bool running)
     {
-        try
-        {
-            if (!File.Exists(Log)) return false;
-            using var fs = new FileStream(Log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            if (fs.Length < from) from = 0;            // VALORANT started a new log
-            if (fs.Length == from) return false;
-            fs.Seek(from, SeekOrigin.Begin);
-            using var r = new StreamReader(fs);
-            var text = r.ReadToEnd();
-            from = fs.Length;
-            return IsGameplayStart(text);
-        }
-        catch { return false; }
+        if (!running) { _pos = 0; _flow = null; return; }
+        if (!File.Exists(Log)) return;
+        var born = File.GetCreationTimeUtc(Log);
+        using var fs = new FileStream(Log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        if (born != _logBorn || fs.Length < _pos) { _logBorn = born; _pos = 0; _flow = null; }   // a new VALORANT session, new log
+        if (fs.Length == _pos) return;
+        fs.Seek(_pos, SeekOrigin.Begin);
+        var buf = new byte[fs.Length - _pos];
+        int n = 0, r;
+        while (n < buf.Length && (r = fs.Read(buf, n, buf.Length - n)) > 0) n += r;
+        int end = Array.LastIndexOf(buf, (byte)'\n', n - 1);   // whole lines only; the rest is read next time
+        if (end < 0) return;
+        bool firstRead = _pos == 0;
+        _pos += end + 1;
+        var before = _flow;
+        _flow = LastFlow(System.Text.Encoding.UTF8.GetString(buf, 0, end + 1), _flow);
+        bool wasIn = before == "InGame", isIn = _flow == "InGame";
+        if (isIn && !Active && (!wasIn || firstRead)) Stretch();    // loaded into the match (or Vanta started mid-match)
+        else if (!isIn && wasIn) LeaveMatch();                       // left the match
+        else if (!isIn && firstRead && Active) LeaveMatch();         // Vanta restarted after a match ended
     }
 
-    /// <summary>VALORANT writes "Gameplay started at local time …" once the map has loaded and play begins.</summary>
-    internal static bool IsGameplayStart(string logText) => logText?.Contains("Gameplay started", StringComparison.Ordinal) == true;
+    /// <summary>The flow state VALORANT is in after these log lines (or <paramref name="current"/> if none moved it).</summary>
+    internal static string LastFlow(string logText, string current)
+    {
+        if (string.IsNullOrEmpty(logText)) return current;
+        const string Mark = "Transitioning from ";
+        int i = logText.LastIndexOf(Mark, StringComparison.Ordinal);
+        if (i < 0) return current;
+        int to = logText.IndexOf(" to ", i + Mark.Length, StringComparison.Ordinal);
+        if (to < 0) return current;
+        int start = to + 4, stop = start;
+        while (stop < logText.Length && !char.IsWhiteSpace(logText[stop])) stop++;
+        return stop > start ? logText[start..stop] : current;
+    }
 
     static void Stretch()
     {
@@ -119,7 +145,6 @@ public static class TrueStretched
     /// <summary>The match ended, VALORANT closed or Vanta is closing: back to native.</summary>
     public static void LeaveMatch()
     {
-        _wait?.Cancel();
         lock (Gate)
         {
             if (!Active) return;
@@ -132,6 +157,86 @@ public static class TrueStretched
     }
 
     static void Raise() { try { Changed?.Invoke(); } catch { } }
+
+    // ───────── VALORANT's own settings: Windowed Fullscreen + Fill ─────────
+
+    static readonly string ConfigRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VALORANT", "Saved", "Config");
+    const string Section = "[/Script/ShooterGame.ShooterGameUserSettings]";
+    static bool _wasRunning;
+
+    /// <summary>
+    /// Every 5 s from the match watcher: VALORANT closed mid-match puts the screen back, and whenever VALORANT isn't
+    /// running (it writes its settings file as it closes), Windowed Fullscreen and Fill are put back in place.
+    /// </summary>
+    public static void Tick(bool valorantRunning)
+    {
+        if (Active && !valorantRunning) LeaveMatch();
+        if (On && !valorantRunning && (_wasRunning || !_checkedOnce)) { _checkedOnce = true; EnsureGameSettings(); }
+        _wasRunning = valorantRunning;
+    }
+    static bool _checkedOnce;
+
+    /// <summary>
+    /// Stretching only works with VALORANT on Windowed Fullscreen (it follows the desktop's resolution) and the
+    /// aspect ratio method on Fill (no letterbox). Sets both in each of VALORANT's settings files (one per account).
+    /// Only while VALORANT is closed, so it never fights the game. Returns how many files changed.
+    /// </summary>
+    public static int EnsureGameSettings()
+    {
+        int changed = 0;
+        try
+        {
+            if (!Directory.Exists(ConfigRoot)) return 0;
+            foreach (var f in Directory.EnumerateFiles(ConfigRoot, "GameUserSettings.ini", SearchOption.AllDirectories))
+            {
+                try
+                {
+                    var text = File.ReadAllText(f);
+                    var next = WithStretchSettings(text);
+                    if (next == text) continue;
+                    var attrs = File.GetAttributes(f);
+                    if ((attrs & FileAttributes.ReadOnly) != 0) File.SetAttributes(f, attrs & ~FileAttributes.ReadOnly);
+                    File.WriteAllText(f, next);
+                    changed++;
+                }
+                catch { }
+            }
+            if (changed > 0) TweakEngine.AddLog("games", $"True stretched: set VALORANT to Windowed Fullscreen and Fill ({changed} settings file{(changed == 1 ? "" : "s")})");
+        }
+        catch { }
+        return changed;
+    }
+
+    /// <summary>
+    /// The settings file with Windowed Fullscreen (window mode 1) and Fill (letterbox off), everything else kept.
+    /// Files without VALORANT's settings section are left as they are.
+    /// </summary>
+    internal static string WithStretchSettings(string ini)
+    {
+        if (string.IsNullOrEmpty(ini)) return ini;
+        var nl = ini.Contains("\r\n") ? "\r\n" : "\n";
+        var lines = ini.Replace("\r\n", "\n").Split('\n').ToList();
+        int at = lines.FindIndex(l => l.Trim().Equals(Section, StringComparison.OrdinalIgnoreCase));
+        if (at < 0) return ini;
+        int end = lines.FindIndex(at + 1, l => l.TrimStart().StartsWith('['));
+        if (end < 0) end = lines.Count;
+        // Insert new keys before the blank lines that end the section.
+        int insertAt = end;
+        while (insertAt - 1 > at && lines[insertAt - 1].Trim().Length == 0) insertAt--;
+        void Set(string key, string value)
+        {
+            int i = lines.FindIndex(at + 1, end - at - 1, l => l.Split('=')[0].Trim().Equals(key, StringComparison.OrdinalIgnoreCase));
+            if (i >= 0) { if (lines[i].Trim() != $"{key}={value}") lines[i] = $"{key}={value}"; }
+            else { lines.Insert(insertAt, $"{key}={value}"); insertAt++; end++; }
+        }
+        Set("FullscreenMode", "1");
+        Set("LastConfirmedFullscreenMode", "1");
+        Set("PreferredFullscreenMode", "1");
+        Set("bShouldLetterbox", "False");
+        Set("bLastConfirmedShouldLetterbox", "False");
+        var result = string.Join(nl, lines);
+        return result;
+    }
 
     static void Notify(string title, string text)
     {

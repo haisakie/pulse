@@ -39,9 +39,8 @@ public static class MatchService
         MatchEvents.Highlight += OnHighlight;
         MatchEvents.Finished += OnFinished;
         MatchEvents.Moments += list => MomentLog.Add(list);
-        // True stretched: stretch when you load into a match, native again when it ends.
-        ValorantMatches.InGame += () => Pulse.Core.Games.Valorant.TrueStretched.EnterMatch();
-        ValorantMatches.LeftMatch += () => Pulse.Core.Games.Valorant.TrueStretched.LeaveMatch();
+        // True stretched: follows VALORANT's own log, stretched the moment the map shows, native the moment you leave.
+        Pulse.Core.Games.Valorant.TrueStretched.Start(ValorantMatches.Running);
         // Vanta closed (or crashed) while stretched last time: native first.
         if (Pulse.Core.Games.Valorant.TrueStretched.Active && !ValorantMatches.Running()) Pulse.Core.Games.Valorant.TrueStretched.LeaveMatch();
         ValorantMatches.InGame += () =>
@@ -96,8 +95,9 @@ public static class MatchService
         // A match file that never got its match (a remake, a crash): don't keep it past 100 minutes.
         if (ClipsService.TapeActive && ClipsService.TapeSeconds > 100 * 60)
             System.Windows.Application.Current?.Dispatcher.BeginInvoke(ClipsService.DropMatchTape);
-        // VALORANT closed mid-match (or crashed): back to native.
-        if (Pulse.Core.Games.Valorant.TrueStretched.Active && !ValorantMatches.Running()) Pulse.Core.Games.Valorant.TrueStretched.LeaveMatch();
+        // True stretched: VALORANT closed mid-match puts the screen back; while it's closed, its settings stay on
+        // Windowed Fullscreen + Fill.
+        Pulse.Core.Games.Valorant.TrueStretched.Tick(ValorantMatches.Running());
         try
         {
             if (!Wanted)
