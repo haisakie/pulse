@@ -209,6 +209,48 @@ public class PowerSettingAction : TweakAction
     public override void Revert(ActionBackup backup) => SetAll(_default);
 }
 
+/// <summary>
+/// Sets one power-plan setting on the active plan, plugged in only (battery left alone), and remembers the old value
+/// so undo puts back exactly what was there.
+/// </summary>
+public class PowerSettingSnapAction : TweakAction
+{
+    readonly string _sub, _setting;
+    readonly int _value;
+
+    public PowerSettingSnapAction(string subgroup, string setting, int value) { _sub = subgroup; _setting = setting; _value = value; }
+
+    internal static int? ReadAc(string output)
+    {
+        var m = Regex.Matches(output ?? "", @"0x([0-9a-fA-F]{8})");
+        return m.Count < 2 ? null : int.Parse(m[^2].Groups[1].Value, NumberStyles.HexNumber);
+    }
+
+    int? Current() => ReadAc(Shell.Cmd($"powercfg /q SCHEME_CURRENT {_sub} {_setting}").Output);
+
+    public override bool? Check() => Current() is { } v ? v == _value : null;
+
+    void Set(int v)
+    {
+        Shell.Cmd($"powercfg /setacvalueindex SCHEME_CURRENT {_sub} {_setting} {v}");
+        Shell.Cmd("powercfg /setactive SCHEME_CURRENT");
+    }
+
+    public override ActionBackup Apply()
+    {
+        var b = new ActionBackup { Kind = "powersnap" };
+        if (Current() is { } old) b.Data["ac"] = old.ToString(CultureInfo.InvariantCulture);
+        Set(_value);
+        return b;
+    }
+
+    public override void Revert(ActionBackup backup)
+    {
+        // No backup (it never read the old value): leave the plan as it is rather than guess.
+        if (backup?.Data.TryGetValue("ac", out var s) == true && int.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out var v)) Set(v);
+    }
+}
+
 /// <summary>Sets TcpAckFrequency = 1 (acknowledge every packet) on every network adapter with an IP address.
 /// TCPNoDelay is deliberately not touched: it isn't in Microsoft's TCP/IP documentation.</summary>
 public class TcpAckAction : TweakAction
