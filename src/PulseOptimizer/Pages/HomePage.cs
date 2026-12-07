@@ -29,8 +29,9 @@ public sealed class HomePage : UserControl, IPage
     readonly Ellipse _nowDot = new() { Width = 9, Height = 9, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
     readonly Border _startup = new();
     readonly Grid _tiles = new();
-    readonly Grid _chartBars = new();
-    readonly TextBlock _chartTitle = new(), _chartSub = new(), _chartNote = new();
+    readonly TextBlock _gameKick = new(), _gameName = new(), _gameFps = new(), _gameNote = new();
+    readonly StackPanel _gameStats = new() { Orientation = Orientation.Horizontal };
+    readonly Ellipse _gameDot = new() { Width = 8, Height = 8, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
     readonly StackPanel _fixes = new();
     readonly TextBlock _ringNum = new(), _ringOf = new(), _ringNote = new(), _healthBadge = new();
     readonly Path _ringArc = new();
@@ -98,7 +99,7 @@ public sealed class HomePage : UserControl, IPage
         var mid = new Grid { Margin = new Thickness(0, 16, 0, 0) };
         mid.ColumnDefinitions.Add(new ColumnDefinition());
         mid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(330) });
-        mid.Children.Add(ChartCard());
+        mid.Children.Add(GameCard());
         var health = HealthCard();
         Grid.SetColumn(health, 1);
         mid.Children.Add(health);
@@ -116,7 +117,7 @@ public sealed class HomePage : UserControl, IPage
         _clipsEmpty.FontSize = 14; _clipsEmpty.Foreground = B("TextDimBrush"); _clipsEmpty.TextWrapping = TextWrapping.Wrap; _clipsEmpty.Visibility = Visibility.Collapsed;
         _root.Children.Add(_clipsEmpty);
 
-        _live.Tick += (_, _) => ShowNow();
+        _live.Tick += (_, _) => { ShowNow(); if (GameSessionService.GameRunning) ShowGame(); };
         IsVisibleChanged += (_, _) => { if (IsVisible) _live.Start(); else _live.Stop(); };
     }
 
@@ -131,7 +132,7 @@ public sealed class HomePage : UserControl, IPage
         _greet.Text = Loc.T(h < 5 ? "Good evening" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening");
         ShowNow();
         ShowTiles();
-        ShowChart();
+        ShowGame();
         _ = LoadClipsAsync();
         await ShowHealthAsync();
     }
@@ -248,109 +249,94 @@ public sealed class HomePage : UserControl, IPage
         return g;
     }
 
-    // ───────── Frame rate over the last session ─────────
+    // ───────── The game you're playing (or played last) and its average frame rate ─────────
 
-    FrameworkElement ChartCard()
+    FrameworkElement GameCard()
     {
-        var card = new Border { Style = Res<Style>("Card"), Margin = new Thickness(0, 0, 14, 0), Padding = new Thickness(24, 20, 24, 18) };
+        var card = new Border { Style = Res<Style>("HeroCard"), Margin = new Thickness(0, 0, 14, 0), Padding = new Thickness(30, 26, 30, 26) };
         var sp = new StackPanel();
-        _chartTitle.FontSize = 16; _chartTitle.FontWeight = FontWeights.SemiBold; _chartTitle.Foreground = B("TextBrush");
-        _chartSub.FontSize = 12.5; _chartSub.Foreground = B("TextDimBrush"); _chartSub.Margin = new Thickness(0, 3, 0, 0);
-        sp.Children.Add(_chartTitle); sp.Children.Add(_chartSub);
-        _chartBars.Height = 168;
-        _chartBars.Margin = new Thickness(0, 30, 0, 0);
-        sp.Children.Add(_chartBars);
-        _chartNote.FontSize = 13; _chartNote.Foreground = B("TextDimBrush"); _chartNote.Margin = new Thickness(0, 14, 0, 0); _chartNote.TextWrapping = TextWrapping.Wrap;
-        sp.Children.Add(_chartNote);
+        var kick = new StackPanel { Orientation = Orientation.Horizontal };
+        _gameKick.FontSize = 13; _gameKick.FontWeight = FontWeights.SemiBold; _gameKick.Foreground = B("TextDimBrush");
+        kick.Children.Add(_gameDot); kick.Children.Add(_gameKick);
+        sp.Children.Add(kick);
+        _gameName.FontSize = 26; _gameName.FontWeight = FontWeights.Bold; _gameName.Foreground = B("TextBrush"); _gameName.Margin = new Thickness(0, 10, 0, 0); _gameName.TextTrimming = TextTrimming.CharacterEllipsis;
+        sp.Children.Add(_gameName);
+        _gameFps.FontFamily = Res<FontFamily>("DisplayFont"); _gameFps.FontWeight = FontWeights.ExtraBold; _gameFps.FontSize = 84; _gameFps.Margin = new Thickness(0, 2, 0, 0); _gameFps.Foreground = B("TextBrush");
+        sp.Children.Add(_gameFps);
+        _gameStats.Margin = new Thickness(0, 16, 0, 0);
+        sp.Children.Add(_gameStats);
+        _gameNote.FontSize = 13.5; _gameNote.Foreground = B("TextDimBrush"); _gameNote.Margin = new Thickness(0, 18, 0, 0); _gameNote.TextWrapping = TextWrapping.Wrap;
+        sp.Children.Add(_gameNote);
         card.Child = sp;
         Rise(card, 120);
         return card;
     }
 
-    /// <summary>Average frame rate in up to 20 equal stretches of the session (the timeline holds frame times in ms).</summary>
-    internal static List<double> Stretches(IReadOnlyList<float> frameMs, int max = 20)
+    void ShowGame()
     {
-        var list = new List<double>();
-        if (frameMs == null || frameMs.Count < 2) return list;
-        int n = Math.Min(max, frameMs.Count);
-        for (int i = 0; i < n; i++)
+        _gameStats.Children.Clear();
+        var running = GameSessionService.GameRunning ? GameSessionService.CurrentGame : null;
+        if (!string.IsNullOrEmpty(running))
         {
-            int a = i * frameMs.Count / n, b = Math.Max(a + 1, (i + 1) * frameMs.Count / n);
-            var ms = frameMs.Skip(a).Take(b - a).Where(v => v > 0).DefaultIfEmpty(0).Average();
-            list.Add(ms > 0 ? 1000 / ms : 0);
+            var ms = GameSessionService.GameFrameMs;
+            _gameDot.Fill = B("GoodBrush");
+            _gameKick.Text = Loc.T("NOW PLAYING");
+            _gameName.Text = running;
+            SetFps(ms > 0 ? 1000 / ms : (double?)null, Loc.T("right now"));
+            if (ms > 0) _gameStats.Children.Add(Stat(Loc.F("{0} ms", (ms).ToString("0.0", C)), Loc.T("Frame time")));
+            _gameNote.Text = ms > 0 ? Loc.T("Live from your game. The full session shows here when you close it.") : Loc.T("Vanta is measuring your frame rate. Turn on the performance overlay or session tracking on the Games page if it stays empty.");
+            return;
         }
-        return list;
-    }
-
-    void ShowChart()
-    {
-        _chartBars.Children.Clear();
-        _chartBars.ColumnDefinitions.Clear();
-        _chartBars.RowDefinitions.Clear();
         var last = Sessions().FirstOrDefault();
-        var fps = last == null ? new List<double>() : Stretches(last.FrameTimeline);
-        List<double> values;
-        List<string> labels;
-        int best = -1, worst = -1;
-        if (fps.Count >= 4)
+        _gameDot.Fill = B("AccentBrush");
+        if (last == null)
         {
-            values = fps;
-            labels = Enumerable.Range(0, fps.Count).Select(i => last.Start.AddMinutes(last.Minutes * (i + 0.5) / fps.Count).ToString("t", C)).ToList();
-            best = values.IndexOf(values.Max());
-            worst = values.IndexOf(values.Min());
-            _chartTitle.Text = Loc.F("Your last {0} session", last.Game);
-            _chartSub.Text = Loc.F("Frame rate over {0}, from {1} to {2}", Duration(last.Minutes), last.Start.ToString("t", C), last.End.ToString("t", C));
-            var others = values.Where((_, i) => i != worst).DefaultIfEmpty(0).Min();
-            _chartNote.Text = values[worst] < values.Average() * 0.8
-                ? Loc.F("Your lowest stretch was around {0}, at {1} fps. Everything else held above {2} fps.", labels[worst], Math.Round(values[worst]), Math.Round(others))
-                : Loc.F("Steady the whole way: it never dropped below {0} fps.", Math.Round(values[worst]));
+            _gameKick.Text = Loc.T("YOUR GAMES");
+            _gameName.Text = Loc.T("No game played yet");
+            SetFps(null, "");
+            _gameNote.Text = Loc.T("Play a game and Vanta shows the game you played and the frame rate you got, right here.");
+            return;
+        }
+        _gameKick.Text = Loc.F("LAST PLAYED · {0}", Ago(last.End).ToUpper(C));
+        _gameName.Text = last.Game;
+        if (last.HasFps)
+        {
+            SetFps(last.AvgFps, Loc.T("average"));
+            _gameStats.Children.Add(Stat($"{last.Low1:0} fps", Loc.T("1% low")));
+            _gameStats.Children.Add(Stat(Loc.F("{0} ms", (1000 / last.AvgFps).ToString("0.0", C)), Loc.T("Frame time")));
+            if (last.HitchesCounted) _gameStats.Children.Add(Stat($"{last.Stutters}", Loc.T("Stutters"), last.Stutters > 0 ? "WarnBrush" : null));
+            _gameStats.Children.Add(Stat(Duration(last.Minutes), Loc.T("Played")));
+            var (word, _) = GameBanner.Feel(last);
+            _gameNote.Text = word switch
+            {
+                "Smooth" => Loc.F("It ran smooth. Your slowest moments still held {0} fps.", Math.Round(last.Low1)),
+                "Some stutter" => Loc.F("Mostly smooth, with a few hitches. Your slowest moments dropped to {0} fps.", Math.Round(last.Low1)),
+                _ => Loc.F("It ran rough: your slowest moments fell to {0} fps. Optimizing the game on the Games page usually helps.", Math.Round(last.Low1)),
+            };
         }
         else
         {
-            // No frame rate line: your week of play instead.
-            var all = Sessions();
-            var days = Enumerable.Range(0, 7).Select(i => DateTime.Today.AddDays(i - 6)).ToList();
-            values = days.Select(d => all.Where(s => s.End.Date == d).Sum(s => s.Minutes)).ToList();
-            labels = days.Select(d => d.ToString("ddd", C)).ToList();
-            best = 6;
-            _chartTitle.Text = Loc.T("Your week");
-            _chartSub.Text = Loc.F("{0} played in the last 7 days", Duration(values.Sum()));
-            _chartNote.Text = last == null ? Loc.T("Play a game and its frame rate over time shows here.") : Loc.T("Vanta couldn't read the frame rate of your last game, so here's your week instead.");
+            SetFps(null, "");
+            _gameStats.Children.Add(Stat(Duration(last.Minutes), Loc.T("Played")));
+            _gameNote.Text = Loc.T("Vanta couldn't read this game's frame rate this time.");
         }
+    }
 
-        double top = Math.Max(1, values.Max()) * 1.12;
-        _chartBars.RowDefinitions.Add(new RowDefinition());
-        _chartBars.RowDefinitions.Add(new RowDefinition { Height = new GridLength(22) });
-        var accent = new LinearGradientBrush(Color.FromRgb(0xB0, 0x6B, 0xFF), Color.FromRgb(0x6C, 0x7B, 0xFF), 90);
-        var dip = new SolidColorBrush(Color.FromRgb(0xFF, 0x8A, 0x65));
-        var rest = new SolidColorBrush(Color.FromArgb(0x26, 0xFF, 0xFF, 0xFF));
-        for (int i = 0; i < values.Count; i++)
-        {
-            _chartBars.ColumnDefinitions.Add(new ColumnDefinition());
-            var h = Math.Max(4, 146 * values[i] / top);
-            var fill = i == best ? accent : i == worst ? (Brush)dip : rest;
-            var cell = new Grid { VerticalAlignment = VerticalAlignment.Bottom, Height = h, Margin = new Thickness(4, 0, 4, 0) };
-            var bar = new Border { CornerRadius = new CornerRadius(7, 7, 3, 3), Background = fill, MaxWidth = 30, RenderTransformOrigin = new Point(0.5, 1), RenderTransform = new ScaleTransform(1, 0), ToolTip = fps.Count >= 4 ? Loc.F("{0}: {1} fps", labels[i], Math.Round(values[i])) : $"{labels[i]}: {Duration(values[i])}" };
-            cell.Children.Add(bar);
-            if ((i == best || i == worst) && fps.Count >= 4)
-            {
-                var tag = new Border
-                {
-                    CornerRadius = new CornerRadius(8), Padding = new Thickness(7, 3, 7, 4), Margin = new Thickness(-30, -30, -30, 0), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top,
-                    Background = i == worst ? dip : new SolidColorBrush(Color.FromArgb(0x2E, 0xFF, 0xFF, 0xFF)),
-                    Child = new TextBlock { Text = Loc.F("{0} fps", Math.Round(values[i])), FontSize = 11.5, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White },
-                };
-                cell.Children.Add(tag);
-                cell.ClipToBounds = false;
-            }
-            Grid.SetColumn(cell, i);
-            _chartBars.Children.Add(cell);
-            ((ScaleTransform)bar.RenderTransform).BeginAnimation(ScaleTransform.ScaleYProperty, Motion.To(1, 620, Motion.Glide, 160 + i * 28));
-            bool showLabel = values.Count <= 8 || i % Math.Max(1, values.Count / 6) == 0 || i == values.Count - 1;
-            var lab = new TextBlock { Text = showLabel ? labels[i] : "", FontSize = 10.5, Foreground = B("TextFaintBrush"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom };
-            Grid.SetColumn(lab, i); Grid.SetRow(lab, 1);
-            _chartBars.Children.Add(lab);
-        }
+    void SetFps(double? fps, string word)
+    {
+        _gameFps.Inlines.Clear();
+        if (fps is not double f) { _gameFps.Inlines.Add(new System.Windows.Documents.Run("—") { Foreground = B("TextFaintBrush") }); return; }
+        _gameFps.Inlines.Add(new System.Windows.Documents.Run($"{f:0}"));
+        _gameFps.Inlines.Add(new System.Windows.Documents.Run(" fps") { Foreground = B("TextFaintBrush"), FontSize = 40 });
+        if (word.Length > 0) _gameFps.Inlines.Add(new System.Windows.Documents.Run("  " + word) { Foreground = B("TextDimBrush"), FontSize = 18, FontFamily = Res<FontFamily>("UiFont"), FontWeight = FontWeights.Medium });
+    }
+
+    FrameworkElement Stat(string value, string label, string brush = null)
+    {
+        var sp = new StackPanel { Margin = new Thickness(0, 0, 36, 0) };
+        sp.Children.Add(new TextBlock { Text = value, FontSize = 20, FontWeight = FontWeights.Bold, Foreground = B(brush ?? "TextBrush") });
+        sp.Children.Add(new TextBlock { Text = label, FontSize = 12, Foreground = B("TextDimBrush"), Margin = new Thickness(0, 3, 0, 0) });
+        return sp;
     }
 
     // ───────── Input lag checkup, as a ring ─────────
