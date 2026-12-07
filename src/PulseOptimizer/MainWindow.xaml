@@ -15,7 +15,7 @@
     <Grid x:Name="Root" RenderTransformOrigin="0.5,0.5">
         <Grid.RenderTransform><ScaleTransform x:Name="RootScale" ScaleX="1" ScaleY="1"/></Grid.RenderTransform>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="0"/>
+            <ColumnDefinition x:Name="SideColumn" Width="236"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
@@ -23,6 +23,35 @@
             <RowDefinition x:Name="SubNavHeight" Height="46"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
+
+        <!-- ═════════ Glass backdrop: soft colour light behind the frosted panels (gradients only, no live blur) ═════════ -->
+        <Grid x:Name="Backdrop" Grid.RowSpan="3" Grid.ColumnSpan="2" IsHitTestVisible="False" ClipToBounds="True">
+            <Ellipse Width="1400" Height="1400" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-520,-760">
+                <Ellipse.Fill><RadialGradientBrush><GradientStop Color="#702E3BFF" Offset="0"/><GradientStop Color="#302E3BFF" Offset="0.45"/><GradientStop Color="#002E3BFF" Offset="1"/></RadialGradientBrush></Ellipse.Fill>
+            </Ellipse>
+            <Ellipse Width="1100" Height="1100" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-420,-520,0,0">
+                <Ellipse.Fill><RadialGradientBrush><GradientStop Color="#707B3CFF" Offset="0"/><GradientStop Color="#287B3CFF" Offset="0.5"/><GradientStop Color="#007B3CFF" Offset="1"/></RadialGradientBrush></Ellipse.Fill>
+            </Ellipse>
+            <Ellipse Width="900" Height="900" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="300,260,0,0">
+                <Ellipse.Fill><RadialGradientBrush><GradientStop Color="#2800B8D4" Offset="0"/><GradientStop Color="#0000B8D4" Offset="1"/></RadialGradientBrush></Ellipse.Fill>
+            </Ellipse>
+        </Grid>
+
+        <!-- ═════════ Glass sidebar: the five sections, and game mode and settings at the bottom ═════════ -->
+        <Border x:Name="SideBar" Grid.Row="1" Grid.RowSpan="2" Grid.Column="0" Margin="18,0,8,18" CornerRadius="28" Padding="12,14,12,14"
+                Background="{StaticResource SidebarFill}" BorderBrush="{StaticResource EdgeBrush}" BorderThickness="1">
+            <DockPanel LastChildFill="False">
+                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Center">
+                    <Button Style="{StaticResource SideRoundButton}" Click="SearchButton_Click" ToolTip="Search (Ctrl+K)" Margin="0,0,10,0">
+                        <TextBlock Text="&#xE721;" Style="{StaticResource IconText}" FontSize="14"/>
+                    </Button>
+                    <Button Style="{StaticResource SideRoundButton}" Click="Settings_Click" ToolTip="Settings">
+                        <TextBlock Text="&#xE713;" Style="{StaticResource IconText}" FontSize="15"/>
+                    </Button>
+                </StackPanel>
+                <StackPanel x:Name="SectionTabs" DockPanel.Dock="Top" Orientation="Vertical"/>
+            </DockPanel>
+        </Border>
 
         <!-- ═════════ Sidebar: logo, search and every page, grouped by section; a soft pill slides to the open page ═════════ -->
         <Border Grid.Column="0" Grid.RowSpan="3" Visibility="Collapsed" Background="{StaticResource SidebarFill}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,1,0">
@@ -85,7 +114,7 @@
         </Border>
 
         <!-- ═════════ Header: live readouts, recording badge, language and window buttons ═════════ -->
-        <Grid Grid.Row="0" Grid.Column="1" Margin="40,0,0,0">
+        <Grid Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Margin="30,0,0,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
@@ -93,8 +122,8 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <!-- A hairline under the whole bar -->
-            <Border Grid.ColumnSpan="4" VerticalAlignment="Bottom" Height="1" Margin="0,0,32,0" Background="{StaticResource BorderBrush}"/>
-                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,40,0">
+            <Border Grid.ColumnSpan="4" VerticalAlignment="Bottom" Height="1" Margin="0,0,32,0" Background="{StaticResource BorderBrush}" Visibility="Collapsed"/>
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Width="206" Margin="0,0,40,0">
                     <!-- The Vanta mark (Figma artwork) with a violet glow that breathes slowly (MainWindow.LogoPulse). The glow is a
                          pre-made picture whose opacity and size are animated: a live blur effect re-drew every frame and cost smoothness. -->
                     <!-- The mark: comes in with a turn and a glint on launch; a glint sweeps across it on hover; a click goes Home -->
@@ -143,8 +172,7 @@
                 </StackPanel>
             <!-- The five sections as plain text; a short violet line slides under the open one -->
             <Grid Grid.Column="1" VerticalAlignment="Stretch">
-                <StackPanel x:Name="SectionTabs" Orientation="Horizontal" VerticalAlignment="Stretch"/>
-                <Border x:Name="TabLine" Height="2" Width="0" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="0,0,0,0" CornerRadius="1" Background="{StaticResource AccentBrush}" IsHitTestVisible="False">
+                <Border x:Name="TabLine" Visibility="Collapsed" Height="2" Width="0" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="0,0,0,0" CornerRadius="1" Background="{StaticResource AccentBrush}" IsHitTestVisible="False">
                     <Border.RenderTransform><TranslateTransform x:Name="TabLineT"/></Border.RenderTransform>
                 </Border>
             </Grid>
@@ -220,12 +248,11 @@
 
         <!-- Kept for the code that used to show a row of pages under the dock: everything is in the sidebar now. -->
         <!-- The open section's pages, as text links; the same short line marks the open page -->
-        <Grid x:Name="SubNavRow" Grid.Row="1" Grid.Column="1" Margin="40,0,40,0">
-            <Border VerticalAlignment="Bottom" Height="1" Background="{StaticResource BorderBrush}"/>
-            <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Focusable="False">
+        <Grid x:Name="SubNavRow" Grid.Row="1" Grid.Column="1" Margin="28,0,36,0">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled" Focusable="False">
                 <Grid>
-                    <StackPanel x:Name="SubTabs" Orientation="Horizontal" VerticalAlignment="Stretch"/>
-                    <Border x:Name="SubLine" Height="2" Width="0" HorizontalAlignment="Left" VerticalAlignment="Bottom" CornerRadius="1" Background="{StaticResource TextBrush}" IsHitTestVisible="False">
+                    <WrapPanel x:Name="SubTabs" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,0,2"/>
+                    <Border x:Name="SubLine" Visibility="Collapsed" Height="2" Width="0" HorizontalAlignment="Left" VerticalAlignment="Bottom" CornerRadius="1" Background="{StaticResource TextBrush}" IsHitTestVisible="False">
                         <Border.RenderTransform><TranslateTransform x:Name="SubLineT"/></Border.RenderTransform>
                     </Border>
                 </Grid>
@@ -239,7 +266,7 @@
             <!-- Pages sit in a centered column, so lines stay readable on wide and maximized windows -->
             <!-- The stage moves as one when a page comes in. Most pages are shown in PageHost; heavy ones (Clips) stay
                  laid out on the stage and are only hidden, so coming back to them doesn't lay out hundreds of cards again. -->
-            <Grid x:Name="Stage" Margin="40,14,40,0" MaxWidth="1240">
+            <Grid x:Name="Stage" Margin="28,10,36,0" MaxWidth="1560">
                 <Grid.RenderTransform><TranslateTransform x:Name="PageHostT"/></Grid.RenderTransform>
                 <ContentControl x:Name="PageHost" Focusable="False"/>
             </Grid>
@@ -296,7 +323,7 @@
         </Border>
 
         <!-- ═════════ Dialog overlay ═════════ -->
-        <Grid x:Name="Overlay" Grid.RowSpan="3" Grid.ColumnSpan="2" Visibility="Collapsed" Background="#A6050811">
+        <Grid x:Name="Overlay" Grid.RowSpan="3" Grid.ColumnSpan="2" Visibility="Collapsed" Background="#B3060716">
             <Border x:Name="DialogCard" Width="480" Style="{StaticResource Card}" Padding="28,24" Background="{StaticResource Surface2Brush}"
                     HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
                 <Border.RenderTransform><ScaleTransform x:Name="DialogScale" ScaleX="1" ScaleY="1"/></Border.RenderTransform>
