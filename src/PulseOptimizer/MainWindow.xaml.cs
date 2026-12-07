@@ -242,6 +242,8 @@ public partial class MainWindow : Window
                 "crosshair" => new CrosshairPage(),
                 "games" => new GamesPage(),
                 "cleanup" => new DeclutterPage(),
+                "slate" => new CleanSlatePage(),
+                "lag" => new LagPage(),
                 "startup" => new StartupPage(),
                 "security" => new SecurityPage(),
                 "safety" => new SafetyPage(),

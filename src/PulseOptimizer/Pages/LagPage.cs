@@ -1,0 +1,184 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using Pulse.Core;
+using Pulse.Core.Input;
+using Pulse.Ui;
+
+namespace Pulse.Pages;
+
+/// <summary>
+/// Input lag: one checkup of the settings that really add delay or stutter (refresh rate, mouse acceleration, power plan,
+/// overlays, USB and network power saving…), each with a one-click fix that can be undone, plus what's using the
+/// processor right now. Nothing here touches a game.
+/// </summary>
+public sealed class LagPage : UserControl, IPage
+{
+    static MainWindow W => MainWindow.Instance;
+
+    readonly StackPanel _root = new() { Margin = new Thickness(0, 6, 0, 40) };
+    readonly StackPanel _findings = new(), _busy = new();
+    readonly TextBlock _headline = new(), _sub = new();
+    readonly Button _fixAll;
+    List<LagFinding> _list = new();
+    bool _checking;
+
+    public LagPage()
+    {
+        Content = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = _root };
+        _root.Children.Add(new TextBlock { Style = Res<Style>("H1"), Text = Loc.T("Input lag") });
+        _root.Children.Add(new TextBlock
+        {
+            Style = Res<Style>("Sub"), Margin = new Thickness(0, 6, 0, 0), MaxWidth = 720, HorizontalAlignment = HorizontalAlignment.Left, TextWrapping = TextWrapping.Wrap,
+            Text = Loc.T("The settings that really add delay or stutter, checked on your PC. Each fix is explained and can be undone. Vanta never touches your games or their files."),
+        });
+
+        var top = new Border { Style = Res<Style>("Card"), Margin = new Thickness(0, 18, 0, 0) };
+        var g = new Grid();
+        g.ColumnDefinitions.Add(new ColumnDefinition());
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var head = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        _headline.Style = Res<Style>("CardTitle");
+        _sub.Style = Res<Style>("Body");
+        _sub.Margin = new Thickness(0, 4, 0, 0);
+        _sub.TextWrapping = TextWrapping.Wrap;
+        head.Children.Add(_headline);
+        head.Children.Add(_sub);
+        g.Children.Add(head);
+        var again = new Button { Style = Res<Style>("GhostButton"), Content = Loc.T("Check again"), Margin = new Thickness(16, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+        again.Click += async (_, _) => await Check();
+        Grid.SetColumn(again, 1);
+        g.Children.Add(again);
+        _fixAll = new Button { Style = Res<Style>("PrimaryButton"), Content = Loc.T("Fix all"), Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
+        _fixAll.Click += FixAll_Click;
+        Grid.SetColumn(_fixAll, 2);
+        g.Children.Add(_fixAll);
+        top.Child = g;
+        _root.Children.Add(top);
+
+        _root.Children.Add(_findings);
+
+        var busyCard = new Border { Style = Res<Style>("Card"), Margin = new Thickness(0, 16, 0, 0) };
+        var bsp = new StackPanel();
+        bsp.Children.Add(new TextBlock { Style = Res<Style>("CardTitle"), Text = Loc.T("Using your processor right now") });
+        bsp.Children.Add(new TextBlock
+        {
+            Style = Res<Style>("Body"), Margin = new Thickness(0, 4, 0, 8), TextWrapping = TextWrapping.Wrap, Foreground = B("TextFaintBrush"),
+            Text = Loc.T("Programs busy in the background take time away from your game. Close the ones you don't need while you play, or turn them off at startup."),
+        });
+        bsp.Children.Add(_busy);
+        busyCard.Child = bsp;
+        _root.Children.Add(busyCard);
+    }
+
+    T Res<T>(string key) where T : class => (T)FindResource(key);
+    Brush B(string key) => Res<Brush>(key);
+
+    public async void OnShown(object parameter) => await Check();
+
+    async Task Check()
+    {
+        if (_checking) return;
+        _checking = true;
+        _headline.Text = Loc.T("Checking…");
+        _sub.Text = "";
+        try
+        {
+            _list = await Task.Run(LagCheck.Run);
+            Render();
+            var busy = await Task.Run(() => LagCheck.BusyNow());
+            _busy.Children.Clear();
+            if (busy.Count == 0)
+                _busy.Children.Add(new TextBlock { Style = Res<Style>("Body"), Text = Loc.T("Nothing is busy in the background right now.") });
+            foreach (var (name, pct) in busy)
+            {
+                var row = new Grid { Margin = new Thickness(0, 4, 0, 4) };
+                row.ColumnDefinitions.Add(new ColumnDefinition());
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                row.Children.Add(new TextBlock { Style = Res<Style>("Body"), Text = name, Foreground = B("TextBrush") });
+                var p = new TextBlock { Style = Res<Style>("Mono"), Text = $"{pct:0}%", Foreground = pct >= 10 ? B("WarnBrush") : B("TextDimBrush") };
+                Grid.SetColumn(p, 1);
+                row.Children.Add(p);
+                _busy.Children.Add(row);
+            }
+        }
+        finally { _checking = false; }
+    }
+
+    void Render()
+    {
+        int fix = _list.Count(f => f.State == LagState.Fix);
+        _headline.Text = fix == 0 ? Loc.T("Nothing adding lag") : $"{fix} {Loc.T(fix == 1 ? "thing adds lag" : "things add lag")}";
+        _sub.Text = fix == 0
+            ? Loc.T("Everything Vanta checks is set up for the lowest delay. Check again after big Windows or driver updates.")
+            : Loc.T("Fix them one at a time below, or all at once. A restore point is made first.");
+        _fixAll.Visibility = _list.Count(f => f.State == LagState.Fix && f.Monitor == null) > 1 ? Visibility.Visible : Visibility.Collapsed;
+
+        _findings.Children.Clear();
+        foreach (var f in _list) _findings.Children.Add(Card(f));
+    }
+
+    FrameworkElement Card(LagFinding f)
+    {
+        var card = new Border { Style = Res<Style>("Card"), Margin = new Thickness(0, 12, 0, 0) };
+        var g = new Grid();
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        g.ColumnDefinitions.Add(new ColumnDefinition());
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var dot = new Border
+        {
+            Width = 10, Height = 10, CornerRadius = new CornerRadius(5), Margin = new Thickness(0, 6, 14, 0), VerticalAlignment = VerticalAlignment.Top,
+            Background = f.State switch { LagState.Good => B("GoodBrush"), LagState.Fix => B("WarnBrush"), _ => B("InfoBrush") },
+        };
+        var text = new StackPanel();
+        text.Children.Add(new TextBlock { Style = Res<Style>("CardTitle"), Text = f.Title, TextWrapping = TextWrapping.Wrap });
+        text.Children.Add(new TextBlock { Style = Res<Style>("Body"), Text = f.Detail, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0), MaxWidth = 760, HorizontalAlignment = HorizontalAlignment.Left });
+        if (f.Tweak != null && f.State == LagState.Fix && f.Tweak.RestartNote.Length > 0)
+            text.Children.Add(new TextBlock { Style = Res<Style>("Body"), FontSize = 12, Foreground = B("TextFaintBrush"), Margin = new Thickness(0, 4, 0, 0), Text = Loc.T(f.Tweak.RestartNote) + "." });
+        Grid.SetColumn(text, 1);
+        g.Children.Add(dot);
+        g.Children.Add(text);
+        if (f.State == LagState.Fix && f.FixText.Length > 0)
+        {
+            var btn = new Button { Style = Res<Style>("PrimaryButton"), Content = Loc.T(f.FixText), Margin = new Thickness(16, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            btn.Click += async (_, _) => { btn.IsEnabled = false; await Fix(f); await Check(); };
+            Grid.SetColumn(btn, 2);
+            g.Children.Add(btn);
+        }
+        card.Child = g;
+        return card;
+    }
+
+    static async Task Fix(LagFinding f)
+    {
+        if (f.Monitor != null && f.BestMode != null)
+        {
+            await DisplayFixer.Apply($"{f.Monitor.DeviceName}|{f.BestMode.Width}|{f.BestMode.Height}|{f.BestMode.Hz}");
+            return;
+        }
+        if (f.GameBoost)
+        {
+            var gs = TweakEngine.State.GameSession ??= new Core.Games.GameSessionSettings();
+            gs.GameMode = true;
+            TweakEngine.Save();
+            GameSessionService.Refresh();
+            W.Toast(Loc.T("Game boost is on. It switches on by itself when a game starts."));
+            return;
+        }
+        if (f.Tweak != null) await TweakRunner.Set(f.Tweak, true);
+    }
+
+    async void FixAll_Click(object sender, RoutedEventArgs e)
+    {
+        var todo = _list.Where(f => f.State == LagState.Fix && f.Monitor == null).ToList();
+        if (todo.Count == 0) return;
+        if (!await W.Confirm(Loc.T("Fix everything?"), string.Join("\n", todo.Select(f => "• " + f.Title)) + "\n\n" + Loc.T("Each change can be undone from Undo & restore."), Loc.T("Fix all")))
+            return;
+        _fixAll.IsEnabled = false;
+        await TweakRunner.EnsureRestorePoint();
+        foreach (var f in todo) await Fix(f);
+        _fixAll.IsEnabled = true;
+        await Check();
+    }
+}

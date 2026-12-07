@@ -6922,5 +6922,9 @@
  "Put the whole clip in your clips folder, in a folder for the game, at full quality": "Coloque o clipe inteiro na sua pasta de clipes, numa pasta do jogo, em qualidade máxima",
  "The full-quality file on your clipboard: paste it in Discord or any chat with Ctrl+V (saves it first if it isn't yet)": "O arquivo em qualidade máxima na área de transferência: cole no Discord ou em qualquer chat com Ctrl+V (salva antes se ainda não estiver salvo)",
  "Save every clip to my clips folder right away": "Salvar todo clipe na minha pasta de clipes na hora",
- "Off: new clips wait in Vanta until you press Save, so your folder only has the ones you keep. Clips you don't save are cleared out first when space runs low.": "Desligado: clipes novos ficam no Vanta até você clicar em Salvar, então sua pasta só tem os que você guarda. Clipes não salvos são apagados primeiro quando falta espaço."
+ "Off: new clips wait in Vanta until you press Save, so your folder only has the ones you keep. Clips you don't save are cleared out first when space runs low.": "Desligado: clipes novos ficam no Vanta até você clicar em Salvar, então sua pasta só tem os que você guarda. Clipes não salvos são apagados primeiro quando falta espaço.",
+ "Clean slate": "Tela limpa",
+ "Input lag": "Atraso de entrada",
+ "Keep only the apps you choose, remove the rest": "Mantenha só os apps que você escolher e remova o resto",
+ "Find and fix what adds input delay": "Encontre e corrija o que causa atraso"
 }
