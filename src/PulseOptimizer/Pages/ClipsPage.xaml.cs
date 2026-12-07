@@ -2850,9 +2850,9 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
             // the count in a small pill, accent when selected
             var c = new Border
             {
-                CornerRadius = new CornerRadius(8), Padding = new Thickness(7, 1, 7, 2), Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
-                Background = on ? (Brush)FindResource("AccentGradient") : (Brush)FindResource("Surface2Brush"),
-                Child = new TextBlock { Text = count.ToString(CultureInfo.CurrentCulture), FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = on ? Brushes.White : (Brush)FindResource("TextFaintBrush") },
+                Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
+                // A plain count (the accent marks the selected row already).
+                Child = new TextBlock { Text = count.ToString(CultureInfo.CurrentCulture), FontSize = 12, Foreground = (Brush)FindResource(on ? "TextDimBrush" : "TextFaintBrush") },
             };
             Grid.SetColumn(c, 2);
             g.Children.Add(c);
@@ -3048,7 +3048,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         if (Math.Abs(width - _fitW) < 1) return; // nothing changed: don't touch the layout
         _fitW = width;
         // width already includes one trailing gap (the grid sticks out 14 px so every card can keep its right margin)
-        const double gap = 16, min = 330; // big cards, as many a row as fit
+        const double gap = 16, min = 236; // a pro clip grid: three or four a row on a normal window
         int cols = Math.Max(1, (int)(width / (min + gap)));
         double w = Math.Floor(width / cols - gap) - 0.5;
         Resources["ClipCardW"] = w;
