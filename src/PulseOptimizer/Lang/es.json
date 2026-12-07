@@ -6850,5 +6850,20 @@
  "Vanta couldn't read its frame rate this time, so there's no smoothness score.": "Vanta no pudo leer los FPS esta vez, así que no hay nota de fluidez.",
  "Your graphics card's best settings for games": "Los mejores ajustes de tu tarjeta gráfica para jugar",
  "{0} PLAYED": "{0} JUGADO",
- "{0} played, {1}.": "{0} jugados, {1}."
+ "{0} played, {1}.": "{0} jugados, {1}.",
+ "Recommended resolutions": "Resoluciones recomendadas",
+ "For your {0}p screen. Pros from ProSettings.net's VALORANT list, December 2026.": "Para tu pantalla de {0}p. Pros según la lista de VALORANT de ProSettings.net, diciembre de 2026.",
+ "Pros from ProSettings.net's VALORANT list, December 2026.": "Pros según la lista de VALORANT de ProSettings.net, diciembre de 2026.",
+ "Best for your screen": "La mejor para tu pantalla",
+ "No listed pros right now": "Ningún pro listado ahora",
+ "Used by {0}": "La usan {0}",
+ "The sharpest 4:3 on a 1080p monitor: keeps every vertical pixel.": "El 4:3 más nítido en un monitor de 1080p: conserva todos los píxeles verticales.",
+ "The classic 4:3 most stretched pros use. A little softer, a little more FPS.": "El 4:3 clásico que usan la mayoría de pros. Un poco menos nítido, un poco más de FPS.",
+ "The sharp 4:3 for 1440p monitors.": "El 4:3 nítido para monitores de 1440p.",
+ "A mild stretch: wider than native, without the full 4:3 look.": "Un estirado suave: más ancho que el nativo, sin el aspecto completo de 4:3.",
+ "Even more stretch than 4:3.": "Aún más estirado que 4:3.",
+ "A light stretch at a lower resolution for extra FPS.": "Un estirado ligero a menor resolución para más FPS.",
+ "The 1280×960 look on a 1440p monitor.": "El aspecto de 1280×960 en un monitor de 1440p.",
+ "Between 1440×1080 and 1280×960: nearly as sharp.": "Entre 1440×1080 y 1280×960: casi igual de nítido.",
+ "For the most FPS on a slower PC. Noticeably softer.": "Para el máximo de FPS en un PC más lento. Notablemente menos nítido."
 }
