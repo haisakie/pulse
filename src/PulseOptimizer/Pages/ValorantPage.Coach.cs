@@ -178,7 +178,7 @@ public partial class ValorantPage
         head.Children.Add(new Border
         {
             Width = 22, Height = 22, CornerRadius = new CornerRadius(11), Background = Res("WarnSoftBrush"), Margin = new Thickness(0, 0, 10, 0),
-            Child = new TextBlock { Text = n.ToString(CultureInfo.CurrentCulture), FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = Res("WarnBrush"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+            Child = new TextBlock { Text = n.ToString(CultureInfo.CurrentCulture), FontSize = 12, FontWeight = FontWeights.Bold, Foreground = Res("WarnBrush"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
         });
         head.Children.Add(new TextBlock { Text = Loc.T(m.Name), FontSize = 15, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush"), VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap });
         sp.Children.Add(head);
@@ -197,7 +197,7 @@ public partial class ValorantPage
             sp.Children.Add(row);
         }
         var drill = new StackPanel();
-        drill.Children.Add(new TextBlock { Text = Loc.T("Drill").ToUpper(CultureInfo.CurrentCulture), FontSize = 10, FontWeight = FontWeights.SemiBold, Foreground = Res("AccentBrush") });
+        drill.Children.Add(new TextBlock { Text = Loc.T("Drill").ToUpper(CultureInfo.CurrentCulture), FontSize = 10, FontWeight = FontWeights.Bold, Foreground = Res("AccentBrush") });
         drill.Children.Add(Dim(Loc.T(m.Tip.Drill), 12, 3));
         sp.Children.Add(new Border
         {

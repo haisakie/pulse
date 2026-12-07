@@ -14,22 +14,20 @@ public static class Themes
 {
     static Color C(string hex) => (Color)ColorConverter.ConvertFromString(hex);
 
-    // A = the fill (buttons, toggles that are on), B = the accent on dark (selected marks, chart lines, focus).
-    // Each passes 4.5:1 with white text on the fill. Glow colours are unused now (Windows' Mica is the glass).
     public static readonly ThemeDef[] All =
     {
-        new("midnight", "Midnight", C("#7A58E2"), C("#AA99FF"), C("#00000000"), C("#00000000"), C("#00000000")),
-        new("ocean", "Ocean", C("#0F74C5"), C("#65B2F1"), C("#00000000"), C("#00000000"), C("#00000000")),
-        new("sunset", "Sunset", C("#BB5000"), C("#EE8F57"), C("#00000000"), C("#00000000"), C("#00000000")),
-        new("emerald", "Emerald", C("#008258"), C("#5EC199"), C("#00000000"), C("#00000000"), C("#00000000")),
-        new("crimson", "Crimson", C("#C83841"), C("#FD7F7E"), C("#00000000"), C("#00000000"), C("#00000000")),
-        new("graphite", "Graphite", C("#EDEDF0"), C("#EDEDF0"), C("#00000000"), C("#00000000"), C("#00000000")),
+        new("midnight", "Midnight", C("#7C6CFF"), C("#A35BFF"), C("#7B3CFF"), C("#2E3BFF"), C("#00B8D4")),
+        new("ocean", "Ocean", C("#2F9BFF"), C("#18C6C9"), C("#1F5BFF"), C("#0E8FB0"), C("#22D3A6")),
+        new("sunset", "Sunset", C("#FF6A4D"), C("#FF4F9A"), C("#FF5C3A"), C("#C2307A"), C("#FFB03B")),
+        new("emerald", "Emerald", C("#22C38E"), C("#16B3C6"), C("#0FA36B"), C("#0E7C8C"), C("#7BD94A")),
+        new("crimson", "Crimson", C("#FF3B5C"), C("#C2185B"), C("#E0203F"), C("#7A0F3A"), C("#FF7A45")),
+        new("graphite", "Graphite", C("#C9CEDA"), C("#8B93A7"), C("#3A4458"), C("#262C3A"), C("#5A6478")),
     };
 
     public static ThemeDef Current { get; private set; } = All[0];
     public static event Action Changed;
 
-    static readonly string[] Keys = { "AccentBrush", "AccentSoftBrush", "AccentLineBrush", "AccentGradient", "AccentGradientV", "PrimaryFill", "NavSelectedFill", "OnAccentBrush" };
+    static readonly string[] Keys = { "AccentBrush", "AccentSoftBrush", "AccentLineBrush", "AccentGradient", "AccentGradientV", "PrimaryFill", "NavSelectedFill", "HeroFill", "HeroEdge" };
 
     /// <summary>Makes the shared accent brushes editable (XAML's are frozen). Call once, before the first window.</summary>
     public static void Prepare()
@@ -70,20 +68,20 @@ public static class Themes
         if (r == null) return;
         try
         {
-            // The accent means "this is on / do this": selected marks and chart lines use B, fills use A.
-            Solid(r, "AccentBrush", t.B);
-            Solid(r, "AccentSoftBrush", Alpha(t.A, 0x24));
-            Solid(r, "AccentLineBrush", Alpha(t.B, 0x66));
-            Solid(r, "OnAccentBrush", t.Id == "graphite" ? Color.FromRgb(0x0C, 0x0C, 0x0F) : Colors.White);
-            Stops(r, "AccentGradient", t.B, t.B, t.B);
-            Stops(r, "AccentGradientV", t.B, t.B);
-            Stops(r, "PrimaryFill", t.A, t.A);
-            Stops(r, "NavSelectedFill", Alpha(t.A, 0x24), Alpha(t.A, 0x24));
+            Solid(r, "AccentBrush", t.A);
+            Solid(r, "AccentSoftBrush", Alpha(t.A, 0x2E));
+            Solid(r, "AccentLineBrush", Alpha(t.A, 0x66));
+            Stops(r, "AccentGradient", t.A, Mix(t.A, t.B), t.B);
+            Stops(r, "AccentGradientV", t.A, t.B);
+            Stops(r, "PrimaryFill", t.A, t.B);
+            Stops(r, "NavSelectedFill", Alpha(t.A, 0x40), Alpha(t.B, 0x26));
+            Stops(r, "HeroFill", Alpha(t.A, 0x33), Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF), Color.FromArgb(0x0B, 0xFF, 0xFF, 0xFF));
+            Stops(r, "HeroEdge", Alpha(Lighter(t.A), 0xAA), Color.FromArgb(0x30, 0xFF, 0xFF, 0xFF), Color.FromArgb(0x12, 0xFF, 0xFF, 0xFF));
         }
         catch { }
         Changed?.Invoke();
     }
 
     /// <summary>The accent as a top-to-bottom gradient, for bars and rings drawn in code.</summary>
-    public static Brush Gradient(double angle = 90) => new SolidColorBrush(Current.B);
+    public static Brush Gradient(double angle = 90) => new LinearGradientBrush(Current.B, Current.A, angle);
 }

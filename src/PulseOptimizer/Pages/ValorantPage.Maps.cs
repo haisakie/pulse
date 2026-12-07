@@ -96,7 +96,7 @@ public partial class ValorantPage
         Grid.SetColumn(side, 1);
         string noun = _mapLayer switch { "kills" => "kills", "enemies" => "enemy kills", _ => "deaths" };
         var big = new StackPanel { Orientation = Orientation.Horizontal };
-        big.Children.Add(new TextBlock { Text = dots.Count.ToString(CultureInfo.CurrentCulture), FontSize = 34, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush"), FontFamily = (FontFamily)FindResource("DisplayFont") });
+        big.Children.Add(new TextBlock { Text = dots.Count.ToString(CultureInfo.CurrentCulture), FontSize = 34, FontWeight = FontWeights.Bold, Foreground = Res("TextBrush"), FontFamily = (FontFamily)FindResource("DisplayFont") });
         big.Children.Add(new TextBlock { Text = " " + Loc.T(noun), FontSize = 15, Foreground = Res("TextDimBrush"), VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(4, 0, 0, 7) });
         side.Children.Add(big);
         side.Children.Add(Faint(Loc.F("on {0}, in {1} matches", _mapName, onMap.Count), 12, 0));
@@ -187,11 +187,11 @@ public partial class ValorantPage
         var g = new Grid { Width = 132, Height = 70 };
         if (MatchArt.MapPicture(map) is { } pic) g.Children.Add(new Border { Background = new ImageBrush(pic) { Stretch = Stretch.UniformToFill } });
         g.Children.Add(new Border { Background = new LinearGradientBrush(Color.FromArgb(on ? (byte)0x30 : (byte)0x70, 0, 0, 0), Color.FromArgb(0xE0, 0, 0, 0), 90) });
-        g.Children.Add(new TextBlock { Text = map, FontSize = 13.5, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(9, 0, 0, 7) });
+        g.Children.Add(new TextBlock { Text = map, FontSize = 13.5, FontWeight = FontWeights.Bold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(9, 0, 0, 7) });
         g.Children.Add(new Border
         {
             HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 6, 6, 0), CornerRadius = new CornerRadius(4), Padding = new Thickness(5, 1, 5, 2),
-            Background = B(Color.FromArgb(0xB0, 0, 0, 0)), Child = new TextBlock { Text = count.ToString(CultureInfo.CurrentCulture), FontSize = 10.5, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White },
+            Background = B(Color.FromArgb(0xB0, 0, 0, 0)), Child = new TextBlock { Text = count.ToString(CultureInfo.CurrentCulture), FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = Brushes.White },
             ToolTip = Loc.F("{0} matches", count),
         });
         var b = new Border
@@ -239,7 +239,7 @@ public partial class ValorantPage
         var menu = new ContextMenu();
         foreach (var (k, l) in items)
         {
-            var mi = new MenuItem { Header = Loc.T(l), FontWeight = k == current ? FontWeights.SemiBold : FontWeights.Normal };
+            var mi = new MenuItem { Header = Loc.T(l), FontWeight = k == current ? FontWeights.Bold : FontWeights.Normal };
             var key = k;
             mi.Click += (_, _) => { set(key); Build(); };
             menu.Items.Add(mi);
@@ -391,9 +391,9 @@ public partial class ValorantPage
         var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
         if (MatchArt.AgentIcon(m.MyAgent) is { } ai) row.Children.Add(new Image { Source = ai, Width = 34, Height = 34, Margin = new Thickness(0, 0, 8, 0) });
         var t = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        t.Children.Add(new TextBlock { Text = m.Map, FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White });
+        t.Children.Add(new TextBlock { Text = m.Map, FontSize = 13, FontWeight = FontWeights.Bold, Foreground = Brushes.White });
         var sc = new StackPanel { Orientation = Orientation.Horizontal };
-        sc.Children.Add(new TextBlock { Text = $"{us}–{them}", FontSize = 12.5, FontWeight = FontWeights.SemiBold, Foreground = B(res > 0 ? YouColor : res < 0 ? EnemyColor : Color.FromRgb(0xB0, 0xB3, 0xBB)) });
+        sc.Children.Add(new TextBlock { Text = $"{us}–{them}", FontSize = 12.5, FontWeight = FontWeights.Bold, Foreground = B(res > 0 ? YouColor : res < 0 ? EnemyColor : Color.FromRgb(0xB0, 0xB3, 0xBB)) });
         sc.Children.Add(new TextBlock { Text = "  " + Ago(m.StartUtc), FontSize = 10.5, Foreground = B(Color.FromRgb(0xB0, 0xB3, 0xBB)), VerticalAlignment = VerticalAlignment.Center });
         t.Children.Add(sc);
         row.Children.Add(t);
@@ -425,7 +425,7 @@ public partial class ValorantPage
         {
             Width = 32, Height = 32, CornerRadius = new CornerRadius(7), VerticalAlignment = VerticalAlignment.Center, Background = B(A(won ? YouColor : EnemyColor, 0x40)),
             BorderBrush = B(won ? YouColor : EnemyColor), BorderThickness = new Thickness(0, 0, 0, 2), ToolTip = Loc.T(won ? "Won" : "Lost"),
-            Child = new TextBlock { Text = (r.N + 1).ToString(CultureInfo.CurrentCulture), FontSize = 12.5, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+            Child = new TextBlock { Text = (r.N + 1).ToString(CultureInfo.CurrentCulture), FontSize = 12.5, FontWeight = FontWeights.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
         };
         g.Children.Add(num);
 
@@ -545,7 +545,7 @@ public partial class ValorantPage
         };
         if (tip.Length == 0) return new Border();
         var sp = new StackPanel();
-        sp.Children.Add(new TextBlock { Text = Loc.T("What to try").ToUpper(CultureInfo.CurrentCulture), FontSize = 10, FontWeight = FontWeights.SemiBold, Foreground = Res("AccentBrush") });
+        sp.Children.Add(new TextBlock { Text = Loc.T("What to try").ToUpper(CultureInfo.CurrentCulture), FontSize = 10, FontWeight = FontWeights.Bold, Foreground = Res("AccentBrush") });
         sp.Children.Add(Dim(Loc.T(tip), 12, 3));
         return new Border
         {

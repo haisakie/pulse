@@ -42,7 +42,7 @@ public partial class ValorantPage
     {
         var g = new Grid { Margin = new Thickness(0, 4, 0, 8) };
         var left = new StackPanel { Orientation = Orientation.Horizontal };
-        left.Children.Add(new TextBlock { Text = title.ToUpper(CultureInfo.CurrentCulture), FontSize = 16, FontWeight = FontWeights.SemiBold, Foreground = B(TgText), FontFamily = (FontFamily)FindResource("DisplayFont"), VerticalAlignment = VerticalAlignment.Center });
+        left.Children.Add(new TextBlock { Text = title.ToUpper(CultureInfo.CurrentCulture), FontSize = 16, FontWeight = FontWeights.Bold, Foreground = B(TgText), FontFamily = (FontFamily)FindResource("DisplayFont"), VerticalAlignment = VerticalAlignment.Center });
         if (!string.IsNullOrEmpty(note)) left.Children.Add(new TextBlock { Text = note, FontSize = 11.5, Foreground = B(TgDim), Margin = new Thickness(14, 2, 0, 0), VerticalAlignment = VerticalAlignment.Center });
         g.Children.Add(left);
         if (link != null && go != null) g.Children.Add(TgLink(link, go).Also(l => l.HorizontalAlignment = HorizontalAlignment.Right));
@@ -236,7 +236,7 @@ public partial class ValorantPage
         var menu = new ContextMenu();
         foreach (var (label, on, go) in items)
         {
-            var mi = new MenuItem { Header = label, IsCheckable = false, FontWeight = on ? FontWeights.SemiBold : FontWeights.Normal };
+            var mi = new MenuItem { Header = label, IsCheckable = false, FontWeight = on ? FontWeights.Bold : FontWeights.Normal };
             mi.Click += (_, _) => go();
             menu.Items.Add(mi);
         }
@@ -491,7 +491,7 @@ public partial class ValorantPage
         var fs = new StackPanel();
         fs.Children.Add(Txt(Loc.T("Vanta Score"), 11, TgDim));
         var val = new TextBlock { VerticalAlignment = VerticalAlignment.Bottom };
-        val.Inlines.Add(new System.Windows.Documents.Run(double.IsNaN(score) ? "–" : N(score, "0")) { FontSize = 18, FontWeight = FontWeights.SemiBold, Foreground = B(TgText) });
+        val.Inlines.Add(new System.Windows.Documents.Run(double.IsNaN(score) ? "–" : N(score, "0")) { FontSize = 18, FontWeight = FontWeights.Bold, Foreground = B(TgText) });
         val.Inlines.Add(new System.Windows.Documents.Run(" /1000") { FontSize = 10, Foreground = B(TgDim) });
         fs.Children.Add(val);
         first.Children.Add(fs);
@@ -736,7 +736,7 @@ public partial class ValorantPage
             sp.Children.Add(Txt("  ⋮", 12, Colors.White, true));
             b.Child = sp;
             var menu = new ContextMenu();
-            foreach (var (l, on, go) in items) { var mi = new MenuItem { Header = l, FontWeight = on ? FontWeights.SemiBold : FontWeights.Normal }; mi.Click += (_, _) => go(); menu.Items.Add(mi); }
+            foreach (var (l, on, go) in items) { var mi = new MenuItem { Header = l, FontWeight = on ? FontWeights.Bold : FontWeights.Normal }; mi.Click += (_, _) => go(); menu.Items.Add(mi); }
             b.MouseLeftButtonUp += (_, _) => { menu.PlacementTarget = b; menu.Placement = PlacementMode.Bottom; menu.IsOpen = true; };
             bar.Children.Add(b);
         }

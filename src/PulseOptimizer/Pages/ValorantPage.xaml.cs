@@ -41,7 +41,7 @@ public partial class ValorantPage : UserControl, IPage
     TextBlock Heading(string t) => new() { Text = Loc.T(t), FontSize = 16, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush"), FontFamily = (FontFamily)FindResource("DisplayFont"), TextWrapping = TextWrapping.Wrap };
     TextBlock Dim(string t, double size = 12.5, double top = 4) => new() { Text = t, FontSize = size, TextWrapping = TextWrapping.Wrap, Foreground = Res("TextDimBrush"), Margin = new Thickness(0, top, 0, 0), LineHeight = size * 1.45 };
     TextBlock Faint(string t, double size = 11.5, double top = 4) => new() { Text = t, FontSize = size, TextWrapping = TextWrapping.Wrap, Foreground = Res("TextFaintBrush"), Margin = new Thickness(0, top, 0, 0) };
-    TextBlock Label(string t) => new() { Text = Loc.T(t).ToUpper(CultureInfo.CurrentCulture), FontSize = 10.5, FontWeight = FontWeights.SemiBold, Foreground = Res("TextFaintBrush"), Margin = new Thickness(0, 0, 0, 6) };
+    TextBlock Label(string t) => new() { Text = Loc.T(t).ToUpper(CultureInfo.CurrentCulture), FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = Res("TextFaintBrush"), Margin = new Thickness(0, 0, 0, 6) };
 
     Button Btn(string text, bool primary = false) => new() { Style = (Style)FindResource(primary ? "PrimaryButton" : "GhostButton"), Content = Loc.T(text), Padding = new Thickness(14, 6, 14, 6), Margin = new Thickness(0, 0, 10, 0) };
 
@@ -176,7 +176,7 @@ public partial class ValorantPage : UserControl, IPage
         FrameworkElement Side(string head, Color c, string[] points)
         {
             var b = new StackPanel();
-            b.Children.Add(new TextBlock { Text = Loc.T(head).ToUpper(CultureInfo.CurrentCulture), FontSize = 10.5, FontWeight = FontWeights.SemiBold, Foreground = new SolidColorBrush(c), Margin = new Thickness(0, 0, 0, 4) });
+            b.Children.Add(new TextBlock { Text = Loc.T(head).ToUpper(CultureInfo.CurrentCulture), FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = new SolidColorBrush(c), Margin = new Thickness(0, 0, 0, 4) });
             foreach (var pt in points)
             {
                 var row = new Grid { Margin = new Thickness(0, 3, 0, 0) };

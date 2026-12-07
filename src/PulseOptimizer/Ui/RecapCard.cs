@@ -36,7 +36,7 @@ static class RecapCard
 
         TextBlock Text(string s, double size, Brush color, bool bold = true, bool displayFont = false) => new()
         {
-            Text = s, FontSize = size, Foreground = color, FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal,
+            Text = s, FontSize = size, Foreground = color, FontWeight = bold ? FontWeights.Bold : FontWeights.Normal,
             FontFamily = displayFont ? display : (FontFamily)app.FindResource("UiFont"), TextTrimming = TextTrimming.CharacterEllipsis,
         };
         string Up(string s) => (s ?? "").ToUpper(CultureInfo.CurrentCulture);
@@ -122,7 +122,7 @@ static class RecapCard
             Grid.SetColumn(tile, col);
             stats.Children.Add(tile);
         }
-        var score = new TextBlock { FontSize = 16, FontWeight = FontWeights.SemiBold, FontFamily = display };
+        var score = new TextBlock { FontSize = 16, FontWeight = FontWeights.Bold, FontFamily = display };
         var parts = (m.Score ?? "").Split(':', StringSplitOptions.TrimEntries);
         if (parts.Length == 2)
         {
@@ -144,7 +144,7 @@ static class RecapCard
             var wrap = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
             foreach (var (label, count) in plays.Take(4))
             {
-                var chip = new TextBlock { FontSize = 12, FontWeight = FontWeights.SemiBold, FontFamily = display };
+                var chip = new TextBlock { FontSize = 12, FontWeight = FontWeights.Bold, FontFamily = display };
                 chip.Inlines.Add(new System.Windows.Documents.Run(Up(Loc.T(label))) { Foreground = White });
                 if (count > 1) chip.Inlines.Add(new System.Windows.Documents.Run("  ×" + count) { Foreground = Label });
                 wrap.Children.Add(new Border { Background = Chip, CornerRadius = new CornerRadius(999), Padding = new Thickness(10, 3, 10, 4), Margin = new Thickness(0, 0, 6, 0), Child = chip });

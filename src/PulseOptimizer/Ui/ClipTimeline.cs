@@ -152,7 +152,7 @@ public class ClipTimeline : FrameworkElement
         {
             foreach (var c in Chips()) _chips.Add(c);
             double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
-            var bold = new Typeface((FontFamily)TryFindResource("UiFont") ?? new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
+            var bold = new Typeface((FontFamily)TryFindResource("UiFont") ?? new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
             for (int i = 0; i < _chips.Count; i++)
             {
                 var c = _chips[i];
