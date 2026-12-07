@@ -40,10 +40,18 @@ public static class Motion
     public static IEasingFunction Snap => new SpringEase { EasingMode = EasingMode.EaseOut };
     public static IEasingFunction Out => new CubicEase { EasingMode = EasingMode.EaseOut };
 
-    /// <summary>Set only by the showcase recording: build machines have Windows' animations turned off.</summary>
+    /// <summary>Set by the showcase recording (build machines have Windows' animations off); otherwise from Settings.</summary>
     public static bool? ForceEnabled { get; set; }
 
-    public static bool Enabled => ForceEnabled ?? SystemParameters.ClientAreaAnimation;
+    /// <summary>"on" (default): Vanta animates even when Windows' animation effects are off. "windows": follow Windows. "off": no motion.</summary>
+    public static string Setting { get; set; } = "on";
+
+    public static bool Enabled => ForceEnabled ?? Setting switch
+    {
+        "off" => false,
+        "windows" => SystemParameters.ClientAreaAnimation,
+        _ => true,
+    };
 
     /// <summary>Stretches every animation (1 = normal). Only the showcase recording changes it, to film motion smoothly
     /// on a slow build machine and play it back at normal speed.</summary>
