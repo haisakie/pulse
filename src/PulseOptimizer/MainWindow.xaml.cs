@@ -859,8 +859,10 @@ public partial class MainWindow : Window
             var ease = new SineEase { EasingMode = EasingMode.EaseInOut };
             var ax = new DoubleAnimation(0, dx, TimeSpan.FromSeconds(secs)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = ease };
             var ay = new DoubleAnimation(0, dy, TimeSpan.FromSeconds(secs * 0.8)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = ease };
-            Timeline.SetDesiredFrameRate(ax, 20);
-            Timeline.SetDesiredFrameRate(ay, 20);
+            // 10 frames a second: the light moves about 3 pixels a second, so this still looks smooth, and the
+            // whole window (glass, gradients, shadows) is redrawn half as often as at 20.
+            Timeline.SetDesiredFrameRate(ax, 10);
+            Timeline.SetDesiredFrameRate(ay, 10);
             t.BeginAnimation(TranslateTransform.XProperty, ax);
             t.BeginAnimation(TranslateTransform.YProperty, ay);
         }
