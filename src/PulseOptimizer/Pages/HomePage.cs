@@ -133,7 +133,10 @@ public sealed class HomePage : UserControl, IPage
         Grid.SetColumn(pc, 1); Grid.SetColumn(tools, 2);
         bottom.Children.Add(wk); bottom.Children.Add(pc); bottom.Children.Add(tools);
         _root.Children.Add(bottom);
-        LiveStats.Updated += () => Dispatcher.BeginInvoke(new Action(UpdatePc));
+        // A static event would keep this page alive after Vanta lets go of it: subscribe only while it's on screen.
+        Action onStats = () => Dispatcher.BeginInvoke(new Action(UpdatePc));
+        Loaded += (_, _) => LiveStats.Updated += onStats;
+        Unloaded += (_, _) => LiveStats.Updated -= onStats;
 
         _live.Tick += (_, _) => { ShowNow(); if (GameSessionService.GameRunning) ShowGame(); };
         IsVisibleChanged += (_, _) => { if (IsVisible) _live.Start(); else _live.Stop(); };
