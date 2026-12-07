@@ -19,12 +19,12 @@ public partial class ValorantPage : UserControl, IPage
     static Core.Clips.ClipSettings S => TweakEngine.State.Clips;
 
     readonly Dictionary<string, (TextBlock Label, Border Line)> _tabs = new();
-    string _tab = "stretched";
+    string _tab = "stats";
 
     public ValorantPage()
     {
         InitializeComponent();
-        foreach (var (key, title) in new[] { ("stretched", "Stretched res"), ("store", "Store") })
+        foreach (var (key, title) in new[] { ("stats", "Stats"), ("lineups", "Lineups"), ("stretched", "Stretched res"), ("store", "Store") })
             Tabs.Children.Add(TabButton(key, title));
         Unloaded += (_, _) => StopRoundPlay();
     }
@@ -87,6 +87,7 @@ public partial class ValorantPage : UserControl, IPage
         Root.Children.Clear();
         switch (_tab)
         {
+            case "stats": BuildStats(); break;
             case "coach": BuildCoach(); break;
             case "maps": BuildMaps(); break;
             case "store": BuildStore(); break;

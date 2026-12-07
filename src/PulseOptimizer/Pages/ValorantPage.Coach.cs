@@ -141,7 +141,7 @@ public partial class ValorantPage
             : r.Added > 0 ? Loc.F("Added {0} matches.", r.Added)
             : r.Scanned > 0 && r.Real < 10 ? Loc.F("Your last {0} games had only {1} Competitive, Unrated, Premier or Swiftplay matches, and Vanta has all of them. Deathmatch and Team Deathmatch don't count: play a few 5v5 matches and they'll show up here.", r.Scanned, r.Real)
             : manual ? Loc.T("You're up to date: every recent match is already here.") : null;
-        if (_tab is "coach" or "maps" or "tracker" && (manual || r.Added > 0)) Build();
+        if (_tab is "stats" or "coach" or "maps" or "tracker" && (manual || r.Added > 0)) Build();
     }
 
     // ───────── what to work on ─────────
