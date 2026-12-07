@@ -103,12 +103,13 @@
                     </Border.OpacityMask>
                     <Grid>
                         <Border x:Name="HeroArtImage"/>
-                        <!-- Darkens the bottom so the chart and buttons always read -->
+                        <!-- Fades the top and bottom edges into the page, and keeps the chart and buttons readable -->
                         <Border>
                             <Border.Background>
                                 <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                    <GradientStop Color="#550A0A0F" Offset="0"/>
-                                    <GradientStop Color="#880A0A0F" Offset="0.55"/>
+                                    <GradientStop Color="#FF0A0A0F" Offset="0"/>
+                                    <GradientStop Color="#660A0A0F" Offset="0.22"/>
+                                    <GradientStop Color="#770A0A0F" Offset="0.6"/>
                                     <GradientStop Color="#FF0A0A0F" Offset="1"/>
                                 </LinearGradientBrush>
                             </Border.Background>
