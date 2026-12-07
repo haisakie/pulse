@@ -432,7 +432,7 @@ public static class ClipLibrary
     public static async Task<string> SaveToFolder(string clip, ClipSettings s, Encoder e, Action<double> progress = null, CancellationToken ct = default)
     {
         var name = System.IO.Path.GetFileName(clip);
-        var folder = System.IO.Path.Combine(s.ClipsFolder, GameFolderName(GameOf(System.IO.Path.GetFileNameWithoutExtension(clip))));
+        var folder = System.IO.Path.Combine(s.ClipsFolder, GameFolderName(ClipFile.GameOf(System.IO.Path.GetFileNameWithoutExtension(clip))));
         Directory.CreateDirectory(folder);
         var dest = System.IO.Path.Combine(folder, name);
         for (int i = 2; File.Exists(dest); i++)
@@ -1094,7 +1094,7 @@ public static class ClipLibrary
         var s = TweakEngine.State?.Clips;
         if (s != null && SameFolder(dir, ClipSettings.UnsavedFolder) && !SameFolder(dir, s.ClipsFolder))
         {
-            dir = System.IO.Path.Combine(s.ClipsFolder, GameFolderName(GameOf(System.IO.Path.GetFileNameWithoutExtension(clip))));
+            dir = System.IO.Path.Combine(s.ClipsFolder, GameFolderName(ClipFile.GameOf(System.IO.Path.GetFileNameWithoutExtension(clip))));
             Directory.CreateDirectory(dir);
         }
         var name = System.IO.Path.GetFileNameWithoutExtension(clip) + $" ({tag})";
