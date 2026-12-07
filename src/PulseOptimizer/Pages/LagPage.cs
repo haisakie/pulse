@@ -176,9 +176,11 @@ public sealed class LagPage : UserControl, IPage
         if (!await W.Confirm(Loc.T("Fix everything?"), string.Join("\n", todo.Select(f => "• " + f.Title)) + "\n\n" + Loc.T("Each change can be undone from Undo & restore."), Loc.T("Fix all")))
             return;
         _fixAll.IsEnabled = false;
-        await TweakRunner.EnsureRestorePoint();
-        foreach (var f in todo) await Fix(f);
+        foreach (var f in todo.Where(f => f.Tweak == null)) await Fix(f);
+        var (_, failed) = await TweakRunner.SetMany(todo.Where(f => f.Tweak != null).Select(f => f.Tweak));
         _fixAll.IsEnabled = true;
         await Check();
+        if (failed.Count > 0)
+            await W.Alert(Loc.T("Mostly done"), Loc.T("Windows protects these settings on your PC, so they were left as they are:") + "\n\n• " + string.Join("\n• ", failed.Select(Loc.T)));
     }
 }

@@ -536,9 +536,11 @@ public static class TweakCatalog
             Title = "Turn off the advertising ID",
             Summary = "Apps can no longer use a Windows ID to track your interests for ads.",
             Explain = "The same switch as Settings → Privacy → General → 'Let apps show me personalized ads'.",
-            Changes = @"HKCU\Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo → Enabled = 0",
+            // Recent Windows 11 builds protect the per-user switch (writing it is refused even as administrator), so this
+            // uses Microsoft's documented policy instead, which Windows honours for every account.
+            Changes = @"HKLM\SOFTWARE\Policies\Microsoft\Windows\AdvertisingInfo → DisabledByGroupPolicy = 1 (Windows default: not set)",
             Gain = "Privacy.", Tradeoff = "Ads in apps become less personalized, not fewer.",
-            Actions = { CU(@"Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo", "Enabled", 0, def: 1) }
+            Actions = { LM(@"SOFTWARE\Policies\Microsoft\Windows\AdvertisingInfo", "DisabledByGroupPolicy", 1) }
         },
         new Tweak
         {

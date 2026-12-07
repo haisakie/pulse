@@ -239,11 +239,12 @@ public sealed class CleanSlatePage : UserControl, IPage
         var todo = (await Task.Run(ClutterTweaks)).Where(t => !t.IsOn).ToList();
         if (todo.Count == 0) return;
         _clutterAll.IsEnabled = false;
-        await TweakRunner.EnsureRestorePoint();
-        int done = 0;
-        foreach (var t in todo) if (await TweakRunner.Set(t, true)) done++;
-        W.Toast($"{Loc.T("Turned off")} {done} {Loc.T("kinds of Windows clutter")}.");
+        var (done, failed) = await TweakRunner.SetMany(todo);
         ShowClutter();
+        if (failed.Count == 0) W.Toast($"{Loc.T("Turned off")} {done} {Loc.T("kinds of Windows clutter")}.");
+        else await W.Alert(Loc.T("Mostly done"),
+            $"{Loc.T("Turned off")} {done}. " + Loc.T("Windows protects these settings on your PC, so they were left as they are:") + "\n\n• " +
+            string.Join("\n• ", failed.Select(Loc.T)) + "\n\n" + Loc.T("Nothing was left half-changed."));
     }
 
     void SaveKeep()

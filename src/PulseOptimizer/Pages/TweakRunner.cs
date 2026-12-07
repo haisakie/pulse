@@ -48,10 +48,34 @@ public static class TweakRunner
         catch (Exception ex)
         {
             t.Raise(nameof(Tweak.IsOn));
-            await W.Alert("That change didn't go through", ex.Message + "\n\nNothing was left half-changed.");
+            await W.Alert("That change didn't go through", Why(ex) + "\n\nNothing was left half-changed.");
             return false;
         }
         finally { t.IsBusy = false; }
+    }
+
+    /// <summary>A plain reason for a change Windows refused.</summary>
+    public static string Why(Exception ex) => ex is UnauthorizedAccessException or System.Security.SecurityException
+        ? "Windows protects this setting on your PC, so no app can change it (not even as administrator)."
+        : ex.Message;
+
+    /// <summary>
+    /// Applies several tweaks quietly, one after another: no dialog per failure. Returns what was applied and what
+    /// Windows refused, so the caller can show one summary.
+    /// </summary>
+    public static async Task<(int done, List<string> failed)> SetMany(IEnumerable<Tweak> tweaks)
+    {
+        await EnsureRestorePoint();
+        int done = 0;
+        var failed = new List<string>();
+        foreach (var t in tweaks)
+        {
+            t.IsBusy = true;
+            try { await Task.Run(() => TweakEngine.Apply(t)); t.IsOn = true; done++; }
+            catch { failed.Add(t.Title); }
+            finally { t.Raise(nameof(Tweak.IsOn)); t.IsBusy = false; }
+        }
+        return (done, failed);
     }
 
     /// <summary>Applies the recommended tweaks whose gate this PC meets.</summary>
