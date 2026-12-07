@@ -134,15 +134,15 @@ public static class StretchedCard
                 });
             res.Children.Add(tags);
             row.Children.Add(res);
-            var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0) };
-            words.Children.Add(new TextBlock { Text = Loc.T(p.Why), FontSize = 13, TextWrapping = TextWrapping.Wrap, Foreground = (Brush)FindResource("TextBrush") });
-            words.Children.Add(new TextBlock
+            var about = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0) };
+            about.Children.Add(new TextBlock { Text = Loc.T(p.Why), FontSize = 13, TextWrapping = TextWrapping.Wrap, Foreground = (Brush)FindResource("TextBrush") });
+            about.Children.Add(new TextBlock
             {
                 Text = p.Pros.Length == 0 ? Loc.T("No listed pros right now") : Loc.F("Used by {0}", string.Join(", ", p.Pros)),
                 FontSize = 11.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 3, 0, 0), Foreground = (Brush)FindResource("TextDimBrush"),
             });
-            Grid.SetColumn(words, 1);
-            row.Children.Add(words);
+            Grid.SetColumn(about, 1);
+            row.Children.Add(about);
             var pick = p;
             var useBtn = new Button { Content = Loc.T("Use"), Style = (Style)FindResource(st.Width == p.W && st.Height == p.H ? "PrimaryButton" : "GhostButton"), VerticalAlignment = VerticalAlignment.Center, Padding = new Thickness(16, 6, 16, 6) };
             useBtn.Click += (_, _) =>
