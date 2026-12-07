@@ -19,6 +19,7 @@ public class UiShowcase
     public UiShowcase(ITestOutputHelper o) => _out = o;
 
     const int W = 1280, H = 800, Fps = 30;
+    const double Slow = 5;   // animations run 5x slower while filming; the video is app time, so it plays at normal speed
 
     [Fact]
     public void Tour()
@@ -57,16 +58,18 @@ public class UiShowcase
                 UiShots.Pump(4000);
                 CloseSetup(win);
                 var root = (FrameworkElement)win.Content;
+                Pulse.Ui.Motion.TimeScale = Slow;
                 clock.Restart();
+                double AppMs() => clock.Elapsed.TotalMilliseconds / Slow;
 
                 // Records for `ms`, calling `step(t)` (0..1) before each frame; frames are written in real time
                 // (a slow frame is repeated), so the video plays at the speed the app actually ran.
                 void Record(double ms, Action<double> step = null)
                 {
-                    var start = clock.Elapsed.TotalMilliseconds;
+                    var start = AppMs();
                     while (true)
                     {
-                        double t = (clock.Elapsed.TotalMilliseconds - start) / ms;
+                        double t = (AppMs() - start) / ms;
                         if (t >= 1) break;
                         step?.Invoke(t);
                         var f = new DispatcherFrame();
@@ -74,7 +77,7 @@ public class UiShowcase
                         Dispatcher.PushFrame(f);
                         if (win.FindName("UpdateBar") is UIElement ub) ub.Visibility = Visibility.Collapsed;
                         Grab(root, buf);
-                        long due = (long)(clock.Elapsed.TotalMilliseconds * Fps / 1000);
+                        long due = (long)(AppMs() * Fps / 1000);
                         if (written == 0) due = Math.Max(due, 1);
                         while (written < due) { input.Write(buf, 0, buf.Length); written++; }
                     }

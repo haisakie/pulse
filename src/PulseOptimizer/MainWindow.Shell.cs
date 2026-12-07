@@ -91,8 +91,9 @@ public partial class MainWindow
         SubLine.BeginAnimation(WidthProperty, null);
         SubLine.Width = 0;
         bool rows = sec.Pages.Count > 1;
-        SubNavRow.Visibility = rows ? Visibility.Visible : Visibility.Collapsed;
-        SubNavHeight.Height = new GridLength(rows ? 46 : 0);
+        // The row keeps its height either way (Home and Clips just show it empty), so switching sections never
+        // shifts the page up or down mid-transition.
+        SubLine.Opacity = rows ? 1 : 0;
         if (!rows) return;
         int i = 0;
         foreach (var page in sec.Pages)
@@ -105,8 +106,8 @@ public partial class MainWindow
             // The row comes in quickly, left to right (opacity and a few pixels only: cheap for the graphics card).
             var shift = new TranslateTransform(0, 4);
             sub.RenderTransform = shift;
-            sub.BeginAnimation(OpacityProperty, Motion.FromTo(0, 1, 220, Motion.Out, i * 18));
-            shift.BeginAnimation(TranslateTransform.YProperty, Motion.To(0, 320, Motion.Glide, i * 18));
+            sub.BeginAnimation(OpacityProperty, Motion.FromTo(0, 1, 200, Motion.Out, i * 12));
+            shift.BeginAnimation(TranslateTransform.YProperty, Motion.To(0, 300, Motion.Glide, i * 12));
             i++;
         }
     }

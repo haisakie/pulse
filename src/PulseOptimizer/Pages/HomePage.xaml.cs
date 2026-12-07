@@ -65,7 +65,6 @@ public partial class HomePage : UserControl, IPage
         StartupCard.Visibility = AppStartup.IsOn || TweakEngine.State.Settings.StartupCardDismissed || TweakEngine.State.Settings.AskedStartWithWindows ? Visibility.Collapsed : Visibility.Visible;
         ShowHealth();
         ShowSession(null);   // straight away from saved data; the game's name and button follow once games are known
-        AnimateIn();
         _ = LoadClipsAsync();
 
         if (!_loaded)

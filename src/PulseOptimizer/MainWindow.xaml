@@ -20,7 +20,7 @@
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
             <RowDefinition Height="64"/>
-            <RowDefinition x:Name="SubNavHeight" Height="0"/>
+            <RowDefinition x:Name="SubNavHeight" Height="46"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
@@ -182,7 +182,7 @@
 
         <!-- Kept for the code that used to show a row of pages under the dock: everything is in the sidebar now. -->
         <!-- The open section's pages, as text links; the same short line marks the open page -->
-        <Grid x:Name="SubNavRow" Grid.Row="1" Grid.Column="1" Margin="40,0,40,0" Visibility="Collapsed">
+        <Grid x:Name="SubNavRow" Grid.Row="1" Grid.Column="1" Margin="40,0,40,0">
             <Border VerticalAlignment="Bottom" Height="1" Background="{StaticResource BorderBrush}"/>
             <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Focusable="False">
                 <Grid>

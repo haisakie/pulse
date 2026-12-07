@@ -42,18 +42,22 @@ public static class Motion
 
     public static bool Enabled => SystemParameters.ClientAreaAnimation;
 
-    public static Duration Ms(double ms) => new(TimeSpan.FromMilliseconds(Enabled ? ms : 0));
+    /// <summary>Stretches every animation (1 = normal). Only the showcase recording changes it, to film motion smoothly
+    /// on a slow build machine and play it back at normal speed.</summary>
+    public static double TimeScale { get; set; } = 1;
+
+    public static Duration Ms(double ms) => new(TimeSpan.FromMilliseconds(Enabled ? ms * TimeScale : 0));
 
     public static DoubleAnimation To(double to, double ms, IEasingFunction ease = null, double delay = 0)
     {
-        var a = new DoubleAnimation(to, Ms(ms)) { EasingFunction = ease ?? Glide, BeginTime = TimeSpan.FromMilliseconds(Enabled ? delay : 0) };
+        var a = new DoubleAnimation(to, Ms(ms)) { EasingFunction = ease ?? Glide, BeginTime = TimeSpan.FromMilliseconds(Enabled ? delay * TimeScale : 0) };
         Timeline.SetDesiredFrameRate(a, MoveFps);
         return a;
     }
 
     public static DoubleAnimation FromTo(double from, double to, double ms, IEasingFunction ease = null, double delay = 0)
     {
-        var a = new DoubleAnimation(from, to, Ms(ms)) { EasingFunction = ease ?? Glide, BeginTime = TimeSpan.FromMilliseconds(Enabled ? delay : 0), FillBehavior = FillBehavior.HoldEnd };
+        var a = new DoubleAnimation(from, to, Ms(ms)) { EasingFunction = ease ?? Glide, BeginTime = TimeSpan.FromMilliseconds(Enabled ? delay * TimeScale : 0), FillBehavior = FillBehavior.HoldEnd };
         Timeline.SetDesiredFrameRate(a, MoveFps);
         return a;
     }
@@ -89,7 +93,7 @@ public static class Motion
         t.BeginAnimation(TranslateTransform.YProperty, null);
         t.X = 0;
         if (!Enabled) { host.Opacity = 1; t.Y = 0; host.CacheMode = null; return; }
-        double from = dir < 0 ? -22 : 22;
+        double from = 8;   // tabs run left to right now, so every page simply rises a touch
         host.Opacity = 0;
         t.Y = from;
         bool started = false;
@@ -98,8 +102,8 @@ public static class Motion
             if (started || token != _enterToken) return;
             started = true;
             host.CacheMode = new BitmapCache { SnapsToDevicePixels = true, EnableClearType = false, RenderAtScale = 1 };
-            var fade = FromTo(0, 1, 240, Out);
-            var slide = FromTo(from, 0, 420, new QuinticEase { EasingMode = EasingMode.EaseOut });
+            var fade = FromTo(0, 1, 200, Out);
+            var slide = FromTo(from, 0, 340, new QuinticEase { EasingMode = EasingMode.EaseOut });
             slide.Completed += (_, _) => { if (token == _enterToken) host.CacheMode = null; };
             host.BeginAnimation(UIElement.OpacityProperty, fade);
             t.BeginAnimation(TranslateTransform.YProperty, slide);

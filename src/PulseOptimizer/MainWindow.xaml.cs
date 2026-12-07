@@ -260,7 +260,7 @@ public partial class MainWindow : Window
         _currentKey = key;
         // Clips fills the whole window (a grid of clips, as many a row as fit); the other pages read better at a set width.
         Stage.MaxWidth = key == "clips" ? double.PositiveInfinity : 1240;
-        Stage.Margin = key == "clips" ? new Thickness(0) : new Thickness(40, 6, 40, 0);   // Clips: its library panel sits on the edge
+        Stage.Margin = key == "clips" ? new Thickness(0) : new Thickness(40, 0, 40, 0);   // Clips: its library panel sits on the edge
         if (old != page)
         {
             // The page you leave: a kept one is only hidden (it stays laid out); the others leave the host.
@@ -279,22 +279,15 @@ public partial class MainWindow : Window
             }
             else PageHost.Content = page;
             _shown = page;
-            Ui.Motion.EnterPage(Stage, PageHostT, dir);
         }
 
+        // The page fills itself in first (its saved data; anything slow loads in the background), and only then fades
+        // up: it no longer moves in and then changes size or content a moment later.
         var p = _pendingParameter;
         _pendingParameter = null;
         if (page is IPage ip)
-        {
-            if (old == page || !Ui.Motion.Enabled)
-                Dispatcher.BeginInvoke(() => { if (_shown == page) ip.OnShown(p); }, System.Windows.Threading.DispatcherPriority.Background);
-            else
-            {
-                var wait = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(Ui.Motion.PageSettleMs) };
-                wait.Tick += (_, _) => { wait.Stop(); if (_shown == page) ip.OnShown(p); };
-                wait.Start();
-            }
-        }
+            Dispatcher.BeginInvoke(() => { if (_shown == page) try { ip.OnShown(p); } catch { } }, System.Windows.Threading.DispatcherPriority.Loaded);
+        if (old != page) Ui.Motion.EnterPage(Stage, PageHostT, dir);
     }
 
     string _currentKey;
