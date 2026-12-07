@@ -18,8 +18,10 @@ public class ClipFile
     public bool Auto => !string.IsNullOrEmpty(Title);
     /// <summary>The name you gave the clip (null until you name it).</summary>
     public string CustomName { get; set; }
-    /// <summary>What the library card shows in bold: your name for it, else the play ("3K"), else the game.</summary>
-    public string Heading => !string.IsNullOrWhiteSpace(CustomName) ? CustomName : string.IsNullOrEmpty(Title) ? Game : Title;
+    /// <summary>What the library card shows in bold: your name for it, else the play ("3K"), else when it was saved (the game is shown under it).</summary>
+    public string Heading => !string.IsNullOrWhiteSpace(CustomName) ? CustomName
+        : !string.IsNullOrEmpty(Title) ? Title
+        : Pulse.Ui.Loc.F("Clip from {0}", Created.ToString("h:mm tt", System.Globalization.CultureInfo.CurrentCulture));
     /// <summary>The game part of the name ("VALORANT 2026-11-04 01-30-22" → "VALORANT").</summary>
     public string Game => GameOf(Name);
     /// <summary>In your clips folder (pressed Save, or from before); false while it only lives in Vanta.</summary>

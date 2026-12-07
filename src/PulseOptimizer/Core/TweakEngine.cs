@@ -190,6 +190,19 @@ public static class TweakEngine
     /// </summary>
     public static void Migrate()
     {
+        // 0.9: Clips record only while a game runs. Recording the desktop all day cost processor time and disk writes
+        // for nothing; it can be switched back on ("Clip the desktop too" on the Clips page).
+        try
+        {
+            if (!State.Migrations.Contains("clips-games-only"))
+            {
+                var c = State.Clips;
+                if (c != null && !c.OnlyWhileGaming) { c.OnlyWhileGaming = true; AddLog("clips", "Clips now record only while a game runs (turn on \"Clip the desktop too\" to record your desktop)"); }
+                State.Migrations.Add("clips-games-only");
+                Save();
+            }
+        }
+        catch { }
         try
         {
             if (State.Migrations.Contains("snip")) return;

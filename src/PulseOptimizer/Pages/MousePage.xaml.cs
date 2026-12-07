@@ -18,8 +18,6 @@ public partial class MousePage : UserControl, IPage
     public MousePage()
     {
         InitializeComponent();
-        // Keeps the classic look (Themes/ClassicTheme.xaml), including its font.
-        FontFamily = (System.Windows.Media.FontFamily)FindResource("UiFont");
         // The engine runs while this page is open, and stops (freeing its memory) when you leave it.
         Loaded += (_, _) => Core.Mouse.MouseHost.Hold();
         // Leaving the page closes its connections, so coming back scans again (an answer still on its way is ignored).

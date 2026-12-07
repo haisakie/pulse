@@ -22,8 +22,6 @@ public partial class GamesPage : UserControl, IPage
     public GamesPage()
     {
         InitializeComponent();
-        // Keeps the classic look (Themes/ClassicTheme.xaml), including its font.
-        FontFamily = (System.Windows.Media.FontFamily)FindResource("UiFont");
         ShowSession();
         // Esc, Backspace or the mouse's back button leave a game.
         PreviewKeyDown += (_, e) =>

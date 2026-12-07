@@ -56,7 +56,9 @@ public partial class MainWindow
         foreach (var sec in _sections)
         {
             if (sec.Name == "Settings") continue;   // the gear icon opens it
-            var tab = new RadioButton { Style = (Style)FindResource("TopTab"), Content = Loc.T(sec.Name), GroupName = "Sections" };
+            var tab = new RadioButton { Style = (Style)FindResource("SideTab"), Content = Loc.T(sec.Name), GroupName = "Sections" };
+            // Each section shows the icon of its first page (Home, Games, Clips, Diagnose, Macros).
+            if (sec.Pages.Count > 0) Ui.Icon.SetPath(tab, Ui.Icon.GetPath(sec.Pages[0]));
             System.Windows.Shell.WindowChrome.SetIsHitTestVisibleInChrome(tab, true);
             var s = sec;
             tab.Checked += (_, _) =>
@@ -95,6 +97,8 @@ public partial class MainWindow
         SubLine.BeginAnimation(WidthProperty, null);
         SubLine.Width = 0;
         bool rows = sec.Pages.Count > 1;
+        // One-page sections (Home, Clips) have no second row at all, so there's no empty band above the page.
+        SubNavHeight.Height = new GridLength(rows ? 46 : 0);
         // The row keeps its height either way (Home and Clips just show it empty), so switching sections never
         // shifts the page up or down mid-transition.
         SubLine.BeginAnimation(OpacityProperty, rows ? Motion.FromTo(0, 1, 220, Motion.Out, 80) : null);

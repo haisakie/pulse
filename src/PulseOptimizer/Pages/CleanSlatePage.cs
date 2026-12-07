@@ -18,7 +18,10 @@ public sealed class CleanSlatePage : UserControl, IPage
     static MainWindow W => MainWindow.Instance;
 
     readonly StackPanel _root = new() { Margin = new Thickness(0, 6, 0, 40) };
-    readonly StackPanel _list = new();
+    readonly StackPanel _list = new(), _clutter = new();
+    readonly TextBox _search = new();
+    readonly Button _clutterAll;
+    string _filter = "";
     readonly TextBlock _summary = new(), _status = new();
     readonly Button _go;
     readonly Border _reportCard;
@@ -35,6 +38,30 @@ public sealed class CleanSlatePage : UserControl, IPage
             Style = Res<Style>("Sub"), Margin = new Thickness(0, 6, 0, 0), MaxWidth = 720, HorizontalAlignment = HorizontalAlignment.Left, TextWrapping = TextWrapping.Wrap,
             Text = Loc.T("Tick the programs you keep. Vanta removes everything else properly: it runs each uninstaller, then turns off the startup entries, scheduled tasks and services they leave behind, and sends leftover folders to the Recycle Bin. Windows and your settings aren't touched, so nothing needs setting up again."),
         });
+
+        // Windows clutter: ads, suggestions, web results in Start, AI features and data collection, all in one place.
+        var clutterCard = new Border { Style = Res<Style>("Card"), Margin = new Thickness(0, 18, 0, 0) };
+        var csp = new StackPanel();
+        var chead = new Grid();
+        chead.ColumnDefinitions.Add(new ColumnDefinition());
+        chead.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var ctext = new StackPanel();
+        ctext.Children.Add(new TextBlock { Style = Res<Style>("CardTitle"), Text = Loc.T("Windows clutter") });
+        ctext.Children.Add(new TextBlock
+        {
+            Style = Res<Style>("Body"), Margin = new Thickness(0, 4, 0, 0), TextWrapping = TextWrapping.Wrap, Foreground = B("TextFaintBrush"),
+            Text = Loc.T("Ads, suggested apps, web results in Start, AI features and extra data collection that Windows turns on by itself. Each switch can be turned back on any time."),
+        });
+        chead.Children.Add(ctext);
+        _clutterAll = new Button { Style = Res<Style>("PrimaryButton"), Content = Loc.T("Turn all off"), Margin = new Thickness(16, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+        _clutterAll.Click += ClutterAll_Click;
+        Grid.SetColumn(_clutterAll, 1);
+        chead.Children.Add(_clutterAll);
+        csp.Children.Add(chead);
+        _clutter.Margin = new Thickness(0, 10, 0, 0);
+        csp.Children.Add(_clutter);
+        clutterCard.Child = csp;
+        _root.Children.Add(clutterCard);
 
         _reportCard = new Border { Style = Res<Style>("Card"), Margin = new Thickness(0, 18, 0, 0), Visibility = Visibility.Collapsed, Child = _report };
         _root.Children.Add(_reportCard);
@@ -66,6 +93,11 @@ public sealed class CleanSlatePage : UserControl, IPage
             Style = Res<Style>("Body"), Margin = new Thickness(0, 4, 0, 10), TextWrapping = TextWrapping.Wrap, Foreground = B("TextFaintBrush"),
             Text = Loc.T("Drivers, shared runtimes (Visual C++, .NET, DirectX, WebView2) and anti-cheat aren't listed: they always stay. Programs that come with something you keep stay too."),
         });
+        _search.Style = Res<Style>("SearchBox");
+        _search.Tag = Loc.T("Search programs");
+        _search.Margin = new Thickness(0, 0, 0, 4);
+        _search.TextChanged += (_, _) => { _filter = _search.Text.Trim(); ShowList(); };
+        sp.Children.Add(_search);
         sp.Children.Add(_list);
         card.Child = sp;
         _root.Children.Add(card);
@@ -76,6 +108,7 @@ public sealed class CleanSlatePage : UserControl, IPage
 
     public async void OnShown(object parameter)
     {
+        ShowClutter();
         if (_loading || _running || _items.Count > 0) return;
         await Load();
     }
@@ -104,11 +137,13 @@ public sealed class CleanSlatePage : UserControl, IPage
             ("Extras that came with Windows or your PC", i => i.App.Kind == "Suggested"),
         })
         {
-            var rows = _items.Where(group).OrderBy(i => i.Name, StringComparer.OrdinalIgnoreCase).ToList();
+            var rows = _items.Where(group).Where(i => _filter.Length == 0 || i.Name.Contains(_filter, StringComparison.CurrentCultureIgnoreCase)).OrderBy(i => i.Name, StringComparer.OrdinalIgnoreCase).ToList();
             if (rows.Count == 0) continue;
             _list.Children.Add(new TextBlock { Style = Res<Style>("Label"), Text = Loc.T(title).ToUpper(), Margin = new Thickness(0, 14, 0, 6) });
             foreach (var it in rows) _list.Children.Add(Row(it));
         }
+        if (_items.Count > 0 && _list.Children.Count == 0)
+            _list.Children.Add(new TextBlock { Style = Res<Style>("Body"), Margin = new Thickness(0, 12, 0, 0), Text = Loc.T("No programs match your search.") });
         if (_items.Count == 0)
             _list.Children.Add(new TextBlock { Style = Res<Style>("Body"), Text = Loc.T("Vanta couldn't read the list of installed programs. Try again in a moment.") });
     }
@@ -150,6 +185,65 @@ public sealed class CleanSlatePage : UserControl, IPage
         Grid.SetColumn(box, 0); Grid.SetColumn(text, 1); Grid.SetColumn(right, 2);
         g.Children.Add(box); g.Children.Add(text); g.Children.Add(right);
         return g;
+    }
+
+    static readonly string[] ClutterIds = { "suggestions", "more-ads", "ad-id", "web-search", "widgets", "ai-off", "start-clean", "data-collection", "telemetry", "background-apps-2" };
+
+    static List<Tweak> ClutterTweaks()
+    {
+        var list = new List<Tweak>();
+        foreach (var id in ClutterIds)
+        {
+            var t = TweakCatalog.All.FirstOrDefault(x => x.Id == id);
+            if (t == null || !t.GateStatus.Met) continue;
+            try { TweakEngine.Refresh(t); } catch { }
+            list.Add(t);
+        }
+        return list;
+    }
+
+    async void ShowClutter()
+    {
+        var tweaks = await Task.Run(ClutterTweaks);
+        _clutter.Children.Clear();
+        foreach (var t in tweaks)
+        {
+            var g = new Grid { Margin = new Thickness(0, 6, 0, 6) };
+            g.ColumnDefinitions.Add(new ColumnDefinition());
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            tx.Children.Add(new TextBlock { Style = Res<Style>("Body"), Text = Loc.T(t.Title), FontWeight = FontWeights.SemiBold, Foreground = B("TextBrush"), TextWrapping = TextWrapping.Wrap });
+            if (!string.IsNullOrEmpty(t.Summary))
+                tx.Children.Add(new TextBlock { Style = Res<Style>("Body"), FontSize = 12, Foreground = B("TextFaintBrush"), Text = Loc.T(t.Summary), TextWrapping = TextWrapping.Wrap });
+            var sw = new CheckBox { Style = Res<Style>("Switch"), IsChecked = t.IsOn, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0) };
+            System.Windows.Automation.AutomationProperties.SetName(sw, Loc.T(t.Title));
+            var tw = t;
+            sw.Click += async (_, _) => { sw.IsEnabled = false; await TweakRunner.Set(tw, sw.IsChecked == true); sw.IsChecked = tw.IsOn; sw.IsEnabled = true; UpdateClutterButton(tweaks); };
+            Grid.SetColumn(sw, 1);
+            g.Children.Add(tx);
+            g.Children.Add(sw);
+            _clutter.Children.Add(g);
+        }
+        UpdateClutterButton(tweaks);
+    }
+
+    void UpdateClutterButton(List<Tweak> tweaks)
+    {
+        int left = tweaks.Count(t => !t.IsOn);
+        _clutterAll.IsEnabled = left > 0;
+        _clutterAll.Content = left > 0 ? $"{Loc.T("Turn all off")} ({left})" : Loc.T("All off");
+    }
+
+    async void ClutterAll_Click(object sender, RoutedEventArgs e)
+    {
+        var todo = (await Task.Run(ClutterTweaks)).Where(t => !t.IsOn).ToList();
+        if (todo.Count == 0) return;
+        _clutterAll.IsEnabled = false;
+        await TweakRunner.EnsureRestorePoint();
+        int done = 0;
+        foreach (var t in todo) if (await TweakRunner.Set(t, true)) done++;
+        W.Toast($"{Loc.T("Turned off")} {done} {Loc.T("kinds of Windows clutter")}.");
+        ShowClutter();
     }
 
     void SaveKeep()
