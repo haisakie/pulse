@@ -53,6 +53,10 @@ public sealed class CoachState
     public List<CoachFocus> Past { get; set; } = new();
     /// <summary>When Pulse last downloaded recent matches for the coach.</summary>
     public DateTime LastBackfill { get; set; }
+    /// <summary>In agent select, a popup with your best agents for the map (from your own matches).</summary>
+    public bool AgentTips { get; set; } = true;
+    /// <summary>The companion window opens by itself when VALORANT starts (on your second screen if you have one).</summary>
+    public bool Companion { get; set; }
 }
 
 /// <summary>
