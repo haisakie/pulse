@@ -94,6 +94,25 @@ public class CleanSlateTests
         Assert.True(CleanSlate.SafeFolder(Path.Combine(pf, "SomeBloat"), new[] { @"D:\Games\VALORANT" }));
     }
 
+    [Theory]
+    [InlineData(new[] { "&Yes", "&No" }, 0)]
+    [InlineData(new[] { "Cancel", "&Uninstall" }, 1)]
+    [InlineData(new[] { "< &Back", "&Next >", "Cancel" }, 1)]
+    [InlineData(new[] { "&Finish" }, 0)]
+    [InlineData(new[] { "&No", "Cancel" }, -1)]
+    public void Answers_uninstall_questions_but_never_says_no(string[] buttons, int expected) =>
+        Assert.Equal(expected, UninstallClicker.Pick(buttons));
+
+    [Theory]
+    [InlineData("unins000", true)]
+    [InlineData("Au_", true)]
+    [InlineData("oalinst", true)]
+    [InlineData("Uninstall", true)]
+    [InlineData("explorer", false)]
+    [InlineData("chrome", false)]
+    public void Only_uninstaller_windows_are_answered(string process, bool expected) =>
+        Assert.Equal(expected, UninstallClicker.LooksLikeUninstaller(process));
+
     [Fact]
     public void Finds_the_fastest_refresh_rate_at_the_same_resolution()
     {

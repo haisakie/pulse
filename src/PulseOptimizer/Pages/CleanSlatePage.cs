@@ -20,6 +20,11 @@ public sealed class CleanSlatePage : UserControl, IPage
     readonly StackPanel _root = new() { Margin = new Thickness(0, 6, 0, 40) };
     readonly StackPanel _list = new(), _clutter = new();
     readonly TextBox _search = new();
+    readonly StackPanel _files = new();
+    readonly TextBlock _filesNote = new();
+    readonly Button _filesGo;
+    List<PersonalItem> _personal = new();
+    bool _filesLoading;
     readonly Button _clutterAll;
     string _filter = "";
     readonly TextBlock _summary = new(), _status = new();
@@ -101,6 +106,31 @@ public sealed class CleanSlatePage : UserControl, IPage
         sp.Children.Add(_list);
         card.Child = sp;
         _root.Children.Add(card);
+
+        // Your files: Desktop, Documents, Downloads, Pictures, Videos, Music. Nothing is picked until you pick it.
+        var fcard = new Border { Style = Res<Style>("Card"), Margin = new Thickness(0, 16, 0, 0) };
+        var fsp = new StackPanel();
+        var fhead = new Grid();
+        fhead.ColumnDefinitions.Add(new ColumnDefinition());
+        fhead.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var ftext = new StackPanel();
+        ftext.Children.Add(new TextBlock { Style = Res<Style>("CardTitle"), Text = Loc.T("Your files") });
+        _filesNote.Style = Res<Style>("Body");
+        _filesNote.Margin = new Thickness(0, 4, 0, 0);
+        _filesNote.TextWrapping = TextWrapping.Wrap;
+        _filesNote.Foreground = B("TextFaintBrush");
+        _filesNote.Text = Loc.T("Your Desktop, Documents, Downloads, Pictures, Videos and Music. Tick what you keep. Everything else is deleted for good, after you give permission. Your Vanta clips and the folders of apps you keep always stay.");
+        ftext.Children.Add(_filesNote);
+        fhead.Children.Add(ftext);
+        _filesGo = new Button { Style = Res<Style>("PrimaryButton"), Content = Loc.T("Delete the rest"), Margin = new Thickness(16, 0, 0, 0), VerticalAlignment = VerticalAlignment.Top, IsEnabled = false };
+        _filesGo.Click += FilesGo_Click;
+        Grid.SetColumn(_filesGo, 1);
+        fhead.Children.Add(_filesGo);
+        fsp.Children.Add(fhead);
+        _files.Margin = new Thickness(0, 8, 0, 0);
+        fsp.Children.Add(_files);
+        fcard.Child = fsp;
+        _root.Children.Add(fcard);
     }
 
     T Res<T>(string key) where T : class => (T)FindResource(key);
@@ -125,6 +155,7 @@ public sealed class CleanSlatePage : UserControl, IPage
         _loading = false;
         ShowList();
         Update();
+        _ = LoadFiles();
     }
 
     void ShowList()
@@ -247,6 +278,110 @@ public sealed class CleanSlatePage : UserControl, IPage
         else await W.Alert(Loc.T("Mostly done"),
             $"{Loc.T("Turned off")} {done}. " + Loc.T("Windows protects these settings on your PC, so they were left as they are:") + "\n\n• " +
             string.Join("\n• ", failed.Select(Loc.T)) + "\n\n" + Loc.T("Nothing was left half-changed."));
+    }
+
+    // ───────── Your files ─────────
+
+    async Task LoadFiles()
+    {
+        if (_filesLoading) return;
+        _filesLoading = true;
+        _files.Children.Clear();
+        _files.Children.Add(new TextBlock { Style = Res<Style>("Body"), Text = Loc.T("Measuring your folders…"), Margin = new Thickness(0, 6, 0, 0) });
+        var kept = _items.Where(i => i.Kept && i.App.Kind != "Protected").Select(i => i.Name).ToList();
+        _personal = await Task.Run(() => { try { return PersonalFiles.List(kept); } catch { return new List<PersonalItem>(); } });
+        _filesLoading = false;
+        ShowFiles();
+    }
+
+    void ShowFiles()
+    {
+        _files.Children.Clear();
+        if (_personal.Any(p => PersonalFiles.InOneDrive(p.Path)))
+            _files.Children.Add(new TextBlock
+            {
+                Style = Res<Style>("Body"), TextWrapping = TextWrapping.Wrap, Foreground = B("WarnBrush"), Margin = new Thickness(0, 4, 0, 6),
+                Text = Loc.T("Some of these folders are synced with OneDrive. Removing something there removes it from OneDrive on all your devices too."),
+            });
+        foreach (var group in _personal.GroupBy(p => p.Folder))
+        {
+            var items = group.OrderByDescending(p => p.Size).ToList();
+            var hg = new Grid { Margin = new Thickness(0, 16, 0, 6) };
+            hg.ColumnDefinitions.Add(new ColumnDefinition());
+            hg.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            hg.Children.Add(new TextBlock { Style = Res<Style>("Label"), Text = $"{Loc.T(group.Key).ToUpper()} · {items.Count} · {Format.Bytes(items.Sum(i => i.Size))}" });
+            var removable = items.Where(i => i.KeptBecause.Length == 0).ToList();
+            var all = new Button { Style = Res<Style>("LinkButton"), Content = Loc.T("Keep all") };
+            all.Click += (_, _) =>
+            {
+                bool to = removable.Any(i => !i.Keep);
+                foreach (var i in removable) i.Keep = to;
+                all.Content = Loc.T(to ? "Keep none" : "Keep all");
+                UpdateFiles();
+            };
+            Grid.SetColumn(all, 1);
+            hg.Children.Add(all);
+            _files.Children.Add(hg);
+            foreach (var it in items.Take(60)) _files.Children.Add(FileRow(it));
+            if (items.Count > 60)
+                _files.Children.Add(new TextBlock { Style = Res<Style>("Body"), FontSize = 12, Foreground = B("TextFaintBrush"), Margin = new Thickness(0, 4, 0, 0),
+                    Text = Loc.F("And {0} smaller items, which go unless you press Keep all.", items.Count - 60) });
+        }
+        if (_personal.Count == 0)
+            _files.Children.Add(new TextBlock { Style = Res<Style>("Body"), Text = Loc.T("Your folders are already empty."), Margin = new Thickness(0, 6, 0, 0) });
+        UpdateFiles();
+    }
+
+    FrameworkElement FileRow(PersonalItem it)
+    {
+        var g = new Grid { Margin = new Thickness(0, 2, 0, 2), MinHeight = 36 };
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        g.ColumnDefinitions.Add(new ColumnDefinition());
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        bool locked = it.KeptBecause.Length > 0;
+        var box = new CheckBox { Style = Res<Style>("Tick"), IsChecked = locked || it.Keep, IsEnabled = !locked, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
+        System.Windows.Automation.AutomationProperties.SetName(box, Loc.T("Keep") + " " + it.Name);
+        box.Click += (_, _) => { it.Keep = box.IsChecked == true; UpdateFiles(); };
+        it.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(PersonalItem.Keep)) box.IsChecked = it.Keep; };
+        var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        text.Children.Add(new TextBlock { Style = Res<Style>("Body"), Text = it.Name, Foreground = B("TextBrush"), TextTrimming = TextTrimming.CharacterEllipsis });
+        text.Children.Add(new TextBlock { Style = Res<Style>("Body"), FontSize = 12, Foreground = B("TextFaintBrush"),
+            Text = locked ? Loc.T(it.KeptBecause) : Loc.F(it.IsFolder ? "Folder · changed {0}" : "File · changed {0}", it.Modified.ToString("MMM d, yyyy")) });
+        var size = new TextBlock { Style = Res<Style>("Body"), Foreground = B("TextDimBrush"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0), Text = it.Size > 0 ? Format.Bytes(it.Size) : "" };
+        Grid.SetColumn(text, 1); Grid.SetColumn(size, 2);
+        g.Children.Add(box); g.Children.Add(text); g.Children.Add(size);
+        return g;
+    }
+
+    void UpdateFiles()
+    {
+        var pick = _personal.Where(p => p.Goes).ToList();
+        _filesGo.IsEnabled = pick.Count > 0;
+        _filesGo.Content = pick.Count > 0 ? Loc.F("Delete {0} ({1})", pick.Count, Format.Bytes(pick.Sum(p => p.Size))) : Loc.T("Nothing to delete");
+    }
+
+    async void FilesGo_Click(object sender, RoutedEventArgs e)
+    {
+        var pick = _personal.Where(p => p.Goes).ToList();
+        if (pick.Count == 0) return;
+        var byFolder = string.Join("\n", pick.GroupBy(p => p.Folder).Select(g => $"• {Loc.T(g.Key)}: {g.Count()} {Loc.T(g.Count() == 1 ? "item" : "items")} ({Format.Bytes(g.Sum(p => p.Size))})"));
+        var kept = _personal.Count(p => !p.Goes);
+        if (!await W.Confirm(Loc.F("Delete {0} items for good?", pick.Count),
+                byFolder + "\n\n" +
+                Loc.F("That's {0} in all. They won't go to the Recycle Bin and can't be brought back. The {1} items you kept stay.", Format.Bytes(pick.Sum(p => p.Size)), kept) +
+                (pick.Any(p => PersonalFiles.InOneDrive(p.Path)) ? "\n\n" + Loc.T("Some are in OneDrive, so they're deleted from OneDrive on your other devices too.") : ""),
+                Loc.T("Yes, delete them"), Loc.T("Cancel")))
+            return;
+        _filesGo.IsEnabled = false;
+        W.ShowBusy(Loc.T("Deleting your files"), Loc.T("Deleting everything you didn't keep."), Loc.T("Starting…"));
+        var progress = new Progress<string>(m => W.SetBusyStatus(m));
+        (int moved, long bytes, List<string> failed) r;
+        try { r = await PersonalFiles.DeleteAsync(pick, progress); }
+        finally { W.HideOverlay(); }
+        if (r.failed.Count == 0) W.Toast(Loc.F("Deleted {0} items, {1} freed.", r.moved, Format.Bytes(r.bytes)));
+        else await W.Alert(Loc.T("Mostly done"), Loc.F("Deleted {0} items, {1} freed.", r.moved, Format.Bytes(r.bytes)) + "\n\n" +
+            Loc.T("These were in use or Windows didn't allow it, so they stayed:") + "\n• " + string.Join("\n• ", r.failed.Take(12)));
+        await LoadFiles();
     }
 
     void SaveKeep()
