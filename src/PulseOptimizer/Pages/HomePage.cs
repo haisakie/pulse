@@ -34,7 +34,7 @@ public sealed class HomePage : UserControl, IPage
     readonly StackPanel _gameStats = new() { Orientation = Orientation.Horizontal };
     readonly Border _gameArt = new() { CornerRadius = new CornerRadius(0, 24, 24, 0), HorizontalAlignment = HorizontalAlignment.Right, Opacity = 0, IsHitTestVisible = false };
     readonly Border _gameIcon = new() { Width = 40, Height = 40, CornerRadius = new CornerRadius(11), Margin = new Thickness(0, 0, 14, 0), Visibility = Visibility.Collapsed, VerticalAlignment = VerticalAlignment.Center };
-    string _artFor;
+    string _artFor, _countedFor;
     readonly Ellipse _gameDot = new() { Width = 8, Height = 8, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
     readonly StackPanel _fixes = new();
     readonly TextBlock _ringNum = new(), _ringOf = new(), _ringNote = new(), _healthBadge = new();
@@ -241,13 +241,16 @@ public sealed class HomePage : UserControl, IPage
             }
             sp.Children.Add(top);
             var num = new TextBlock { Margin = new Thickness(0, 14, 0, 0), FontSize = 30, FontWeight = FontWeights.Bold, Foreground = B("TextBrush"), TextTrimming = TextTrimming.CharacterEllipsis };
-            num.Inlines.Add(new System.Windows.Documents.Run(t.Num));
+            var numRun = new System.Windows.Documents.Run(t.Num);
+            num.Inlines.Add(numRun);
+            if (double.TryParse(t.Num, NumberStyles.Number, C, out var nv) && t.Num.All(ch => char.IsDigit(ch) || ch == ',' || ch == '.')) CountUp(numRun, nv, "N0", 150 + i * 60);
             if (t.Unit.Length > 0) num.Inlines.Add(new System.Windows.Documents.Run(" " + t.Unit) { FontSize = 15, FontWeight = FontWeights.Medium, Foreground = B("TextDimBrush") });
             sp.Children.Add(num);
             sp.Children.Add(new TextBlock { Text = t.Label, FontSize = 13, Foreground = B("TextDimBrush"), Margin = new Thickness(0, 4, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis });
             card.Child = sp;
             Grid.SetColumn(card, i);
             Rise(card, i * 50);
+            Lift(card);
             _tiles.Children.Add(card);
         }
     }
@@ -306,6 +309,7 @@ public sealed class HomePage : UserControl, IPage
         sp.Children.Add(_gameNote);
         card.Child = layers;
         Rise(card, 120);
+        Lift(card);
         return card;
     }
 
@@ -412,7 +416,9 @@ public sealed class HomePage : UserControl, IPage
     {
         _gameFps.Inlines.Clear();
         if (fps is not double f) { _gameFps.Inlines.Add(new System.Windows.Documents.Run("—") { Foreground = B("TextFaintBrush") }); return; }
-        _gameFps.Inlines.Add(new System.Windows.Documents.Run($"{f:0}"));
+        var big = new System.Windows.Documents.Run($"{f:0}");
+        _gameFps.Inlines.Add(big);
+        if (!GameSessionService.GameRunning && _countedFor != _gameName.Text) { _countedFor = _gameName.Text; CountUp(big, Math.Round(f), "0", 200); }
         _gameFps.Inlines.Add(new System.Windows.Documents.Run(" fps") { Foreground = B("TextFaintBrush"), FontSize = 40 });
         if (word.Length > 0) _gameFps.Inlines.Add(new System.Windows.Documents.Run("  " + word) { Foreground = B("TextDimBrush"), FontSize = 18, FontFamily = Res<FontFamily>("UiFont"), FontWeight = FontWeights.Medium });
     }
@@ -443,7 +449,7 @@ public sealed class HomePage : UserControl, IPage
         row.ColumnDefinitions.Add(new ColumnDefinition());
         var ring = new Grid { Width = 96, Height = 96, HorizontalAlignment = HorizontalAlignment.Left };
         ring.Children.Add(new Ellipse { Stroke = new SolidColorBrush(Color.FromArgb(0x22, 0xFF, 0xFF, 0xFF)), StrokeThickness = 10 });
-        _ringArc.Stroke = new LinearGradientBrush(Color.FromRgb(0x6C, 0x7B, 0xFF), Color.FromRgb(0xB0, 0x6B, 0xFF), 45);
+        _ringArc.Stroke = Res<Brush>("AccentGradient");
         _ringArc.StrokeThickness = 10;
         _ringArc.StrokeStartLineCap = _ringArc.StrokeEndLineCap = PenLineCap.Round;
         ring.Children.Add(_ringArc);
@@ -465,6 +471,7 @@ public sealed class HomePage : UserControl, IPage
         sp.Children.Add(open);
         card.Child = sp;
         Rise(card, 180);
+        Lift(card);
         return card;
     }
 
@@ -477,6 +484,21 @@ public sealed class HomePage : UserControl, IPage
         var fig = new PathFigure { StartPoint = start, IsClosed = false };
         fig.Segments.Add(new ArcSegment(end, new Size(r, r), 0, fraction > 0.5, SweepDirection.Clockwise, true));
         return new PathGeometry(new[] { fig });
+    }
+
+    /// <summary>The ring fills to its value over about a second.</summary>
+    void SweepRing(double to)
+    {
+        if (!Motion.Enabled) { _ringArc.Data = Arc(to); return; }
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        EventHandler tick = null;
+        tick = (_, _) =>
+        {
+            double t = Math.Min(1, clock.Elapsed.TotalMilliseconds / 1000.0);
+            _ringArc.Data = Arc(to * (1 - Math.Pow(1 - t, 3)));
+            if (t >= 1) CompositionTarget.Rendering -= tick;
+        };
+        CompositionTarget.Rendering += tick;
     }
 
     async Task ShowHealthAsync()
@@ -494,7 +516,7 @@ public sealed class HomePage : UserControl, IPage
             var fixes = list.Where(f => f.State == LagState.Fix).ToList();
             _ringNum.Text = $"{good}";
             _ringOf.Text = Loc.F("of {0} pass", total);
-            _ringArc.Data = Arc(total == 0 ? 1 : (double)good / total);
+            SweepRing(total == 0 ? 1 : (double)good / total);
             _healthBadge.Text = Loc.T(fixes.Count == 0 ? "Good" : fixes.Count <= 2 ? "Almost" : "Needs fixes");
             _healthBadge.Foreground = B(fixes.Count == 0 ? "GoodBrush" : "WarnBrush");
             _ringNote.Text = fixes.Count == 0 ? Loc.T("Nothing is adding lag. Check again after big Windows or driver updates.")
@@ -548,7 +570,11 @@ public sealed class HomePage : UserControl, IPage
     FrameworkElement ClipCard(ClipRow r, int i)
     {
         var host = new Grid { Height = 210, Margin = new Thickness(i == 0 ? 0 : 7, 0, i == 2 ? 0 : 7, 0), Cursor = System.Windows.Input.Cursors.Hand };
-        var pic = new Border { CornerRadius = new CornerRadius(20), Background = r.Thumb != null ? new ImageBrush(r.Thumb) { Stretch = Stretch.UniformToFill } : new SolidColorBrush(Color.FromArgb(0x18, 0xFF, 0xFF, 0xFF)), BorderBrush = B("EdgeBrush"), BorderThickness = new Thickness(1) };
+        var zoom = new ScaleTransform(1, 1, 0.5, 0.5);
+        var pic = new Border { CornerRadius = new CornerRadius(20), Background = r.Thumb != null ? new ImageBrush(r.Thumb) { Stretch = Stretch.UniformToFill, RelativeTransform = zoom } : new SolidColorBrush(Color.FromArgb(0x18, 0xFF, 0xFF, 0xFF)), BorderBrush = B("EdgeBrush"), BorderThickness = new Thickness(1) };
+        // The picture zooms in gently under the mouse, inside its rounded corners.
+        host.MouseEnter += (_, _) => { zoom.BeginAnimation(ScaleTransform.ScaleXProperty, Motion.To(1.07, 500, Motion.Out)); zoom.BeginAnimation(ScaleTransform.ScaleYProperty, Motion.To(1.07, 500, Motion.Out)); };
+        host.MouseLeave += (_, _) => { zoom.BeginAnimation(ScaleTransform.ScaleXProperty, Motion.To(1, 500, Motion.Out)); zoom.BeginAnimation(ScaleTransform.ScaleYProperty, Motion.To(1, 500, Motion.Out)); };
         host.Children.Add(pic);
         // A soft dark fade at the bottom so the glass bar reads over any picture.
         host.Children.Add(new Border { CornerRadius = new CornerRadius(20), Background = new LinearGradientBrush(new GradientStopCollection { new(Color.FromArgb(0, 0, 0, 0), 0.45), new(Color.FromArgb(0x99, 0, 0, 0), 1) }, 90) });
@@ -597,6 +623,7 @@ public sealed class HomePage : UserControl, IPage
         body.Children.Add(hg);
         card.Child = body;
         Rise(card, 300 + col * 60);
+        Lift(card);
         return card;
     }
 
@@ -620,7 +647,7 @@ public sealed class HomePage : UserControl, IPage
         _weekTotal.Text = Loc.F("{0} played", Duration(mins.Sum()));
         _weekBars.RowDefinitions.Add(new RowDefinition());
         _weekBars.RowDefinitions.Add(new RowDefinition { Height = new GridLength(20) });
-        var accent = new LinearGradientBrush(Color.FromRgb(0xB0, 0x6B, 0xFF), Color.FromRgb(0x6C, 0x7B, 0xFF), 90);
+        var accent = Res<Brush>("AccentGradientV");
         var rest = new SolidColorBrush(Color.FromArgb(0x30, 0xFF, 0xFF, 0xFF));
         for (int i = 0; i < 7; i++)
         {
@@ -660,7 +687,7 @@ public sealed class HomePage : UserControl, IPage
             sp.Children.Add(row);
             var track = new Grid { Height = 5, Margin = new Thickness(0, 6, 0, 0) };
             track.Children.Add(new Border { CornerRadius = new CornerRadius(2.5), Background = new SolidColorBrush(Color.FromArgb(0x22, 0xFF, 0xFF, 0xFF)) });
-            var fill = new Border { CornerRadius = new CornerRadius(2.5), Background = new LinearGradientBrush(Color.FromRgb(0x6C, 0x7B, 0xFF), Color.FromRgb(0xB0, 0x6B, 0xFF), 0), RenderTransformOrigin = new Point(0, 0.5), RenderTransform = new ScaleTransform(0, 1) };
+            var fill = new Border { CornerRadius = new CornerRadius(2.5), Background = Res<Brush>("AccentGradient"), RenderTransformOrigin = new Point(0, 0.5), RenderTransform = new ScaleTransform(0, 1) };
             track.Children.Add(fill);
             sp.Children.Add(track);
             _pc[i] = (val, fill, sub);
@@ -732,6 +759,37 @@ public sealed class HomePage : UserControl, IPage
             sp.Children.Add(g);
         }
         return card;
+    }
+
+    // ───────── Motion ─────────
+
+    /// <summary>Counts a number up from 0 over about 0.9 s, easing out (text only, no layout per frame beyond the run).</summary>
+    static void CountUp(System.Windows.Documents.Run run, double to, string format, int delayMs = 0)
+    {
+        if (!Motion.Enabled || to <= 0) { run.Text = to.ToString(format, C); return; }
+        run.Text = 0.ToString(format, C);
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        EventHandler tick = null;
+        tick = (_, _) =>
+        {
+            double t = (clock.Elapsed.TotalMilliseconds - delayMs) / 900.0;
+            if (t < 0) return;
+            if (t >= 1) { run.Text = to.ToString(format, C); CompositionTarget.Rendering -= tick; return; }
+            double e = 1 - Math.Pow(1 - t, 4);
+            run.Text = (to * e).ToString(format, C);
+        };
+        CompositionTarget.Rendering += tick;
+    }
+
+    /// <summary>Cards rise a touch and their edge brightens under the mouse.</summary>
+    void Lift(FrameworkElement el)
+    {
+        var s = new ScaleTransform(1, 1);
+        el.RenderTransformOrigin = new Point(0.5, 0.5);
+        var group = el.RenderTransform is TranslateTransform tt ? new TransformGroup { Children = { s, tt } } : new TransformGroup { Children = { s } };
+        el.RenderTransform = group;
+        el.MouseEnter += (_, _) => { s.BeginAnimation(ScaleTransform.ScaleXProperty, Motion.To(1.012, 260, Motion.Out)); s.BeginAnimation(ScaleTransform.ScaleYProperty, Motion.To(1.012, 260, Motion.Out)); };
+        el.MouseLeave += (_, _) => { s.BeginAnimation(ScaleTransform.ScaleXProperty, Motion.To(1, 320, Motion.Out)); s.BeginAnimation(ScaleTransform.ScaleYProperty, Motion.To(1, 320, Motion.Out)); };
     }
 
     // ───────── Helpers ─────────

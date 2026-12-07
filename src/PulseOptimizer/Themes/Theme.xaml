@@ -594,7 +594,7 @@
 
     <!-- The glass sidebar's sections: icon and name; the open one sits on a raised, lit pill. -->
     <Style x:Key="SideTab" TargetType="RadioButton">
-        <Setter Property="Height" Value="46"/>
+        <Setter Property="Height" Value="42"/>
         <Setter Property="Margin" Value="0,2"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
