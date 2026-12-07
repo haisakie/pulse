@@ -112,12 +112,12 @@ public static class Motion
             host.CacheMode = new BitmapCache { SnapsToDevicePixels = true, EnableClearType = false, RenderAtScale = 1 };
             // The new page fades in a beat after the old one starts leaving, so the two never sit on top of each other
             // at half strength (that muddy middle frame is what makes a crossfade look cheap).
-            var fade = FromTo(0, 1, 240, Out, 70);
-            var slide = FromTo(from, 0, 420, new QuinticEase { EasingMode = EasingMode.EaseOut });
+            var fade = FromTo(0, 1, 260, Out, 110);
+            var slide = FromTo(from, 0, 480, new QuinticEase { EasingMode = EasingMode.EaseOut }, 60);
             slide.Completed += (_, _) => { if (token == _enterToken) host.CacheMode = null; };
             host.BeginAnimation(UIElement.OpacityProperty, fade);
             t.BeginAnimation(axis, slide);
-            Leave(leaving, sideways ? -dir * PageTravel * 0.6 : 0, sideways ? 0 : -6);
+            Leave(leaving, sideways ? -dir * PageTravel * 0.5 : 0, sideways ? 0 : -6);
         }
         // Wait for layout, then for one frame to be drawn, then move. A safety timer starts it anyway after 250 ms.
         host.Dispatcher.BeginInvoke(() =>
@@ -139,7 +139,7 @@ public static class Motion
     static int _enterToken;
 
     /// <summary>How far a page travels sideways when you change tabs.</summary>
-    public const double PageTravel = 36;
+    public const double PageTravel = 32;
 
     /// <summary>A picture of what was on screen (see <see cref="Snapshot"/>) sliding away and fading, then removed.</summary>
     public static void Leave(FrameworkElement ghost, double dx, double dy)
@@ -149,12 +149,12 @@ public static class Motion
         if (!Enabled) { Remove(); return; }
         var t = new TranslateTransform();
         ghost.RenderTransform = t;
-        var fade = FromTo(1, 0, 150, Out);
+        var fade = FromTo(1, 0, 130, Out);
         fade.Completed += (_, _) => Remove();
         ghost.BeginAnimation(UIElement.OpacityProperty, fade);
         var ease = new QuinticEase { EasingMode = EasingMode.EaseOut };
-        if (dx != 0) t.BeginAnimation(TranslateTransform.XProperty, FromTo(0, dx, 380, ease));
-        if (dy != 0) t.BeginAnimation(TranslateTransform.YProperty, FromTo(0, dy, 380, ease));
+        if (dx != 0) t.BeginAnimation(TranslateTransform.XProperty, FromTo(0, dx, 260, ease));
+        if (dy != 0) t.BeginAnimation(TranslateTransform.YProperty, FromTo(0, dy, 260, ease));
     }
 
     /// <summary>
@@ -168,12 +168,15 @@ public static class Motion
         {
             double w = src.ActualWidth, h = src.ActualHeight;
             var dpi = VisualTreeHelper.GetDpi(src);
+            // A VisualBrush draws the element where its parent has it (margin and transform included), so the picture's
+            // window starts there; without this the copy came out shifted by the page's margin.
+            var origin = VisualTreeHelper.GetParent(src) is UIElement parent ? src.TranslatePoint(new Point(0, 0), parent) : new Point(0, 0);
             var dv = new DrawingVisual();
             using (var dc = dv.RenderOpen())
                 dc.DrawRectangle(new VisualBrush(src)
                 {
                     Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top,
-                    ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new Rect(0, 0, w, h),
+                    ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new Rect(origin.X, origin.Y, w, h),
                     ViewportUnits = BrushMappingMode.Absolute, Viewport = new Rect(0, 0, w, h),
                 }, null, new Rect(0, 0, w, h));
             var bmp = new RenderTargetBitmap((int)Math.Ceiling(w * dpi.DpiScaleX), (int)Math.Ceiling(h * dpi.DpiScaleY), dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
