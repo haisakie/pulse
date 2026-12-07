@@ -33,7 +33,7 @@ public class UiShots
     /// Lays the window's contents out at the full size (the build machine's screen is smaller than Pulse's window) and
     /// draws them over the window's own background, which isn't part of the contents.
     /// </summary>
-    static void Save(FrameworkElement el, string path, int w, int h)
+    internal static void Save(FrameworkElement el, string path, int w, int h)
     {
         // No UpdateLayout here: it would lay the window out again at the (smaller) screen size.
         el.Measure(new Size(w, h));

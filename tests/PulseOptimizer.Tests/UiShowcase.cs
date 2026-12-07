@@ -114,6 +114,18 @@ public class UiShowcase
                     }
                     catch (Exception ex) { log.Add($"FAIL {key}: {ex.Message}"); }
                 }
+                // Home for a game whose frame rate couldn't be read (art from its latest clip, the week in bars).
+                try
+                {
+                    var last = Pulse.Core.TweakEngine.State.Report.Sessions[0];
+                    last.Game = "VALORANT"; last.Frames = 0; last.FrameSeconds = 0; last.AvgFps = 0; last.Low1 = 0; last.FrameTimeline = new();
+                    win.Navigate("settings"); Record(400);
+                    win.Navigate("home"); Record(2600);
+                    UiShots.Save(root, Path.Combine(dir, "home-no-fps.png"), W, H);
+                    UiShots.Save(root, Path.Combine(dir, "home-no-fps-full.png"), W, 1500);
+                }
+                catch (Exception ex) { log.Add("FAIL no-fps home: " + ex.Message); }
+
                 // Hovering the logo: the glint and the tip.
                 var hover = typeof(Pulse.MainWindow).GetMethod("Logo_Hover", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
                 for (int i = 0; i < 2; i++) { hover?.Invoke(win, new object[] { null, null }); Record(1300); }
