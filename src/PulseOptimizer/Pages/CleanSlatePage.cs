@@ -344,7 +344,7 @@ public sealed class CleanSlatePage : UserControl, IPage
         box.Click += (_, _) => { it.Remove = box.IsChecked == true; UpdateFiles(); };
         it.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(PersonalItem.Remove)) box.IsChecked = it.Remove; };
         var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        text.Children.Add(new TextBlock { Style = Res<Style>("Body"), Text = (it.IsFolder ? "📁 " : "") + it.Name, Foreground = B("TextBrush"), TextTrimming = TextTrimming.CharacterEllipsis });
+        text.Children.Add(new TextBlock { Style = Res<Style>("Body"), Text = it.Name, Foreground = B("TextBrush"), TextTrimming = TextTrimming.CharacterEllipsis });
         text.Children.Add(new TextBlock { Style = Res<Style>("Body"), FontSize = 12, Foreground = B("TextFaintBrush"),
             Text = locked ? Loc.T(it.KeptBecause) : Loc.F(it.IsFolder ? "Folder · changed {0}" : "File · changed {0}", it.Modified.ToString("MMM d, yyyy")) });
         var size = new TextBlock { Style = Res<Style>("Body"), Foreground = B("TextDimBrush"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0), Text = it.Size > 0 ? Format.Bytes(it.Size) : "" };
