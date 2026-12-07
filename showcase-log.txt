@@ -1,0 +1,23 @@
+seed 8: [Parsed_mandelbrot_0 @ 000002838457cc80] [Eval @ 000000a37f1fda30] Invalid chars '=s=1280x720' at the end of expression '0.01=s=1280x720'
+[Parsed_mandelbrot_0 @ 000002838457cc80] Unable to parse "end_scale" option value "0.01=s=1280x720"
+[Parsed_mandelbrot_0 @ 000002838457cc80] Error setting option end_scale to value 0.01=s=1280x720.
+[AVFilterGraph @ 00000283844f9e80] Error processing filtergraph: Invalid argument
+[in#0 @ 00000283844f6b80] Error opening input: Invalid argument
+Error opening input file mandelbrot=end_scale=0.01=s=1280x720:r=30.
+Error opening input files: Invalid argument
+ok seeded 9 clips
+ok home
+ok monitor
+ok lag
+ok tweaks
+ok slate
+ok clips
+ok games
+ok valorant
+ok diagnose
+ok cleanup
+ok gpu
+ok crosshair
+ok mouse
+ok settings
+encoder exit 0, 2525 frames (84 s) 
