@@ -309,10 +309,14 @@ public partial class GamesPage : UserControl, IPage
             PlanPanel.Children.Insert(PlanPanel.Children.IndexOf(Banner), _banner);
             Banner.Visibility = Visibility.Collapsed;
         }
+        var sessions = g.Game.Id == "other" ? new List<Core.Reports.PlaySession>() : GameBanner.SessionsOf(g.Game, g.Name);
+        // Played with Vanta in the last month means it's on this PC, even if the install scan missed it.
+        bool playedLately = sessions.Any(x => x.End >= DateTime.Now.AddDays(-30));
+        var status = !g.Installed && playedLately && !g.Running ? "Installed" : g.StatusText;
         var kicker = g.Game.Id == "other" ? Loc.T("General steps that work in most games")
             : g.Game.IsCustom ? Loc.T("Added by you")
-            : Loc.T(g.StatusText) + (g.HasReflex ? ", " + Loc.T("NVIDIA Reflex") : "") + (g.HasAntiLag2 ? ", " + Loc.T("AMD Anti-Lag 2") : "");
-        _banner.Show(g, g.Name, kicker, g.Game.Id == "other" ? new List<Core.Reports.PlaySession>() : GameBanner.SessionsOf(g.Game, g.Name));
+            : Loc.T(status) + (g.HasReflex ? ", " + Loc.T("NVIDIA Reflex") : "") + (g.HasAntiLag2 ? ", " + Loc.T("AMD Anti-Lag 2") : "");
+        _banner.Show(g, g.Name, kicker, sessions);
         _banner.ClearButtons();
         if (GamePages.TryGetValue(g.Game.Id, out var page))
             _banner.AddButton(Loc.F("Open the {0} page", g.Name), true, () => MainWindow.Instance.Navigate(page));

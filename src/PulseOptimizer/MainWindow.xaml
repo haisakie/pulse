@@ -167,7 +167,7 @@
                             <TextBlock.RenderTransform><TranslateTransform x:Name="WordMarkT"/></TextBlock.RenderTransform>
                         </TextBlock>
                     </Border>
-                    <Border x:Name="VersionChip" Margin="7,1,0,0" Padding="6,1,6,2" CornerRadius="6" Background="Transparent" Cursor="Hand"
+                    <Border x:Name="VersionChip" Visibility="Collapsed" Margin="7,1,0,0" Padding="6,1,6,2" CornerRadius="6" Background="Transparent" Cursor="Hand"
                             VerticalAlignment="Center" ToolTip="Check for updates" WindowChrome.IsHitTestVisibleInChrome="True"
                             MouseLeftButtonUp="Version_Click" MouseEnter="VersionChip_Hover" MouseLeave="VersionChip_Hover">
                         <TextBlock x:Name="VersionText" FontSize="11" Foreground="{StaticResource TextFaintBrush}"/>
@@ -226,7 +226,7 @@
                     <!-- Bars kept for the code that animates them; the numbers above are the readout. -->
                     <Border x:Name="MiniCpuBar" Visibility="Collapsed"/><Border x:Name="MiniGpuBar" Visibility="Collapsed"/><Border x:Name="MiniRamBar" Visibility="Collapsed"/>
                 </StackPanel>
-                <Grid VerticalAlignment="Center" Margin="0,0,4,0">
+                <Grid VerticalAlignment="Center" Margin="0,0,4,0" Visibility="Collapsed">
                     <Button x:Name="LangBtn" Style="{StaticResource DockIconButton}" Click="Lang_Click" WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Language">
                         <TextBlock x:Name="LangLabel" FontSize="11.5" FontWeight="SemiBold" Text="EN"/>
                     </Button>

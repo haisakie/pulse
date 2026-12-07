@@ -149,6 +149,9 @@ public sealed class GameBanner : Grid
     /// <summary>A plain word for how smooth a game was: from its hitches when they were counted, else its 1% low.</summary>
     public static (string Word, string Brush) Feel(PlaySession s)
     {
+        // One rule everywhere: the word never disagrees with the stutter count shown next to it.
+        if (s.HitchesCounted && s.Stutters == 0) return ("Smooth", "GoodBrush");
+        if (s.HitchesCounted && s.FrameSeconds <= 120) return s.Stutters <= 2 ? ("Smooth", "GoodBrush") : ("Some stutter", "WarnBrush");
         if (s.HitchesCounted && s.FrameSeconds > 120)
         {
             double per10 = s.StuttersPer10;

@@ -168,7 +168,7 @@ public partial class DeclutterPage : UserControl, IPage
         long inUse = _quick.Where(q => q.Kind == "category").Sum(q => q.Category.InUseSize);
         FreeableSmall.Text = "  " + Loc.T("ready to free") + (inUse > 1 << 20 ? "  ·  " + Loc.F("{0} in use by open apps (frees after a restart)", Format.Bytes(inUse)) : "");
         FreeBtnText.Text = total > 0 ? $"Free {Format.Bytes(total)}" : "Free space";
-        FreeBtn.IsEnabled = any && !_busy;
+        FreeBtn.IsEnabled = any && !_busy && !_quick.Any(q => q.Kind == "category" && q.Size < 0); // not while rows are still being measured
     }
 
     void UpdateDriveText()
