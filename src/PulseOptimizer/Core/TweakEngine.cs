@@ -36,6 +36,8 @@ public class AppSettings
     public bool StartInTray { get; set; } = true;
     /// <summary>The Home card suggesting "start with Windows" was closed.</summary>
     public bool StartupCardDismissed { get; set; }
+    /// <summary>The one-time "Vanta is in game mode" note was shown.</summary>
+    public bool GameModeExplained { get; set; }
     /// <summary>Asked once (on first open, or the first open after updating) whether to start with Windows.</summary>
     public bool AskedStartWithWindows { get; set; }
     /// <summary>Keep a Pulse shortcut on the desktop (chosen in the first-run setup); kept pointing at this copy.</summary>

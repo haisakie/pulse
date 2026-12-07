@@ -92,12 +92,16 @@ public static class Smoothness
     }
 
     /// <summary>The window stopped answering: checked 10 times a second from another thread.</summary>
+    /// <summary>Game mode: the window rests, so it isn't checked ten times a second (it wakes Vanta for nothing).</summary>
+    public static bool Paused { get; set; }
+
     static void Watchdog()
     {
         while (true)
         {
             Thread.Sleep(100);
             if (_ui == null || _ui.HasShutdownStarted) return;
+            if (Paused) { Thread.Sleep(900); continue; }
             var sw = Stopwatch.StartNew();
             var op = _ui.BeginInvoke(DispatcherPriority.Input, new Action(() => { }));
             op.Wait(TimeSpan.FromSeconds(10));
