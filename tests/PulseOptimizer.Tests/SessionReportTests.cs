@@ -170,7 +170,7 @@ public class GameBoostOnWindowsTests
             chrome.Refresh(); discord.Refresh(); game.Refresh();
             Assert.Equal(System.Diagnostics.ProcessPriorityClass.BelowNormal, chrome.PriorityClass);
             Assert.Equal(System.Diagnostics.ProcessPriorityClass.Normal, discord.PriorityClass);
-            Assert.Equal(System.Diagnostics.ProcessPriorityClass.High, game.PriorityClass);
+            Assert.Equal(System.Diagnostics.ProcessPriorityClass.Normal, game.PriorityClass); // the game itself is left alone
             Assert.Contains("chrome", Pulse.Core.Games.GameBoost.LoweredNames());
             Pulse.Core.Games.GameBoost.Stop();
             chrome.Refresh(); game.Refresh();
