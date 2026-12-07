@@ -37,6 +37,10 @@ public sealed class ValorantMatches : IDisposable
     public static event Action InGame;
     /// <summary>Raised (on a worker thread) when you leave a match: the end screen, the menus or the lobby.</summary>
     public static event Action LeftMatch;
+    /// <summary>Raised (on a worker thread) when agent select starts.</summary>
+    public static event Action Pregame;
+    /// <summary>Your VALORANT state the last time it was read: "MENUS", "PREGAME" (agent select), "INGAME", or null.</summary>
+    public static string State { get; private set; }
     /// <summary>How often the presence is read, and how long to keep asking for a match after one ends.</summary>
     static readonly TimeSpan PresenceEvery = TimeSpan.FromSeconds(3), CatchUpFor = TimeSpan.FromMinutes(3);
     Dictionary<string, string> _agents, _maps;
@@ -69,6 +73,9 @@ public sealed class ValorantMatches : IDisposable
                 }
                 // Just loaded into a match: the live lobby (if it's on) can show both teams.
                 if (now == "INGAME" && before != null && before != "INGAME") try { InGame?.Invoke(); } catch { }
+                // Agent select: your best agents for the map (from your own matches).
+                if (now == "PREGAME" && before != "PREGAME") try { Pregame?.Invoke(); } catch { }
+                if (now != null) State = now;
                 if (now != null) before = now;
                 // A slow check too, in case the presence can't be read on this PC.
                 if (DateTime.UtcNow >= slow)

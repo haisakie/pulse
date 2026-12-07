@@ -45,6 +45,8 @@ public static class MatchService
         if (Pulse.Core.Games.Valorant.TrueStretched.Active && !ValorantMatches.Running()) Pulse.Core.Games.Valorant.TrueStretched.LeaveMatch();
         ValorantMatches.InGame += () =>
         {
+            // Who hid their name in this match, so the after-match view keeps them hidden.
+            _ = ValorantLobby.NoteHidden();
             if (LobbyOn) LobbyOverlay.MatchFound();
             if (S?.ValorantHighlights == true)
                 System.Windows.Application.Current?.Dispatcher.BeginInvoke(() =>
@@ -66,6 +68,9 @@ public static class MatchService
             if (!summary && !lobby) return;
             _ = Task.Delay(6000).ContinueWith(_ => LobbyOverlay.AfterMatch(vm, summary, lobby));
         };
+        // Agent select: your best agents for the map, in the companion window if it's open.
+        ValorantMatches.Pregame += () => { if (ValorantCompanion.IsOpen) ValorantCompanion.AgentSelect(); };
+        ValorantMatches.MatchSaved += vm => ValorantCompanion.MatchEnded(vm);
         _watch = new System.Threading.Timer(_ => Watch(), null, 3000, 5000);
         StoreWatch.Init();
     }
@@ -89,7 +94,11 @@ public static class MatchService
     /// VALORANT's match watcher: for the kills and deaths on clips' timelines (whenever Clips is on), the summary after
     /// a match, and match highlights.
     /// </summary>
-    static bool ValorantWatch => S is { Enabled: true } || S is { AfterMatchLobby: true } || S is { PostMatchSummary: true } || S is { ValorantHighlights: true } || Pulse.Core.Games.Valorant.TrueStretched.On;
+    static bool ValorantWatch => S is { Enabled: true } || S is { AfterMatchLobby: true } || S is { PostMatchSummary: true } || S is { ValorantHighlights: true } || Pulse.Core.Games.Valorant.TrueStretched.On
+        || Coach.Companion;
+
+    static Pulse.Core.Games.Valorant.CoachState Coach => TweakEngine.State.Coach ??= new Pulse.Core.Games.Valorant.CoachState();
+    static bool _valorantSeen;
 
     /// <summary>Every 5 seconds: start or stop the game integrations.</summary>
     static void Watch()
@@ -100,6 +109,11 @@ public static class MatchService
         // True stretched: VALORANT closed mid-match puts the screen back; while it's closed, its settings stay on
         // Windowed Fullscreen + Fill.
         Pulse.Core.Games.Valorant.TrueStretched.Tick(ValorantMatches.Running());
+        // The companion window opens by itself when VALORANT starts (if you turned that on), and closes with it.
+        bool valorant = ValorantMatches.Running();
+        if (valorant && !_valorantSeen && Coach.Companion) ValorantCompanion.Open(auto: true);
+        if (!valorant && _valorantSeen) ValorantCompanion.GameClosed();
+        _valorantSeen = valorant;
         try
         {
             if (!Wanted)

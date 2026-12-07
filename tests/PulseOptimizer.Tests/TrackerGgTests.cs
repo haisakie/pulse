@@ -280,9 +280,11 @@ public class ReworkTests
     {
         var t = new PlayerTotals { Rounds = 20, Kills = 30, Deaths = 12, Score = 6000 };
         var s = Pulse.Core.Games.Live.ValorantLobby.WithMatch(Pulse.Core.Games.Live.Smurf.None, 25, t, 12);
-        Assert.Equal(25, s.Score);
-        Assert.Single(s.Signs);
-        Assert.Same(Pulse.Core.Games.Live.Smurf.None, Pulse.Core.Games.Live.ValorantLobby.WithMatch(Pulse.Core.Games.Live.Smurf.None, 200, t, 12));
+        // 2.5 K/D (+25), 300 ACS (+15), and a level 25 account playing above its rank (+15).
+        Assert.Equal(55, s.Score);
+        Assert.Equal(3, s.Signs.Count);
+        // The same game on an old account: the match signs only.
+        Assert.Equal(40, Pulse.Core.Games.Live.ValorantLobby.WithMatch(Pulse.Core.Games.Live.Smurf.None, 200, t, 12).Score);
     }
 
     [Fact]

@@ -13,6 +13,10 @@ public sealed record LobbyPlayer(string Puuid, bool Ally, bool Me, string Agent,
     public string Extra { get; init; }
     /// <summary>After a match: stats almost nobody at their rank reaches, in that match (a hint, never proof).</summary>
     public Smurf Unusual { get; init; }
+    /// <summary>After a match: their K/D, headshot % (of hits) and combat score in it. NaN when unknown.</summary>
+    public double MatchKd { get; init; } = double.NaN;
+    public double MatchHs { get; init; } = double.NaN;
+    public double MatchAcs { get; init; } = double.NaN;
 }
 
 /// <summary>How much a player looks like a smurf (0–100) and the signs behind it, in words.</summary>
@@ -56,6 +60,37 @@ public static class ValorantLobby
     static readonly DateTime AscendantAdded = new(2022, 6, 21);   // Episode 5: Ascendant was added and tiers renumbered
 
     public static Lobby Last { get; private set; }
+
+    /// <summary>Players who hid their name (Incognito) in each match you played while Vanta ran, by match id.</summary>
+    static readonly Dictionary<string, HashSet<string>> _hidden = new();
+
+    /// <summary>
+    /// When a match loads: notes who in it chose to hide their name (the game's own player list, nothing else), so that
+    /// after the match those players stay hidden: no name, no rank, no smurf read. Two requests; no ranks are read now.
+    /// </summary>
+    public static async Task NoteHidden()
+    {
+        try
+        {
+            var s = await ValorantMatches.Login();
+            if (s == null || string.IsNullOrEmpty(s.Region)) return;
+            var glz = $"https://glz-{s.Region}-1.{s.Shard}.a.pvp.net";
+            using var me = await ValorantMatches.Get(s, $"{glz}/core-game/v1/players/{s.Puuid}");
+            var matchId = me?.RootElement.Str("MatchID");
+            if (string.IsNullOrEmpty(matchId)) return;
+            using var match = await ValorantMatches.Get(s, $"{glz}/core-game/v1/matches/{matchId}");
+            if (match?.RootElement.Get("Players") is not { ValueKind: JsonValueKind.Array } players) return;
+            var hidden = new HashSet<string>(players.EnumerateArray()
+                .Where(p => p.Get("PlayerIdentity", "Incognito") is { ValueKind: JsonValueKind.True } && p.Str("Subject") != s.Puuid)
+                .Select(p => p.Str("Subject")));
+            lock (_hidden) _hidden[matchId] = hidden;
+        }
+        catch { }
+    }
+
+    /// <summary>Whether Vanta saw this match load (so it knows who hid their name in it).</summary>
+    public static bool KnowsHidden(string matchId) { lock (_hidden) return matchId != null && _hidden.ContainsKey(matchId); }
+    static bool IsHidden(string matchId, string puuid) { lock (_hidden) return matchId != null && _hidden.TryGetValue(matchId, out var h) && h.Contains(puuid); }
 
     public static async Task<Lobby> Load()
     {
@@ -261,6 +296,14 @@ public static class ValorantLobby
         var list = new List<LobbyPlayer>();
         foreach (var p in vm.Players)
         {
+            // Hid their name in this match: kept hidden, nothing about them is looked up. A match Vanta didn't see load
+            // (so it can't know who hid) is treated the same way for everyone but you.
+            if (p.Id != vm.Me && (!KnowsHidden(vm.Id) || IsHidden(vm.Id, p.Id)))
+            {
+                list.Add(new LobbyPlayer(p.Id, p.Team == vm.MyTeam, false, p.Agent.Length > 0 ? p.Agent : ValorantMatches.AgentName(p.AgentId), null, true,
+                    0, 0, 0, 0, "", 0, 0, Smurf.None) { Unusual = Smurf.None });
+                continue;
+            }
             var (tier, rr, peak, peakAct, win, games) = await Mmr(s, p.Id);
             var gains = await RecentGains(s, p.Id);
             bool me = p.Id == vm.Me;
@@ -272,11 +315,24 @@ public static class ValorantLobby
                 win, games, me ? Smurf.None : WithMatch(SmurfSigns(p.Level, tier, peak, win, games, gains), p.Level, t, matchTier))
             {
                 Extra = $"{t.Kills}/{t.Deaths}/{p.Assists} · {t.Acs:0} ACS",
+                MatchKd = t.KdRatio, MatchHs = t.HeadshotPct, MatchAcs = t.Acs,
                 Unusual = me ? Smurf.None : Pulse.Core.Games.Valorant.Tracker.UnusualInMatch(vm, p.Id, matchTier),
             });
             await Task.Delay(120); // gentle on Riot's servers
         }
         return new Lobby(vm.Id, vm.Map, vm.Queue, list);
+    }
+
+    static readonly Dictionary<string, Task<Lobby>> _afterCache = new();
+
+    /// <summary>The after-match lobby, read once per match and kept for this session (the companion and Stats share it).</summary>
+    public static Task<Lobby> AfterMatchOnce(Pulse.Core.Games.Valorant.VMatch vm)
+    {
+        lock (_afterCache)
+        {
+            if (_afterCache.TryGetValue(vm.Id, out var t) && !t.IsFaulted && !(t.IsCompleted && t.Result == null)) return t;
+            return _afterCache[vm.Id] = Task.Run(() => AfterMatch(vm));
+        }
     }
 
     /// <summary>The rank after a player's last competitive match (for players who haven't played ranked this act).</summary>
@@ -352,11 +408,39 @@ public static class ValorantLobby
     /// </summary>
     internal static Smurf WithMatch(Smurf account, int level, Pulse.Core.Games.Valorant.PlayerTotals t, int tier)
     {
-        if (level <= 0 || level > 60 || tier < 3 || t.Rounds < 10) return account;
-        if (!(t.Acs >= 270 || t.KdRatio >= 1.6)) return account;
-        var signs = new List<string>(account.Signs) { Pulse.Ui.Loc.F("New account (level {0}) with {1:0} ACS and a {2:0.00} K/D this match", level, t.Acs, t.KdRatio) };
-        return new Smurf(Math.Min(100, account.Score + 25), signs);
+        if (t.Rounds < 10) return account;
+        int score = 0;
+        var signs = new List<string>(account.Signs);
+        // K/D in the match: 1.0 is even, 1.6+ is carrying, 2.0+ is a different level.
+        if (t.KdRatio >= 2.0) { score += 25; signs.Add(Pulse.Ui.Loc.F("{0:0.00} K/D this match", t.KdRatio)); }
+        else if (t.KdRatio >= 1.6) { score += 15; signs.Add(Pulse.Ui.Loc.F("{0:0.00} K/D this match", t.KdRatio)); }
+        // Headshots against what's normal at their rank (higher ranks hit more heads).
+        int hits = t.Head + t.Body + t.Legs;
+        double usual = ExpectedHeadshots(tier);
+        if (hits >= 30 && !double.IsNaN(t.HeadshotPct))
+        {
+            if (t.HeadshotPct >= usual + 15) { score += 20; signs.Add(Pulse.Ui.Loc.F("{0:0}% headshots this match (about {1:0}% is usual at their rank)", t.HeadshotPct, usual)); }
+            else if (t.HeadshotPct >= usual + 10) { score += 10; signs.Add(Pulse.Ui.Loc.F("{0:0}% headshots this match (about {1:0}% is usual at their rank)", t.HeadshotPct, usual)); }
+        }
+        if (t.Acs >= 300) { score += 15; signs.Add(Pulse.Ui.Loc.F("{0:0} combat score this match", t.Acs)); }
+        else if (t.Acs >= 260) { score += 8; signs.Add(Pulse.Ui.Loc.F("{0:0} combat score this match", t.Acs)); }
+        // A new account playing far above its rank is the clearest sign there is.
+        if (level > 0 && level <= 60 && tier >= 3 && (t.Acs >= 270 || t.KdRatio >= 1.6)) { score += 15; signs.Add(Pulse.Ui.Loc.F("New account (level {0}) playing well above its rank", level)); }
+        int total = account.Score + score;
+        // A single sign on its own is weak (anyone can have one great game): never "likely" from one alone.
+        if (signs.Count <= 1) total = Math.Min(total, 40);
+        return new Smurf(Math.Min(100, total), signs);
     }
+
+    /// <summary>About how many hits land on the head at a rank (Iron–Silver ~18%, rising to ~27% at Immortal and up).</summary>
+    internal static double ExpectedHeadshots(int tier) => tier switch
+    {
+        < 3 => 20,
+        <= 11 => 18,
+        <= 17 => 21,
+        <= 23 => 24,
+        _ => 27,
+    };
 
     /// <summary>Agent names and the list of acts (with start dates) from Riot's content service.</summary>
     /// <summary>When the current act started (UTC), once the content list has been read; null before.</summary>

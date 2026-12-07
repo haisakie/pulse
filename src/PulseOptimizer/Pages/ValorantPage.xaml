@@ -5,7 +5,7 @@
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
         <StackPanel>
             <TextBlock Style="{StaticResource H1}" Text="VALORANT"/>
-            <TextBlock Style="{StaticResource Sub}" Margin="0,4,0,0" Text="Play on a stretched resolution without touching the NVIDIA panel each game, and see your store."/>
+            <TextBlock Style="{StaticResource Sub}" Margin="0,4,0,0" Text="Your stats and form, a coach, your maps and lineups, stretched res and your store. Only your own matches, nothing about other players."/>
             <Grid Margin="0,18,0,0">
                 <Border VerticalAlignment="Bottom" Height="1" Background="{StaticResource BorderBrush}"/>
                 <StackPanel x:Name="Tabs" Orientation="Horizontal"/>
