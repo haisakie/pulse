@@ -300,15 +300,26 @@ public static class CleanSlate
         if (a.IsStoreApp) return DeclutterEngine.RemoveStoreApp(a);
         var cmd = Silent(a.RemoveKey);
         bool quiet = cmd != a.RemoveKey || Regex.IsMatch(cmd ?? "", @"/(VERY)?SILENT|\s/S(\s|$)|/quiet|/qn|--silent", RegexOptions.IgnoreCase);
+        var started = DateTime.Now;
         try
         {
             using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Shell.CmdExe, "/c \"" + cmd + "\"")
             { UseShellExecute = false, CreateNoWindow = true });
             if (a.Wait && p != null)
             {
-                // A quiet uninstall gets 6 minutes; one that may need clicks gets 3, so a question hidden behind another
-                // window can't hold up the whole list. If it's still waiting, it's closed and listed as not removed.
-                if (!p.WaitForExit((int)TimeSpan.FromMinutes(quiet ? 6 : 3).TotalMilliseconds))
+                // While it runs, answer its "Are you sure?" and wizard steps (Yes, Uninstall, Next, Finish…).
+                // A quiet uninstall gets 6 minutes; one that may need clicks gets 3, so a question Vanta can't answer
+                // can't hold up the whole list. If it's still waiting, it's closed and listed as not removed.
+                var limit = TimeSpan.FromMinutes(quiet ? 6 : 3);
+                while (!p.WaitForExit(700) && DateTime.Now - started < limit)
+                    try { UninstallClicker.ClickThrough(a.Name, started); } catch { }
+                // Some uninstallers hand off to a copy of themselves and the first one exits: keep answering for a bit.
+                for (int i = 0; i < 12 && p.HasExited && DeclutterEngine.StillInstalled(a); i++)
+                {
+                    try { UninstallClicker.ClickThrough(a.Name, started); } catch { }
+                    Thread.Sleep(1000);
+                }
+                if (!p.HasExited)
                 {
                     try { p.Kill(entireProcessTree: true); } catch { }
                     if (DeclutterEngine.StillInstalled(a))
@@ -319,7 +330,7 @@ public static class CleanSlate
         }
         catch (Exception ex) { return (false, ex.Message); }
         // Some uninstallers hand off to a copy of themselves and return at once: give them a moment.
-        for (int i = 0; i < 20 && DeclutterEngine.StillInstalled(a); i++) Thread.Sleep(1500);
+        for (int i = 0; i < 20 && DeclutterEngine.StillInstalled(a); i++) { try { UninstallClicker.ClickThrough(a.Name, started); } catch { } Thread.Sleep(1500); }
         if (!a.Wait) return (true, "");
         return DeclutterEngine.StillInstalled(a) ? (false, "Its uninstaller didn't finish. Try it on the Debloat page, where you can click through it.") : (true, "");
     }
