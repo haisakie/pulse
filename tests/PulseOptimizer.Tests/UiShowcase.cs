@@ -89,9 +89,8 @@ public class UiShowcase
 
                 var tour = new[]
                 {
-                    "home", "games", "valorant", "roblox", "clips",
-                    "diagnose", "monitor", "tweaks", "cleanup", "startup", "gpu", "speed", "measure", "report", "fresh", "security", "safety",
-                    "macros", "crosshair", "mouse", "aim", "reaction", "guide", "settings",
+                    "home", "monitor", "lag", "tweaks", "slate", "clips", "games", "valorant",
+                    "diagnose", "cleanup", "gpu", "crosshair", "mouse", "settings",
                 };
                 foreach (var key in tour)
                 {
