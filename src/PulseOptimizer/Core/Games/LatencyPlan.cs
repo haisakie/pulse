@@ -151,6 +151,21 @@ public static class LatencyPlan
                 Title = "Turn on AMD Anti-Lag 2",
                 Detail = $"{g.LatencySetting}. Anti-Lag 2 is built into this game, so it cuts more delay than the driver version.",
             });
+        else if (hw.Gpu == GpuVendor.Nvidia && NvidiaLatency.Fits(g))
+        {
+            // Vanta sets it in the game's own NVIDIA profile, with undo.
+            bool on = NvidiaLatency.IsOn(g.Id);
+            steps.Add(new PlanStep
+            {
+                Id = "ullm", Automatic = on, Done = on,
+                Title = on ? "NVIDIA Low Latency Mode is Ultra for this game" : "Set NVIDIA Low Latency Mode to Ultra for this game",
+                Detail = on
+                    ? "Vanta set it in this game's own NVIDIA profile. Works in DirectX 9 and 11 games; in DirectX 12 and Vulkan games the game decides. Undo puts the profile back exactly."
+                    : $"{g.Name} doesn't have NVIDIA Reflex, so this is NVIDIA's next-best option: the CPU hands each frame to the graphics card just in time instead of queueing it. NVIDIA measured up to 33% less delay when the graphics card is the limit. Works in DirectX 9 and 11 games; DirectX 12 and Vulkan games decide for themselves.",
+                ActionKey = on ? $"nvll-undo:{g.Id}" : $"nvll:{g.Id}",
+                ActionText = on ? "Undo" : "Do it for me",
+            });
+        }
         else if (hw.Gpu == GpuVendor.Nvidia)
             steps.Add(new PlanStep
             {

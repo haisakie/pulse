@@ -21,6 +21,8 @@ public class LagFinding
     public ModeInfo BestMode { get; init; }
     /// <summary>Turns on Game boost (high performance power plan while a game runs).</summary>
     public bool GameBoost { get; init; }
+    /// <summary>Installed games without Reflex that get NVIDIA Low Latency Mode Ultra in their own profile.</summary>
+    public List<KnownGame> NvidiaGames { get; init; }
 }
 
 /// <summary>
@@ -93,6 +95,25 @@ public static class LagCheck
             "Windows can put USB ports to sleep to save power, which can make a mouse or keyboard miss inputs after being idle.");
         Add("net-adapter-power", "Network card power saving is off", "Network card power saving is on",
             "Power saving on the network card can add lag spikes in online games.");
+
+        // NVIDIA Low Latency Mode (Ultra) for installed games that have no Reflex, in each game's own profile.
+        try
+        {
+            if (Pulse.Core.Roblox.NvidiaProfile.Available)
+            {
+                var games = LatencyPlan.GamesAsync().GetAwaiter().GetResult()
+                    .Where(g => g.Installed && NvidiaLatency.Fits(g.Game)).Select(g => g.Game).ToList();
+                var todo = games.Where(g => !NvidiaLatency.IsOn(g.Id)).ToList();
+                if (games.Count > 0)
+                    list.Add(todo.Count == 0
+                        ? new LagFinding { Id = "nvll", State = LagState.Good, Title = "NVIDIA Low Latency Mode is Ultra for your games without Reflex",
+                            Detail = string.Join(", ", games.Select(g => g.Name)) + ". Set in each game's own NVIDIA profile; undo it from the game's page in Games." }
+                        : new LagFinding { Id = "nvll", State = LagState.Fix, NvidiaGames = todo, FixText = "Set to Ultra",
+                            Title = $"NVIDIA Low Latency Mode is off for {todo.Count} game{(todo.Count == 1 ? "" : "s")} without Reflex",
+                            Detail = $"{string.Join(", ", todo.Select(g => g.Name))}. Without Reflex, this is NVIDIA's next-best way to cut delay: frames go to the graphics card just in time instead of waiting in a queue. NVIDIA measured up to 33% less delay when the graphics card is the limit. Only these games' own NVIDIA profiles change, and DirectX 12 and Vulkan games decide for themselves." });
+            }
+        }
+        catch { }
 
         // 3. Power plan while a game runs.
         var gs = TweakEngine.State.GameSession ??= new GameSessionSettings();

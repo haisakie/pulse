@@ -166,6 +166,18 @@ public sealed class LagPage : UserControl, IPage
             W.Toast(Loc.T("Game boost is on. It switches on by itself when a game starts."));
             return;
         }
+        if (f.NvidiaGames is { Count: > 0 } games)
+        {
+            var failed = new List<string>();
+            await Task.Run(() =>
+            {
+                foreach (var g in games)
+                    try { Core.Games.NvidiaLatency.Apply(g); } catch { failed.Add(g.Name); }
+            });
+            if (failed.Count > 0) await W.Alert(Loc.T("NVIDIA's driver didn't take every change"), string.Join(", ", failed));
+            else W.Toast(Loc.T("Low Latency Mode is Ultra for your games without Reflex"));
+            return;
+        }
         if (f.Tweak != null) await TweakRunner.Set(f.Tweak, true);
     }
 

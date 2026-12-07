@@ -81,6 +81,8 @@ public class AppState
     public List<DateTime> UsbDropouts { get; set; } = new();
     /// <summary>Game id → checklist step ids the user ticked on the Games page.</summary>
     public Dictionary<string, List<string>> GameChecklist { get; set; } = new();
+    /// <summary>Game id → what Vanta changed in its NVIDIA profiles (Low Latency Mode Ultra), for undo.</summary>
+    public Dictionary<string, List<Pulse.Core.Games.NvGameBackup>> NvidiaLatency { get; set; } = new();
     /// <summary>Game id → latency checks, newest first.</summary>
     public Dictionary<string, List<LatencyCheck>> GameLatency { get; set; } = new();
     /// <summary>Keep it fresh: the "good as new" snapshot and the latest checks.</summary>
