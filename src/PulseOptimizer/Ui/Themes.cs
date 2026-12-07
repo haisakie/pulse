@@ -1,0 +1,87 @@
+using System.Windows;
+using System.Windows.Media;
+
+namespace Pulse.Ui;
+
+/// <summary>A colour theme: the accent pair (buttons, selected tabs, charts) and the three lights behind the glass.</summary>
+public sealed record ThemeDef(string Id, string Name, Color A, Color B, Color Glow1, Color Glow2, Color Glow3);
+
+/// <summary>
+/// Colour themes. The app's accent brushes are shared instances, so changing their colours repaints every page at
+/// once, no restart. <see cref="Prepare"/> swaps them for editable copies before any window is built.
+/// </summary>
+public static class Themes
+{
+    static Color C(string hex) => (Color)ColorConverter.ConvertFromString(hex);
+
+    public static readonly ThemeDef[] All =
+    {
+        new("midnight", "Midnight", C("#7C6CFF"), C("#A35BFF"), C("#7B3CFF"), C("#2E3BFF"), C("#00B8D4")),
+        new("ocean", "Ocean", C("#2F9BFF"), C("#18C6C9"), C("#1F5BFF"), C("#0E8FB0"), C("#22D3A6")),
+        new("sunset", "Sunset", C("#FF6A4D"), C("#FF4F9A"), C("#FF5C3A"), C("#C2307A"), C("#FFB03B")),
+        new("emerald", "Emerald", C("#22C38E"), C("#16B3C6"), C("#0FA36B"), C("#0E7C8C"), C("#7BD94A")),
+        new("crimson", "Crimson", C("#FF3B5C"), C("#C2185B"), C("#E0203F"), C("#7A0F3A"), C("#FF7A45")),
+        new("graphite", "Graphite", C("#C9CEDA"), C("#8B93A7"), C("#3A4458"), C("#262C3A"), C("#5A6478")),
+    };
+
+    public static ThemeDef Current { get; private set; } = All[0];
+    public static event Action Changed;
+
+    static readonly string[] Keys = { "AccentBrush", "AccentSoftBrush", "AccentLineBrush", "AccentGradient", "AccentGradientV", "PrimaryFill", "NavSelectedFill", "HeroFill", "HeroEdge" };
+
+    /// <summary>Makes the shared accent brushes editable (XAML's are frozen). Call once, before the first window.</summary>
+    public static void Prepare()
+    {
+        var r = Application.Current.Resources;
+        foreach (var k in Keys)
+        {
+            try { if (r[k] is Brush b && b.IsFrozen) r[k] = b.Clone(); } catch { }
+        }
+    }
+
+    static Color Alpha(Color c, byte a) => Color.FromArgb(a, c.R, c.G, c.B);
+    static Color Mix(Color a, Color b) => Color.FromRgb((byte)((a.R + b.R) / 2), (byte)((a.G + b.G) / 2), (byte)((a.B + b.B) / 2));
+    static Color Lighter(Color c) => Color.FromRgb((byte)(c.R + (255 - c.R) * 0.25), (byte)(c.G + (255 - c.G) * 0.25), (byte)(c.B + (255 - c.B) * 0.25));
+
+    static void Solid(ResourceDictionary r, string key, Color c)
+    {
+        if (r[key] is SolidColorBrush s)
+        {
+            if (s.IsFrozen) r[key] = new SolidColorBrush(c);
+            else s.Color = c;
+        }
+    }
+
+    static void Stops(ResourceDictionary r, string key, params Color[] colors)
+    {
+        if (r[key] is not GradientBrush g) return;
+        if (g.IsFrozen) { g = g.Clone(); r[key] = g; }
+        for (int i = 0; i < g.GradientStops.Count && i < colors.Length; i++) g.GradientStops[i].Color = colors[i];
+    }
+
+    /// <summary>Switches to a theme by id (unknown ids fall back to Midnight).</summary>
+    public static void Apply(string id)
+    {
+        var t = All.FirstOrDefault(x => x.Id == id) ?? All[0];
+        Current = t;
+        var r = Application.Current?.Resources;
+        if (r == null) return;
+        try
+        {
+            Solid(r, "AccentBrush", t.A);
+            Solid(r, "AccentSoftBrush", Alpha(t.A, 0x2E));
+            Solid(r, "AccentLineBrush", Alpha(t.A, 0x66));
+            Stops(r, "AccentGradient", t.A, Mix(t.A, t.B), t.B);
+            Stops(r, "AccentGradientV", t.A, t.B);
+            Stops(r, "PrimaryFill", t.A, t.B);
+            Stops(r, "NavSelectedFill", Alpha(t.A, 0x40), Alpha(t.B, 0x26));
+            Stops(r, "HeroFill", Alpha(t.A, 0x33), Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF), Color.FromArgb(0x0B, 0xFF, 0xFF, 0xFF));
+            Stops(r, "HeroEdge", Alpha(Lighter(t.A), 0xAA), Color.FromArgb(0x30, 0xFF, 0xFF, 0xFF), Color.FromArgb(0x12, 0xFF, 0xFF, 0xFF));
+        }
+        catch { }
+        Changed?.Invoke();
+    }
+
+    /// <summary>The accent as a top-to-bottom gradient, for bars and rings drawn in code.</summary>
+    public static Brush Gradient(double angle = 90) => new LinearGradientBrush(Current.B, Current.A, angle);
+}

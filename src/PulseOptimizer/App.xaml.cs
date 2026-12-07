@@ -111,6 +111,8 @@ public partial class App : Application
 
         try { Ui.Loc.Init(Core.TweakEngine.State.Settings.Language); } catch { }
         Core.TweakEngine.Migrate();
+        // Colour theme first, so every page is built in it.
+        try { Ui.Themes.Prepare(); Ui.Themes.Apply(Core.TweakEngine.State.Settings.Theme); } catch { }
         var window = new Pulse.MainWindow();
         Ui.TrayIcon.OpenRequested += window.ShowFromTray;
         Ui.TrayIcon.QuitRequested += window.QuitApp;

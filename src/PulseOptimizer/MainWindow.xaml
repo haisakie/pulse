@@ -15,7 +15,7 @@
     <Grid x:Name="Root" RenderTransformOrigin="0.5,0.5">
         <Grid.RenderTransform><ScaleTransform x:Name="RootScale" ScaleX="1" ScaleY="1"/></Grid.RenderTransform>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition x:Name="SideColumn" Width="236"/>
+            <ColumnDefinition x:Name="SideColumn" Width="208"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
@@ -26,22 +26,27 @@
 
         <!-- ═════════ Glass backdrop: soft colour light behind the frosted panels (gradients only, no live blur) ═════════ -->
         <Grid x:Name="Backdrop" Grid.RowSpan="3" Grid.ColumnSpan="2" IsHitTestVisible="False" ClipToBounds="True">
-            <Ellipse Width="1400" Height="1400" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-520,-760">
+            <Ellipse x:Name="Glow2" Width="1400" Height="1400" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-520,-760">
+                <Ellipse.RenderTransform><TranslateTransform/></Ellipse.RenderTransform>
                 <Ellipse.Fill><RadialGradientBrush><GradientStop Color="#702E3BFF" Offset="0"/><GradientStop Color="#302E3BFF" Offset="0.45"/><GradientStop Color="#002E3BFF" Offset="1"/></RadialGradientBrush></Ellipse.Fill>
             </Ellipse>
-            <Ellipse Width="1100" Height="1100" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-420,-520,0,0">
+            <Ellipse x:Name="Glow1" Width="1100" Height="1100" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-420,-520,0,0">
+                <Ellipse.RenderTransform><TranslateTransform/></Ellipse.RenderTransform>
                 <Ellipse.Fill><RadialGradientBrush><GradientStop Color="#707B3CFF" Offset="0"/><GradientStop Color="#287B3CFF" Offset="0.5"/><GradientStop Color="#007B3CFF" Offset="1"/></RadialGradientBrush></Ellipse.Fill>
             </Ellipse>
-            <Ellipse Width="900" Height="900" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="300,260,0,0">
+            <Ellipse x:Name="Glow3" Width="900" Height="900" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="300,260,0,0">
+                <Ellipse.RenderTransform><TranslateTransform/></Ellipse.RenderTransform>
                 <Ellipse.Fill><RadialGradientBrush><GradientStop Color="#2800B8D4" Offset="0"/><GradientStop Color="#0000B8D4" Offset="1"/></RadialGradientBrush></Ellipse.Fill>
             </Ellipse>
         </Grid>
 
         <!-- ═════════ Glass sidebar: the five sections, and game mode and settings at the bottom ═════════ -->
-        <Border x:Name="SideBar" Grid.Row="1" Grid.RowSpan="2" Grid.Column="0" Margin="18,0,8,18" CornerRadius="28" Padding="12,14,12,14"
+        <Border x:Name="SideBar" Grid.Row="1" Grid.RowSpan="2" Grid.Column="0" Margin="18,0,8,18" CornerRadius="24" Padding="10,10,10,12" VerticalAlignment="Top"
                 Background="{StaticResource SidebarFill}" BorderBrush="{StaticResource EdgeBrush}" BorderThickness="1">
-            <DockPanel LastChildFill="False">
-                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Center">
+            <StackPanel>
+                <StackPanel x:Name="SectionTabs" Orientation="Vertical"/>
+                <Border Height="1" Margin="8,10,8,12" Background="#18FFFFFF"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                     <Button Style="{StaticResource SideRoundButton}" Click="SearchButton_Click" ToolTip="Search (Ctrl+K)" Margin="0,0,10,0">
                         <TextBlock Text="&#xE721;" Style="{StaticResource IconText}" FontSize="14"/>
                     </Button>
@@ -49,8 +54,7 @@
                         <TextBlock Text="&#xE713;" Style="{StaticResource IconText}" FontSize="15"/>
                     </Button>
                 </StackPanel>
-                <StackPanel x:Name="SectionTabs" DockPanel.Dock="Top" Orientation="Vertical"/>
-            </DockPanel>
+            </StackPanel>
         </Border>
 
         <!-- ═════════ Sidebar: logo, search and every page, grouped by section; a soft pill slides to the open page ═════════ -->
@@ -102,7 +106,6 @@
                             <RadioButton Style="{StaticResource NavButton}" Tag="macros" ui:Icon.Glyph="&#xE765;" ui:Icon.Path="M13 3 L5 13.5 H11.5 L10.5 21 L19 10.5 H12.5 Z" Content="Macros" Checked="Nav_Checked" Click="Nav_Click"/>
                             <RadioButton Style="{StaticResource NavButton}" Tag="crosshair" ui:Icon.Glyph="&#xE1D9;" ui:Icon.Path="M12 5 A7 7 0 1 1 11.99 5 M12 2.5 V7.5 M12 16.5 V21.5 M2.5 12 H7.5 M16.5 12 H21.5 M12 12 h0.01" Content="Crosshair" Checked="Nav_Checked" Click="Nav_Click"/>
                             <RadioButton Style="{StaticResource NavButton}" Tag="mouse" ui:Icon.Glyph="&#xE962;" ui:Icon.Path="M12 3 C8.1 3 6 5.6 6 9 V15 C6 18.4 8.6 21 12 21 C15.4 21 18 18.4 18 15 V9 C18 5.6 15.9 3 12 3 Z M12 3 V9.5 M6 9.5 H18" Content="Mouse" Checked="Nav_Checked" Click="Nav_Click"/>
-                            <RadioButton Style="{StaticResource NavButton}" Tag="aim" ui:Icon.Glyph="&#xE7B3;" ui:Icon.Path="M12 4 A8 8 0 1 1 11.99 4 M12 8.5 A3.5 3.5 0 1 1 11.99 8.5 M12 2 V6 M12 18 V22 M2 12 H6 M18 12 H22" Content="Aim training" Checked="Nav_Checked" Click="Nav_Click"/>
                             <RadioButton Style="{StaticResource NavButton}" Tag="reaction" ui:Icon.Glyph="&#xE916;" ui:Icon.Path="M12 6.5 A7 7 0 1 1 11.99 6.5 M12 13.5 L14.8 10.7 M9.5 3 H14.5 M12 3 V6.5" Content="Reaction trainer" Checked="Nav_Checked" Click="Nav_Click"/>
                             <RadioButton Style="{StaticResource NavButton}" Tag="guide" ui:Icon.Glyph="&#xE82D;" ui:Icon.Path="M3.5 5 H9.5 A2.5 2.5 0 0 1 12 7.5 V20 A2 2 0 0 0 10 18 H3.5 Z M20.5 5 H14.5 A2.5 2.5 0 0 0 12 7.5 V20 A2 2 0 0 1 14 18 H20.5 Z" Content="PC guide" Checked="Nav_Checked" Click="Nav_Click"/>
                             <TextBlock Style="{StaticResource NavHeader}" Text="SETTINGS"/>

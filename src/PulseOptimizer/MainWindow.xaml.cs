@@ -79,6 +79,9 @@ public partial class MainWindow : Window
         InitializeComponent();
         Instance = this;
         BuildSections();
+        ApplyBackdrop();
+        Ui.Themes.Changed += ApplyBackdrop;
+        Loaded += (_, _) => Drift(true);
         Loaded += (_, _) => LogoPulse(true, intro: true);
         LangLabel.Text = Ui.Loc.Current == "pt-BR" ? "PT" : Ui.Loc.Current.ToUpperInvariant();
         Loaded += OnLoaded;
@@ -820,10 +823,54 @@ public partial class MainWindow : Window
         Navigate("home");
     }
 
+    /// <summary>Colours the light behind the glass in the theme's three glow colours.</summary>
+    void ApplyBackdrop()
+    {
+        var t = Ui.Themes.Current;
+        void Set(System.Windows.Shapes.Ellipse e, Color c, byte a0, byte a1)
+        {
+            if (e.Fill is not RadialGradientBrush g || g.GradientStops.Count < 2) return;
+            if (g.IsFrozen) { g = g.Clone(); e.Fill = g; }
+            g.GradientStops[0].Color = Color.FromArgb(a0, c.R, c.G, c.B);
+            g.GradientStops[1].Color = Color.FromArgb(a1, c.R, c.G, c.B);
+            if (g.GradientStops.Count > 2) g.GradientStops[2].Color = Color.FromArgb(0, c.R, c.G, c.B);
+        }
+        Set(Glow1, t.Glow1, 0x70, 0x28);
+        Set(Glow2, t.Glow2, 0x70, 0x30);
+        Set(Glow3, t.Glow3, 0x28, 0x00);
+    }
+
+    /// <summary>
+    /// The light behind the glass drifts very slowly (at a low frame rate, so it costs next to nothing). It stops while
+    /// a game runs or Vanta is hidden.
+    /// </summary>
+    void Drift(bool on)
+    {
+        var glows = new[] { (Glow1, 140.0, 90.0, 47), (Glow2, -160.0, -110.0, 61), (Glow3, 120.0, -90.0, 53) };
+        foreach (var (e, dx, dy, secs) in glows)
+        {
+            if (e.RenderTransform is not TranslateTransform t) continue;
+            if (!on || !Ui.Motion.Enabled)
+            {
+                t.BeginAnimation(TranslateTransform.XProperty, null);
+                t.BeginAnimation(TranslateTransform.YProperty, null);
+                continue;
+            }
+            var ease = new SineEase { EasingMode = EasingMode.EaseInOut };
+            var ax = new DoubleAnimation(0, dx, TimeSpan.FromSeconds(secs)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = ease };
+            var ay = new DoubleAnimation(0, dy, TimeSpan.FromSeconds(secs * 0.8)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = ease };
+            Timeline.SetDesiredFrameRate(ax, 20);
+            Timeline.SetDesiredFrameRate(ay, 20);
+            t.BeginAnimation(TranslateTransform.XProperty, ax);
+            t.BeginAnimation(TranslateTransform.YProperty, ay);
+        }
+    }
+
     void GoLean(bool dropScreens)
     {
         if (_lean) return;
         _lean = true;
+        Drift(false);
         LogoPulse(false);
         LiveStats.Updated -= UpdateMini;
         LiveStats.Stop();
@@ -913,6 +960,7 @@ public partial class MainWindow : Window
         if (!_lean) return;
         _lean = false;
         LogoPulse(true);
+        Drift(true);
         _leanTrim?.Stop();
         LiveStats.Updated += UpdateMini;
         LiveStats.Start();

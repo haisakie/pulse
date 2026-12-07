@@ -95,6 +95,35 @@ public partial class SettingsPage : UserControl, IPage
         }
         Root.Children.Add(Section("Language", langs));
 
+        // Colour themes: switch instantly, every page at once.
+        var themes = new WrapPanel { Margin = new Thickness(0, 12, 0, 8) };
+        foreach (var t in Themes.All)
+        {
+            var sel = t.Id == Themes.Current.Id;
+            var tile = new Border
+            {
+                Width = 120, Height = 84, CornerRadius = new CornerRadius(16), Margin = new Thickness(0, 0, 10, 10), Cursor = System.Windows.Input.Cursors.Hand,
+                BorderThickness = new Thickness(sel ? 2 : 1), BorderBrush = sel ? new SolidColorBrush(t.A) : Res("EdgeBrush"),
+                Background = new LinearGradientBrush(Color.FromArgb(0xCC, t.Glow1.R, t.Glow1.G, t.Glow1.B), Color.FromArgb(0x66, t.Glow2.R, t.Glow2.G, t.Glow2.B), 45),
+                ToolTip = Loc.T(t.Name),
+            };
+            var inner = new Grid();
+            inner.Children.Add(new Border { Width = 34, Height = 12, CornerRadius = new CornerRadius(6), Margin = new Thickness(12, 12, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Background = new LinearGradientBrush(t.A, t.B, 0) });
+            inner.Children.Add(new TextBlock { Text = Loc.T(t.Name), FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, Margin = new Thickness(12, 0, 0, 10), VerticalAlignment = VerticalAlignment.Bottom });
+            tile.Child = inner;
+            System.Windows.Automation.AutomationProperties.SetName(tile, Loc.T(t.Name));
+            var id = t.Id;
+            tile.MouseLeftButtonUp += (_, _) =>
+            {
+                TweakEngine.State.Settings.Theme = id;
+                TweakEngine.Save();
+                Themes.Apply(id);
+                Build();
+            };
+            themes.Children.Add(tile);
+        }
+        Root.Children.Add(Section("Theme", themes));
+
         var setup = new Button { Style = (Style)FindResource("GhostButton"), Content = Loc.T("Run setup again"), HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(14, 6, 14, 6), Margin = new Thickness(0, 12, 0, 10) };
         setup.Click += (_, _) => MainWindow.Instance.ShowSetup();
         Root.Children.Add(Section("Setup",
