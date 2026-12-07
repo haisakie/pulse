@@ -188,3 +188,32 @@ public class NameServiceTests
         Assert.Empty(Pulse.Core.Games.Live.ValorantLobby.ReadNames("not json"));
     }
 }
+
+public class SmurfMatchSignsTests
+{
+    static Pulse.Core.Games.Valorant.PlayerTotals T(int kills, int deaths, int score, int head, int body, int rounds = 20) =>
+        new() { Kills = kills, Deaths = deaths, Score = score, Head = head, Body = body, Rounds = rounds };
+
+    [Fact]
+    public void Kd_headshots_and_win_rate_together_say_likely()
+    {
+        var account = Pulse.Core.Games.Live.ValorantLobby.SmurfSigns(level: 200, tier: 9, peak: 9, winPercent: 78, games: 20, gains: new int[0]);
+        var s = Pulse.Core.Games.Live.ValorantLobby.WithMatch(account, 200, T(30, 12, 6200, 40, 60), tier: 9);
+        Assert.True(s.Score >= 60, $"score {s.Score}");
+        Assert.True(s.Signs.Count >= 3);
+    }
+
+    [Fact]
+    public void One_great_game_alone_is_never_likely()
+    {
+        var s = Pulse.Core.Games.Live.ValorantLobby.WithMatch(Pulse.Core.Games.Live.Smurf.None, 200, T(28, 13, 4800, 10, 90), tier: 15);
+        Assert.True(s.Score <= 40);
+    }
+
+    [Fact]
+    public void An_even_game_adds_nothing()
+    {
+        var s = Pulse.Core.Games.Live.ValorantLobby.WithMatch(Pulse.Core.Games.Live.Smurf.None, 150, T(15, 15, 4000, 20, 80), tier: 12);
+        Assert.Equal(0, s.Score);
+    }
+}

@@ -6899,5 +6899,10 @@
  "Reading ranks…": "Leyendo rangos…",
  "Couldn't read ranks: open VALORANT or the Riot Client, then look again.": "No se pudieron leer los rangos: abre VALORANT o el cliente de Riot y vuelve a mirar.",
  "Hid their name: not looked up": "Ocultó su nombre: no se consulta",
- "smurf chance": "probabilidad de smurf"
+ "smurf chance": "probabilidad de smurf",
+ "{0:0.00} K/D this match": "{0:0.00} K/D en esta partida",
+ "{0:0}% headshots this match (about {1:0}% is usual at their rank)": "{0:0}% de disparos a la cabeza en esta partida (lo normal en su rango es {1:0}%)",
+ "{0:0} combat score this match": "{0:0} de puntuación de combate en esta partida",
+ "New account (level {0}) playing well above its rank": "Cuenta nueva (nivel {0}) jugando muy por encima de su rango",
+ "Won ({0})": "Ganadas ({0})"
 }

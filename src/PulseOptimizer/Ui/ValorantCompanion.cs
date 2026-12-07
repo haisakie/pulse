@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -232,6 +233,8 @@ public static class ValorantCompanion
 
     static FrameworkElement EnemyRow(LobbyPlayer p)
     {
+        var sp = new StackPanel();
+        // Agent, ranks, and the smurf chance on the right.
         var g = new Grid();
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(36) });
         g.ColumnDefinitions.Add(new ColumnDefinition());
@@ -242,48 +245,40 @@ public static class ValorantCompanion
         string ranks = p.Hidden ? Loc.T("Hid their name: not looked up")
             : (p.Tier >= 3 ? ValorantMatches.RankName(p.Tier) : Loc.T("Unranked")) + "  ·  " + Loc.F("peak {0}", p.PeakTier >= 3 ? ValorantMatches.RankName(p.PeakTier) + (p.PeakAct.Length > 0 ? $" ({p.PeakAct})" : "") : "–");
         words.Children.Add(new TextBlock { Text = ranks, FontSize = 12, Foreground = Res("TextDimBrush"), TextWrapping = TextWrapping.Wrap });
-        if (!string.IsNullOrEmpty(p.Extra)) words.Children.Add(new TextBlock { Text = p.Extra, FontSize = 11.5, Foreground = Res("TextFaintBrush") });
         Grid.SetColumn(words, 1); g.Children.Add(words);
-        if (!p.Hidden)
+        sp.Children.Add(g);
+        if (p.Hidden) return new Border { BorderBrush = Res("BorderBrush"), BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(0, 8, 0, 8), Child = sp };
+
+        int score = p.Smurf.Score;
+        var chance = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right };
+        chance.Children.Add(new TextBlock
         {
-            int score = p.Smurf.Score;
-            var chance = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right };
-            chance.Children.Add(new TextBlock
-            {
-                Text = $"{score}%", FontSize = 16, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Right,
-                Foreground = Res(score >= 60 ? "BadBrush" : score >= 35 ? "WarnBrush" : "TextBrush"),
-            });
-            chance.Children.Add(new TextBlock { Text = Loc.T("smurf chance"), FontSize = 10.5, Foreground = Res("TextFaintBrush"), HorizontalAlignment = HorizontalAlignment.Right });
-            g.ToolTip = p.Smurf.Signs.Count > 0 ? string.Join("\n", p.Smurf.Signs) : Loc.T("Nothing unusual about this account");
-            Grid.SetColumn(chance, 2); g.Children.Add(chance);
-        }
-        return new Border { BorderBrush = Res("BorderBrush"), BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(0, 8, 0, 8), Child = g };
+            Text = $"{score}%", FontSize = 18, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Right,
+            Foreground = Res(score >= 60 ? "BadBrush" : score >= 35 ? "WarnBrush" : "TextBrush"),
+        });
+        chance.Children.Add(new TextBlock { Text = Loc.T("smurf chance"), FontSize = 10.5, Foreground = Res("TextFaintBrush"), HorizontalAlignment = HorizontalAlignment.Right });
+        Grid.SetColumn(chance, 2); g.Children.Add(chance);
+
+        // The big indicators: K/D and headshots this match, win rate this act, combat score. Amber when it's a smurf sign.
+        double usualHs = ValorantLobby.ExpectedHeadshots(p.Tier);
+        var stats = new UniformGrid { Columns = 4, Margin = new Thickness(36, 8, 0, 0) };
+        stats.Children.Add(Stat(double.IsNaN(p.MatchKd) ? "–" : p.MatchKd.ToString("0.00", System.Globalization.CultureInfo.CurrentCulture), Loc.T("K/D"), p.MatchKd >= 1.6));
+        stats.Children.Add(Stat(double.IsNaN(p.MatchHs) ? "–" : $"{p.MatchHs:0}%", Loc.T("Headshots"), p.MatchHs >= usualHs + 10));
+        stats.Children.Add(Stat(p.Games > 0 ? $"{p.WinPercent}%" : "–", p.Games > 0 ? Loc.F("Won ({0})", p.Games) : Loc.T("Won"), p.Games >= 10 && p.WinPercent >= 65));
+        stats.Children.Add(Stat(double.IsNaN(p.MatchAcs) ? "–" : $"{p.MatchAcs:0}", Loc.T("ACS"), p.MatchAcs >= 260));
+        sp.Children.Add(stats);
+        if (p.Smurf.Signs.Count > 0)
+            sp.Children.Add(new TextBlock { Text = string.Join(" · ", p.Smurf.Signs), FontSize = 11.5, Foreground = Res("TextFaintBrush"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(36, 6, 0, 0) });
+        return new Border { BorderBrush = Res("BorderBrush"), BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(0, 10, 0, 10), Child = sp };
     }
 
-    static FrameworkElement RoundStrip(VMatch m)
+    /// <summary>One big number with its label; amber when it's one of the smurf signs.</summary>
+    static FrameworkElement Stat(string value, string label, bool flag)
     {
-        var wrap = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
-        var team = m.MyTeam;
-        foreach (var r in m.Rounds.Where(r => r.Result != "Surrendered"))
-        {
-            bool won = r.Winner == team;
-            int kills = m.Kills.Count(k => k.Round == r.N && k.Killer == m.Me);
-            bool died = m.Kills.Any(k => k.Round == r.N && k.Victim == m.Me);
-            var sq = new Border
-            {
-                Width = 26, Height = 26, CornerRadius = new CornerRadius(4), Margin = new Thickness(0, 0, 4, 4),
-                Background = won ? Res("AccentBrush") : Brushes.Transparent, BorderThickness = new Thickness(1.2),
-                BorderBrush = won ? Res("AccentBrush") : Res("BorderBrush"),
-                ToolTip = Loc.F("Round {0}: {1} · {2} kills{3}", r.N + 1, won ? Loc.T("won") : Loc.T("lost"), kills, died ? " · " + Loc.T("you died") : ""),
-                Child = new TextBlock
-                {
-                    Text = kills > 0 ? kills.ToString() : "", FontSize = 11.5, FontWeight = FontWeights.Bold,
-                    Foreground = won ? Brushes.White : Res("TextBrush"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-                },
-            };
-            wrap.Children.Add(sq);
-        }
-        return wrap;
+        var sp = new StackPanel();
+        sp.Children.Add(new TextBlock { Text = value, FontFamily = (FontFamily)Application.Current.FindResource("DisplayFont"), FontSize = 18, FontWeight = FontWeights.Bold, Foreground = Res(flag ? "WarnBrush" : "TextBrush") });
+        sp.Children.Add(new TextBlock { Text = label, FontSize = 10.5, Foreground = Res("TextFaintBrush") });
+        return sp;
     }
 
     // ───────── Pieces ─────────
