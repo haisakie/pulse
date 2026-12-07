@@ -195,6 +195,7 @@ public static class CleanSlate
         var file = Path.GetFileName(exe ?? "");
         if (Regex.IsMatch(file, @"^unins\d{3}\.exe$", RegexOptions.IgnoreCase)) return cmd + " /VERYSILENT /SUPPRESSMSGBOXES /NORESTART";
         if (Regex.IsMatch(file, @"^(uninst(all)?|uninstaller)\.exe$", RegexOptions.IgnoreCase)) return cmd + " /S";
+        if (Regex.IsMatch(file, @"^oalinst\.exe$", RegexOptions.IgnoreCase)) return cmd + " /s";
         return cmd;
     }
 
@@ -298,11 +299,22 @@ public static class CleanSlate
         if (a.Leftover) return DeclutterEngine.RemoveLeftover(a);
         if (a.IsStoreApp) return DeclutterEngine.RemoveStoreApp(a);
         var cmd = Silent(a.RemoveKey);
+        bool quiet = cmd != a.RemoveKey || Regex.IsMatch(cmd ?? "", @"/(VERY)?SILENT|\s/S(\s|$)|/quiet|/qn|--silent", RegexOptions.IgnoreCase);
         try
         {
             using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Shell.CmdExe, "/c \"" + cmd + "\"")
             { UseShellExecute = false, CreateNoWindow = true });
-            if (a.Wait) p?.WaitForExit((int)TimeSpan.FromMinutes(20).TotalMilliseconds);
+            if (a.Wait && p != null)
+            {
+                // A quiet uninstall gets 6 minutes; one that may need clicks gets 3, so a question hidden behind another
+                // window can't hold up the whole list. If it's still waiting, it's closed and listed as not removed.
+                if (!p.WaitForExit((int)TimeSpan.FromMinutes(quiet ? 6 : 3).TotalMilliseconds))
+                {
+                    try { p.Kill(entireProcessTree: true); } catch { }
+                    if (DeclutterEngine.StillInstalled(a))
+                        return (false, "Its uninstaller waited for an answer, so Vanta skipped it. Remove it from the Debloat page, where you can click through it.");
+                }
+            }
             else Thread.Sleep(3000);
         }
         catch (Exception ex) { return (false, ex.Message); }
