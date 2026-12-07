@@ -17,7 +17,7 @@ public class UiShots
     readonly ITestOutputHelper _out;
     public UiShots(ITestOutputHelper o) => _out = o;
 
-    static void Pump(int ms)
+    internal static void Pump(int ms)
     {
         var end = DateTime.UtcNow.AddMilliseconds(ms);
         while (DateTime.UtcNow < end)
@@ -53,7 +53,7 @@ public class UiShots
     }
 
     /// <summary>Ten short clips from FFmpeg's test pictures, named like real ones, in a folder Clips is pointed at.</summary>
-    static string SeedClips(string ffmpeg, List<string> log)
+    internal static string SeedClips(string ffmpeg, List<string> log)
     {
         var ffDir = Pulse.Core.Clips.Ffmpeg.Dir;
         Directory.CreateDirectory(ffDir);
