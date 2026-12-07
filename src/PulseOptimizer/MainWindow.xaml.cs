@@ -742,18 +742,67 @@ public partial class MainWindow : Window
             return;
         }
         double start = 0;
-        if (intro)
+        if (intro && Ui.Motion.Enabled)
         {
-            // In: the mark grows into place with a soft overshoot while its glow flares and settles.
-            var back = new System.Windows.Media.Animation.BackEase { Amplitude = 0.35, EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
-            Scale(LogoScale, new System.Windows.Media.Animation.DoubleAnimation(0.6, 1, TimeSpan.FromMilliseconds(900)) { EasingFunction = back });
-            LogoMark.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(500)));
-            LogoGlowImage.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(800)) { EasingFunction = ease });
+            // In: the mark turns up into place from a little smaller with a soft overshoot, a glint crosses it as it
+            // lands, then "Vanta" rises out from under its clip. Plays once; nothing loops afterwards.
+            var back = new System.Windows.Media.Animation.BackEase { Amplitude = 0.45, EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
+            Scale(LogoScale, Ui.Motion.FromTo(0.5, 1, 820, back, 120));
+            LogoTurn.BeginAnimation(RotateTransform.AngleProperty, Ui.Motion.FromTo(-90, 0, 900, back, 120));
+            LogoMark.Opacity = 0;
+            LogoMark.BeginAnimation(OpacityProperty, Ui.Motion.FromTo(0, 1, 360, Ui.Motion.Out, 120));
+            LogoGlint(760);
+            WordMark.Opacity = 0;
+            WordMark.BeginAnimation(OpacityProperty, Ui.Motion.FromTo(0, 1, 380, Ui.Motion.Out, 520));
+            WordMarkT.BeginAnimation(TranslateTransform.YProperty, Ui.Motion.FromTo(20, 0, 620, new System.Windows.Media.Animation.QuinticEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut }, 520));
             start = 0.9;
         }
         // The redesign keeps the mark still after its entrance: no breathing glow (it read as decoration, and a
         // still logo costs nothing at all).
         _ = start; _ = (Func<double, double, double, System.Windows.Media.Animation.DoubleAnimation>)Breathe;
+    }
+
+    /// <summary>A band of light sweeps across the V (masked to its shape), after <paramref name="delay"/> ms.</summary>
+    void LogoGlint(double delay = 0)
+    {
+        if (!Ui.Motion.Enabled) return;
+        var sweep = Ui.Motion.FromTo(-1.2, 1.2, 700, new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseInOut }, delay);
+        var show = new System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames { BeginTime = TimeSpan.FromMilliseconds(delay * Ui.Motion.TimeScale) };
+        show.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(1, System.Windows.Media.Animation.KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(60 * Ui.Motion.TimeScale))));
+        show.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(1, System.Windows.Media.Animation.KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(600 * Ui.Motion.TimeScale))));
+        show.KeyFrames.Add(new System.Windows.Media.Animation.LinearDoubleKeyFrame(0, System.Windows.Media.Animation.KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(700 * Ui.Motion.TimeScale))));
+        LogoShineT.BeginAnimation(TranslateTransform.XProperty, sweep);
+        LogoShine.BeginAnimation(OpacityProperty, show);
+    }
+
+    DateTime _lastGlint;
+
+    /// <summary>Hover: the glint sweeps across and the mark tips a few degrees and springs back.</summary>
+    void Logo_Hover(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (!Ui.Motion.Enabled || (DateTime.UtcNow - _lastGlint).TotalMilliseconds < 800) return;
+        _lastGlint = DateTime.UtcNow;
+        LogoGlint();
+        var tip = new System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames();
+        tip.KeyFrames.Add(new System.Windows.Media.Animation.EasingDoubleKeyFrame(-10, System.Windows.Media.Animation.KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(160 * Ui.Motion.TimeScale)), new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut }));
+        tip.KeyFrames.Add(new System.Windows.Media.Animation.EasingDoubleKeyFrame(0, System.Windows.Media.Animation.KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(700 * Ui.Motion.TimeScale)), new System.Windows.Media.Animation.ElasticEase { Oscillations = 1, Springiness = 4, EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut }));
+        LogoTurn.BeginAnimation(RotateTransform.AngleProperty, tip);
+    }
+
+    /// <summary>Press: the mark dips; release springs it back and goes Home.</summary>
+    void Logo_Down(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        LogoScale.BeginAnimation(ScaleTransform.ScaleXProperty, Ui.Motion.To(0.84, 110, Ui.Motion.Out));
+        LogoScale.BeginAnimation(ScaleTransform.ScaleYProperty, Ui.Motion.To(0.84, 110, Ui.Motion.Out));
+        e.Handled = true;
+    }
+
+    void Logo_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        var spring = new System.Windows.Media.Animation.ElasticEase { Oscillations = 1, Springiness = 5, EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
+        LogoScale.BeginAnimation(ScaleTransform.ScaleXProperty, Ui.Motion.To(1, 520, spring));
+        LogoScale.BeginAnimation(ScaleTransform.ScaleYProperty, Ui.Motion.To(1, 520, spring));
+        Navigate("home");
     }
 
     void GoLean(bool dropScreens)

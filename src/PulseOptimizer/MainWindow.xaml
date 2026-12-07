@@ -95,17 +95,44 @@
                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,40,0">
                     <!-- The Vanta mark (Figma artwork) with a violet glow that breathes slowly (MainWindow.LogoPulse). The glow is a
                          pre-made picture whose opacity and size are animated: a live blur effect re-drew every frame and cost smoothness. -->
-                    <Grid Width="26" Height="26" VerticalAlignment="Center">
+                    <!-- The mark: comes in with a turn and a glint on launch; a glint sweeps across it on hover; a click goes Home -->
+                    <Grid x:Name="LogoBox" Width="26" Height="26" VerticalAlignment="Center" Background="Transparent" Cursor="Hand"
+                          WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Home"
+                          MouseEnter="Logo_Hover" MouseLeftButtonDown="Logo_Down" MouseLeftButtonUp="Logo_Click">
                         <Image x:Name="LogoGlowImage" Source="pack://application:,,,/Pulse;component/Assets/vanta-glow.png" Width="52" Height="52" Margin="-13"
                                Opacity="0" Visibility="Collapsed" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5" RenderOptions.BitmapScalingMode="Linear">
                             <Image.RenderTransform><ScaleTransform x:Name="LogoGlowScale" ScaleX="1" ScaleY="1"/></Image.RenderTransform>
                         </Image>
                         <Image x:Name="LogoMark" Source="pack://application:,,,/Pulse;component/Assets/vanta-mark.png" Width="26" Height="26"
                                RenderOptions.BitmapScalingMode="HighQuality" RenderTransformOrigin="0.5,0.5">
-                            <Image.RenderTransform><ScaleTransform x:Name="LogoScale" ScaleX="1" ScaleY="1"/></Image.RenderTransform>
+                            <Image.RenderTransform>
+                                <TransformGroup>
+                                    <ScaleTransform x:Name="LogoScale" ScaleX="1" ScaleY="1"/>
+                                    <RotateTransform x:Name="LogoTurn" Angle="0"/>
+                                </TransformGroup>
+                            </Image.RenderTransform>
                         </Image>
+                        <!-- A band of light, masked to the V's shape, that sweeps across it -->
+                        <Rectangle x:Name="LogoShine" Width="26" Height="26" IsHitTestVisible="False" Opacity="0">
+                            <Rectangle.Fill>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0.35">
+                                    <LinearGradientBrush.RelativeTransform><TranslateTransform x:Name="LogoShineT" X="-1.2"/></LinearGradientBrush.RelativeTransform>
+                                    <GradientStop Color="#00FFFFFF" Offset="0.3"/>
+                                    <GradientStop Color="#E6FFFFFF" Offset="0.5"/>
+                                    <GradientStop Color="#00FFFFFF" Offset="0.7"/>
+                                </LinearGradientBrush>
+                            </Rectangle.Fill>
+                            <Rectangle.OpacityMask>
+                                <ImageBrush ImageSource="pack://application:,,,/Pulse;component/Assets/vanta-mark.png"/>
+                            </Rectangle.OpacityMask>
+                        </Rectangle>
                     </Grid>
-                    <TextBlock Text="Vanta" FontFamily="{StaticResource DisplayFont}" FontSize="17" FontWeight="Bold" Margin="10,0,0,1" VerticalAlignment="Center"/>
+                    <!-- The wordmark rises out from under a clip after the mark lands -->
+                    <Border ClipToBounds="True" Margin="10,0,0,1" VerticalAlignment="Center">
+                        <TextBlock x:Name="WordMark" Text="Vanta" FontFamily="{StaticResource DisplayFont}" FontSize="17" FontWeight="Bold">
+                            <TextBlock.RenderTransform><TranslateTransform x:Name="WordMarkT"/></TextBlock.RenderTransform>
+                        </TextBlock>
+                    </Border>
                     <Border x:Name="VersionChip" Margin="7,1,0,0" Padding="6,1,6,2" CornerRadius="6" Background="Transparent" Cursor="Hand"
                             VerticalAlignment="Center" ToolTip="Check for updates" WindowChrome.IsHitTestVisibleInChrome="True"
                             MouseLeftButtonUp="Version_Click" MouseEnter="VersionChip_Hover" MouseLeave="VersionChip_Hover">

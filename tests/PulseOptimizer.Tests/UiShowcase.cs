@@ -55,12 +55,9 @@ public class UiShowcase
             {
                 Pulse.Ui.Motion.ForceEnabled = true;
                 win = new Pulse.MainWindow { Width = W, Height = H, Left = 0, Top = 0, WindowStartupLocation = WindowStartupLocation.Manual, ShowActivated = false };
-                win.Show();
-                UiShots.Pump(4000);
-                CloseSetup(win);
+                (Pulse.Core.TweakEngine.State.Setup ??= new()).Done = true;   // no first-run setup over the tour
                 var root = (FrameworkElement)win.Content;
                 Pulse.Ui.Motion.TimeScale = Slow;
-                Pulse.Ui.Motion.ForceEnabled = true;
                 clock.Restart();
                 double AppMs() => clock.Elapsed.TotalMilliseconds / Slow;
 
@@ -84,6 +81,11 @@ public class UiShowcase
                         while (written < due) { input.Write(buf, 0, buf.Length); written++; }
                     }
                 }
+
+                // Opening the app: the logo's entrance.
+                win.Show();
+                CloseSetup(win);
+                Record(2600);
 
                 var tour = new[]
                 {
@@ -112,6 +114,10 @@ public class UiShowcase
                     }
                     catch (Exception ex) { log.Add($"FAIL {key}: {ex.Message}"); }
                 }
+                // Hovering the logo: the glint and the tip.
+                var hover = typeof(Pulse.MainWindow).GetMethod("Logo_Hover", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                for (int i = 0; i < 2; i++) { hover?.Invoke(win, new object[] { null, null }); Record(1300); }
+
                 // Section jumps both ways, nothing else, so the transition itself is easy to watch.
                 foreach (var key in new[] { "home", "games", "clips", "diagnose", "macros", "cleanup", "valorant", "home", "settings", "home" })
                 {
