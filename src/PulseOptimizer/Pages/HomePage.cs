@@ -32,6 +32,9 @@ public sealed class HomePage : UserControl, IPage
     readonly Grid _tiles = new();
     readonly TextBlock _gameKick = new(), _gameName = new(), _gameFps = new(), _gameNote = new();
     readonly StackPanel _gameStats = new() { Orientation = Orientation.Horizontal };
+    readonly Border _gameArt = new() { CornerRadius = new CornerRadius(0, 24, 24, 0), HorizontalAlignment = HorizontalAlignment.Right, Opacity = 0, IsHitTestVisible = false };
+    readonly Border _gameIcon = new() { Width = 40, Height = 40, CornerRadius = new CornerRadius(11), Margin = new Thickness(0, 0, 14, 0), Visibility = Visibility.Collapsed, VerticalAlignment = VerticalAlignment.Center };
+    string _artFor;
     readonly Ellipse _gameDot = new() { Width = 8, Height = 8, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
     readonly StackPanel _fixes = new();
     readonly TextBlock _ringNum = new(), _ringOf = new(), _ringNote = new(), _healthBadge = new();
@@ -254,21 +257,32 @@ public sealed class HomePage : UserControl, IPage
 
     FrameworkElement GameCard()
     {
-        var card = new Border { Style = Res<Style>("HeroCard"), Margin = new Thickness(0, 0, 14, 0), Padding = new Thickness(30, 26, 30, 26) };
-        var sp = new StackPanel();
+        // The game's own art (from your PC) fills the right side of the card and fades into it; its icon sits by its name.
+        var card = new Border { Style = Res<Style>("HeroCard"), Margin = new Thickness(0, 0, 14, 0), Padding = new Thickness(0) };
+        var layers = new Grid();
+        _gameArt.OpacityMask = new LinearGradientBrush(new GradientStopCollection { new(Color.FromArgb(0, 0, 0, 0), 0), new(Color.FromArgb(0xB0, 0, 0, 0), 0.45), new(Color.FromArgb(0xFF, 0, 0, 0), 1) }, 0);
+        layers.SizeChanged += (_, e) => _gameArt.Width = Math.Max(0, e.NewSize.Width * 0.62);
+        layers.Children.Add(_gameArt);
+        var sp = new StackPanel { Margin = new Thickness(30, 26, 30, 26) };
+        layers.Children.Add(sp);
         var kick = new StackPanel { Orientation = Orientation.Horizontal };
         _gameKick.FontSize = 13; _gameKick.FontWeight = FontWeights.SemiBold; _gameKick.Foreground = B("TextDimBrush");
         kick.Children.Add(_gameDot); kick.Children.Add(_gameKick);
         sp.Children.Add(kick);
         _gameName.FontSize = 26; _gameName.FontWeight = FontWeights.Bold; _gameName.Foreground = B("TextBrush"); _gameName.Margin = new Thickness(0, 10, 0, 0); _gameName.TextTrimming = TextTrimming.CharacterEllipsis;
-        sp.Children.Add(_gameName);
+        var nameRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 0) };
+        _gameName.Margin = new Thickness(0);
+        _gameName.VerticalAlignment = VerticalAlignment.Center;
+        nameRow.Children.Add(_gameIcon);
+        nameRow.Children.Add(_gameName);
+        sp.Children.Add(nameRow);
         _gameFps.FontFamily = Res<FontFamily>("DisplayFont"); _gameFps.FontWeight = FontWeights.ExtraBold; _gameFps.FontSize = 84; _gameFps.Margin = new Thickness(0, 2, 0, 0); _gameFps.Foreground = B("TextBrush");
         sp.Children.Add(_gameFps);
         _gameStats.Margin = new Thickness(0, 16, 0, 0);
         sp.Children.Add(_gameStats);
         _gameNote.FontSize = 13.5; _gameNote.Foreground = B("TextDimBrush"); _gameNote.Margin = new Thickness(0, 18, 0, 0); _gameNote.TextWrapping = TextWrapping.Wrap;
         sp.Children.Add(_gameNote);
-        card.Child = sp;
+        card.Child = layers;
         Rise(card, 120);
         return card;
     }
@@ -283,6 +297,7 @@ public sealed class HomePage : UserControl, IPage
             _gameDot.Fill = B("GoodBrush");
             _gameKick.Text = Loc.T("NOW PLAYING");
             _gameName.Text = running;
+            _ = ShowArtAsync(running);
             SetFps(ms > 0 ? 1000 / ms : (double?)null, Loc.T("right now"));
             if (ms > 0) _gameStats.Children.Add(Stat(Loc.F("{0} ms", (ms).ToString("0.0", C)), Loc.T("Frame time")));
             _gameNote.Text = ms > 0 ? Loc.T("Live from your game. The full session shows here when you close it.") : Loc.T("Vanta is measuring your frame rate. Turn on the performance overlay or session tracking on the Games page if it stays empty.");
@@ -300,6 +315,7 @@ public sealed class HomePage : UserControl, IPage
         }
         _gameKick.Text = Loc.F("LAST PLAYED · {0}", Ago(last.End).ToUpper(C));
         _gameName.Text = last.Game;
+        _ = ShowArtAsync(last.Game);
         if (last.HasFps)
         {
             SetFps(last.AvgFps, Loc.T("average"));
@@ -321,6 +337,53 @@ public sealed class HomePage : UserControl, IPage
             _gameStats.Children.Add(Stat(Duration(last.Minutes), Loc.T("Played")));
             _gameNote.Text = Loc.T("Vanta couldn't read this game's frame rate this time.");
         }
+    }
+
+    /// <summary>
+    /// The game's wide art from your PC (its launcher's header picture), else its cover, else a frame from your latest
+    /// clip of it; and its icon. Loaded off the UI thread, once per game.
+    /// </summary>
+    async Task ShowArtAsync(string game)
+    {
+        if (string.IsNullOrEmpty(game) || _artFor == game) return;
+        _artFor = game;
+        ImageSource art = null, icon = null;
+        try
+        {
+            var games = await Core.Games.LatencyPlan.GamesAsync();
+            var item = games.FirstOrDefault(g => g.Game.IsNamed(game) || string.Equals(g.Name, game, StringComparison.OrdinalIgnoreCase));
+            if (item != null)
+            {
+                art = Core.Games.GameArt.Hero(item.Game) ?? item.CoverImage;
+                icon = item.Icon;
+            }
+            if (art == null)
+            {
+                var s = TweakEngine.State.Clips ??= new ClipSettings();
+                var thumb = await Task.Run(() => ClipLibrary.List(s).Where(c => c.Thumbnail != null && string.Equals(c.Game, game, StringComparison.OrdinalIgnoreCase))
+                    .OrderByDescending(c => c.Created).FirstOrDefault()?.Thumbnail);
+                if (thumb != null) art = await Task.Run(() => ClipsPage.LoadImage(thumb));
+            }
+        }
+        catch { }
+        if (_artFor != game) return;
+        if (art != null)
+        {
+            _gameArt.Background = new ImageBrush(art) { Stretch = Stretch.UniformToFill, AlignmentX = AlignmentX.Right, AlignmentY = AlignmentY.Center };
+            var zoom = new ScaleTransform(1.06, 1.06);
+            _gameArt.RenderTransformOrigin = new Point(1, 0.5);
+            _gameArt.RenderTransform = zoom;
+            _gameArt.BeginAnimation(OpacityProperty, Motion.To(0.9, 700, Motion.Out));
+            zoom.BeginAnimation(ScaleTransform.ScaleXProperty, Motion.To(1, 1600));
+            zoom.BeginAnimation(ScaleTransform.ScaleYProperty, Motion.To(1, 1600));
+        }
+        else { _gameArt.BeginAnimation(OpacityProperty, null); _gameArt.Opacity = 0; }
+        if (icon != null)
+        {
+            _gameIcon.Background = new ImageBrush(icon) { Stretch = Stretch.UniformToFill };
+            _gameIcon.Visibility = Visibility.Visible;
+        }
+        else _gameIcon.Visibility = Visibility.Collapsed;
     }
 
     void SetFps(double? fps, string word)
