@@ -172,7 +172,7 @@ public partial class ValorantPage
         }
         foreach (var (letter, at) in MapGeo.Sites(map))
         {
-            var t = new TextBlock { Text = letter, FontSize = 34, FontWeight = FontWeights.Bold, Foreground = new SolidColorBrush(Color.FromArgb(0xE6, 0xFF, 0xFF, 0xFF)), FontFamily = (FontFamily)FindResource("DisplayFont"), IsHitTestVisible = false,
+            var t = new TextBlock { Text = letter, FontSize = 34, FontWeight = FontWeights.SemiBold, Foreground = new SolidColorBrush(Color.FromArgb(0xE6, 0xFF, 0xFF, 0xFF)), FontFamily = (FontFamily)FindResource("DisplayFont"), IsHitTestVisible = false,
                 Effect = new System.Windows.Media.Effects.DropShadowEffect { Color = Colors.Black, BlurRadius = 8, ShadowDepth = 0, Opacity = 0.9 } };
             t.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
             Canvas.SetLeft(t, at.X * size - t.DesiredSize.Width / 2); Canvas.SetTop(t, at.Y * size - t.DesiredSize.Height / 2);
@@ -218,7 +218,7 @@ public partial class ValorantPage
                 double r = on ? 13 : 10;
                 var dot = new Grid { Width = r * 2, Height = r * 2 };
                 dot.Children.Add(new Ellipse { Fill = brush, Stroke = on ? Brushes.White : new SolidColorBrush(Color.FromRgb(0x12, 0x14, 0x18)), StrokeThickness = on ? 2 : 1.5 });
-                dot.Children.Add(new TextBlock { Text = n.ToString(CultureInfo.InvariantCulture), FontSize = on ? 12.5 : 10.5, FontWeight = FontWeights.Bold, Foreground = new SolidColorBrush(Color.FromRgb(0x10, 0x12, 0x16)), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
+                dot.Children.Add(new TextBlock { Text = n.ToString(CultureInfo.InvariantCulture), FontSize = on ? 12.5 : 10.5, FontWeight = FontWeights.SemiBold, Foreground = new SolidColorBrush(Color.FromRgb(0x10, 0x12, 0x16)), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
                 Canvas.SetLeft(dot, land.X * size - r); Canvas.SetTop(dot, land.Y * size - r);
                 g.Children.Add(dot);
             }
@@ -250,7 +250,7 @@ public partial class ValorantPage
         title.ColumnDefinitions.Add(new ColumnDefinition());
         title.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var badge = new Border { Width = 28, Height = 28, CornerRadius = new CornerRadius(14), Background = new SolidColorBrush(SideColor(l)), Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Top,
-            Child = new TextBlock { Text = n.ToString(CultureInfo.InvariantCulture), FontWeight = FontWeights.Bold, FontSize = 13, Foreground = new SolidColorBrush(Color.FromRgb(0x10, 0x12, 0x16)), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
+            Child = new TextBlock { Text = n.ToString(CultureInfo.InvariantCulture), FontWeight = FontWeights.SemiBold, FontSize = 13, Foreground = new SolidColorBrush(Color.FromRgb(0x10, 0x12, 0x16)), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
         title.Children.Add(badge);
         var name = new TextBlock { Text = l.Title.Length > 0 ? l.Title : Loc.T("Untitled lineup"), FontSize = 16, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush"), TextWrapping = TextWrapping.Wrap, FontFamily = (FontFamily)FindResource("DisplayFont"), VerticalAlignment = VerticalAlignment.Center };
         Grid.SetColumn(name, 1); title.Children.Add(name);
@@ -370,7 +370,7 @@ public partial class ValorantPage
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             row.ColumnDefinitions.Add(new ColumnDefinition());
             var num = new Border { Width = 22, Height = 22, CornerRadius = new CornerRadius(11), Background = new SolidColorBrush(SideColor(l)), Margin = new Thickness(8, 7, 10, 7), VerticalAlignment = VerticalAlignment.Top,
-                Child = new TextBlock { Text = (i + 1).ToString(CultureInfo.InvariantCulture), FontSize = 11, FontWeight = FontWeights.Bold, Foreground = new SolidColorBrush(Color.FromRgb(0x10, 0x12, 0x16)), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
+                Child = new TextBlock { Text = (i + 1).ToString(CultureInfo.InvariantCulture), FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = new SolidColorBrush(Color.FromRgb(0x10, 0x12, 0x16)), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
             row.Children.Add(num);
             var txt = new StackPanel { Margin = new Thickness(0, 6, 8, 6) };
             txt.Children.Add(new TextBlock { Text = l.Title, FontSize = 12.5, FontWeight = on ? FontWeights.SemiBold : FontWeights.Normal, Foreground = Res("TextBrush"), TextTrimming = TextTrimming.CharacterEllipsis });

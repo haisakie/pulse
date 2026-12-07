@@ -114,7 +114,9 @@ public static class CleanSlate
                 "Microsoft.VP9VideoExtensions", "Microsoft.WebMediaExtensions", "Microsoft.AV1VideoExtension", "Microsoft.HEIFImageExtension", "Microsoft.WebpImageExtension",
                 "Microsoft.RawImageExtension", "Microsoft.MPEG2VideoExtension", "Microsoft.Windows.Photos", "Microsoft.ScreenSketch", "Microsoft.WindowsNotepad",
                 "Microsoft.WindowsCalculator", "Microsoft.Paint", "Microsoft.WindowsTerminal", "Microsoft.MicrosoftEdge", "Microsoft.Edge" }
-            .Any(p => package.StartsWith(p, StringComparison.OrdinalIgnoreCase));
+            .Any(p => package.StartsWith(p, StringComparison.OrdinalIgnoreCase))
+        // Dual-CCD Ryzen X3D: AMD's driver relies on Game Bar to keep games on the cache cores.
+        || CpuKind.DualCcdX3D && package.StartsWith("Microsoft.XboxGamingOverlay", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Literally everything installed, for Clean slate: every program and game (DeclutterEngine.Apps), every Microsoft

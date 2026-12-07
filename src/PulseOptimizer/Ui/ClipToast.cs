@@ -304,7 +304,7 @@ public static class ClipToast
         var text = new StackPanel { Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
         text.Children.Add(new TextBlock
         {
-            Text = title.ToUpper(System.Globalization.CultureInfo.CurrentCulture), FontWeight = FontWeights.Bold, FontSize = 14,
+            Text = title.ToUpper(System.Globalization.CultureInfo.CurrentCulture), FontWeight = FontWeights.SemiBold, FontSize = 14,
             FontFamily = (FontFamily)app.FindResource("DisplayFont"), Foreground = Brushes.White, TextTrimming = TextTrimming.CharacterEllipsis,
         });
         if (!string.IsNullOrEmpty(detail))

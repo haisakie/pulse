@@ -85,7 +85,7 @@ public static class CardPicture
     static void Layer(DrawingContext dc, int w, int h, string author, string title, string game, bool full)
     {
         double u = w / 1280.0;   // every size below is for a 1280-wide picture
-        var font = new Typeface(new FontFamily("Segoe UI Variable Display, Segoe UI"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
+        var font = new Typeface(new FontFamily("Segoe UI Variable Display, Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
         var light = new Typeface(new FontFamily("Segoe UI Variable Text, Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
         FormattedText Text(string s, Typeface tf, double size, Brush b) =>
             new(s, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, tf, size * u, b, 1.0);

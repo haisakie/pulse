@@ -19,8 +19,8 @@ public sealed class GameBanner : Grid
     readonly Border _base = new() { CornerRadius = new CornerRadius(22) };
     readonly Border _art = new() { CornerRadius = new CornerRadius(22), Opacity = 0, RenderTransformOrigin = new Point(0.7, 0.5) };
     readonly Border _cover = new() { Width = 150, Height = 225, CornerRadius = new CornerRadius(12), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 56, 0), Visibility = Visibility.Collapsed, BorderBrush = new SolidColorBrush(Color.FromArgb(0x33, 0xFF, 0xFF, 0xFF)), BorderThickness = new Thickness(1) };
-    readonly TextBlock _kicker = new() { FontSize = 13.5, FontWeight = FontWeights.Medium };
-    readonly TextBlock _title = new() { FontSize = 44, FontWeight = FontWeights.ExtraBold, Margin = new Thickness(0, 6, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 720, HorizontalAlignment = HorizontalAlignment.Left };
+    readonly TextBlock _kicker = new() { FontSize = 13.5, FontWeight = FontWeights.Normal };
+    readonly TextBlock _title = new() { FontSize = 44, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 6, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 720, HorizontalAlignment = HorizontalAlignment.Left };
     readonly TextBlock _meta = new() { FontSize = 14, Margin = new Thickness(0, 8, 0, 0), TextWrapping = TextWrapping.Wrap, MaxWidth = 560, HorizontalAlignment = HorizontalAlignment.Left };
     readonly StackPanel _stats = new() { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 18, 0, 0) };
     readonly StackPanel _buttons = new() { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 22, 0, 0) };
@@ -149,6 +149,9 @@ public sealed class GameBanner : Grid
     /// <summary>A plain word for how smooth a game was: from its hitches when they were counted, else its 1% low.</summary>
     public static (string Word, string Brush) Feel(PlaySession s)
     {
+        // One rule everywhere: the word never disagrees with the stutter count shown next to it.
+        if (s.HitchesCounted && s.Stutters == 0) return ("Smooth", "GoodBrush");
+        if (s.HitchesCounted && s.FrameSeconds <= 120) return s.Stutters <= 2 ? ("Smooth", "GoodBrush") : ("Some stutter", "WarnBrush");
         if (s.HitchesCounted && s.FrameSeconds > 120)
         {
             double per10 = s.StuttersPer10;
@@ -175,7 +178,7 @@ public sealed class GameBanner : Grid
 
     TextBlock Value(string text) => new()
     {
-        Text = text, FontSize = 20, FontWeight = FontWeights.Bold, Foreground = Res("TextBrush"),
+        Text = text, FontSize = 20, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush"),
         FontFamily = (FontFamily)Application.Current.TryFindResource("DisplayFont"),
     };
 

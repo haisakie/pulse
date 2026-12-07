@@ -4,7 +4,7 @@ using System.Text.Json;
 namespace Pulse.Core.Games;
 
 /// <summary>
-/// Boost while you play: the game gets High priority, busy background programs (browsers, launchers, cloud sync, and
+/// Boost while you play: busy background programs (browsers, launchers, cloud sync, and
 /// anything Pulse sees using the processor during the game) get Below normal, and OneDrive closes. When the game
 /// closes, every priority goes back to what it was and OneDrive starts again. Voice, music, streaming and recording
 /// programs and Windows' own processes are never touched. Only priorities change: nothing is ended except OneDrive,
@@ -30,10 +30,10 @@ public static class GameBoost
         "audiodg", "dwm", "csrss", "explorer", "System", "Idle", "Registry", "smss", "wininit", "winlogon", "services", "lsass", "svchost", "fontdrvhost",
         "PulseOptimizer", "Pulse", "Vanta", "PresentMon", "vgc", "vgtray", "EasyAntiCheat", "EasyAntiCheat_EOS", "BEService", "FACEIT", "steam",
         "RTSS", "MSIAfterburner", "LosslessScaling", "LS",
+        // Anti-cheat services: never touched.
+        "FACEITService", "faceit", "EAAntiCheat.GameService", "EAAntiCheat.GameServiceLauncher", "PnkBstrA", "PnkBstrB", "GameGuard", "GameMon", "BEDaisy", "xigncode", "mhyprot2", "ACE-Guard", "ACE-BASE", "SGuard64", "SGuardSvc64",
     };
 
-    /// <summary>Games whose own priority Pulse raises: Valve's (VAC doesn't watch for it) and Brawlhalla.</summary>
-    public static readonly HashSet<string> RaiseOk = new(StringComparer.OrdinalIgnoreCase) { "deadlock", "cs2", "dota2", "tf_win64", "tf", "hl2", "Brawlhalla" };
 
     /// <summary>What Pulse changed, saved so a Pulse closed mid-game can still put it back.</summary>
     public sealed class Changes
@@ -66,18 +66,10 @@ public static class GameBoost
             if (_now != null && _now.GamePid == gamePid) return;
             StopLocked();
             _now = new Changes { GamePid = gamePid };
-            // Only games known to be fine with it get High priority. Others (kernel anti-cheats, Roblox's anti-tamper)
-            // are left completely alone, since some treat any program opening the game as suspicious; their
-            // background still gets calmed.
-            try
-            {
-                using var g = Process.GetProcessById(gamePid);
-                if (!RaiseOk.Contains(g.ProcessName)) throw new OperationCanceledException();
-                _now.GamePriority = g.PriorityClass.ToString();
-                if (g.PriorityClass is ProcessPriorityClass.Normal or ProcessPriorityClass.BelowNormal or ProcessPriorityClass.Idle)
-                    g.PriorityClass = ProcessPriorityClass.High;
-            }
-            catch { _now.GamePriority = ""; } // games with anti-cheat may not let anyone change them: fine
+            // The game's own priority is left alone: no test shows a gain from raising it, and anti-cheats (FACEIT,
+            // Vanguard) can treat a program opening the game as suspicious. Windows' Game Mode already favours the
+            // game in front; what helps is calming everything else.
+            _now.GamePriority = "";
             CloseOneDrive();
             LowerLocked(Array.Empty<string>());
             Save();

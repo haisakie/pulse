@@ -9,6 +9,9 @@ public record NvSetting(uint Id, string Name, uint Value, string ValueText);
 /// <summary>What Roblox's NVIDIA profile holds for one setting right now.</summary>
 public record NvCurrent(bool SetOnProfile, uint Value);
 
+/// <summary>The program whose NVIDIA profile is changed: its .exe, the profile Vanta makes if it has none, and its name.</summary>
+public record NvTarget(string Exe, string ProfileName, string Display);
+
 /// <summary>What was there before Pulse changed a setting, so Undo can put it back.</summary>
 public class NvBackup
 {
@@ -27,6 +30,7 @@ public static class NvidiaProfile
 {
     public const string RobloxExe = "robloxplayerbeta.exe";
     const string PulseProfileName = "Roblox (Pulse)"; // the NVIDIA profile name already made on PCs (kept)
+    static readonly NvTarget Roblox = new(RobloxExe, PulseProfileName, "Roblox");
 
     // NvApiDriverSettings.h
     public const uint PRERENDERLIMIT_ID = 0x007BA09E;    // Low Latency Mode: 1 = On (one frame queued)
@@ -68,12 +72,12 @@ public static class NvidiaProfile
     /// How many programs share the profile Roblox runs under (1 = Roblox alone). NVIDIA's own Roblox profile can also
     /// cover other programs; changes made for Roblox then apply to them too. 0 if it couldn't be read. Saves nothing.
     /// </summary>
-    public static int AppsInRobloxProfile()
+    public static int AppsInRobloxProfile(NvTarget t = null)
     {
         int apps = 0;
         try
         {
-            WithRobloxProfile((session, profile) =>
+            WithProfile(t ?? Roblox, (session, profile) =>
             {
                 var info = Alloc(ProfileSize);
                 try
@@ -125,28 +129,28 @@ public static class NvidiaProfile
     }
 
     /// <summary>Opens the driver settings, finds (or creates) the profile that runs for Roblox, and hands it to the action.</summary>
-    static void WithRobloxProfile(Action<IntPtr, IntPtr> action, bool save)
+    static void WithProfile(NvTarget t, Action<IntPtr, IntPtr> action, bool save)
     {
         Check(Fn<D_Void>(ID_Initialize)(), "start");
         Check(Fn<D_Session>(ID_CreateSession)(out var session), "open its settings");
         try
         {
             Check(Fn<D_SessionOnly>(ID_LoadSettings)(session), "load its settings");
-            var profile = FindOrCreate(session);
+            var profile = FindOrCreate(session, t);
             action(session, profile);
             if (save) Check(Fn<D_SessionOnly>(ID_SaveSettings)(session), "save the settings");
         }
         finally { Fn<D_SessionOnly>(ID_DestroySession)(session); }
     }
 
-    static IntPtr FindOrCreate(IntPtr session)
+    static IntPtr FindOrCreate(IntPtr session, NvTarget t)
     {
         // 1. NVIDIA usually ships a profile that already contains Roblox: use that one.
         var name = Alloc(Str);
         var app = Alloc(AppSize);
         try
         {
-            WriteString(name, 0, RobloxExe);
+            WriteString(name, 0, t.Exe);
             Marshal.WriteInt32(app, 0, (int)Ver(AppSize, 4));
             if (Fn<D_FindApp>(ID_FindApplicationByName)(session, name, out var existing, app) == 0 && existing != IntPtr.Zero) return existing;
         }
@@ -156,7 +160,7 @@ public static class NvidiaProfile
         var pname = Alloc(Str);
         try
         {
-            WriteString(pname, 0, PulseProfileName);
+            WriteString(pname, 0, t.ProfileName);
             if (Fn<D_FindProfile>(ID_FindProfileByName)(session, pname, out var mine) == 0 && mine != IntPtr.Zero) return mine;
         }
         finally { Marshal.FreeHGlobal(pname); }
@@ -166,12 +170,12 @@ public static class NvidiaProfile
         try
         {
             Marshal.WriteInt32(info, 0, (int)Ver(ProfileSize, 1));
-            WriteString(info, 4, PulseProfileName);
-            Check(Fn<D_CreateProfile>(ID_CreateProfile)(session, info, out var profile), "create a Roblox profile");
+            WriteString(info, 4, t.ProfileName);
+            Check(Fn<D_CreateProfile>(ID_CreateProfile)(session, info, out var profile), $"create a profile for {t.Display}");
             Marshal.WriteInt32(newApp, 0, (int)Ver(AppSize, 4));
-            WriteString(newApp, 8, RobloxExe);
-            WriteString(newApp, 8 + Str, "Roblox");
-            Check(Fn<D_CreateApp>(ID_CreateApplication)(session, profile, newApp), "add Roblox to the profile");
+            WriteString(newApp, 8, t.Exe);
+            WriteString(newApp, 8 + Str, t.Display);
+            Check(Fn<D_CreateApp>(ID_CreateApplication)(session, profile, newApp), $"add {t.Display} to the profile");
             return profile;
         }
         finally { Marshal.FreeHGlobal(info); Marshal.FreeHGlobal(newApp); }
@@ -185,10 +189,10 @@ public static class NvidiaProfile
     /// Settings the profile doesn't set itself are left out: the driver's default or the global profile applies.
     /// Saves nothing, so if Roblox has no profile yet the one created for the read is thrown away.
     /// </summary>
-    public static Dictionary<uint, NvCurrent> ReadCurrent(IEnumerable<uint> ids)
+    public static Dictionary<uint, NvCurrent> ReadCurrent(IEnumerable<uint> ids, NvTarget t = null)
     {
         var result = new Dictionary<uint, NvCurrent>();
-        WithRobloxProfile((session, profile) =>
+        WithProfile(t ?? Roblox, (session, profile) =>
         {
             var buf = Alloc(SettingSize);
             try
@@ -210,10 +214,10 @@ public static class NvidiaProfile
     }
 
     /// <summary>Applies the settings to Roblox's profile and returns what was there before.</summary>
-    public static List<NvBackup> Apply(IEnumerable<NvSetting> settings)
+    public static List<NvBackup> Apply(IEnumerable<NvSetting> settings, NvTarget t = null)
     {
         var backups = new List<NvBackup>();
-        WithRobloxProfile((session, profile) =>
+        WithProfile(t ?? Roblox, (session, profile) =>
         {
             var buf = Alloc(SettingSize);
             try
@@ -245,9 +249,9 @@ public static class NvidiaProfile
     }
 
     /// <summary>Puts every setting back the way it was before Pulse changed it.</summary>
-    public static void Undo(IEnumerable<NvBackup> backups)
+    public static void Undo(IEnumerable<NvBackup> backups, NvTarget t = null)
     {
-        WithRobloxProfile((session, profile) =>
+        WithProfile(t ?? Roblox, (session, profile) =>
         {
             var buf = Alloc(SettingSize);
             try

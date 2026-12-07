@@ -105,9 +105,21 @@ public partial class MainWindow
         SubLine.Opacity = rows ? 1 : 0;
         if (!rows) return;
         int i = 0;
+        string lastGroup = null;
         foreach (var page in sec.Pages)
         {
             var key = (string)page.Tag;
+            // PC's pages in five groups, each with a small label, so the row reads as Overview / Tune / Clean / Measure / Safety.
+            if (PcGroups.TryGetValue(key, out var group) && group != lastGroup)
+            {
+                SubTabs.Children.Add(new TextBlock
+                {
+                    Text = Loc.T(group).ToUpper(System.Globalization.CultureInfo.CurrentCulture), FontSize = 11, FontWeight = FontWeights.SemiBold,
+                    Foreground = (Brush)FindResource("TextFaintBrush"), VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(lastGroup == null ? 4 : 16, 0, 6, 6),
+                });
+                lastGroup = group;
+            }
             var sub = new RadioButton { Style = (Style)FindResource("SubTab"), Content = page.Content, GroupName = "SubPages", Tag = key };
             sub.Checked += (_, _) => { if (!_suppressNav) Navigate(key); };
             _subTab[key] = sub;
@@ -122,6 +134,15 @@ public partial class MainWindow
             i++;
         }
     }
+
+    static readonly Dictionary<string, string> PcGroups = new()
+    {
+        ["monitor"] = "Overview", ["diagnose"] = "Overview",
+        ["tweaks"] = "Tune", ["lag"] = "Tune", ["gpu"] = "Tune", ["startup"] = "Tune",
+        ["cleanup"] = "Clean", ["slate"] = "Clean", ["fresh"] = "Clean",
+        ["measure"] = "Measure", ["speed"] = "Measure", ["report"] = "Measure",
+        ["security"] = "Safety", ["safety"] = "Safety",
+    };
 
     /// <summary>Marks the open page: its section's tab, and its link on the second row.</summary>
     void MarkPage(RadioButton rb)

@@ -57,7 +57,7 @@ public partial class SettingsPage : UserControl, IPage
                     return true;
                 }),
             tray,
-            SwitchRow("Show Vanta in the Start menu", "Adds a Vanta shortcut to your Start menu, so searching Windows for Vanta finds it as an app, like Discord. Vanta keeps it pointing at wherever Pulse.exe is.", st.InStartMenu && StartMenu.Exists,
+            SwitchRow("Show Vanta in the Start menu", "Adds a Vanta shortcut to your Start menu, so searching Windows for Vanta finds it as an app, like Discord. Vanta keeps it pointing at wherever Vanta.exe is.", st.InStartMenu && StartMenu.Exists,
                 v =>
                 {
                     st.InStartMenu = v; TweakEngine.Save();
@@ -123,6 +123,18 @@ public partial class SettingsPage : UserControl, IPage
             themes.Children.Add(tile);
         }
         Root.Children.Add(Section("Theme", themes));
+
+        // Window glass: Windows 11's Mica, Mica Alt, or a solid background.
+        var glassRow = new WrapPanel { Margin = new Thickness(0, 12, 0, 6) };
+        foreach (var (code, name) in new[] { ("mica", "Mica"), ("micaalt", "Mica Alt"), ("solid", "Solid") })
+        {
+            var chip = new RadioButton { Style = (Style)FindResource("Chip"), Content = Loc.T(name), GroupName = "glass", IsChecked = (st.Backdrop ?? "mica") == code, Margin = new Thickness(0, 0, 6, 6), IsEnabled = Ui.Backdrop.Supported || code == "solid" };
+            var c = code;
+            chip.Checked += (_, _) => { st.Backdrop = c; TweakEngine.Save(); MainWindow.Instance?.ApplyGlass(); };
+            glassRow.Children.Add(chip);
+        }
+        Root.Children.Add(Section("Window glass", glassRow,
+            new TextBlock { Text = Loc.T(Ui.Backdrop.Supported ? "Mica tints the window with your wallpaper, like Windows 11's own apps. Windows draws it once, so it costs Vanta nothing while you play." : "Mica needs Windows 11 version 22H2 or newer, so Vanta uses a solid background on this PC."), FontSize = 12, Foreground = Res("TextDimBrush"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) }));
 
         // Animations: on even when Windows' animation effects are off (the default), follow Windows, or off.
         var anim = new WrapPanel { Margin = new Thickness(0, 12, 0, 6) };

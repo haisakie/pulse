@@ -42,7 +42,7 @@
                             <CheckBox x:Name="WeeklySwitch" Style="{StaticResource Switch}" HorizontalAlignment="Right" Click="Weekly_Click"/>
                         </Grid>
                         <TextBlock x:Name="WeeklyText" Style="{StaticResource Body}" FontSize="13" Margin="0,8,0,0"
-                                   Text="Once a week at noon, Vanta quietly clears temporary files, Windows Update leftovers and crash dumps, then checks for drift. Nothing else changes on its own; you see the results here next time you open Pulse."/>
+                                   Text="Once a week at noon, Vanta quietly clears temporary files, Windows Update leftovers and crash dumps, then checks for drift. Nothing else changes on its own; you see the results here next time you open Vanta."/>
                         <TextBlock Style="{StaticResource Body}" FontSize="12" Margin="0,8,0,0" Foreground="{StaticResource TextFaintBrush}"
                                    Text="Uses Windows Task Scheduler. Turn it off any time and the task is removed."/>
                     </StackPanel>

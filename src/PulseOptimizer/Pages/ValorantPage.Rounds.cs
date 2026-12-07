@@ -190,7 +190,7 @@ public partial class ValorantPage
             sp.Children.Add(new Image { Source = art, Width = 22, Height = 22, Margin = new Thickness(0, 0, 6, 0) }.Also(i => RenderOptions.SetBitmapScalingMode(i, BitmapScalingMode.HighQuality)));
         sp.Children.Add(new TextBlock
         {
-            Text = me ? Loc.T("You") : name, FontSize = 12.5, FontWeight = me ? FontWeights.Bold : FontWeights.SemiBold,
+            Text = me ? Loc.T("You") : name, FontSize = 12.5, FontWeight = me ? FontWeights.SemiBold : FontWeights.SemiBold,
             Foreground = new SolidColorBrush(ColorFor(m, id)), VerticalAlignment = VerticalAlignment.Center,
         });
         return sp;

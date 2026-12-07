@@ -25,11 +25,11 @@
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="24,0,0,0">
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                             <StackPanel Margin="0,0,22,0">
-                                <TextBlock x:Name="RunningCount" FontSize="40" FontWeight="Bold" Foreground="{StaticResource AccentGradient}" HorizontalAlignment="Right" Text="0"/>
+                                <TextBlock x:Name="RunningCount" FontSize="40" FontWeight="SemiBold" Foreground="{StaticResource AccentGradient}" HorizontalAlignment="Right" Text="0"/>
                                 <TextBlock Text="running" FontSize="12" Foreground="{StaticResource TextDimBrush}" HorizontalAlignment="Right"/>
                             </StackPanel>
                             <StackPanel>
-                                <TextBlock x:Name="LiveCps" FontSize="40" FontWeight="Bold" Foreground="{StaticResource AccentGradient}" HorizontalAlignment="Right" Text="0"/>
+                                <TextBlock x:Name="LiveCps" FontSize="40" FontWeight="SemiBold" Foreground="{StaticResource AccentGradient}" HorizontalAlignment="Right" Text="0"/>
                                 <TextBlock Text="clicks per second" FontSize="12" Foreground="{StaticResource TextDimBrush}" HorizontalAlignment="Right"/>
                             </StackPanel>
                         </StackPanel>

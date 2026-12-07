@@ -79,13 +79,13 @@ public static class TweakCatalog
         new Tweak
         {
             Id = "sys-responsiveness", Category = TweakCategory.Performance, Risk = Risk.Safe,
-            Evidence = Evidence.Documented, Proof = ProofMetric.FrameTime, Recommended = true,
+            Evidence = Evidence.NoMeasuredGain, Proof = ProofMetric.FrameTime, Recommended = false,
             SourceName = "Microsoft Learn: Multimedia Class Scheduler Service", SourceUrl = SrcMmcss,
             Title = "Reserve less CPU for background tasks",
             Summary = "Lowers the share of CPU Windows keeps aside for background work while games and media run.",
             Explain = "Windows' multimedia scheduler (MMCSS) guarantees a percentage of CPU time to low-priority tasks. Microsoft documents that 10 is the lowest accepted value; anything below 10 is treated as 20.",
             Changes = @"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile → SystemResponsiveness = 10",
-            Gain = "Only games and apps that register their threads with MMCSS are affected, so many games won't change. Run a measurement in your game to see if it helps on this PC.",
+            Gain = "Controlled traces found games don't use the scheduler's Games task, so FPS doesn't change. Kept only for people who want it.",
             Tradeoff = "Background downloads can be slightly slower while you play.",
             // Microsoft doesn't document the default; Pulse always backs up and restores the exact previous value.
             Actions = { LM(Multimedia, "SystemResponsiveness", 10, def: 20) }
@@ -111,7 +111,10 @@ public static class TweakCatalog
             Explain = "Game Bar's own switches (Settings → Gaming → Xbox Game Bar), plus a do-nothing handler for the links games and the Xbox button use to open it, so removing Game Bar on the Debloat page doesn't leave popups behind. The handler points at Windows' own systray.exe, which does nothing. Undo removes it.",
             Changes = @"GameBar\UseNexusForGameBarEnabled = 0 · GameDVR\AppCaptureEnabled = 0 · GameConfigStore\GameDVR_Enabled = 0 · HKCU\Software\Classes\ms-gamebar, ms-gamebarservices, ms-gamingoverlay → systray.exe",
             Gain = "No Game Bar popping up over games, and no leftover popups after removing it.",
-            Tradeoff = "Win+G, Game Bar widgets and Game Bar screenshots stop working. On AMD Ryzen 7950X3D/7900X3D, keep Game Bar installed: AMD's driver uses it to put games on the right cores.",
+            Tradeoff = "Win+G, Game Bar widgets and Game Bar screenshots stop working. On Ryzen 7900X3D, 7950X3D, 9900X3D and 9950X3D, keep Game Bar: AMD's driver uses it to put games on the right cores.",
+            Gate = () => CpuKind.DualCcdX3D
+                ? No("Your Ryzen X3D needs Game Bar: AMD's driver uses it to spot games and keep them on the cache cores. Turning it off can cost a lot of FPS.")
+                : Yes(),
             Actions =
             {
                 CU(@"Software\Microsoft\GameBar", "UseNexusForGameBarEnabled", 0, def: 1),
@@ -279,16 +282,16 @@ public static class TweakCatalog
         new Tweak
         {
             Id = "power-plan", Category = TweakCategory.Performance, Risk = Risk.Moderate,
-            Evidence = Evidence.Gated, Proof = ProofMetric.FrameTime,
+            Evidence = Evidence.NoMeasuredGain, Proof = ProofMetric.FrameTime,
             Title = "Ultimate Performance power plan",
             Summary = "Keeps the CPU ready to boost instead of saving power between bursts of work.",
-            Explain = "The Balanced plan lets the CPU drop to low speeds and ramp back up when needed. Ultimate Performance removes those ramp-up delays. Vanta creates the plan, switches to it, and puts your old plan back on undo.",
+            Explain = "The Balanced plan lets the CPU drop to low speeds when idle and ramp back up when needed. On processors from about 2019 on (Intel Speed Shift, AMD CPPC2) that ramp takes 1 to 2 ms, so this rarely changes FPS today. Vanta creates the plan, switches to it, and puts your old plan back on undo. Game boost is the better choice: it uses Windows' Best performance mode only while you play.",
             Changes = "Creates the 'Ultimate Performance' plan and makes it active (falls back to 'High performance').",
-            Gain = "Can reduce micro-stutter in CPU-heavy games; often no change in average FPS. Measure 1% lows.",
+            Gain = "Usually no FPS change on modern CPUs; one test found Fortnite 1% lows up, another game down. Measure before keeping it.",
             Tradeoff = "Higher power use and temperatures at idle.",
-            Gate = () => !SystemInfo.HasBattery ? Yes()
-                : SystemInfo.IsPluggedIn ? Yes("Laptop: only worth it while plugged in.")
-                : No("You're on battery. This plan drains battery faster; plug in to use it."),
+            Gate = () => CpuKind.KeepBalancedReason is string keep ? No(keep)
+                : SystemInfo.HasBattery ? No("On a laptop this plan stays on when you unplug and drains the battery. Game boost does the same job only while you play.")
+                : Yes(),
             Actions = { new PowerPlanAction() }
         },
         new Tweak
@@ -309,7 +312,7 @@ public static class TweakCatalog
         new Tweak
         {
             Id = "sysmain", Category = TweakCategory.Performance, Risk = Risk.Advanced,
-            Evidence = Evidence.Gated, Proof = ProofMetric.DiskActivity,
+            Evidence = Evidence.NoPerformanceClaim, Proof = ProofMetric.None,
             Title = "Turn off SysMain (Superfetch)",
             Summary = "Stops Windows preloading your most-used apps into memory.",
             Explain = "SysMain helps apps open faster, mostly on hard drives. On SSDs the benefit is small, and on some PCs it causes bursts of disk activity. Microsoft makes no performance claim either way, so measure disk activity before keeping it off.",
@@ -323,7 +326,7 @@ public static class TweakCatalog
         new Tweak
         {
             Id = "search-index", Category = TweakCategory.Performance, Risk = Risk.Advanced,
-            Evidence = Evidence.Gated, Proof = ProofMetric.BackgroundCpu,
+            Evidence = Evidence.NoPerformanceClaim, Proof = ProofMetric.None,
             Title = "Turn off Windows Search indexing",
             Summary = "Stops Windows scanning your files in the background to make search faster.",
             Explain = "The indexer keeps a database so Start and File Explorer searches are instant. It pauses during games, but can still cause disk activity.",
@@ -394,12 +397,12 @@ public static class TweakCatalog
         new Tweak
         {
             Id = "net-adapter-latency", Category = TweakCategory.Network, Risk = Risk.Moderate,
-            Evidence = Evidence.Gated, Proof = ProofMetric.Latency,
+            Evidence = Evidence.NoMeasuredGain, Proof = ProofMetric.Latency,
             Title = "Low-latency network adapter settings",
             Summary = "Your network adapter handles each packet right away instead of batching them, and spreads the work across CPU cores.",
             Explain = "Network drivers batch packets to save CPU: interrupt moderation waits to handle several at once, receive segment coalescing merges incoming packets, and large send offload builds big chunks. Great for downloads, but each adds a little delay. This turns them off, turns flow control off, keeps standard-size frames, switches Receive Side Scaling on and raises the receive and transmit buffers within your driver's limits. Only settings your driver has are changed.",
             Changes = "Each physical adapter: Interrupt Moderation, Flow Control, Large Send Offload (IPv4/IPv6), Receive Segment Coalescing (IPv4/IPv6), Intel ITR off · Jumbo Packet = standard · RSS on · Receive Buffers up to 1024, Transmit Buffers up to 512 · Windows' global receive segment coalescing off. The adapter reconnects for a second.",
-            Gain = "Can shave a little delay and jitter off each packet, mostly on wired connections. Measure ping and jitter before keeping it.",
+            Gain = "Changes how the PC handles packets by microseconds, not the milliseconds of your ping. Intel says the defaults are best for most PCs. Try it only if your own ping and jitter tests improve.",
             Tradeoff = "Slightly more CPU use during heavy downloads, and big downloads can be a little slower. A network driver update can reset these; apply again after one.",
             Actions =
             {
@@ -414,39 +417,39 @@ public static class TweakCatalog
         new Tweak
         {
             Id = "net-throttling", Category = TweakCategory.Network, Risk = Risk.Safe,
-            Evidence = Evidence.Gated, Proof = ProofMetric.Latency,
+            Evidence = Evidence.NoMeasuredGain, Proof = ProofMetric.Latency,
             SourceName = "Microsoft: network throttling during multimedia playback (KB948066)", SourceUrl = "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/network-throughput-decrease-multimedia",
             Title = "Turn off network throttling during media playback",
             Summary = "Windows stops limiting other network traffic while music or video plays.",
             Explain = "While audio or video plays, Windows' multimedia scheduler limits how many packets other programs may process (about 10 per millisecond), so playback doesn't stutter. Setting NetworkThrottlingIndex to off removes that limit.",
             Changes = @"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile → NetworkThrottlingIndex = 0xFFFFFFFF (off; default 10)",
-            Gain = "Mainly helps fast connections (several hundred Mbps and up) downloading while music or video plays. Game traffic is tiny, so ping usually doesn't change.",
+            Gain = "Game traffic is far below the limit, so ping doesn't change. Can help big downloads while music plays.",
             Tradeoff = "On very old or slow PCs, music could stutter during big downloads.",
             Actions = { LM(Multimedia, "NetworkThrottlingIndex", unchecked((int)0xFFFFFFFF), def: 10) }
         },
         new Tweak
         {
             Id = "priority-separation", Category = TweakCategory.Performance, Risk = Risk.Moderate,
-            Evidence = Evidence.Gated, Proof = ProofMetric.FrameTime,
+            Evidence = Evidence.NoMeasuredGain, Proof = ProofMetric.FrameTime,
             SourceName = "Microsoft: Win32PrioritySeparation", SourceUrl = "https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-2000-server/cc976120(v=technet.10)",
             Title = "Give the game in front more CPU time",
             Summary = "Windows gives the window you're using (your game) longer, boosted turns on the CPU over background programs.",
             Explain = "Win32PrioritySeparation controls how Windows shares CPU time. Value 0x26 (38) means short, variable time slices with the biggest boost for the program in front. Windows' default (2) is already tuned for programs, so the difference is small and depends on the game.",
             Changes = @"HKLM\SYSTEM\CurrentControlSet\Control\PriorityControl → Win32PrioritySeparation = 0x26 (default 2)",
-            Gain = "Can smooth frame times when other programs run while you play. Often no change. Measure 1% lows.",
+            Gain = "Controlled CS2 tests found no change in FPS or frame times. Kept only for people who want it.",
             Tradeoff = "Background work (downloads, encoding, streaming) gets a little less CPU while a game is in front.",
             Actions = { LM(@"SYSTEM\CurrentControlSet\Control\PriorityControl", "Win32PrioritySeparation", 0x26, def: 2) }
         },
         new Tweak
         {
             Id = "dynamic-tick", Category = TweakCategory.Performance, Risk = Risk.Advanced,
-            Evidence = Evidence.Gated, Proof = ProofMetric.FrameTime,
+            Evidence = Evidence.NoMeasuredGain, Proof = ProofMetric.FrameTime,
             SourceName = "Microsoft Learn: BCDEdit /set", SourceUrl = "https://learn.microsoft.com/en-us/windows-hardware/drivers/devtest/bcdedit--set",
             Title = "Windows timer fix (turn off dynamic tick)",
             Summary = "Keeps Windows' system timer ticking steadily instead of pausing it to save power.",
             Explain = "Dynamic tick lets Windows skip timer ticks when the PC is idle, to save power. Turning it off keeps timing steady, which some players find smooths frame pacing. Vanta also removes a forced-HPET setting (useplatformclock) if another tool left it on, since that one usually makes games worse.",
             Changes = "bcdedit /set disabledynamictick yes, and bcdedit /deletevalue useplatformclock if it was set. Undo removes disabledynamictick (Windows' default).",
-            Gain = "Mixed results in testing: some PCs get steadier frame times, many see no change. Measure before keeping it.",
+            Gain = "Tests found no change (CS2 1% lows 307.9 vs 310.6 FPS). Microsoft lists this as a debugging option. Kept only for people who want it.",
             Tradeoff = "Slightly more idle power use. If BitLocker is on, keep your recovery key handy: boot setting changes can ask for it once.",
             RestartNote = "Restart needed",
             Gate = () => SystemInfo.HasBattery ? No("Laptops rely on dynamic tick to save battery. Desktop PCs only.") : Yes(),
@@ -458,8 +461,23 @@ public static class TweakCatalog
         },
         new Tweak
         {
+            Id = "hpet-cleanup", Category = TweakCategory.Performance, Risk = Risk.Safe,
+            Evidence = Evidence.Gated, Proof = ProofMetric.FrameTime, Recommended = true,
+            SourceName = "Microsoft Learn: BCDEdit /set (useplatformclock is a debugging option)", SourceUrl = "https://learn.microsoft.com/en-us/windows-hardware/drivers/devtest/bcdedit--set",
+            Title = "Stop forcing the slow HPET timer",
+            Summary = "Another tool told Windows to always use the old HPET timer. This puts Windows back on its own, faster default.",
+            Explain = "Some \"FPS tweak\" guides set useplatformclock, which makes every timing call in Windows and your games go to the HPET chip instead of the processor's own fast timer. Microsoft lists it as a debugging option. Removing it puts Windows back to its default.",
+            Changes = "bcdedit /deletevalue useplatformclock. Undo sets it back.",
+            Gain = "When it was forced, tests measured up to 27% higher FPS after removing it (AnandTech, i7-8700K, GTA V), and timing calls about 70 times faster.",
+            Tradeoff = "None: this is Windows' default.",
+            RestartNote = "Restart needed",
+            Gate = () => Bcd.ForcedHpet() ? Yes("Windows is being forced onto HPET on this PC.") : No("Nothing to fix: Windows already uses its default timer."),
+            Actions = { new CmdAction($"\"{Path.Combine(Environment.SystemDirectory, "bcdedit.exe")}\" /deletevalue {{current}} useplatformclock", $"\"{Path.Combine(Environment.SystemDirectory, "bcdedit.exe")}\" /set {{current}} useplatformclock yes", () => !Bcd.ForcedHpet()) }
+        },
+        new Tweak
+        {
             Id = "extra-services", Category = TweakCategory.Performance, Risk = Risk.Moderate,
-            Evidence = Evidence.Gated, Proof = ProofMetric.BackgroundCpu,
+            Evidence = Evidence.NoPerformanceClaim, Proof = ProofMetric.None,
             Title = "Turn off unneeded background services",
             Summary = "Stops six Windows services most gaming PCs never use: telemetry, error reporting, offline maps, store demo mode and the compatibility helper.",
             Explain = "Connected User Experiences and Telemetry (DiagTrack), WAP push messages (dmwappushservice), Downloaded Maps Manager (MapsBroker), Retail Demo, Windows Error Reporting (WerSvc) and Program Compatibility Assistant (PcaSvc). None of them are needed for games, Windows Update, Wi-Fi, sound or the Store. Windows Hello and the Snipping Tool are left alone.",
@@ -759,6 +777,24 @@ public static class TweakCatalog
         },
         new Tweak
         {
+            Id = "browser-background", Category = TweakCategory.Performance, Risk = Risk.Safe,
+            Evidence = Evidence.Documented, Proof = ProofMetric.BackgroundCpu,
+            SourceName = "Chrome Enterprise policy: BackgroundModeEnabled", SourceUrl = "https://chromeenterprise.google/policies/#BackgroundModeEnabled",
+            Title = "Stop Chrome and Brave running after you close them",
+            Summary = "Closing the browser really closes it, instead of leaving it running in the background while you play.",
+            Explain = "Chrome and Brave keep running after the last window closes when an extension or app asks to, using memory and some CPU. This sets the browser's own documented policy (BackgroundModeEnabled) to off. Brave uses the same Chromium policies.",
+            Changes = @"HKLM\SOFTWARE\Policies\Google\Chrome and HKLM\SOFTWARE\Policies\BraveSoftware\Brave → BackgroundModeEnabled = 0",
+            Gain = "Memory and a little CPU back while you play, on PCs where the browser lingers in the background.",
+            Tradeoff = "Extensions that work with the browser closed (some chat or download helpers) stop until you open it. The browser's settings say 'managed by your organization' for this switch; that just means a policy is set.",
+            Gate = () => Browsers() is { Count: > 0 } b ? Yes(string.Join(" and ", b) + " installed.") : No("Neither Chrome nor Brave is installed."),
+            Actions =
+            {
+                LM(@"SOFTWARE\Policies\Google\Chrome", "BackgroundModeEnabled", 0),
+                LM(@"SOFTWARE\Policies\BraveSoftware\Brave", "BackgroundModeEnabled", 0),
+            }
+        },
+        new Tweak
+        {
             Id = "edge-background", Category = TweakCategory.Performance, Risk = Risk.Safe,
             Evidence = Evidence.Documented, Proof = ProofMetric.BackgroundCpu,
             SourceName = "Microsoft Learn: Edge policy StartupBoostEnabled", SourceUrl = SrcEdgeBoost,
@@ -804,15 +840,16 @@ public static class TweakCatalog
         new Tweak
         {
             Id = "core-parking", Category = TweakCategory.Performance, Risk = Risk.Moderate,
-            Evidence = Evidence.Gated, Proof = ProofMetric.FrameTime,
+            Evidence = Evidence.NoMeasuredGain, Proof = ProofMetric.FrameTime,
             SourceName = "Microsoft Learn: Processor power management options", SourceUrl = SrcCoreParking,
             Title = "Keep every CPU core awake (core parking off)",
-            Summary = "Stops Windows putting CPU cores to sleep between bursts of work, so a game's threads never wait for a core to wake.",
+            Summary = "Stops Windows putting idle CPU cores to sleep while plugged in.",
             Explain = "Core parking lets Windows switch off idle cores to save power. When a game suddenly needs more threads, a parked core takes a moment to come back, which can show up as a stutter in 1% lows. This sets the plan's minimum unparked cores to 100% while plugged in. Battery settings are left alone.",
             Changes = "Active power plan → Processor performance core parking min cores = 100% (plugged in). Undo puts back the exact value it had.",
-            Gain = "Can steady 1% lows in CPU-heavy games on CPUs that park cores (common on Balanced). No change if your plan already keeps them awake. Measure 1% lows.",
+            Gain = "A controlled test (i9-14900F, CS2, 18 reboots) found 0.5% lower FPS and unchanged 1% lows. Modern CPUs wake cores in about a millisecond. Kept only for people who want it.",
             Tradeoff = "A few watts more at idle while plugged in.",
-            Gate = () => !SystemInfo.HasBattery ? Yes() : SystemInfo.IsPluggedIn ? Yes("Laptop: applies to plugged in only, battery is unchanged.") : No("Plug in first: this only changes the plugged-in setting."),
+            Gate = () => CpuKind.DualCcdX3D ? No(CpuKind.KeepBalancedReason)
+                : SystemInfo.HasBattery ? No("Laptops need core parking to save power, and tests found no FPS gain from turning it off.") : Yes(),
             Actions = { new PowerSettingSnapAction("54533251-82be-4824-96c1-47b60b740d00", "0cc5b647-c1df-4637-891a-dec35c318583", 100) }
         },
         new Tweak
@@ -827,7 +864,7 @@ public static class TweakCatalog
             Gain = "Fixes stutters or crackle in voice and recording apps caused by throttling. No change for the game in the foreground.",
             Tradeoff = "Laptops use more battery: background apps no longer get slowed to save power.",
             RestartNote = "Restart needed",
-            Gate = () => !SystemInfo.HasBattery ? Yes() : SystemInfo.IsPluggedIn ? Yes("Laptop: uses more battery when unplugged.") : No("Plug in first: on battery this costs noticeably more power."),
+            Gate = () => SystemInfo.HasBattery ? No("On a laptop this stays on when you unplug and costs battery. Game boost already turns throttling off while you play.") : Yes(),
             Actions = { LM(@"SYSTEM\CurrentControlSet\Control\Power\PowerThrottling", "PowerThrottlingOff", 1) }
         },
         new Tweak
@@ -835,12 +872,12 @@ public static class TweakCatalog
             Id = "memory-integrity", Category = TweakCategory.Performance, Risk = Risk.Advanced,
             Evidence = Evidence.Documented, Proof = ProofMetric.FrameTime,
             SourceName = "Microsoft Support: Options to optimize gaming performance in Windows 11", SourceUrl = SrcGamingVbs,
-            Title = "Turn off Memory Integrity while you game",
+            Title = "Turn off Memory Integrity",
             Summary = "Microsoft's own gaming advice: Memory Integrity (Core isolation) can cost performance in some games, and turning it off can help.",
             Explain = "Memory Integrity uses virtualization to stop malicious drivers loading. Microsoft says it can affect gaming performance in some configurations, and suggests gamers who want to prioritize performance can turn it off while playing and back on afterwards. Vanta turns it off; undo turns it back on.",
             Changes = @"HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity → Enabled = 0. Undo sets it back to what it was.",
             Gain = "Some games gain a few percent FPS, mostly on older CPUs. Many see no change. Measure before keeping it.",
-            Tradeoff = "Your PC is more exposed to malicious drivers while it's off. If an anti-cheat (for example VALORANT's Vanguard) asks you to turn it on, undo this.",
+            Tradeoff = "It stays off until you undo it. Your PC is more exposed to malicious drivers while it's off. VALORANT, League of Legends and FACEIT can refuse to start without it, so Vanta won't offer it when they're installed. Since October 2026 Windows turns it on for PCs that never chose; it leaves it off once you have.",
             RestartNote = "Restart needed",
             Gate = () => MemoryIntegrityGate(),
             Actions = { LM(@"SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity", "Enabled", 0, def: 1) }
@@ -851,8 +888,19 @@ public static class TweakCatalog
     const string SrcPowerThrottling = "https://learn.microsoft.com/en-us/windows/win32/procthread/quality-of-service";
     const string SrcGamingVbs = "https://support.microsoft.com/en-us/windows/options-to-optimize-gaming-performance-in-windows-11-a255f612-2949-4373-a566-ff6f3f474613";
 
+    static List<string> Browsers()
+    {
+        var found = new List<string>();
+        string[] roots = { Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData) };
+        if (roots.Any(r => File.Exists(Path.Combine(r, @"Google\Chrome\Application\chrome.exe")))) found.Add("Chrome");
+        if (roots.Any(r => File.Exists(Path.Combine(r, @"BraveSoftware\Brave-Browser\Application\brave.exe")))) found.Add("Brave");
+        return found;
+    }
+
     static GateResult MemoryIntegrityGate()
     {
+        if (AntiCheat.NeedsMemoryIntegrity is string ac)
+            return No($"{ac} is installed and can refuse to start with Memory Integrity off.");
         const string key = @"SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity";
         if (Reg.Get(RegistryHive.LocalMachine, key, "Locked") is int locked && locked == 1)
             return No("It's locked on by your organization or firmware, so it can't be changed here.");

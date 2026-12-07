@@ -113,7 +113,7 @@ public partial class RobloxPage : UserControl, IPage
         {
             await Task.Run(() => { if (on) { RobloxBoost.EnableLaunch(); RobloxBoost.ApplyAll(); } else RobloxBoost.DisableLaunch(); });
             RobloxBoost.Save();
-            MainWindow.Instance.Toast(on ? "Roblox now launches through Pulse. Press Play on roblox.com as usual." : "Roblox launches on its own again.");
+            MainWindow.Instance.Toast(on ? "Roblox now launches through Vanta. Press Play on roblox.com as usual." : "Roblox launches on its own again.");
         }
         catch (Exception ex)
         {
@@ -436,7 +436,7 @@ public partial class RobloxPage : UserControl, IPage
         var lines = list.Count == 0 ? Pulse.Ui.Loc.T("•  Nothing: Vanta's earlier changes are put back.")
             : string.Join("\n", shown.Take(6).Select(x => $"•  {Pulse.Ui.Loc.T(x.Name)}"))
               + (shown.Count > 6 ? "\n" + Pulse.Ui.Loc.F("•  and {0} more", shown.Count - 6) : "");
-        int shared = list.Count == 0 ? 0 : await Task.Run(NvidiaProfile.AppsInRobloxProfile);
+        int shared = list.Count == 0 ? 0 : await Task.Run(() => NvidiaProfile.AppsInRobloxProfile());
         var where = shared > 1
             ? Pulse.Ui.Loc.F("Heads up: NVIDIA's Roblox profile also covers {0} other programs, so these settings apply to them too. Undo puts everything back.", shared - 1)
             : Pulse.Ui.Loc.T("Only Roblox's profile changes. Undo puts the old values back. Takes effect the next time Roblox starts.");

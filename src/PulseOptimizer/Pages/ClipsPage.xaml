@@ -41,8 +41,8 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="ToggleButton">
                         <Grid>
-                            <Border x:Name="Bd" CornerRadius="16" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"/>
-                            <Border x:Name="On" CornerRadius="16" Background="{StaticResource AccentGradient}" Opacity="0"/>
+                            <Border x:Name="Bd" CornerRadius="4" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"/>
+                            <Border x:Name="On" CornerRadius="4" Background="{StaticResource PrimaryFill}" Opacity="0"/>
                             <ContentPresenter Margin="14,6" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Grid>
                         <ControlTemplate.Triggers>
@@ -116,7 +116,7 @@
                         </LinearGradientBrush>
                     </Border.BorderBrush>
                     <StackPanel>
-                        <TextBlock Text="Never miss the play again." FontFamily="{StaticResource DisplayFont}" FontSize="28" FontWeight="Bold"/>
+                        <TextBlock Text="Never miss the play again." FontFamily="{StaticResource DisplayFont}" FontSize="28" FontWeight="SemiBold"/>
                         <TextBlock Style="{StaticResource Body}" Margin="0,8,0,0" MaxWidth="640" HorizontalAlignment="Left" FontSize="14"
                                    Text="Vanta keeps the last moments of your game ready. One key saves them as a clip, in full quality, without the ads, accounts and background apps other clippers bring."/>
                         <UniformGrid Columns="2" Margin="0,22,0,0">
@@ -461,6 +461,16 @@
                                 <WrapPanel x:Name="InputCornerChips" Grid.Column="1"/>
                             </Grid>
                             <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource RowLabel}" Text="Overlay keys"/>
+                                <WrapPanel x:Name="InputLayoutChips" Grid.Column="1"/>
+                            </Grid>
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource RowLabel}" Text="Overlay size"/>
+                                <WrapPanel x:Name="InputSizeChips" Grid.Column="1"/>
+                            </Grid>
+                            <Grid Style="{StaticResource Row}">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                 <TextBlock Style="{StaticResource RowLabel}" Text="Overlay style"/>
                                 <WrapPanel x:Name="InputThemeChips" Grid.Column="1" VerticalAlignment="Center"/>
@@ -614,7 +624,7 @@
                             <GroupStyle.HeaderTemplate>
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal" Margin="0,10,0,14">
-                                        <TextBlock Text="{Binding Name}" FontSize="19" FontWeight="Bold" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
                                         <TextBlock Text="{Binding ItemCount}" FontSize="12.5" Foreground="{StaticResource TextFaintBrush}" Margin="8,1,0,0" VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </DataTemplate>
@@ -627,7 +637,7 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <!-- The picture (hover: the clip plays in it), the title and details under it, Copy link at the bottom -->
-                            <Border x:Name="CardBd" Width="{DynamicResource ClipCardW}" Margin="0,0,16,16" CornerRadius="14" Cursor="Hand"
+                            <Border x:Name="CardBd" Width="{DynamicResource ClipCardW}" Margin="0,0,16,16" CornerRadius="8" Cursor="Hand" ClipToBounds="True"
                                     Background="{StaticResource CardFill}" BorderBrush="{StaticResource EdgeBrush}" BorderThickness="1"
                                     MouseLeftButtonUp="Clip_Click" MouseEnter="Card_Enter" MouseLeave="Card_Leave" Tag="{Binding}" RenderTransformOrigin="0.5,0.5">
                                 <Border.RenderTransform><TranslateTransform x:Name="CardLift"/></Border.RenderTransform>
@@ -648,14 +658,14 @@
                                             </Border.Background>
                                         </Border>
                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8">
-                                            <Border Height="22" CornerRadius="11" Padding="7,0" Background="#CC0B0B0E" VerticalAlignment="Center"
+                                            <Border Height="20" CornerRadius="4" Padding="6,0" Background="#CC0B0B0E" VerticalAlignment="Center"
                                                     Visibility="{Binding Clip.Auto, Converter={StaticResource BoolToVis}}" ToolTip="Clipped automatically">
                                                 <StackPanel Orientation="Horizontal">
                                                     <TextBlock Text="&#xE945;" Style="{StaticResource IconText}" FontSize="11" Foreground="{StaticResource WarnBrush}" VerticalAlignment="Center"/>
                                                     <TextBlock Text="Auto" FontSize="11" FontWeight="SemiBold" Foreground="White" Margin="5,0,0,0" VerticalAlignment="Center"/>
                                                 </StackPanel>
                                             </Border>
-                                            <Border Height="22" CornerRadius="11" Padding="8,0" Background="#CC0B0B0E" VerticalAlignment="Center" Margin="6,0,0,0"
+                                            <Border Height="20" CornerRadius="4" Padding="6,0" Background="#CC0B0B0E" VerticalAlignment="Center" Margin="6,0,0,0"
                                                     Visibility="{Binding UnsavedVisibility}" ToolTip="Only in Vanta for now. Press Save to put it in your clips folder.">
                                                 <TextBlock Text="Not saved" FontSize="11" FontWeight="SemiBold" Foreground="#B3A8FF" VerticalAlignment="Center"/>
                                             </Border>
@@ -676,7 +686,7 @@
                                                 Background="{Binding CheckBrush}" Visibility="{Binding SelectVisibility}">
                                             <TextBlock Text="&#xE73E;" Style="{StaticResource IconText}" FontSize="11" Foreground="#0B0B0E" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding CheckVisibility}"/>
                                         </Border>
-                                        <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="8" CornerRadius="6" Padding="7,2,7,3" Background="#CC0B0B0E"
+                                        <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="8" CornerRadius="4" Padding="6,1,6,2" Background="#CC0B0B0E"
                                                 Visibility="{Binding HasDuration, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
                                             <TextBlock Text="{Binding Duration}" FontSize="12" FontWeight="SemiBold" Foreground="White"/>
                                         </Border>
@@ -687,26 +697,26 @@
                                         </Border>
                                     </Grid>
                                     <!-- title, then the game, size and when -->
-                                    <StackPanel Grid.Row="1" Margin="14,12,14,12" IsHitTestVisible="False">
-                                        <TextBlock Text="{Binding Clip.Heading}" FontWeight="SemiBold" FontSize="15.5" TextTrimming="CharacterEllipsis"/>
+                                    <StackPanel Grid.Row="1" Margin="12,10,12,10" IsHitTestVisible="False">
+                                        <TextBlock Text="{Binding Clip.Heading}" FontWeight="SemiBold" FontSize="14" TextTrimming="CharacterEllipsis"/>
                                         <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
                                             <Border Width="16" Height="16" CornerRadius="4" Margin="0,0,7,0" VerticalAlignment="Center" Visibility="{Binding HasGameIcon}">
                                                 <Border.Background><ImageBrush ImageSource="{Binding GameIcon}" Stretch="UniformToFill"/></Border.Background>
                                             </Border>
-                                            <TextBlock Text="{Binding Info}" FontSize="12.5" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding Info}" FontSize="12" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                         </StackPanel>
                                     </StackPanel>
                                     <!-- bottom bar: Copy link, and favorite -->
                                     <Border Grid.Row="2" BorderBrush="{StaticResource EdgeBrush}" BorderThickness="0,1,0,0">
-                                        <Grid Height="48" Background="#08FFFFFF">
+                                        <Grid Height="34" Background="#05FFFFFF">
                                             <Button Tag="{Binding}" Click="CardLink_Click" Cursor="Hand" HorizontalAlignment="Stretch"
                                                     ToolTip="Copy a link that plays right in Discord (makes one if the clip doesn't have one yet)">
                                                 <Button.Template>
                                                     <ControlTemplate TargetType="Button">
-                                                        <Border x:Name="Bd" Background="Transparent" Padding="14,0">
+                                                        <Border x:Name="Bd" Background="Transparent" Padding="12,0">
                                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                                <TextBlock x:Name="Ic" Text="&#xE8C8;" Style="{StaticResource IconText}" FontSize="16" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"/>
-                                                                <TextBlock x:Name="Tx" Text="{Binding LinkLabel}" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                                                <TextBlock x:Name="Ic" Text="&#xE8C8;" Style="{StaticResource IconText}" FontSize="13" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"/>
+                                                                <TextBlock x:Name="Tx" Text="{Binding LinkLabel}" FontSize="12.5" FontWeight="Normal" Foreground="{StaticResource TextDimBrush}" Margin="8,0,0,0" VerticalAlignment="Center"/>
                                                             </StackPanel>
                                                         </Border>
                                                         <ControlTemplate.Triggers>

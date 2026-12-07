@@ -415,8 +415,12 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         Fill(SyncChips, "sync", new[] { ("100 ms earlier", "-100"), ("50 ms earlier", "-50"), ("In sync", "0"), ("50 ms later", "50"), ("100 ms later", "100") });
         Fill(LimitChips, "lim", new[] { ("10 GB", "10"), ("30 GB", "30"), ("100 GB", "100"), ("No limit", "0") });
         ThemePreview.Frame = new InputFrame { Keys = new[] { 0x57, 0x10 }, Mouse = (int)Pulse.Core.Clips.MouseButton.Left };
+        InputOverlayView.Layout = S.InputLayout ?? "compact";
+        InputOverlayView.OverlaySize = S.InputSize ?? "M";
         Fill(InputCornerChips, "icorner", new[] { ("Top right", "TopRight"), ("Top left", "TopLeft"), ("Bottom right", "BottomRight"), ("Bottom left", "BottomLeft") });
         Fill(InputThemeChips, "itheme", InputOverlayView.Themes.Select(t => (t.Name, t.Id)).ToArray());
+        Fill(InputLayoutChips, "ilayout", new[] { ("Shooter keys", "compact"), ("Left of keyboard", "full"), ("WASD only", "minimal") });
+        Fill(InputSizeChips, "isize", new[] { ("Small", "S"), ("Medium", "M"), ("Large", "L") });
         Fill(CornerChips, "corner", new[] { ("Top right", "TopRight"), ("Top left", "TopLeft"), ("Bottom right", "BottomRight"), ("Bottom left", "BottomLeft") });
         Fill(CaptureChips, "cap", new[] { ("The game", "game"), ("Whole screen", "screen") });
         int monitors = Math.Max(1, MonitorCount());
@@ -456,6 +460,8 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         Mark(CornerChips, S.PopupCorner);
         Mark(InputCornerChips, S.InputCorner);
         Mark(InputThemeChips, S.InputTheme);
+        Mark(InputLayoutChips, S.InputLayout ?? "compact");
+        Mark(InputSizeChips, S.InputSize ?? "M");
         ThemePreview.Theme = S.InputTheme;
         Mark(GameVolChips, S.GameVolume.ToString(CultureInfo.InvariantCulture));
         Mark(MicVolChips, S.MicVolume.ToString(CultureInfo.InvariantCulture));
@@ -556,6 +562,8 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
             case "codec": S.Codec = v; break;
             case "icorner": S.InputCorner = v; VideoGrid_SizeChanged(null, null); break;
             case "itheme": S.InputTheme = v; ThemePreview.Theme = v; VideoGrid_SizeChanged(null, null); break;
+            case "ilayout": S.InputLayout = v; InputOverlayView.Layout = v; RedrawOverlays(); break;
+            case "isize": S.InputSize = v; InputOverlayView.OverlaySize = v; VideoGrid_SizeChanged(null, null); break;
             case "corner":
                 S.PopupCorner = v; ClipToast.Corner = v;
                 ClipToast.Show(Loc.T("Clip saved"), Loc.T("Your clip popup shows here"), true); // a preview
@@ -827,9 +835,9 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         else
             hg.Children.Add(new Border { Width = 14 });
         var who = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 6, 0) };
-        who.Children.Add(Text(string.IsNullOrEmpty(m.Character) ? m.Game : m.Character.ToUpperInvariant(), 16, FontWeights.Bold));
+        who.Children.Add(Text(string.IsNullOrEmpty(m.Character) ? m.Game : m.Character.ToUpperInvariant(), 16, FontWeights.SemiBold));
         string resultKey = m.Result switch { "Win" => "GoodBrush", "Loss" => "BadBrush", _ => "TextDimBrush" };
-        who.Children.Add(Text(Loc.T(m.Session ? "Session" : string.IsNullOrEmpty(m.Result) ? "Finished" : m.Result).ToUpperInvariant(), 12, FontWeights.Bold, Res(resultKey)));
+        who.Children.Add(Text(Loc.T(m.Session ? "Session" : string.IsNullOrEmpty(m.Result) ? "Finished" : m.Result).ToUpperInvariant(), 12, FontWeights.SemiBold, Res(resultKey)));
         Grid.SetColumn(who, 1);
         hg.Children.Add(who);
         FrameworkElement rankEl = null;
@@ -863,7 +871,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
             Grid.SetColumn(s, col);
             stats.Children.Add(s);
         }
-        var score = new TextBlock { FontSize = 18, FontWeight = FontWeights.Bold };
+        var score = new TextBlock { FontSize = 18, FontWeight = FontWeights.SemiBold };
         var sc = (m.Score ?? "").Split(':');
         if (sc.Length == 2)
         {
@@ -873,16 +881,16 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         }
         if (m.Session)
         {
-            Stat(0, Loc.T("Played").ToUpperInvariant(), Text(m.Played, 18, FontWeights.Bold), HorizontalAlignment.Left);
-            Stat(1, Loc.T("Clips").ToUpperInvariant(), Text(matchClips.Count.ToString(CultureInfo.InvariantCulture), 18, FontWeights.Bold, null, HorizontalAlignment.Center), HorizontalAlignment.Center);
-            Stat(2, Loc.T("Started").ToUpperInvariant(), Text(m.Start.ToString("t", CultureInfo.CurrentCulture), 18, FontWeights.Bold, null, HorizontalAlignment.Right), HorizontalAlignment.Right);
+            Stat(0, Loc.T("Played").ToUpperInvariant(), Text(m.Played, 18, FontWeights.SemiBold), HorizontalAlignment.Left);
+            Stat(1, Loc.T("Clips").ToUpperInvariant(), Text(matchClips.Count.ToString(CultureInfo.InvariantCulture), 18, FontWeights.SemiBold, null, HorizontalAlignment.Center), HorizontalAlignment.Center);
+            Stat(2, Loc.T("Started").ToUpperInvariant(), Text(m.Start.ToString("t", CultureInfo.CurrentCulture), 18, FontWeights.SemiBold, null, HorizontalAlignment.Right), HorizontalAlignment.Right);
         }
         else
         {
         Stat(0, (string.IsNullOrEmpty(m.Map) ? Loc.T("Score") : m.Map).ToUpperInvariant(), score, HorizontalAlignment.Left);
-        Stat(1, "KDA", Text(m.Kda, 18, FontWeights.Bold, null, HorizontalAlignment.Center), HorizontalAlignment.Center);
+        Stat(1, "KDA", Text(m.Kda, 18, FontWeights.SemiBold, null, HorizontalAlignment.Center), HorizontalAlignment.Center);
         Stat(2, m.HeadshotPercent >= 0 ? "HS%" : Loc.T("Mode").ToUpperInvariant(),
-            m.HeadshotPercent >= 0 ? Text(m.HeadshotPercent + "%", 18, FontWeights.Bold, null, HorizontalAlignment.Right) : Text(m.Mode, 13, FontWeights.Bold, null, HorizontalAlignment.Right),
+            m.HeadshotPercent >= 0 ? Text(m.HeadshotPercent + "%", 18, FontWeights.SemiBold, null, HorizontalAlignment.Right) : Text(m.Mode, 13, FontWeights.SemiBold, null, HorizontalAlignment.Right),
             HorizontalAlignment.Right);
         }
         sp.Children.Add(stats);
@@ -891,8 +899,8 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         Border Row(string label, string value)
         {
             var g = new Grid();
-            g.Children.Add(Text(label, 13, FontWeights.Bold));
-            g.Children.Add(Text(value, 13, FontWeights.Bold, null, HorizontalAlignment.Right));
+            g.Children.Add(Text(label, 13, FontWeights.SemiBold));
+            g.Children.Add(Text(value, 13, FontWeights.SemiBold, null, HorizontalAlignment.Right));
             return new Border { Background = new SolidColorBrush(Color.FromArgb(0x55, 0, 0, 0)), CornerRadius = new CornerRadius(7), Padding = new Thickness(12, 8, 12, 8), Margin = new Thickness(0, 8, 0, 0), Child = g };
         }
         foreach (var h in m.Highlights.GroupBy(x => x).OrderByDescending(g => g.Key == "ACE" ? 9 : g.Key.Length > 0 && char.IsDigit(g.Key[0]) ? g.Key[0] - '0' : 5))
@@ -1180,6 +1188,13 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
     }
 
     void OverlayFrame(object sender, EventArgs e) => UpdateInputOverlay();
+
+    /// <summary>The keys layout changed: both overlays measure again (their size depends on it) and redraw.</summary>
+    void RedrawOverlays()
+    {
+        foreach (var v in new[] { ThemePreview, InputView }) { v.InvalidateMeasure(); v.InvalidateVisual(); }
+        VideoGrid_SizeChanged(null, null);
+    }
 
     /// <summary>Per-frame overlay updates while the player is open (and only then).</summary>
     void OverlayEveryFrame(bool on)
@@ -2091,7 +2106,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
     async Task ImportFrom(string folder, string app)
     {
         var clips = await Task.Run(() => ClipImport.Scan(folder, app, S));
-        if (clips.Count == 0) { MainWindow.Instance.Toast(Loc.T("Every clip there is already in Pulse."), ToastKind.Info); return; }
+        if (clips.Count == 0) { MainWindow.Instance.Toast(Loc.T("Every clip there is already in Vanta."), ToastKind.Info); return; }
         var size = Format.Bytes(clips.Sum(c => c.Size));
         if (!await MainWindow.Instance.Confirm(Loc.F("Import {0} clips from {1}?", clips.Count, app),
                 Loc.F("{0} clips ({1}) from {2}. On the same drive they're added without using extra space; the originals stay where they are, untouched.", clips.Count, size, folder),
@@ -2835,9 +2850,9 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
             // the count in a small pill, accent when selected
             var c = new Border
             {
-                CornerRadius = new CornerRadius(8), Padding = new Thickness(7, 1, 7, 2), Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
-                Background = on ? (Brush)FindResource("AccentGradient") : (Brush)FindResource("Surface2Brush"),
-                Child = new TextBlock { Text = count.ToString(CultureInfo.CurrentCulture), FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = on ? Brushes.White : (Brush)FindResource("TextFaintBrush") },
+                Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
+                // A plain count (the accent marks the selected row already).
+                Child = new TextBlock { Text = count.ToString(CultureInfo.CurrentCulture), FontSize = 12, Foreground = (Brush)FindResource(on ? "TextDimBrush" : "TextFaintBrush") },
             };
             Grid.SetColumn(c, 2);
             g.Children.Add(c);
@@ -3033,7 +3048,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         if (Math.Abs(width - _fitW) < 1) return; // nothing changed: don't touch the layout
         _fitW = width;
         // width already includes one trailing gap (the grid sticks out 14 px so every card can keep its right margin)
-        const double gap = 16, min = 330; // big cards, as many a row as fit
+        const double gap = 16, min = 236; // a pro clip grid: three or four a row on a normal window
         int cols = Math.Max(1, (int)(width / (min + gap)));
         double w = Math.Floor(width / cols - gap) - 0.5;
         Resources["ClipCardW"] = w;

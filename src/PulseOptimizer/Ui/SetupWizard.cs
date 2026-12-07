@@ -55,7 +55,7 @@ public sealed class SetupWizard : Grid
 
         card.Children.Add(_dots);
         var head = new StackPanel { Margin = new Thickness(0, 22, 0, 18) };
-        _title.FontSize = 26; _title.FontWeight = FontWeights.Bold; _title.Foreground = Res("TextBrush"); _title.FontFamily = (FontFamily)Application.Current.FindResource("DisplayFont");
+        _title.FontSize = 26; _title.FontWeight = FontWeights.SemiBold; _title.Foreground = Res("TextBrush"); _title.FontFamily = (FontFamily)Application.Current.FindResource("DisplayFont");
         _title.TextWrapping = TextWrapping.Wrap;
         _sub.FontSize = 14; _sub.Foreground = Res("TextDimBrush"); _sub.TextWrapping = TextWrapping.Wrap; _sub.Margin = new Thickness(0, 6, 0, 0); _sub.LineHeight = 21;
         head.Children.Add(_title);
@@ -155,7 +155,7 @@ public sealed class SetupWizard : Grid
             {
                 Width = 22, Height = 22, CornerRadius = new CornerRadius(11), Margin = new Thickness(0, 0, 8, 0),
                 Background = on ? Res("AccentBrush") : past ? Res("GoodSoftBrush") : Res("SurfaceBrush"),
-                Child = new TextBlock { Text = past ? "✓" : (i + 1).ToString(CultureInfo.CurrentCulture), FontSize = 11.5, FontWeight = FontWeights.Bold, Foreground = on ? Res("OnAccentBrush") : past ? Res("GoodBrush") : Res("TextDimBrush"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+                Child = new TextBlock { Text = past ? "✓" : (i + 1).ToString(CultureInfo.CurrentCulture), FontSize = 11.5, FontWeight = FontWeights.SemiBold, Foreground = on ? Res("OnAccentBrush") : past ? Res("GoodBrush") : Res("TextDimBrush"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
             });
             sp.Children.Add(new TextBlock { Text = Loc.T(label), FontSize = 12.5, FontWeight = on ? FontWeights.SemiBold : FontWeights.Normal, Foreground = on ? Res("TextBrush") : Res("TextDimBrush"), VerticalAlignment = VerticalAlignment.Center });
             _dots.Children.Add(sp);
@@ -211,7 +211,7 @@ public sealed class SetupWizard : Grid
         g.Children.Add(new Border
         {
             Width = 34, Height = 34, CornerRadius = new CornerRadius(17), Background = Res("SurfaceBrush"), Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Top,
-            Child = new TextBlock { Text = n, FontSize = 14, FontWeight = FontWeights.Bold, Foreground = Res("AccentBrush"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+            Child = new TextBlock { Text = n, FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = Res("AccentBrush"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
         });
         var t = new StackPanel();
         t.Children.Add(new TextBlock { Text = Loc.T(title), FontSize = 15, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush") });
@@ -238,7 +238,7 @@ public sealed class SetupWizard : Grid
             _launchStart, v => _launchStart = v));
         sp.Children.Add(Option("Open without the admin prompt", "Vanta needs admin rights to change system settings, so Windows asks every time it opens. With this on, it opens straight away (a Windows Task Scheduler entry you can remove in Undo & restore).",
             _launchNoPrompt, v => _launchNoPrompt = v));
-        sp.Children.Add(Option("Desktop shortcut", "One click to open Pulse. It's also in the Start menu and Windows search either way.",
+        sp.Children.Add(Option("Desktop shortcut", "One click to open Vanta. It's also in the Start menu and Windows search either way.",
             _launchDesktop, v => _launchDesktop = v));
         if (_launchResult != null)
             sp.Children.Add(new TextBlock { Text = _launchResult, FontSize = 12.5, Foreground = Res("WarnBrush"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) });
@@ -341,13 +341,13 @@ public sealed class SetupWizard : Grid
             var pic = new Border { Height = 74, CornerRadius = new CornerRadius(8, 8, 0, 0), ClipToBounds = true, Background = Res("SurfaceBrush") };
             if (g.CoverImage != null) pic.Background = new ImageBrush(g.CoverImage) { Stretch = Stretch.UniformToFill };
             else if (g.Icon != null) pic.Child = new Image { Source = g.Icon, Width = 36, Height = 36 };
-            else pic.Child = new TextBlock { Text = g.Game.Short, FontSize = 20, FontWeight = FontWeights.Bold, Foreground = Res("TextDimBrush"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            else pic.Child = new TextBlock { Text = g.Game.Short, FontSize = 20, FontWeight = FontWeights.SemiBold, Foreground = Res("TextDimBrush"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             var name = new TextBlock { Text = g.Game.Name, FontSize = 12.5, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush"), TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(10, 7, 26, 8) };
             var check = new Border
             {
                 Width = 18, Height = 18, CornerRadius = new CornerRadius(9), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 8, 8),
                 Background = on ? Res("AccentBrush") : Res("SurfaceBrush"), BorderBrush = Res("BorderBrush"), BorderThickness = new Thickness(on ? 0 : 1),
-                Child = new TextBlock { Text = on ? "✓" : "", FontSize = 11, FontWeight = FontWeights.Bold, Foreground = Res("OnAccentBrush"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+                Child = new TextBlock { Text = on ? "✓" : "", FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = Res("OnAccentBrush"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
             };
             var inner = new Grid();
             inner.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -606,6 +606,6 @@ public sealed class SetupWizard : Grid
         BeginAnimation(OpacityProperty, fade);
     }
 
-    static TextBlock Caption(string text) => new() { Text = text.ToUpper(CultureInfo.CurrentCulture), FontSize = 11, FontWeight = FontWeights.Bold, Foreground = Res("TextFaintBrush"), Margin = new Thickness(0, 0, 0, 4) };
+    static TextBlock Caption(string text) => new() { Text = text.ToUpper(CultureInfo.CurrentCulture), FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = Res("TextFaintBrush"), Margin = new Thickness(0, 0, 0, 4) };
     static TextBlock Dim(string text) => new() { Text = text, FontSize = 13, Foreground = Res("TextDimBrush"), TextWrapping = TextWrapping.Wrap, LineHeight = 19 };
 }

@@ -28,6 +28,8 @@ public class AppSettings
     public string Theme { get; set; } = "midnight";
     /// <summary>"on", "windows" (follow Windows' animation effects) or "off".</summary>
     public string Animations { get; set; } = "on";
+    /// <summary>The window's glass: "mica", "micaalt" or "solid".</summary>
+    public string Backdrop { get; set; } = "mica";
     /// <summary>The user was asked once whether to skip the admin prompt (see Elevation).</summary>
     public bool AskedNoAdminPrompt { get; set; }
     /// <summary>"auto" follows Windows; otherwise a language code from Loc.Languages.</summary>
@@ -81,6 +83,8 @@ public class AppState
     public List<DateTime> UsbDropouts { get; set; } = new();
     /// <summary>Game id → checklist step ids the user ticked on the Games page.</summary>
     public Dictionary<string, List<string>> GameChecklist { get; set; } = new();
+    /// <summary>Game id → what Vanta changed in its NVIDIA profiles (Low Latency Mode Ultra), for undo.</summary>
+    public Dictionary<string, List<Pulse.Core.Games.NvGameBackup>> NvidiaLatency { get; set; } = new();
     /// <summary>Game id → latency checks, newest first.</summary>
     public Dictionary<string, List<LatencyCheck>> GameLatency { get; set; } = new();
     /// <summary>Keep it fresh: the "good as new" snapshot and the latest checks.</summary>

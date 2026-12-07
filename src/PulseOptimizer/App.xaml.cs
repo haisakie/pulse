@@ -172,7 +172,7 @@ public partial class App : Application
                 Core.TweakEngine.Save();
                 if (Core.Elevation.IsOn()) return;
                 if (await window.Confirm(Ui.Loc.T("Skip the admin prompt?"),
-                        Ui.Loc.T("Pulse needs admin rights to change system settings, so Windows asks every time you open it. Pulse can open with them straight away instead, using a Windows Task Scheduler entry. You can turn this off any time in Undo & restore."),
+                        Ui.Loc.T("Vanta needs admin rights to change system settings, so Windows asks every time you open it. Vanta can open with them straight away instead, using a Windows Task Scheduler entry. You can turn this off any time in Undo & restore."),
                         Ui.Loc.T("Skip it"), Ui.Loc.T("Keep asking")))
                 {
                     if (Core.Elevation.Enable()) { Core.TweakEngine.AddLog("app", "Opens without the admin prompt"); window.Toast("Done. Next time Vanta opens without the admin prompt."); }

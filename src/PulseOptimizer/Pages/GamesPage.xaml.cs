@@ -309,10 +309,14 @@ public partial class GamesPage : UserControl, IPage
             PlanPanel.Children.Insert(PlanPanel.Children.IndexOf(Banner), _banner);
             Banner.Visibility = Visibility.Collapsed;
         }
+        var sessions = g.Game.Id == "other" ? new List<Core.Reports.PlaySession>() : GameBanner.SessionsOf(g.Game, g.Name);
+        // Played with Vanta in the last month means it's on this PC, even if the install scan missed it.
+        bool playedLately = sessions.Any(x => x.End >= DateTime.Now.AddDays(-30));
+        var status = !g.Installed && playedLately && !g.Running ? "Installed" : g.StatusText;
         var kicker = g.Game.Id == "other" ? Loc.T("General steps that work in most games")
             : g.Game.IsCustom ? Loc.T("Added by you")
-            : Loc.T(g.StatusText) + (g.HasReflex ? ", " + Loc.T("NVIDIA Reflex") : "") + (g.HasAntiLag2 ? ", " + Loc.T("AMD Anti-Lag 2") : "");
-        _banner.Show(g, g.Name, kicker, g.Game.Id == "other" ? new List<Core.Reports.PlaySession>() : GameBanner.SessionsOf(g.Game, g.Name));
+            : Loc.T(status) + (g.HasReflex ? ", " + Loc.T("NVIDIA Reflex") : "") + (g.HasAntiLag2 ? ", " + Loc.T("AMD Anti-Lag 2") : "");
+        _banner.Show(g, g.Name, kicker, sessions);
         _banner.ClearButtons();
         if (GamePages.TryGetValue(g.Game.Id, out var page))
             _banner.AddButton(Loc.F("Open the {0} page", g.Name), true, () => MainWindow.Instance.Navigate(page));
@@ -346,8 +350,26 @@ public partial class GamesPage : UserControl, IPage
         if (_steps.All(s => s.Done)) MainWindow.Instance.Toast($"Checklist done for {_current.Name}. Check the delay again to see the difference.");
     }
 
-    void StepAction_Click(object sender, RoutedEventArgs e) =>
-        MainWindow.Instance.RunAction((sender as FrameworkElement)?.Tag as string);
+    async void StepAction_Click(object sender, RoutedEventArgs e)
+    {
+        var key = (sender as FrameworkElement)?.Tag as string ?? "";
+        // NVIDIA Low Latency Mode for this game: set in its own NVIDIA profile, then the checklist is rebuilt.
+        if ((key.StartsWith("nvll:") || key.StartsWith("nvll-undo:")) && _current != null)
+        {
+            if (sender is UIElement b) b.IsEnabled = false;
+            bool undo = key.StartsWith("nvll-undo:");
+            var game = _current.Game;
+            try
+            {
+                await Task.Run(() => { if (undo) Pulse.Core.Games.NvidiaLatency.Undo(game); else Pulse.Core.Games.NvidiaLatency.Apply(game); });
+                MainWindow.Instance.Toast(undo ? Loc.F("{0}'s NVIDIA profile is back how it was", game.Name) : Loc.F("Low Latency Mode is Ultra for {0}", game.Name));
+            }
+            catch (Exception ex) { await MainWindow.Instance.Alert(Loc.T("NVIDIA's driver didn't take the change"), ex.Message); }
+            if (_current?.Game.Id == game.Id) Open(_current);
+            return;
+        }
+        MainWindow.Instance.RunAction(key);
+    }
 
     // ───────── Apply the pro settings for me ─────────
 
@@ -464,7 +486,7 @@ public partial class GamesPage : UserControl, IPage
         if (_checking || _current == null) return;
         if (!PresentMonCapture.Available)
         {
-            await MainWindow.Instance.Alert("The delay recorder is missing", "PresentMon wasn't found next to Pulse. Download Vanta again from the official release so the tools folder is included.");
+            await MainWindow.Instance.Alert("The delay recorder is missing", "PresentMon wasn't found next to Vanta. Download Vanta again from the official release so the tools folder is included.");
             return;
         }
         var exe = await Task.Run(() => FindRunningExe());

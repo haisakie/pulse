@@ -194,7 +194,7 @@ public static partial class LobbyOverlay
 
     static TextBlock T(string s, double size, Brush c, bool bold = true, FontFamily font = null) => new()
     {
-        Text = s, FontSize = size, Foreground = c, FontWeight = bold ? FontWeights.Bold : FontWeights.Normal, TextTrimming = TextTrimming.CharacterEllipsis,
+        Text = s, FontSize = size, Foreground = c, FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal, TextTrimming = TextTrimming.CharacterEllipsis,
         FontFamily = font ?? new FontFamily("Segoe UI Variable Text, Segoe UI"),
     };
 

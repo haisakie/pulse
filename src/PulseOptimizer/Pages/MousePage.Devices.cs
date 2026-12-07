@@ -79,7 +79,7 @@ public partial class MousePage
         if (_clientId != 0 && MouseHost.Instance is { } open) { try { await open.Run("close", _clientId).WaitAsync(TimeSpan.FromSeconds(5)); } catch { } }
         _clientId = 0; _openKey = null; _known.Clear();
         var host = MouseHost.Instance;
-        if (host == null) { ShowList(Loc.T("Mouse support isn't included in this build of Pulse.")); return; }
+        if (host == null) { ShowList(Loc.T("Mouse support isn't included in this build of Vanta.")); return; }
         ShowList(Loc.T("Looking for devices…"));
         try
         {
@@ -100,7 +100,7 @@ public partial class MousePage
     void ShowList(string message)
     {
         DevicesView.Children.Clear();
-        DevicesView.Children.Add(new TextBlock { Text = Loc.T("Devices"), FontSize = 20, FontWeight = FontWeights.Bold, Foreground = Res("TextBrush") });
+        DevicesView.Children.Add(new TextBlock { Text = Loc.T("Devices"), FontSize = 20, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush") });
         DevicesView.Children.Add(new TextBlock
         {
             Text = message ?? (_found.Count == 0
@@ -112,10 +112,12 @@ public partial class MousePage
         foreach (var f in _found) grid.Children.Add(DeviceCard(f));
         grid.Children.Add(ScanCard());
         DevicesView.Children.Add(grid);
-        // Button remaps don't need the mouse's driver, so they're here too (for a mouse that won't connect).
-        var remaps = Panel(Loc.T("Buttons"), RemapPanel());
-        remaps.MaxWidth = 1040; remaps.HorizontalAlignment = HorizontalAlignment.Left; remaps.Margin = new Thickness(0, 4, 0, 0);
-        DevicesView.Children.Add(remaps);
+        // Profiles and Vanta's button jobs don't need the mouse's driver, so they're here too (for a mouse that won't connect).
+        foreach (var panel in new[] { Panel(Loc.T("Profiles"), ProfilesPanel()), Panel(Loc.F("Buttons · {0}", Profiles.Active.Name), RemapPanel()) })
+        {
+            panel.MaxWidth = 1040; panel.HorizontalAlignment = HorizontalAlignment.Left; panel.Margin = new Thickness(0, 4, 0, 12);
+            DevicesView.Children.Add(panel);
+        }
         DevicesView.Children.Add(new TextBlock
         {
             Text = Loc.T("Device support comes from OpenMouse's open-source drivers (about 60 brands). Changes are saved on the device itself, so they work everywhere, even without Vanta running."),
@@ -137,7 +139,7 @@ public partial class MousePage
         var head = new Grid();
         head.ColumnDefinitions.Add(new ColumnDefinition());
         head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        head.Children.Add(new TextBlock { Text = Pretty(Get("name") ?? f.Name), FontSize = 14, FontWeight = FontWeights.Bold, Foreground = Res("TextBrush"), TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
+        head.Children.Add(new TextBlock { Text = Pretty(Get("name") ?? f.Name), FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush"), TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
         var pill = connected ? Pill("●  " + Loc.T("Connected"), Green, GreenDim) : Pill(Loc.T("Not connected"), Res("TextDimBrush") as SolidColorBrush, Inset);
         pill.Margin = new Thickness(0);
         Grid.SetColumn(pill, 1);
@@ -154,7 +156,7 @@ public partial class MousePage
             void Add(string text, bool bold)
             {
                 if (facts.Inlines.Count > 0) facts.Inlines.Add(new System.Windows.Documents.Run("    "));
-                facts.Inlines.Add(new System.Windows.Documents.Run(text) { FontWeight = bold ? FontWeights.Bold : FontWeights.Normal, Foreground = bold ? Res("TextBrush") : Res("TextDimBrush") });
+                facts.Inlines.Add(new System.Windows.Documents.Run(text) { FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal, Foreground = bold ? Res("TextBrush") : Res("TextDimBrush") });
             }
             if (Get("connectionType") is { } conn) Add(Loc.T(conn), false);
             if (double.TryParse(Get("batteryPercent"), NumberStyles.Float, CultureInfo.InvariantCulture, out var bat)) Add(Loc.F("{0}%", Math.Round(bat)), true);
@@ -189,7 +191,7 @@ public partial class MousePage
     {
         var sp = new DockPanel();
         var top = new StackPanel();
-        top.Children.Add(new TextBlock { Text = Loc.T("Add device"), FontSize = 14, FontWeight = FontWeights.Bold, Foreground = Res("TextBrush") });
+        top.Children.Add(new TextBlock { Text = Loc.T("Add device"), FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush") });
         top.Children.Add(new TextBlock { Text = Loc.T("Plug in your mouse (or its receiver), then scan to adjust its onboard settings."), FontSize = 11.5, Foreground = Res("TextDimBrush"), Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap });
         DockPanel.SetDock(top, Dock.Top);
         sp.Children.Add(top);
@@ -363,7 +365,7 @@ public partial class MousePage
 
         // Left: the device.
         var left = new StackPanel { Margin = new Thickness(0, 0, 24, 0) };
-        left.Children.Add(new TextBlock { Text = Pretty(Str("name") ?? f.Name), FontSize = 18, FontWeight = FontWeights.Bold, Foreground = Res("TextBrush"), TextWrapping = TextWrapping.Wrap });
+        left.Children.Add(new TextBlock { Text = Pretty(Str("name") ?? f.Name), FontSize = 18, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush"), TextWrapping = TextWrapping.Wrap });
         var facts = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
         facts.Children.Add(Pill(working == null && _error == null && _status.ValueKind == JsonValueKind.Object ? Loc.T("Connected") : working != null ? Loc.T("Connecting") : Loc.T("No answer"),
             _error == null ? Green : Res("BadBrush") as SolidColorBrush, _error == null ? GreenDim : Frozen(Color.FromArgb(0x24, 0xE5, 0x67, 0x4F))));
@@ -390,7 +392,7 @@ public partial class MousePage
                 ("performance", "Performance", true),
                 ("buttons", "Buttons", true),   // Pulse's own remaps work for every mouse
                 ("lighting", "Lighting", HasLighting),
-                ("profiles", "Profiles", CanProfile),
+                ("profiles", "Profiles", true),
                 ("advanced", "Advanced", true),
             })
             {
@@ -399,6 +401,7 @@ public partial class MousePage
                 t.Checked += (_, _) => { _tab = id; ShowDevice(null); };
                 tabs.Children.Add(t);
             }
+            right.Children.Add(ProfileBar());
             right.Children.Add(tabs);
             if ((_error ?? _hint) is { } problem) right.Children.Add(new TextBlock { Text = problem, FontSize = 12.5, Foreground = Res("BadBrush"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) });
             _hint = null;
@@ -407,10 +410,11 @@ public partial class MousePage
                 case "performance": PerformanceTab(right); break;
                 case "buttons":
                     if (HasButtons) right.Children.Add(Panel(Loc.T("On the mouse"), ButtonsPanel()));
-                    right.Children.Add(Panel(HasButtons ? Loc.T("In Vanta") : Loc.T("Buttons"), RemapPanel()));
+                    if (HasOnboardButtons) right.Children.Add(Panel(Loc.T("On the mouse"), OnboardButtonsPanel()));
+                    right.Children.Add(Panel(Loc.F("In Vanta · {0}", Profiles.Active.Name), RemapPanel()));
                     break;
                 case "lighting": right.Children.Add(Panel(Loc.T("Lighting"), LightingPanel())); break;
-                case "profiles": right.Children.Add(Panel(Loc.T("Game profiles"), ProfilesPanel())); break;
+                case "profiles": right.Children.Add(Panel(Loc.T("Profiles"), ProfilesPanel())); break;
                 case "advanced": AdvancedTab(right); break;
                 default: OverviewTab(right); break;
             }
@@ -430,7 +434,7 @@ public partial class MousePage
             var sp = new StackPanel { Margin = new Thickness(0, 0, 16, 0) };
             sp.Children.Add(new TextBlock { Text = Loc.T(label), FontSize = 11.5, Foreground = Res("TextDimBrush") });
             var v = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 0) };
-            v.Children.Add(new TextBlock { Text = value, FontSize = 26, FontWeight = FontWeights.Bold, Foreground = Res("TextBrush") });
+            v.Children.Add(new TextBlock { Text = value, FontSize = 26, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush") });
             if (unit != null) v.Children.Add(new TextBlock { Text = " " + unit, FontSize = 13, Foreground = Res("TextDimBrush"), VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 5) });
             sp.Children.Add(v);
             if (sub != null) sp.Children.Add(new TextBlock { Text = sub, FontSize = 11, Foreground = Res("TextFaintBrush"), Margin = new Thickness(0, 2, 0, 0) });
@@ -471,7 +475,7 @@ public partial class MousePage
         for (int i = 0; i < stages.Count; i++)
         {
             int stage = i;
-            var box = new TextBox { Style = (Style)FindResource("SearchBox"), Width = 78, Text = stages[i].ToString("0", CultureInfo.CurrentCulture), ToolTip = Loc.F("Stage {0}", i + 1), FontWeight = i == active ? FontWeights.Bold : FontWeights.Normal };
+            var box = new TextBox { Style = (Style)FindResource("SearchBox"), Width = 78, Text = stages[i].ToString("0", CultureInfo.CurrentCulture), ToolTip = Loc.F("Stage {0}", i + 1), FontWeight = i == active ? FontWeights.SemiBold : FontWeights.Normal };
             box.GotKeyboardFocus += (_, _) => { if (stage != active && _methods.Contains("setActiveDpiStage")) Set("setActiveDpiStage", stage); };
             box.KeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Enter && TryNum(box.Text, out var v) && ValidDpi(v, out var dpi)) Set("setDpiStageValue", stage, dpi); };
             var cell = new StackPanel { Margin = new Thickness(0, 0, 6, 6) };
@@ -538,6 +542,7 @@ public partial class MousePage
             Toggle("rippleControl", "setRippleControl", "Ripple control", "hideRippleControl", "Smooths jitter at high DPI, at the cost of a little delay.");
             if (toggles.Children.Count > 0) sp.Children.Add(Field(Loc.T("Sensor"), toggles, null));
         }
+        ExtraPerformance(sp);
         to.Children.Add(Panel(Loc.T("Performance"), sp.Children.Count > 0 ? sp : Note(Loc.T("This device's driver has no performance settings."))));
     }
 
@@ -568,80 +573,6 @@ public partial class MousePage
             pick.SelectionChanged += (_, _) => { if (pick.SelectedItem is string a && a != action) Set("setButtonMapping", button, a); };
             sp.Children.Add(Field(Loc.T(button), pick, null));
         }
-        return sp;
-    }
-
-    // ───────── Pulse's own button remaps (any mouse) ─────────
-
-    static readonly (string Code, string Label)[] RemapChoices =
-    {
-        ("", "Normal"), ("off", "Disabled"),
-        ("button:0", "Left click"), ("button:1", "Right click"), ("button:2", "Middle click"), ("button:3", "Back (mouse 4)"), ("button:4", "Forward (mouse 5)"),
-        ("wheel:up", "Scroll up"), ("wheel:down", "Scroll down"),
-        ("media:179", "Play / pause"), ("media:176", "Next track"), ("media:177", "Previous track"),
-        ("media:175", "Volume up"), ("media:174", "Volume down"), ("media:173", "Mute"),
-    };
-
-    /// <summary>The middle and side buttons, each with a job picked here; Pulse does the remapping while it runs.</summary>
-    FrameworkElement RemapPanel()
-    {
-        var sp = new StackPanel();
-        void Fill(string listening = null)
-        {
-            sp.Children.Clear();
-            sp.Children.Add(Note(Loc.T("Give the middle and side buttons another job. Works with any mouse while Vanta is running, in every app and game. Saved in Vanta, not on the mouse.")));
-            var remaps = Profiles.Remaps ??= new();
-            foreach (var (button, label) in new[] { ("middle", "Middle button"), ("back", "Back (mouse 4)"), ("forward", "Forward (mouse 5)") })
-            {
-                var current = remaps.GetValueOrDefault(button) ?? "";
-                if (listening == button)
-                {
-                    sp.Children.Add(Field(Loc.T(label), new TextBlock { Text = Loc.T("Press a key… (Esc to cancel)"), FontSize = 13, Foreground = Green, Margin = new Thickness(0, 6, 0, 0) }, null));
-                    continue;
-                }
-                var pick = new ComboBox { Width = 240, HorizontalAlignment = HorizontalAlignment.Left };
-                foreach (var (code, text) in RemapChoices) pick.Items.Add(new ComboBoxItem { Content = Loc.T(text), Tag = code });
-                if (current.StartsWith("key:") && int.TryParse(current[4..], out var vk))
-                    pick.Items.Add(new ComboBoxItem { Content = Loc.F("Key: {0}", Pulse.Core.Input.Keys.Display(vk)), Tag = current });
-                pick.Items.Add(new ComboBoxItem { Content = Loc.T("Keyboard key…"), Tag = "pick" });
-                pick.SelectedItem = pick.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == current) ?? pick.Items[0];
-                pick.SelectionChanged += (_, _) =>
-                {
-                    if (pick.SelectedItem is not ComboBoxItem { Tag: string code } || code == current) return;
-                    if (code == "pick") { Listen(button); return; }
-                    Save(button, code);
-                };
-                sp.Children.Add(Field(Loc.T(label), pick, null));
-            }
-            if (remaps.Values.Any(v => !string.IsNullOrEmpty(v)))
-                sp.Children.Add(new TextBlock { Text = Pulse.Core.Input.ButtonRemap.Running ? "●  " + Loc.T("Remapping is on") : Loc.T("Remapping couldn't start: see the log."), FontSize = 11.5, Foreground = Pulse.Core.Input.ButtonRemap.Running ? Green : Res("BadBrush"), Margin = new Thickness(0, 6, 0, 0) });
-        }
-        void Save(string button, string code)
-        {
-            var remaps = Profiles.Remaps ??= new();
-            if (string.IsNullOrEmpty(code)) remaps.Remove(button); else remaps[button] = code;
-            Core.TweakEngine.Save();
-            Pulse.Core.Input.ButtonRemap.Apply(remaps);
-            Fill();
-        }
-        void Listen(string button)
-        {
-            Fill(button);
-            var window = Window.GetWindow(this);
-            if (window == null) { Fill(); return; }
-            System.Windows.Input.KeyEventHandler handler = null;
-            handler = (_, e) =>
-            {
-                var key = e.Key == System.Windows.Input.Key.System ? e.SystemKey : e.Key;
-                e.Handled = true;
-                window.PreviewKeyDown -= handler;
-                if (key == System.Windows.Input.Key.Escape) { Fill(); return; }
-                int vk = System.Windows.Input.KeyInterop.VirtualKeyFromKey(key);
-                if (vk > 0 && vk < 256) Save(button, "key:" + vk); else Fill();
-            };
-            window.PreviewKeyDown += handler;
-        }
-        Fill();
         return sp;
     }
 
@@ -702,73 +633,12 @@ public partial class MousePage
         return sp;
     }
 
-    // ───────── Profiles ─────────
-
-    static MouseSettings Profiles => Core.TweakEngine.State.Mouse ??= new MouseSettings();
-    bool CanProfile => _methods.Contains("setDpi") || _methods.Contains("setDpiStageValue") || (_methods.Contains("setPollingRate") && !Hint("pollingReadOnly"));
-
-    /// <summary>DPI and polling rate per game, put on the mouse when the game starts; the "no game" profile when it closes.</summary>
-    FrameworkElement ProfilesPanel()
-    {
-        var s = Profiles;
-        var rates = Rates();
-        bool canDpi = _methods.Contains("setDpi") || _methods.Contains("setDpiStageValue");
-        bool canHz = _methods.Contains("setPollingRate") && !Hint("pollingReadOnly");
-        var sp = new StackPanel();
-        sp.Children.Add(Note(Loc.T("Vanta switches your mouse when a game starts, and back when it closes. Leave a box empty to keep that setting as it is.")));
-        void Save() { Core.TweakEngine.Save(); GameSessionService.Refresh(); }
-
-        FrameworkElement Line(string title, MouseProfile p, Action remove)
-        {
-            var row = new StackPanel { Orientation = Orientation.Horizontal };
-            var dpi = new TextBox { Style = (Style)FindResource("SearchBox"), Width = 90, Text = p.Dpi > 0 ? p.Dpi.ToString(CultureInfo.CurrentCulture) : "", IsEnabled = canDpi, ToolTip = Loc.T("DPI") };
-            dpi.LostKeyboardFocus += (_, _) => { p.Dpi = TryNum(dpi.Text, out var v) && v >= 50 && v <= 50000 ? (int)v : 0; dpi.Text = p.Dpi > 0 ? p.Dpi.ToString(CultureInfo.CurrentCulture) : ""; Save(); };
-            row.Children.Add(dpi);
-            row.Children.Add(new TextBlock { Text = Loc.T("DPI"), FontSize = 12, Foreground = Res("TextDimBrush"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 16, 0) });
-            var hz = new ComboBox { Width = 120, IsEnabled = canHz };
-            hz.Items.Add(new ComboBoxItem { Content = Loc.T("Keep"), Tag = 0 });
-            foreach (var r in rates) hz.Items.Add(new ComboBoxItem { Content = r >= 1000 ? Loc.F("{0}K Hz", r / 1000) : Loc.F("{0} Hz", r), Tag = (int)r });
-            hz.SelectedItem = hz.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (int)i.Tag == p.PollingHz) ?? hz.Items[0];
-            hz.SelectionChanged += (_, _) => { p.PollingHz = (int)((ComboBoxItem)hz.SelectedItem).Tag; Save(); };
-            row.Children.Add(hz);
-            if (remove != null)
-            {
-                var x = new Button { Style = (Style)FindResource("GhostButton"), Content = Loc.T("Remove"), Margin = new Thickness(10, 0, 0, 0) };
-                x.Click += (_, _) => { remove(); Save(); ShowDevice(null); };
-                row.Children.Add(x);
-            }
-            return Field(title, row, null);
-        }
-
-        s.Desktop ??= new MouseProfile();
-        sp.Children.Add(Line(Loc.T("No game running"), s.Desktop, null));
-        foreach (var p in s.Games.ToList()) sp.Children.Add(Line(p.Game, p, () => s.Games.Remove(p)));
-
-        var add = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 16, 0, 0) };
-        var pick = new ComboBox { Width = 230, IsEditable = true };
-        foreach (var name in Core.Games.GameCatalog.All.Select(g => g.Name).Distinct().OrderBy(n => n))
-            if (!s.Games.Any(p => string.Equals(p.Game, name, StringComparison.OrdinalIgnoreCase))) pick.Items.Add(name);
-        if (GameSessionService.CurrentGame is { } running) pick.Text = running;
-        var addBtn = new Button { Style = (Style)FindResource("GhostButton"), Content = Loc.T("Add game"), Margin = new Thickness(10, 0, 0, 0) };
-        addBtn.Click += (_, _) =>
-        {
-            var name = pick.Text?.Trim();
-            if (string.IsNullOrEmpty(name) || s.Games.Any(p => string.Equals(p.Game, name, StringComparison.OrdinalIgnoreCase))) return;
-            s.Games.Add(new MouseProfile { Game = name, Dpi = double.IsNaN(Num("dpi")) ? 0 : (int)Num("dpi"), PollingHz = double.IsNaN(Num("pollingRateHz")) ? 0 : (int)Num("pollingRateHz") });
-            Save();
-            ShowDevice(null);
-        };
-        add.Children.Add(pick);
-        add.Children.Add(addBtn);
-        sp.Children.Add(add);
-        return sp;
-    }
-
     // ───────── Advanced ─────────
 
     void AdvancedTab(StackPanel to)
     {
         var sp = new StackPanel();
+        ExtraAdvanced(sp);
         if (!double.IsNaN(Num("debounceMs")) && _methods.Contains("setDebounceTime"))
         {
             const string help = "Lower registers clicks sooner; too low can cause accidental double clicks on worn switches.";
@@ -858,7 +728,7 @@ public partial class MousePage
     Border Panel(string title, UIElement content)
     {
         var sp = new StackPanel();
-        if (title != null) sp.Children.Add(new TextBlock { Text = title, FontSize = 13.5, FontWeight = FontWeights.Bold, Foreground = Res("TextBrush"), Margin = new Thickness(0, 0, 0, 10) });
+        if (title != null) sp.Children.Add(new TextBlock { Text = title, FontSize = 13.5, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush"), Margin = new Thickness(0, 0, 0, 10) });
         sp.Children.Add(content);
         return new Border { Child = sp, Padding = new Thickness(18, 16, 18, 18), Margin = new Thickness(0, 0, 0, 12), CornerRadius = new CornerRadius(12), Background = CardBg, BorderBrush = CardLine, BorderThickness = new Thickness(1) };
     }
@@ -971,7 +841,7 @@ public partial class MousePage
         };
         var mark = new TextBlock
         {
-            Text = "?", FontFamily = new FontFamily("Arial"), FontWeight = FontWeights.Bold, Foreground = Brushes.White,
+            Text = "?", FontFamily = new FontFamily("Arial"), FontWeight = FontWeights.SemiBold, Foreground = Brushes.White,
             FontSize = keyboard ? size * 0.22 : size * 0.3, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, keyboard ? 0 : size * 0.12, 0, 0),
         };

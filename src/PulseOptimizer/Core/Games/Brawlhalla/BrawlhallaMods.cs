@@ -683,7 +683,7 @@ public static class BrawlhallaMods
         using var zip = System.IO.Compression.ZipFile.OpenRead(path);
         var entry = zip.GetEntry("look.json") ?? throw new InvalidDataException(Ui.Loc.T("That isn't a Vanta look file."));
         BhLook look;
-        using (var r = new StreamReader(entry.Open())) look = JsonSerializer.Deserialize<BhLook>(r.ReadToEnd()) ?? throw new InvalidDataException(Ui.Loc.T("That isn't a Pulse look file."));
+        using (var r = new StreamReader(entry.Open())) look = JsonSerializer.Deserialize<BhLook>(r.ReadToEnd()) ?? throw new InvalidDataException(Ui.Loc.T("That isn't a Vanta look file."));
         var styles = new List<SharedStyle>();
         if (zip.GetEntry("styles.json") is { } se) using (var r = new StreamReader(se.Open())) styles = JsonSerializer.Deserialize<List<SharedStyle>>(r.ReadToEnd()) ?? new();
 

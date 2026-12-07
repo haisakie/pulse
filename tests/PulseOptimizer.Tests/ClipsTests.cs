@@ -701,7 +701,8 @@ public class GraphicsCardRecordingTests
         Assert.StartsWith("-hide_banner -loglevel warning -nostats -thread_queue_size 64 -f lavfi -i ddagrab", a);
         Assert.Contains("[0:v]null[v]", a);
         Assert.Contains("-b:v 70M", a);
-        Assert.Contains("-preset p5", a);
+        // Recording the desktop: one preset lighter (p4) to keep the video engine less busy.
+        Assert.Contains("-preset p4", a);
         Assert.DoesNotContain("-progress", a);
     }
 }
@@ -787,6 +788,7 @@ public class ClipLinkUploadTests
     {
         var nv = new Encoder("h264_nvenc", "h264", "NVIDIA", true);
         Assert.Contains("-preset p2", Encoders.Options(nv, 20, 60, fast: true));
+        Assert.Contains("-preset p4", Encoders.Options(nv, 20, 60, light: true));
         Assert.Contains("-preset p5", Encoders.Options(nv, 20, 60));
     }
 

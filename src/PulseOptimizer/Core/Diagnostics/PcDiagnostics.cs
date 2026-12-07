@@ -224,6 +224,31 @@ public static partial class PcDiagnostics
 
     // ───────── Memory speed (XMP / EXPO) ─────────
 
+    /// <summary>
+    /// The JEDEC base speeds boards fall back to with XMP/EXPO off: DDR4 up to 2666, DDR5 4800 to 5600 (the speed
+    /// Windows reports as ConfiguredClockSpeed, in MT/s). Laptops and many prebuilts have no XMP, so callers check
+    /// for a desktop. Phrased as "may be": a kit rated at its base speed is fine.
+    /// </summary>
+    internal static bool AtBaseSpeed(int smbiosType, int configured) =>
+        configured > 0 && ((smbiosType == 26 && configured <= 2666) || (smbiosType == 34 && configured <= 5600));
+
+    /// <summary>Is this desktop's RAM running at a base speed? Returns the speed and DDR type, or null when it isn't (or can't tell).</summary>
+    public static (int Speed, string Ddr, string Part)? RamAtBaseSpeed()
+    {
+        if (SystemInfo.HasBattery) return null;
+        try
+        {
+            var json = Ps("ConvertTo-Json -Compress -InputObject @(Get-CimInstance Win32_PhysicalMemory | Select-Object ConfiguredClockSpeed,SMBIOSMemoryType,PartNumber)");
+            var mods = json.RootElement.EnumerateArray().ToList();
+            if (mods.Count == 0) return null;
+            var configured = mods.Select(m => Int(m, "ConfiguredClockSpeed")).Where(v => v > 0).DefaultIfEmpty(0).Min();
+            var type = Int(mods[0], "SMBIOSMemoryType");
+            if (!AtBaseSpeed(type, configured)) return null;
+            return (configured, type == 26 ? "DDR4" : "DDR5", Str(mods[0], "PartNumber").Trim());
+        }
+        catch { return null; }
+    }
+
     static IEnumerable<Finding> MemorySpeed()
     {
         var json = Ps("ConvertTo-Json -Compress -InputObject @(Get-CimInstance Win32_PhysicalMemory | Select-Object Capacity,Speed,ConfiguredClockSpeed,SMBIOSMemoryType,Manufacturer,PartNumber)");
@@ -236,8 +261,7 @@ public static partial class PcDiagnostics
         var total = mods.Sum(m => Long(m, "Capacity"));
         var part = Str(mods[0], "PartNumber").Trim();
 
-        // JEDEC base speeds that motherboards use when XMP/EXPO is off.
-        bool atBase = (type == 26 && configured <= 2666) || (type == 34 && configured <= 4800);
+        bool atBase = AtBaseSpeed(type, configured);
         var detail = $"{Format.Bytes(total, 0)} {ddr} in {mods.Count} module(s), running at {configured} MT/s" +
                      (part.Length > 0 ? $" (part {part})." : ".");
         if (atBase)

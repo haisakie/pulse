@@ -50,7 +50,7 @@ public static class ValorantCompanion
         var root = new DockPanel { Margin = new Thickness(22, 18, 22, 18) };
         // Header: what VALORANT is doing.
         var head = new Grid { Margin = new Thickness(0, 0, 0, 16) };
-        head.Children.Add(new TextBlock { Text = "VALORANT", FontFamily = (FontFamily)app.FindResource("DisplayFont"), FontSize = 18, FontWeight = FontWeights.Bold });
+        head.Children.Add(new TextBlock { Text = "VALORANT", FontFamily = (FontFamily)app.FindResource("DisplayFont"), FontSize = 18, FontWeight = FontWeights.SemiBold });
         var st = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
         _stateDot = new Border { Width = 8, Height = 8, CornerRadius = new CornerRadius(4), Background = Res("TextFaintBrush"), Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
         _state = new TextBlock { FontSize = 12.5, Foreground = Res("TextDimBrush"), VerticalAlignment = VerticalAlignment.Center };
@@ -253,7 +253,7 @@ public static class ValorantCompanion
         var chance = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right };
         chance.Children.Add(new TextBlock
         {
-            Text = $"{score}%", FontSize = 18, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Right,
+            Text = $"{score}%", FontSize = 18, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Right,
             Foreground = Res(score >= 60 ? "BadBrush" : score >= 35 ? "WarnBrush" : "TextBrush"),
         });
         chance.Children.Add(new TextBlock { Text = Loc.T("smurf chance"), FontSize = 10.5, Foreground = Res("TextFaintBrush"), HorizontalAlignment = HorizontalAlignment.Right });
@@ -276,7 +276,7 @@ public static class ValorantCompanion
     static FrameworkElement Stat(string value, string label, bool flag)
     {
         var sp = new StackPanel();
-        sp.Children.Add(new TextBlock { Text = value, FontFamily = (FontFamily)Application.Current.FindResource("DisplayFont"), FontSize = 18, FontWeight = FontWeights.Bold, Foreground = Res(flag ? "WarnBrush" : "TextBrush") });
+        sp.Children.Add(new TextBlock { Text = value, FontFamily = (FontFamily)Application.Current.FindResource("DisplayFont"), FontSize = 18, FontWeight = FontWeights.SemiBold, Foreground = Res(flag ? "WarnBrush" : "TextBrush") });
         sp.Children.Add(new TextBlock { Text = label, FontSize = 10.5, Foreground = Res("TextFaintBrush") });
         return sp;
     }
@@ -298,7 +298,7 @@ public static class ValorantCompanion
                 ToolTip = Loc.F("Round {0}: {1} · {2} kills{3}", r.N + 1, won ? Loc.T("won") : Loc.T("lost"), kills, died ? " · " + Loc.T("you died") : ""),
                 Child = new TextBlock
                 {
-                    Text = kills > 0 ? kills.ToString() : "", FontSize = 11.5, FontWeight = FontWeights.Bold,
+                    Text = kills > 0 ? kills.ToString() : "", FontSize = 11.5, FontWeight = FontWeights.SemiBold,
                     Foreground = won ? Brushes.White : Res("TextBrush"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
                 },
             };
@@ -310,7 +310,7 @@ public static class ValorantCompanion
     // ───────── Pieces ─────────
 
     static TextBlock Kicker(string t, double top = 0) => new() { Text = t, FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = Res("TextDimBrush"), Margin = new Thickness(0, top, 0, 8) };
-    static TextBlock Big(string t) => new() { Text = t, FontFamily = (FontFamily)Application.Current.FindResource("DisplayFont"), FontSize = 30, FontWeight = FontWeights.ExtraBold, TextWrapping = TextWrapping.Wrap };
+    static TextBlock Big(string t) => new() { Text = t, FontFamily = (FontFamily)Application.Current.FindResource("DisplayFont"), FontSize = 30, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
     static TextBlock Para(string t, string brush = "TextDimBrush", double size = 13) => new() { Text = t, FontSize = size, Foreground = Res(brush), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0), LineHeight = size * 1.45 };
     static Border Rule() => new() { Height = 1, Background = Res("BorderBrush"), Margin = new Thickness(0, 18, 0, 18) };
 

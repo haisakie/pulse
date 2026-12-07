@@ -539,7 +539,7 @@ public partial class MacrosPage : UserControl, IPage, IReleasable
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         var badge = new Border { Width = 26, Height = 26, CornerRadius = new CornerRadius(13), Background = (Brush)FindResource("AccentGradient"), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 0, 12, 0) };
-        badge.Child = new TextBlock { Text = n.ToString(CultureInfo.CurrentCulture), Foreground = (Brush)FindResource("OnAccentBrush"), FontWeight = FontWeights.Bold, FontSize = 13, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        badge.Child = new TextBlock { Text = n.ToString(CultureInfo.CurrentCulture), Foreground = (Brush)FindResource("OnAccentBrush"), FontWeight = FontWeights.SemiBold, FontSize = 13, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         g.Children.Add(badge);
         var sp = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         sp.Children.Add(new TextBlock { Style = (Style)FindResource("CardTitle"), Text = Loc.T(title), FontSize = 15 });
@@ -713,7 +713,7 @@ public partial class MacrosPage : UserControl, IPage, IReleasable
         Editor.Children.Add(top);
         var pad = new Border { Height = 170, Margin = new Thickness(0, 12, 0, 0), CornerRadius = new CornerRadius(14), Background = (Brush)FindResource("Surface2Brush"), BorderBrush = (Brush)FindResource("BorderBrush"), BorderThickness = new Thickness(1), Cursor = Cursors.Hand };
         var inner = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, IsHitTestVisible = false };
-        _padCps = new TextBlock { FontSize = 44, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, Text = "0" };
+        _padCps = new TextBlock { FontSize = 44, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, Text = "0" };
         inner.Children.Add(_padCps);
         inner.Children.Add(new TextBlock { FontSize = 13, Foreground = (Brush)FindResource("TextDimBrush"), HorizontalAlignment = HorizontalAlignment.Center, Text = Loc.T("clicks per second") });
         pad.Child = inner;
@@ -865,7 +865,7 @@ public partial class MacrosPage : UserControl, IPage, IReleasable
             };
             var sp = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
             sp.Children.Add(new Border { Width = 12, Height = 12, CornerRadius = new CornerRadius(2), Background = Brushes.White, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center });
-            _recCount = new TextBlock { Text = Loc.T("Stop recording"), Foreground = Brushes.White, FontWeight = FontWeights.Bold, FontSize = 15, VerticalAlignment = VerticalAlignment.Center };
+            _recCount = new TextBlock { Text = Loc.T("Stop recording"), Foreground = Brushes.White, FontWeight = FontWeights.SemiBold, FontSize = 15, VerticalAlignment = VerticalAlignment.Center };
             sp.Children.Add(_recCount);
             stop.Child = sp;
             stop.PreviewMouseLeftButtonDown += (_, e) => { e.Handled = true; ToggleRecord(m); };

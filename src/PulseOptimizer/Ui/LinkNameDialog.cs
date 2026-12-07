@@ -27,7 +27,7 @@ public static class LinkNameDialog
         var use = new Button { Content = Loc.T("Use this name"), Style = (Style)app.FindResource("PrimaryButton"), Margin = new Thickness(0, 0, 10, 0), IsDefault = true };
         var anon = new Button { Content = Loc.T("Stay anonymous"), Style = (Style)app.FindResource("GhostButton") };
         var body = new StackPanel { Margin = new Thickness(28, 24, 28, 26) };
-        body.Children.Add(new TextBlock { Text = Loc.T("Your name on links"), FontSize = 20, FontWeight = FontWeights.Bold, Foreground = R("TextBrush") });
+        body.Children.Add(new TextBlock { Text = Loc.T("Your name on links"), FontSize = 20, FontWeight = FontWeights.SemiBold, Foreground = R("TextBrush") });
         body.Children.Add(new TextBlock
         {
             Text = Loc.T("Discord shows this above your clips, like Medal shows who clipped it. Pick a username, or stay anonymous. You can change it any time on the Clips page."),

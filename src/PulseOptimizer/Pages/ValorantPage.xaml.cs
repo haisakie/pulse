@@ -41,7 +41,7 @@ public partial class ValorantPage : UserControl, IPage
     TextBlock Heading(string t) => new() { Text = Loc.T(t), FontSize = 16, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush"), FontFamily = (FontFamily)FindResource("DisplayFont"), TextWrapping = TextWrapping.Wrap };
     TextBlock Dim(string t, double size = 12.5, double top = 4) => new() { Text = t, FontSize = size, TextWrapping = TextWrapping.Wrap, Foreground = Res("TextDimBrush"), Margin = new Thickness(0, top, 0, 0), LineHeight = size * 1.45 };
     TextBlock Faint(string t, double size = 11.5, double top = 4) => new() { Text = t, FontSize = size, TextWrapping = TextWrapping.Wrap, Foreground = Res("TextFaintBrush"), Margin = new Thickness(0, top, 0, 0) };
-    TextBlock Label(string t) => new() { Text = Loc.T(t).ToUpper(CultureInfo.CurrentCulture), FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = Res("TextFaintBrush"), Margin = new Thickness(0, 0, 0, 6) };
+    TextBlock Label(string t) => new() { Text = Loc.T(t).ToUpper(CultureInfo.CurrentCulture), FontSize = 10.5, FontWeight = FontWeights.SemiBold, Foreground = Res("TextFaintBrush"), Margin = new Thickness(0, 0, 0, 6) };
 
     Button Btn(string text, bool primary = false) => new() { Style = (Style)FindResource(primary ? "PrimaryButton" : "GhostButton"), Content = Loc.T(text), Padding = new Thickness(14, 6, 14, 6), Margin = new Thickness(0, 0, 10, 0) };
 
@@ -176,7 +176,7 @@ public partial class ValorantPage : UserControl, IPage
         FrameworkElement Side(string head, Color c, string[] points)
         {
             var b = new StackPanel();
-            b.Children.Add(new TextBlock { Text = Loc.T(head).ToUpper(CultureInfo.CurrentCulture), FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = new SolidColorBrush(c), Margin = new Thickness(0, 0, 0, 4) });
+            b.Children.Add(new TextBlock { Text = Loc.T(head).ToUpper(CultureInfo.CurrentCulture), FontSize = 10.5, FontWeight = FontWeights.SemiBold, Foreground = new SolidColorBrush(c), Margin = new Thickness(0, 0, 0, 4) });
             foreach (var pt in points)
             {
                 var row = new Grid { Margin = new Thickness(0, 3, 0, 0) };
@@ -198,7 +198,7 @@ public partial class ValorantPage : UserControl, IPage
         }));
         sp.Children.Add(Side("Why you might leave it off", Color.FromRgb(0xFF, 0x5A, 0x4E), new[]
         {
-            "Riot's rules don't allow apps to scout other players during a match. To do this, Pulse has to ask Riot's servers about the other nine players while the match is starting, using your own login, so Riot can see your account doing it.",
+            "Riot's rules don't allow apps to scout other players during a match. To do this, Vanta has to ask Riot's servers about the other nine players while the match is starting, using your own login, so Riot can see your account doing it.",
             "Riot has warned that apps showing hidden information can lead to bans, and some users of rank-checker apps have reported suspensions. Most users have had no problem, but Vanta can't promise yours won't be one of them.",
             "It's a guess, not proof. Smurf signs come from RR per win, win rate this act and peak rank; a good player on a hot streak can look the same.",
             "Cheating signals need the match's own stats, so they can't show during the match. You get them in the after-match lobby, for free and with no risk.",
@@ -217,7 +217,7 @@ public partial class ValorantPage : UserControl, IPage
             if (sw.IsChecked == true && !S.LiveLobbyRisksAccepted)
             {
                 bool ok = await MainWindow.Instance.Confirm(Loc.T("Turn on live smurf warnings?"),
-                    Loc.T("Riot's rules don't allow apps to scout other players during a match. To warn you, Pulse asks Riot's servers about the other nine players as the match starts, using your login, so Riot can see your account doing it. Riot has warned that this can lead to bans, and some users of similar apps have been suspended. Most haven't, but Pulse can't promise your account is safe.\n\nThe after-match lobby shows the same and more with no risk. Turn live warnings on anyway?"),
+                    Loc.T("Riot's rules don't allow apps to scout other players during a match. To warn you, Vanta asks Riot's servers about the other nine players as the match starts, using your login, so Riot can see your account doing it. Riot has warned that this can lead to bans, and some users of similar apps have been suspended. Most haven't, but Vanta can't promise your account is safe.\n\nThe after-match lobby shows the same and more with no risk. Turn live warnings on anyway?"),
                     Loc.T("Turn on"), Loc.T("Keep it off"));
                 if (!ok) { sw.IsChecked = false; return; }
                 S.LiveLobbyRisksAccepted = true;

@@ -8,7 +8,7 @@ namespace Pulse.Core.Games;
 /// <summary>What Pulse does while any game is running (Games page switches).</summary>
 public class GameSessionSettings
 {
-    /// <summary>High performance power plan while a game runs, put back when it closes.</summary>
+    /// <summary>Windows' Best performance power mode while a game runs, put back when it closes.</summary>
     public bool GameMode { get; set; }
     /// <summary>Small FPS counter over the game (borderless and windowed games).</summary>
     public bool Overlay { get; set; }
@@ -34,18 +34,30 @@ public class GameSessionSettings
     /// <summary>Ctrl+Shift+O shows or hides it while you play.</summary>
     public bool OverlayHotkey { get; set; } = true;
     /// <summary>
-    /// Boost while you play: High priority for the game (where that's safe), Below normal for busy background programs,
+    /// Boost while you play: Below normal for busy background programs,
     /// OneDrive closed; all put back when the game closes.
     /// </summary>
     public bool Boost { get; set; }
 }
 
-/// <summary>Switches Windows to High performance while a game runs and back afterwards. Survives a Pulse restart.</summary>
+/// <summary>
+/// While a game runs: Windows' own "Best performance" power mode (Settings → Power → Power mode), put back afterwards.
+/// It stays on the Balanced plan, which is what AMD (Ryzen X3D core parking) and Intel (P-core/E-core fixes) build on,
+/// and Microsoft says it also stops Windows throttling apps it thinks are in the background. The old way switched to
+/// the High performance plan, which turned off core parking on dual-CCD Ryzen X3D. A PC on another plan (High
+/// performance, Ultimate, a maker's plan) is left alone: power mode only exists on Balanced. Survives a Vanta restart.
+/// </summary>
 public static class GamePowerPlan
 {
     public const string HighPerformance = "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c";
+    public const string Balanced = "381b4222-f694-41f0-9685-ff5bb260df2e";
+    /// <summary>Power mode overlays (powrprof): Best performance, and the default "Balanced" (no overlay).</summary>
+    public static readonly Guid BestPerformance = new("ded574b5-45a0-4f42-8737-46345c09c238");
     static string FilePath => Path.Combine(TweakEngine.DataDir, "game-power.txt");
     static string Powercfg => Path.Combine(Environment.SystemDirectory, "powercfg.exe");
+
+    [System.Runtime.InteropServices.DllImport("powrprof.dll")] static extern uint PowerGetEffectiveOverlayScheme(out Guid overlay);
+    [System.Runtime.InteropServices.DllImport("powrprof.dll")] static extern uint PowerSetActiveOverlayScheme(Guid overlay);
 
     public static bool Active => File.Exists(FilePath) && File.ReadAllText(FilePath).Trim().Length > 0;
 
@@ -55,17 +67,22 @@ public static class GamePowerPlan
         return m.Success ? m.Value.ToLowerInvariant() : null;
     }
 
+    /// <summary>What's saved: "overlay:{guid}" (the power mode to put back), or a plan guid from older versions.</summary>
+    internal static string Saved(Guid previousOverlay) => "overlay:" + previousOverlay.ToString("D");
+
     public static bool Start()
     {
         try
         {
             if (Active) return true;
-            var current = Guid(Shell.Run(Powercfg, "/getactivescheme", 10_000).Output);
-            if (current == null || current == HighPerformance) return false;
-            if (!Shell.Run(Powercfg, $"/setactive {HighPerformance}", 10_000).Ok) return false;
+            if (SystemInfo.HasBattery && !SystemInfo.IsPluggedIn) return false; // on battery: leave the laptop's power saving alone
+            var plan = Guid(Shell.Run(Powercfg, "/getactivescheme", 10_000).Output);
+            if (plan != Balanced) return false; // power mode only exists on Balanced; another plan is the user's choice
+            if (PowerGetEffectiveOverlayScheme(out var current) != 0 || current == BestPerformance) return false;
+            if (PowerSetActiveOverlayScheme(BestPerformance) != 0) return false;
             Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-            File.WriteAllText(FilePath, current);
-            TweakEngine.AddLog("games", "Game mode: switched to the High performance power plan");
+            File.WriteAllText(FilePath, Saved(current));
+            TweakEngine.AddLog("games", "Game boost: power mode set to Best performance");
             return true;
         }
         catch { return false; }
@@ -76,10 +93,13 @@ public static class GamePowerPlan
         try
         {
             if (!Active) return;
-            var plan = Guid(File.ReadAllText(FilePath));
-            if (plan != null) Shell.Run(Powercfg, $"/setactive {plan}", 10_000);
+            var text = File.ReadAllText(FilePath).Trim();
+            if (text.StartsWith("overlay:") && System.Guid.TryParse(text[8..], out var overlay))
+                PowerSetActiveOverlayScheme(overlay);
+            else if (Guid(text) is string plan)
+                Shell.Run(Powercfg, $"/setactive {plan}", 10_000); // left by an older version that switched plans
             File.WriteAllText(FilePath, "");
-            TweakEngine.AddLog("games", "Game mode: power plan put back");
+            TweakEngine.AddLog("games", "Game boost: power mode put back");
         }
         catch { }
     }

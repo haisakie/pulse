@@ -19,9 +19,9 @@ public partial class MousePage : UserControl, IPage
     {
         InitializeComponent();
         // The engine runs while this page is open, and stops (freeing its memory) when you leave it.
-        Loaded += (_, _) => Core.Mouse.MouseHost.Hold();
+        Loaded += (_, _) => { Core.Mouse.MouseHost.Hold(); Ui.MouseService.ProfileChanged += OnProfileChanged; };
         // Leaving the page closes its connections, so coming back scans again (an answer still on its way is ignored).
-        Unloaded += (_, _) => { _gen++; _busy = false; _scanned = false; _clientId = 0; _openKey = null; _known.Clear(); _current = null; Core.Mouse.MouseHost.Release(); };
+        Unloaded += (_, _) => { Ui.MouseService.ProfileChanged -= OnProfileChanged; _listening = null; _onboardFor = 0; _gen++; _busy = false; _scanned = false; _clientId = 0; _openKey = null; _known.Clear(); _current = null; Core.Mouse.MouseHost.Release(); };
         foreach (var box in new[] { FromGame, ToGame })
             foreach (var g in SensConverter.Games) box.Items.Add(new ComboBoxItem { Content = g.Name, Tag = g });
         // Starts from your VALORANT setting (the one the reaction trainer uses), into CS2.
@@ -81,7 +81,7 @@ public partial class MousePage : UserControl, IPage
             row.ColumnDefinitions.Add(new ColumnDefinition());
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             row.Children.Add(new TextBlock { Text = g.Name, FontSize = 12.5, Foreground = (Brush)FindResource("TextDimBrush"), TextTrimming = TextTrimming.CharacterEllipsis });
-            var val = new TextBlock { Text = SensConverter.Round(g, v).ToString(CultureInfo.CurrentCulture), FontSize = 13, FontWeight = FontWeights.Bold, Foreground = (Brush)FindResource("TextBrush"), Margin = new Thickness(8, 0, 0, 0) };
+            var val = new TextBlock { Text = SensConverter.Round(g, v).ToString(CultureInfo.CurrentCulture), FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = (Brush)FindResource("TextBrush"), Margin = new Thickness(8, 0, 0, 0) };
             Grid.SetColumn(val, 1);
             row.Children.Add(val);
             grid.Children.Add(row);
