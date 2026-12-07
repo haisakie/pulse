@@ -159,6 +159,15 @@
 
             <!-- Live readouts, recording badge, language, window buttons -->
             <StackPanel Grid.Column="3" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                <!-- Game mode: shown while a game runs; click for what it does -->
+                <Border x:Name="GameModePill" CornerRadius="10" Padding="9,5,11,5" Margin="0,0,10,0" Background="#1A3FD6B0"
+                        Visibility="Collapsed" Cursor="Hand" MouseLeftButtonUp="GameModePill_Click" WindowChrome.IsHitTestVisibleInChrome="True" VerticalAlignment="Center"
+                        ToolTip="Vanta is in game mode: its window rests so your game gets your PC. Clips, macros and your crosshair keep working. Click for more.">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="7" Height="7" Fill="{StaticResource GoodBrush}" VerticalAlignment="Center"/>
+                        <TextBlock Text="Game mode" Margin="7,0,0,0" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource GoodBrush}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
                 <Border x:Name="ClipsPill" CornerRadius="10" Padding="9,5,11,5" Margin="0,0,10,0" Background="{StaticResource AccentSoftBrush}"
                         Visibility="Collapsed" Cursor="Hand" MouseLeftButtonUp="ClipsPill_Click" WindowChrome.IsHitTestVisibleInChrome="True" VerticalAlignment="Center">
                     <StackPanel Orientation="Horizontal">

@@ -74,13 +74,10 @@ public partial class MainWindow : Window
         ClipsService.Changed += () => Dispatcher.InvokeAsync(ShowClipsPill);
         // Clipped in a game? The next time you switch to Pulse it opens on your clips.
         ClipsService.Saved += _ => Dispatcher.InvokeAsync(() => { if (!IsActive) _clippedWhileAway = true; });
-        Activated += (_, _) => { LeaveLean(); OpenClipsIfClipped(); CheckForUpdateSoon(); };
-        // Playing with Pulse open behind the game (or on another screen): live readouts pause until you click back into Pulse.
-        Deactivated += (_, _) => { if (GameSessionService.GameRunning) GoLean(dropScreens: false); };
-        GameSessionService.GameChanged += running => Dispatcher.InvokeAsync(() =>
-        {
-            if (running && !IsActive && IsVisible && WindowState != WindowState.Minimized) GoLean(dropScreens: false);
-        });
+        Activated += (_, _) => { LeaveLean(); WakeFromGameMode(); OpenClipsIfClipped(); CheckForUpdateSoon(); };
+        // Playing with Pulse open behind the game (or on another screen): the window rests until you click back into it.
+        Deactivated += (_, _) => { if (GameSessionService.GameRunning) RestForGame(); };
+        GameSessionService.GameChanged += running => Dispatcher.InvokeAsync(() => SetGameMode(running));
         SourceInitialized += (_, _) => Native.StyleWindow(new WindowInteropHelper(this).Handle);
         StateChanged += (_, _) =>
         {
@@ -836,6 +833,65 @@ public partial class MainWindow : Window
 
     System.Windows.Threading.DispatcherTimer _leanTrim;
 
+    // ───────── Game mode ─────────
+    // While a game runs and Vanta isn't the window you're using, Vanta's own window rests: its pages are hidden (not
+    // drawn), live readouts stop, the window's thread gives way to everything else, and the smoothness check sleeps.
+    // Nothing else changes: clips (the recorder, the hotkey, the sound), macros and remaps, the crosshair, stretched
+    // res and match tracking run on their own threads and processes, at their own priority, exactly as before.
+
+    bool _gameMode, _resting;
+
+    void SetGameMode(bool on)
+    {
+        if (_gameMode == on) return;
+        _gameMode = on;
+        GameModePill.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+        Ui.Smoothness.Paused = on;
+        if (on)
+        {
+            if (!IsActive) RestForGame();
+            // Said once, the first time: what game mode is and that clips and macros keep working.
+            if (!TweakEngine.State.Settings.GameModeExplained)
+            {
+                TweakEngine.State.Settings.GameModeExplained = true;
+                TweakEngine.Save();
+                Ui.ClipToast.Show(Loc.T("Vanta is in game mode"),
+                    Loc.T("While you play, Vanta's window rests so your game gets your PC. Clips, macros and your crosshair keep working."), Ui.ClipToast.Kind.Ok);
+            }
+            TweakEngine.AddLog("app", "Game mode on");
+        }
+        else
+        {
+            WakeFromGameMode();
+            if (IsActive) LeaveLean();
+        }
+    }
+
+    /// <summary>Behind a game, minimized or in the tray: pages hidden, readouts stopped, the window thread at low priority.</summary>
+    void RestForGame()
+    {
+        GoLean(dropScreens: false);
+        if (_resting) return;
+        _resting = true;
+        Stage.Visibility = Visibility.Hidden;   // not drawn at all while hidden
+        try { Dispatcher.Thread.Priority = System.Threading.ThreadPriority.BelowNormal; } catch { }   // only the window's thread
+    }
+
+    /// <summary>Back in Vanta (or the game closed): the pages show again at once, the window thread back to normal.</summary>
+    void WakeFromGameMode()
+    {
+        if (!_resting) return;
+        _resting = false;
+        Stage.Visibility = Visibility.Visible;
+        try { Dispatcher.Thread.Priority = System.Threading.ThreadPriority.Normal; } catch { }
+    }
+
+    async void GameModePill_Click(object sender, System.Windows.Input.MouseButtonEventArgs e) =>
+        await Alert(Loc.F("Game mode: {0}", GameSessionService.CurrentGame ?? Loc.T("a game is running")),
+            Loc.T("While a game runs, Vanta gets out of its way. When you're in the game (or Vanta is minimized or in the tray), Vanta's window rests: its pages aren't drawn, its live numbers stop updating and it gives way to everything else, so Vanta itself uses close to nothing.") + "\n\n" +
+            Loc.T("Everything you use while playing keeps working exactly the same: clips and the clip hotkey, game and voice sound in clips, macros and remaps, your crosshair, stretched res and match tracking. They run on their own, separate from the window.") + "\n\n" +
+            Loc.T("Click into Vanta and it wakes up instantly. Game mode ends by itself when the game closes."));
+
     void LeaveLean()
     {
         if (!_lean) return;
@@ -854,8 +910,8 @@ public partial class MainWindow : Window
     protected override void OnStateChanged(EventArgs e)
     {
         base.OnStateChanged(e);
-        if (WindowState == WindowState.Minimized) GoLean(dropScreens: false);
-        else if (IsVisible) LeaveLean();
+        if (WindowState == WindowState.Minimized) { if (_gameMode) RestForGame(); else GoLean(dropScreens: false); }
+        else if (IsVisible) { LeaveLean(); WakeFromGameMode(); }
     }
 
     public void ShowFromTray()
