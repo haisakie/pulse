@@ -171,7 +171,7 @@ public partial class GuidePage
         title.Children.Add(Heading(name, 20));
         title.Children.Add(Pill(Loc.T(tier), TierColor(tier)).Also(p => p.Margin = new Thickness(12, 0, 0, 0)));
         if (PriceOf(part) is { } price)
-            title.Children.Add(new TextBlock { Text = price, FontSize = 15, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0), ToolTip = Loc.T(PriceNote) });
+            title.Children.Add(new TextBlock { Text = price, FontSize = 15, FontWeight = FontWeights.Bold, Foreground = Res("TextBrush"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0), ToolTip = Loc.T(PriceNote) });
         left.Children.Add(title);
         left.Children.Add(Dim(detail, 12.5, 4));
         head.Children.Add(left);
@@ -199,7 +199,7 @@ public partial class GuidePage
         var swapCpu = part is HwCpu ? (HwCpu)part : _myCpu; var swapGpu = part is HwGpu ? (HwGpu)part : _myGpu; var swapRam = part is HwRam ? (HwRam)part : _myRam;
         if (_myCpu != null && _myGpu != null && mine != null && !Equals(mine, part))
         {
-            sp.Children.Add(Faint(Loc.T("IN YOUR PC AT 1080p"), 10.5, 18).Also(t => t.FontWeight = FontWeights.SemiBold));
+            sp.Children.Add(Faint(Loc.T("IN YOUR PC AT 1080p"), 10.5, 18).Also(t => t.FontWeight = FontWeights.Bold));
             var table = new StackPanel { Margin = new Thickness(0, 6, 0, 0) };
             foreach (var game in HardwareDb.Games.Where(g => g.Name is "Valorant" or "Fortnite" or "Counter-Strike 2" or "Cyberpunk 2077"))
             {
@@ -216,7 +216,7 @@ public partial class GuidePage
                 row.Children.Add(new TextBlock
                 {
                     Text = Math.Abs(ch) < 0.02 ? Loc.T("no change") : (ch > 0 ? "+" : "") + (ch * 100).ToString("0", CultureInfo.CurrentCulture) + "%",
-                    FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = B(Math.Abs(ch) < 0.02 ? Grey : ch > 0 ? Green : Red),
+                    FontSize = 13, FontWeight = FontWeights.Bold, Foreground = B(Math.Abs(ch) < 0.02 ? Grey : ch > 0 ? Green : Red),
                 }.Also(t => Grid.SetColumn(t, 2)));
                 table.Children.Add(row);
             }
@@ -240,7 +240,7 @@ public partial class GuidePage
     FrameworkElement Gauge(string big, string small, double fraction, Color c)
     {
         var sp = new StackPanel { Width = 260, Margin = new Thickness(0, 0, 24, 8) };
-        sp.Children.Add(new TextBlock { Text = big, FontSize = 20, FontWeight = FontWeights.SemiBold, Foreground = B(c) });
+        sp.Children.Add(new TextBlock { Text = big, FontSize = 20, FontWeight = FontWeights.Bold, Foreground = B(c) });
         sp.Children.Add(Faint(small, 11.5, 1));
         sp.Children.Add(Bar(fraction, c, 240).Also(b => b.Margin = new Thickness(0, 6, 0, 0)));
         return sp;
@@ -338,7 +338,7 @@ public partial class GuidePage
         int parts = _bCpu.Price + _bGpu.Price + HardwareDb.RamPrice(_bRam);
         int rest = HardwareDb.RestOfPc(_bCpu, _bGpu);
         var line = new StackPanel { Orientation = Orientation.Horizontal };
-        line.Children.Add(new TextBlock { Text = Loc.F("About {0} for the whole PC", "$" + (parts + rest).ToString("N0", CultureInfo.InvariantCulture)), FontSize = 15, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush") });
+        line.Children.Add(new TextBlock { Text = Loc.F("About {0} for the whole PC", "$" + (parts + rest).ToString("N0", CultureInfo.InvariantCulture)), FontSize = 15, FontWeight = FontWeights.Bold, Foreground = Res("TextBrush") });
         sp.Children.Add(line);
         sp.Children.Add(Faint(Loc.F("{0} for the parts above, plus about {1} for a motherboard, 1 TB SSD, power supply, case and cooler.",
             "$" + parts.ToString("N0", CultureInfo.InvariantCulture), "$" + rest.ToString("N0", CultureInfo.InvariantCulture)), 11.5, 2));
@@ -359,8 +359,8 @@ public partial class GuidePage
             var c = TierColor(tier);
             var sp = new StackPanel();
             var top = new DockPanel();
-            top.Children.Add(new TextBlock { Text = "$" + b.Total.ToString("N0", CultureInfo.InvariantCulture), FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush") }.Also(t => DockPanel.SetDock(t, Dock.Right)));
-            top.Children.Add(new TextBlock { Text = Loc.T(b.Name), FontSize = 13.5, FontWeight = FontWeights.SemiBold, Foreground = B(c) });
+            top.Children.Add(new TextBlock { Text = "$" + b.Total.ToString("N0", CultureInfo.InvariantCulture), FontSize = 13, FontWeight = FontWeights.Bold, Foreground = Res("TextBrush") }.Also(t => DockPanel.SetDock(t, Dock.Right)));
+            top.Children.Add(new TextBlock { Text = Loc.T(b.Name), FontSize = 13.5, FontWeight = FontWeights.Bold, Foreground = B(c) });
             sp.Children.Add(top);
             sp.Children.Add(Faint(b.Cpu.Name, 11.5, 4));
             sp.Children.Add(Faint(b.Gpu.Name, 11.5, 0));
@@ -395,7 +395,7 @@ public partial class GuidePage
                 last = g;
                 c.Items.Add(new ComboBoxItem
                 {
-                    Content = Loc.T(g), IsEnabled = false, Focusable = false, FontWeight = FontWeights.SemiBold, FontSize = 11.5,
+                    Content = Loc.T(g), IsEnabled = false, Focusable = false, FontWeight = FontWeights.Bold, FontSize = 11.5,
                     Foreground = B(TierColor(g)), Padding = new Thickness(8, c.Items.Count == 0 ? 4 : 10, 8, 2),
                 });
             }
@@ -423,9 +423,9 @@ public partial class GuidePage
         foreach (var _ in cols) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(120) });
         void Cell(int row, int col, UIElement e) { Grid.SetRow(e, row); Grid.SetColumn(e, col); grid.Children.Add(e); }
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        Cell(0, 0, Faint(Loc.T("GAME"), 10.5).Also(t => t.FontWeight = FontWeights.SemiBold));
-        Cell(0, 1, Faint(Loc.T("SETTINGS"), 10.5).Also(t => t.FontWeight = FontWeights.SemiBold));
-        for (int i = 0; i < cols.Length; i++) Cell(0, 2 + i, Faint($"{cols[i]}p", 10.5).Also(t => { t.FontWeight = FontWeights.SemiBold; t.HorizontalAlignment = HorizontalAlignment.Right; }));
+        Cell(0, 0, Faint(Loc.T("GAME"), 10.5).Also(t => t.FontWeight = FontWeights.Bold));
+        Cell(0, 1, Faint(Loc.T("SETTINGS"), 10.5).Also(t => t.FontWeight = FontWeights.Bold));
+        for (int i = 0; i < cols.Length; i++) Cell(0, 2 + i, Faint($"{cols[i]}p", 10.5).Also(t => { t.FontWeight = FontWeights.Bold; t.HorizontalAlignment = HorizontalAlignment.Right; }));
 
         var limits = cols.ToDictionary(c => c, _ => (Cpu: 0, Gpu: 0));
         int r = 1;
@@ -445,7 +445,7 @@ public partial class GuidePage
                 else if (e.Limit == "gpu") limits[cols[i]] = (limits[cols[i]].Cpu, limits[cols[i]].Gpu + 1);
                 var c = e.Fps >= 144 ? Green : e.Fps >= 60 ? Amber : Red;
                 var cell = new StackPanel { HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 10, 0, 4) };
-                cell.Children.Add(new TextBlock { Text = Math.Round(e.Fps).ToString("N0", CultureInfo.CurrentCulture) + (e.VramShort ? " !" : ""), FontSize = 17, FontWeight = FontWeights.SemiBold, Foreground = B(c), HorizontalAlignment = HorizontalAlignment.Right });
+                cell.Children.Add(new TextBlock { Text = Math.Round(e.Fps).ToString("N0", CultureInfo.CurrentCulture) + (e.VramShort ? " !" : ""), FontSize = 17, FontWeight = FontWeights.Bold, Foreground = B(c), HorizontalAlignment = HorizontalAlignment.Right });
                 string why = e.Limit switch { "cpu" => Loc.T("CPU-limited"), "gpu" => Loc.T("graphics-limited"), "cap" => Loc.T("game's cap"), _ => Loc.T("balanced") };
                 cell.Children.Add(Faint(why, 10.5).Also(t => t.HorizontalAlignment = HorizontalAlignment.Right));
                 if (e.VramShort) cell.ToolTip = Loc.F("Needs about {0} GB of video memory at these settings: expect stutter, or lower textures.", cols[i] >= 1440 ? game.V1440 : game.V1080);

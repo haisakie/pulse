@@ -835,9 +835,9 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         else
             hg.Children.Add(new Border { Width = 14 });
         var who = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 6, 0) };
-        who.Children.Add(Text(string.IsNullOrEmpty(m.Character) ? m.Game : m.Character.ToUpperInvariant(), 16, FontWeights.SemiBold));
+        who.Children.Add(Text(string.IsNullOrEmpty(m.Character) ? m.Game : m.Character.ToUpperInvariant(), 16, FontWeights.Bold));
         string resultKey = m.Result switch { "Win" => "GoodBrush", "Loss" => "BadBrush", _ => "TextDimBrush" };
-        who.Children.Add(Text(Loc.T(m.Session ? "Session" : string.IsNullOrEmpty(m.Result) ? "Finished" : m.Result).ToUpperInvariant(), 12, FontWeights.SemiBold, Res(resultKey)));
+        who.Children.Add(Text(Loc.T(m.Session ? "Session" : string.IsNullOrEmpty(m.Result) ? "Finished" : m.Result).ToUpperInvariant(), 12, FontWeights.Bold, Res(resultKey)));
         Grid.SetColumn(who, 1);
         hg.Children.Add(who);
         FrameworkElement rankEl = null;
@@ -871,7 +871,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
             Grid.SetColumn(s, col);
             stats.Children.Add(s);
         }
-        var score = new TextBlock { FontSize = 18, FontWeight = FontWeights.SemiBold };
+        var score = new TextBlock { FontSize = 18, FontWeight = FontWeights.Bold };
         var sc = (m.Score ?? "").Split(':');
         if (sc.Length == 2)
         {
@@ -881,16 +881,16 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         }
         if (m.Session)
         {
-            Stat(0, Loc.T("Played").ToUpperInvariant(), Text(m.Played, 18, FontWeights.SemiBold), HorizontalAlignment.Left);
-            Stat(1, Loc.T("Clips").ToUpperInvariant(), Text(matchClips.Count.ToString(CultureInfo.InvariantCulture), 18, FontWeights.SemiBold, null, HorizontalAlignment.Center), HorizontalAlignment.Center);
-            Stat(2, Loc.T("Started").ToUpperInvariant(), Text(m.Start.ToString("t", CultureInfo.CurrentCulture), 18, FontWeights.SemiBold, null, HorizontalAlignment.Right), HorizontalAlignment.Right);
+            Stat(0, Loc.T("Played").ToUpperInvariant(), Text(m.Played, 18, FontWeights.Bold), HorizontalAlignment.Left);
+            Stat(1, Loc.T("Clips").ToUpperInvariant(), Text(matchClips.Count.ToString(CultureInfo.InvariantCulture), 18, FontWeights.Bold, null, HorizontalAlignment.Center), HorizontalAlignment.Center);
+            Stat(2, Loc.T("Started").ToUpperInvariant(), Text(m.Start.ToString("t", CultureInfo.CurrentCulture), 18, FontWeights.Bold, null, HorizontalAlignment.Right), HorizontalAlignment.Right);
         }
         else
         {
         Stat(0, (string.IsNullOrEmpty(m.Map) ? Loc.T("Score") : m.Map).ToUpperInvariant(), score, HorizontalAlignment.Left);
-        Stat(1, "KDA", Text(m.Kda, 18, FontWeights.SemiBold, null, HorizontalAlignment.Center), HorizontalAlignment.Center);
+        Stat(1, "KDA", Text(m.Kda, 18, FontWeights.Bold, null, HorizontalAlignment.Center), HorizontalAlignment.Center);
         Stat(2, m.HeadshotPercent >= 0 ? "HS%" : Loc.T("Mode").ToUpperInvariant(),
-            m.HeadshotPercent >= 0 ? Text(m.HeadshotPercent + "%", 18, FontWeights.SemiBold, null, HorizontalAlignment.Right) : Text(m.Mode, 13, FontWeights.SemiBold, null, HorizontalAlignment.Right),
+            m.HeadshotPercent >= 0 ? Text(m.HeadshotPercent + "%", 18, FontWeights.Bold, null, HorizontalAlignment.Right) : Text(m.Mode, 13, FontWeights.Bold, null, HorizontalAlignment.Right),
             HorizontalAlignment.Right);
         }
         sp.Children.Add(stats);
@@ -899,8 +899,8 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         Border Row(string label, string value)
         {
             var g = new Grid();
-            g.Children.Add(Text(label, 13, FontWeights.SemiBold));
-            g.Children.Add(Text(value, 13, FontWeights.SemiBold, null, HorizontalAlignment.Right));
+            g.Children.Add(Text(label, 13, FontWeights.Bold));
+            g.Children.Add(Text(value, 13, FontWeights.Bold, null, HorizontalAlignment.Right));
             return new Border { Background = new SolidColorBrush(Color.FromArgb(0x55, 0, 0, 0)), CornerRadius = new CornerRadius(7), Padding = new Thickness(12, 8, 12, 8), Margin = new Thickness(0, 8, 0, 0), Child = g };
         }
         foreach (var h in m.Highlights.GroupBy(x => x).OrderByDescending(g => g.Key == "ACE" ? 9 : g.Key.Length > 0 && char.IsDigit(g.Key[0]) ? g.Key[0] - '0' : 5))
@@ -2850,9 +2850,9 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
             // the count in a small pill, accent when selected
             var c = new Border
             {
-                Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
-                // A plain count (the accent marks the selected row already).
-                Child = new TextBlock { Text = count.ToString(CultureInfo.CurrentCulture), FontSize = 12, Foreground = (Brush)FindResource(on ? "TextDimBrush" : "TextFaintBrush") },
+                CornerRadius = new CornerRadius(8), Padding = new Thickness(7, 1, 7, 2), Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
+                Background = on ? (Brush)FindResource("AccentGradient") : (Brush)FindResource("Surface2Brush"),
+                Child = new TextBlock { Text = count.ToString(CultureInfo.CurrentCulture), FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = on ? Brushes.White : (Brush)FindResource("TextFaintBrush") },
             };
             Grid.SetColumn(c, 2);
             g.Children.Add(c);
@@ -3048,7 +3048,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         if (Math.Abs(width - _fitW) < 1) return; // nothing changed: don't touch the layout
         _fitW = width;
         // width already includes one trailing gap (the grid sticks out 14 px so every card can keep its right margin)
-        const double gap = 16, min = 236; // a pro clip grid: three or four a row on a normal window
+        const double gap = 16, min = 330; // big cards, as many a row as fit
         int cols = Math.Max(1, (int)(width / (min + gap)));
         double w = Math.Floor(width / cols - gap) - 0.5;
         Resources["ClipCardW"] = w;

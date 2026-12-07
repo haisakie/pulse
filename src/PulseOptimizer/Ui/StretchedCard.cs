@@ -18,7 +18,7 @@ public static class StretchedCard
         var st = TweakEngine.State.Stretched;
         var accent = Color.FromRgb(0xFF, 0x46, 0x55);
 
-        var title = new TextBlock { Text = Loc.T("True stretched, automatic"), FontSize = 16, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White };
+        var title = new TextBlock { Text = Loc.T("True stretched, automatic"), FontSize = 16, FontWeight = FontWeights.Bold, Foreground = Brushes.White };
         var text = new TextBlock
         {
             Text = Loc.T("Vanta switches your screen to the stretched resolution the moment you load into a match, and back to native when the match ends (or VALORANT closes). The same as doing it in the NVIDIA panel each game, without the alt-tab. VALORANT itself isn't touched."),
@@ -109,7 +109,7 @@ public static class StretchedCard
         catch { }
         var best = Pulse.Core.Games.Valorant.StretchedPicks.BestFor(screenH);
         var list = new StackPanel();
-        list.Children.Add(new TextBlock { Text = Loc.T("Recommended resolutions"), FontSize = 16, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White });
+        list.Children.Add(new TextBlock { Text = Loc.T("Recommended resolutions"), FontSize = 16, FontWeight = FontWeights.Bold, Foreground = Brushes.White });
         list.Children.Add(new TextBlock
         {
             Text = screenH > 0 ? Loc.F("For your {0}p screen. Pros from ProSettings.net's VALORANT list, December 2026.", screenH) : Loc.T("Pros from ProSettings.net's VALORANT list, December 2026."),
@@ -122,7 +122,7 @@ public static class StretchedCard
             row.ColumnDefinitions.Add(new ColumnDefinition());
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var res = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            res.Children.Add(new TextBlock { Text = $"{p.W}×{p.H}", FontFamily = (FontFamily)FindResource("DisplayFont"), FontSize = 17, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White });
+            res.Children.Add(new TextBlock { Text = $"{p.W}×{p.H}", FontFamily = (FontFamily)FindResource("DisplayFont"), FontSize = 17, FontWeight = FontWeights.Bold, Foreground = Brushes.White });
             var tags = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 3, 0, 0) };
             tags.Children.Add(new TextBlock { Text = p.Shape, FontSize = 11, Foreground = (Brush)FindResource("TextFaintBrush") });
             if (p == best)

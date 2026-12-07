@@ -206,7 +206,7 @@ public partial class GuidePage : UserControl, IPage
     {
         var sp = new StackPanel();
         sp.Children.Add(Faint(label.ToUpper(CultureInfo.CurrentCulture), 10.5));
-        sp.Children.Add(new TextBlock { Text = value, FontSize = 24, FontWeight = FontWeights.SemiBold, Foreground = B(c), Margin = new Thickness(0, 6, 0, 0), FontFamily = (FontFamily)FindResource("DisplayFont") });
+        sp.Children.Add(new TextBlock { Text = value, FontSize = 24, FontWeight = FontWeights.Bold, Foreground = B(c), Margin = new Thickness(0, 6, 0, 0), FontFamily = (FontFamily)FindResource("DisplayFont") });
         if (note != null) sp.Children.Add(Faint(note, 11.5, 2));
         return new Border { Style = (Style)FindResource("Card"), Padding = new Thickness(18, 14, 18, 14), Child = sp };
     }
@@ -286,7 +286,7 @@ public partial class GuidePage : UserControl, IPage
         var head = new Grid { Background = Brushes.Transparent, Cursor = Cursors.Hand };
         foreach (var w in new[] { GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto, GridLength.Auto })
             head.ColumnDefinitions.Add(new ColumnDefinition { Width = w });
-        var num = new TextBlock { Text = n.ToString("00", CultureInfo.InvariantCulture), FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = Res("TextFaintBrush"), Width = 30, VerticalAlignment = VerticalAlignment.Center };
+        var num = new TextBlock { Text = n.ToString("00", CultureInfo.InvariantCulture), FontSize = 12, FontWeight = FontWeights.Bold, Foreground = Res("TextFaintBrush"), Width = 30, VerticalAlignment = VerticalAlignment.Center };
         var title = new TextBlock { Text = T(t.Title), FontSize = 14, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Foreground = Res("TextBrush"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0) };
         Grid.SetColumn(title, 1);
 
@@ -484,7 +484,7 @@ public partial class GuidePage : UserControl, IPage
             g.Children.Add(new Border
             {
                 Width = 22, Height = 22, CornerRadius = new CornerRadius(11), Background = B(Cyan, 0x22), Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Top,
-                Child = new TextBlock { Text = (++i).ToString(CultureInfo.InvariantCulture), FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = B(Cyan), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+                Child = new TextBlock { Text = (++i).ToString(CultureInfo.InvariantCulture), FontSize = 11, FontWeight = FontWeights.Bold, Foreground = B(Cyan), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
             });
             var t = Dim(T(tip), 13, 1);
             Grid.SetColumn(t, 1);
@@ -524,7 +524,7 @@ public partial class GuidePage : UserControl, IPage
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(150) });
         g.ColumnDefinitions.Add(new ColumnDefinition());
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var label = new TextBlock { Text = T(p.Label).ToUpper(CultureInfo.CurrentCulture), FontSize = 10.5, FontWeight = FontWeights.SemiBold, Foreground = Res("AccentBrush"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 3, 16, 0) };
+        var label = new TextBlock { Text = T(p.Label).ToUpper(CultureInfo.CurrentCulture), FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = Res("AccentBrush"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 3, 16, 0) };
         var mid = new StackPanel();
         mid.Children.Add(new TextBlock { Text = p.Name, FontSize = 15, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush"), TextWrapping = TextWrapping.Wrap });
         mid.Children.Add(Dim(T(p.Why), 12.5, 3));

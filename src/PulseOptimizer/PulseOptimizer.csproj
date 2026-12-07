@@ -42,6 +42,7 @@
     <Resource Include="Assets\logo-128.png" />
     <Resource Include="Assets\vanta-mark.png" />
     <Resource Include="Assets\vanta-glow.png" />
+    <Resource Include="Assets\grain.png" />
     <!-- Archivo (SIL Open Font License, Assets/Fonts/OFL.txt): the UI face, plus its wide cut for titles. -->
     <Resource Include="Assets\Fonts\*.ttf" />
     <!-- Game covers fetched by tools/get-game-art.py at build time (not committed). -->

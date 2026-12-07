@@ -45,7 +45,7 @@
                         <!-- Step 1 -->
                         <StackPanel>
                             <StackPanel Orientation="Horizontal">
-                                <Border Style="{StaticResource StepNum}"><TextBlock Text="1" Foreground="{StaticResource OnAccentBrush}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                <Border Style="{StaticResource StepNum}"><TextBlock Text="1" Foreground="{StaticResource OnAccentBrush}" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
                                 <TextBlock Style="{StaticResource StepText}" Text="Choose a tweak"/>
                             </StackPanel>
                             <ListBox x:Name="TweakPick" Style="{StaticResource PickList}" Margin="0,14,0,0" SelectionChanged="Pick_Changed">
@@ -65,7 +65,7 @@
                         <!-- Step 2 -->
                         <StackPanel Grid.Column="2">
                             <StackPanel Orientation="Horizontal">
-                                <Border Style="{StaticResource StepNum}"><TextBlock Text="2" Foreground="{StaticResource OnAccentBrush}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                <Border Style="{StaticResource StepNum}"><TextBlock Text="2" Foreground="{StaticResource OnAccentBrush}" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
                                 <TextBlock Style="{StaticResource StepText}" Text="Start your game"/>
                             </StackPanel>
 
@@ -108,7 +108,7 @@
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                             <StackPanel>
                                 <StackPanel Orientation="Horizontal">
-                                    <Border Style="{StaticResource StepNum}"><TextBlock Text="3" Foreground="{StaticResource OnAccentBrush}" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                    <Border Style="{StaticResource StepNum}"><TextBlock Text="3" Foreground="{StaticResource OnAccentBrush}" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
                                     <TextBlock x:Name="PlanText" Style="{StaticResource StepText}"/>
                                     <Button Style="{StaticResource LinkButton}" Content="Change" Margin="12,0,0,0" VerticalAlignment="Center" Click="ChangePlan_Click"/>
                                 </StackPanel>
@@ -152,7 +152,7 @@
                             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                             <Grid Width="64" Height="64" Margin="0,0,18,0">
                                 <ui:Ring x:Name="CountRing" Thickness="6" Brush="{StaticResource AccentGradient}"/>
-                                <TextBlock x:Name="CountText" Text="" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="CountText" Text="" FontSize="18" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Grid>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                 <TextBlock x:Name="StepTitle" Style="{StaticResource CardTitle}"/>
@@ -228,7 +228,7 @@
                     <StackPanel>
                         <ui:LineIcon Kind="games" Width="23" Height="23" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Left"/>
                         <TextBlock Text="Controller" FontWeight="SemiBold" Margin="0,10,0,0"/>
-                        <TextBlock x:Name="PadResult" FontSize="24" FontWeight="SemiBold" Margin="0,6,0,0" Text="—"/>
+                        <TextBlock x:Name="PadResult" FontSize="24" FontWeight="Bold" Margin="0,6,0,0" Text="—"/>
                         <TextBlock x:Name="PadDetail" Style="{StaticResource Body}" FontSize="12" Text="How often it sends input. Wiggle a stick during the test."/>
                         <Button x:Name="PadBtn" Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Margin="0,12,0,0" Padding="14,7" Content="Test" Click="Pad_Click"/>
                     </StackPanel>
@@ -237,7 +237,7 @@
                     <StackPanel>
                         <TextBlock Text="&#xE962;" Style="{StaticResource IconText}" FontSize="20" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Left"/>
                         <TextBlock Text="Mouse" FontWeight="SemiBold" Margin="0,10,0,0"/>
-                        <TextBlock x:Name="MouseResult" FontSize="24" FontWeight="SemiBold" Margin="0,6,0,0" Text="—"/>
+                        <TextBlock x:Name="MouseResult" FontSize="24" FontWeight="Bold" Margin="0,6,0,0" Text="—"/>
                         <TextBlock x:Name="MouseDetail" Style="{StaticResource Body}" FontSize="12" Text="How often it reports movement. Move it in circles."/>
                         <Button x:Name="MouseBtn" Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Margin="0,12,0,0" Padding="14,7" Content="Test" Click="Mouse_Click"/>
                     </StackPanel>
@@ -246,7 +246,7 @@
                     <StackPanel>
                         <ui:LineIcon Kind="diagnose" Width="23" Height="23" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Left"/>
                         <TextBlock Text="Background CPU" FontWeight="SemiBold" Margin="0,10,0,0"/>
-                        <TextBlock x:Name="CpuResult" FontSize="24" FontWeight="SemiBold" Margin="0,6,0,0" Text="—"/>
+                        <TextBlock x:Name="CpuResult" FontSize="24" FontWeight="Bold" Margin="0,6,0,0" Text="—"/>
                         <TextBlock x:Name="CpuTop" Style="{StaticResource Body}" FontSize="12" Text="What your PC does at idle. Leave it alone for 60 seconds."/>
                         <Button x:Name="CpuBtn" Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Margin="0,12,0,0" Padding="14,7" Content="Test" Click="Cpu_Click"/>
                     </StackPanel>
@@ -255,7 +255,7 @@
                     <StackPanel>
                         <ui:LineIcon Kind="startup" Width="23" Height="23" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Left"/>
                         <TextBlock Text="Boot time" FontWeight="SemiBold" Margin="0,10,0,0"/>
-                        <TextBlock x:Name="BootResult" FontSize="24" FontWeight="SemiBold" Margin="0,6,0,0" Text="—"/>
+                        <TextBlock x:Name="BootResult" FontSize="24" FontWeight="Bold" Margin="0,6,0,0" Text="—"/>
                         <TextBlock x:Name="BootList" Style="{StaticResource Body}" FontSize="12" Text="How long your last starts took, as Windows recorded them."/>
                         <Button x:Name="BootBtn" Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Margin="0,12,0,0" Padding="14,7" Content="Check" Click="Boot_Click"/>
                     </StackPanel>

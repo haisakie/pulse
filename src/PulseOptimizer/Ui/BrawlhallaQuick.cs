@@ -290,6 +290,6 @@ public static class BrawlhallaQuick
 
     static TextBlock T(string s, double size, Brush c, bool bold) => new()
     {
-        Text = s, FontSize = size, Foreground = c, FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal, TextTrimming = TextTrimming.CharacterEllipsis,
+        Text = s, FontSize = size, Foreground = c, FontWeight = bold ? FontWeights.Bold : FontWeights.Normal, TextTrimming = TextTrimming.CharacterEllipsis,
     };
 }

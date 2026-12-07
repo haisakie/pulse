@@ -19,7 +19,7 @@ public sealed class GameBanner : Grid
     readonly Border _base = new() { CornerRadius = new CornerRadius(22) };
     readonly Border _art = new() { CornerRadius = new CornerRadius(22), Opacity = 0, RenderTransformOrigin = new Point(0.7, 0.5) };
     readonly Border _cover = new() { Width = 150, Height = 225, CornerRadius = new CornerRadius(12), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 56, 0), Visibility = Visibility.Collapsed, BorderBrush = new SolidColorBrush(Color.FromArgb(0x33, 0xFF, 0xFF, 0xFF)), BorderThickness = new Thickness(1) };
-    readonly TextBlock _kicker = new() { FontSize = 13.5, FontWeight = FontWeights.Normal };
+    readonly TextBlock _kicker = new() { FontSize = 13.5, FontWeight = FontWeights.Medium };
     readonly TextBlock _title = new() { FontSize = 44, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 6, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 720, HorizontalAlignment = HorizontalAlignment.Left };
     readonly TextBlock _meta = new() { FontSize = 14, Margin = new Thickness(0, 8, 0, 0), TextWrapping = TextWrapping.Wrap, MaxWidth = 560, HorizontalAlignment = HorizontalAlignment.Left };
     readonly StackPanel _stats = new() { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 18, 0, 0) };
@@ -178,7 +178,7 @@ public sealed class GameBanner : Grid
 
     TextBlock Value(string text) => new()
     {
-        Text = text, FontSize = 20, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush"),
+        Text = text, FontSize = 20, FontWeight = FontWeights.Bold, Foreground = Res("TextBrush"),
         FontFamily = (FontFamily)Application.Current.TryFindResource("DisplayFont"),
     };
 

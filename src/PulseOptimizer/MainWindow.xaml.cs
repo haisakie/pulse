@@ -97,11 +97,7 @@ public partial class MainWindow : Window
         // Playing with Pulse open behind the game (or on another screen): the window rests until you click back into it.
         Deactivated += (_, _) => { if (GameSessionService.GameRunning) RestForGame(); };
         GameSessionService.GameChanged += running => Dispatcher.InvokeAsync(() => SetGameMode(running));
-        SourceInitialized += (_, _) =>
-        {
-            Native.StyleWindow(new WindowInteropHelper(this).Handle);
-            ApplyGlass();
-        };
+        SourceInitialized += (_, _) => Native.StyleWindow(new WindowInteropHelper(this).Handle);
         StateChanged += (_, _) =>
         {
             Root.Margin = WindowState == WindowState.Maximized ? new Thickness(7) : new Thickness(0);
@@ -828,13 +824,6 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Colours the light behind the glass in the theme's three glow colours.</summary>
-    /// <summary>Windows 11's Mica behind the whole window (Settings → Appearance), or the solid background.</summary>
-    public void ApplyGlass()
-    {
-        bool glass = Ui.Backdrop.Apply(this, TweakEngine.State.Settings.Backdrop ?? "mica");
-        Backdrop.Visibility = Visibility.Collapsed; // the old drifting lights: Mica replaces them
-    }
-
     void ApplyBackdrop()
     {
         var t = Ui.Themes.Current;
@@ -849,6 +838,7 @@ public partial class MainWindow : Window
         Set(Glow1, t.Glow1, 0x70, 0x28);
         Set(Glow2, t.Glow2, 0x70, 0x30);
         Set(Glow3, t.Glow3, 0x28, 0x00);
+        Set(Glow4, t.B, 0x30, 0x10);
     }
 
     /// <summary>
@@ -857,8 +847,7 @@ public partial class MainWindow : Window
     /// </summary>
     void Drift(bool on)
     {
-        if (Backdrop.Visibility != Visibility.Visible) on = false;
-        var glows = new[] { (Glow1, 140.0, 90.0, 47), (Glow2, -160.0, -110.0, 61), (Glow3, 120.0, -90.0, 53) };
+        var glows = new[] { (Glow1, 140.0, 90.0, 47), (Glow2, -160.0, -110.0, 61), (Glow3, 120.0, -90.0, 53), (Glow4, -120.0, 80.0, 71) };
         foreach (var (e, dx, dy, secs) in glows)
         {
             if (e.RenderTransform is not TranslateTransform t) continue;

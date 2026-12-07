@@ -124,7 +124,7 @@ public partial class ValorantPage
         {
             Width = 16, Height = 16, CornerRadius = new CornerRadius(8), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
             Margin = new Thickness(0, -6, -6, 0), Background = B(Color.FromRgb(0x3A, 0x3D, 0x46)), Cursor = Cursors.Hand, Visibility = Visibility.Hidden, ToolTip = Loc.T("Remove"),
-            Child = new TextBlock { Text = "×", FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, -2, 0, 0) },
+            Child = new TextBlock { Text = "×", FontSize = 12, FontWeight = FontWeights.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, -2, 0, 0) },
         };
         x.MouseLeftButtonUp += (_, e) => { e.Handled = true; remove(); };
         g.Children.Add(x);
@@ -243,10 +243,10 @@ public partial class ValorantPage
                 g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(34) });
                 g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220) });
                 g.ColumnDefinitions.Add(new ColumnDefinition());
-                g.Children.Add(new TextBlock { Text = $"#{rank++}", FontSize = 12.5, FontWeight = FontWeights.SemiBold, Foreground = Res(t.You ? "AccentBrush" : "TextFaintBrush"), VerticalAlignment = VerticalAlignment.Center });
+                g.Children.Add(new TextBlock { Text = $"#{rank++}", FontSize = 12.5, FontWeight = FontWeights.Bold, Foreground = Res(t.You ? "AccentBrush" : "TextFaintBrush"), VerticalAlignment = VerticalAlignment.Center });
                 if (MatchArt.RankIcon(t.Tier) is { } ri) { var im = new Image { Source = ri, Width = 24, Height = 24 }; Grid.SetColumn(im, 1); g.Children.Add(im); }
                 var who = t.You ? Loc.T("You") : NameBook.Get(t.Puuid) is { } n ? n : ValorantMatches.RankName(t.Tier) is { Length: > 0 } rn ? Loc.F("{0} player", rn) : Loc.T("Player");
-                var w = new TextBlock { Text = who, FontSize = 12.5, FontWeight = t.You ? FontWeights.SemiBold : FontWeights.SemiBold, Foreground = Res(t.You ? "AccentBrush" : "TextBrush"), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+                var w = new TextBlock { Text = who, FontSize = 12.5, FontWeight = t.You ? FontWeights.Bold : FontWeights.SemiBold, Foreground = Res(t.You ? "AccentBrush" : "TextBrush"), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
                 Grid.SetColumn(w, 2); g.Children.Add(w);
                 var st = new TextBlock { Text = Loc.F("{0:0} ACS · {1:0.00} K/D · {2} matches", t.Acs, t.Kd, t.Matches), FontSize = 12, Foreground = Res("TextDimBrush"), VerticalAlignment = VerticalAlignment.Center };
                 Grid.SetColumn(st, 3); g.Children.Add(st);
@@ -275,7 +275,7 @@ public partial class ValorantPage
             g.Children.Add(new Border
             {
                 Width = 40, Height = 40, CornerRadius = new CornerRadius(8), Background = new SolidColorBrush(col), VerticalAlignment = VerticalAlignment.Top,
-                Child = new TextBlock { Text = grade, FontSize = 20, FontWeight = FontWeights.SemiBold, Foreground = new SolidColorBrush(Color.FromRgb(0x14, 0x14, 0x14)), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+                Child = new TextBlock { Text = grade, FontSize = 20, FontWeight = FontWeights.Bold, Foreground = new SolidColorBrush(Color.FromRgb(0x14, 0x14, 0x14)), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
             });
             var wrap = new WrapPanel();
             foreach (var t in group)
@@ -320,7 +320,7 @@ public partial class ValorantPage
             var line = new StackPanel { Orientation = Orientation.Horizontal };
             if (MatchArt.RankIcon((int)Math.Round(tier)) is { } icon) line.Children.Add(new Image { Source = icon, Width = 30, Height = 30, Margin = new Thickness(0, 0, 8, 0) }.Also(i => RenderOptions.SetBitmapScalingMode(i, BitmapScalingMode.HighQuality)));
             line.Children.Add(new TextBlock { Text = RankOf(tier), FontSize = 16, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush"), VerticalAlignment = VerticalAlignment.Center });
-            b.Children.Add(new TextBlock { Text = Loc.T(label).ToUpper(CultureInfo.CurrentCulture), FontSize = 10, FontWeight = FontWeights.SemiBold, Foreground = Res("TextFaintBrush"), Margin = new Thickness(0, 0, 0, 4) });
+            b.Children.Add(new TextBlock { Text = Loc.T(label).ToUpper(CultureInfo.CurrentCulture), FontSize = 10, FontWeight = FontWeights.Bold, Foreground = Res("TextFaintBrush"), Margin = new Thickness(0, 0, 0, 4) });
             b.Children.Add(line);
             if (sub.Length > 0) b.Children.Add(new TextBlock { Text = sub, FontSize = 11.5, Foreground = Res("TextDimBrush"), Margin = new Thickness(0, 2, 0, 0) });
             row.Children.Add(b);

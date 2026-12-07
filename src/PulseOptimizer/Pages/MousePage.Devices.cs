@@ -100,7 +100,7 @@ public partial class MousePage
     void ShowList(string message)
     {
         DevicesView.Children.Clear();
-        DevicesView.Children.Add(new TextBlock { Text = Loc.T("Devices"), FontSize = 20, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush") });
+        DevicesView.Children.Add(new TextBlock { Text = Loc.T("Devices"), FontSize = 20, FontWeight = FontWeights.Bold, Foreground = Res("TextBrush") });
         DevicesView.Children.Add(new TextBlock
         {
             Text = message ?? (_found.Count == 0
@@ -139,7 +139,7 @@ public partial class MousePage
         var head = new Grid();
         head.ColumnDefinitions.Add(new ColumnDefinition());
         head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        head.Children.Add(new TextBlock { Text = Pretty(Get("name") ?? f.Name), FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush"), TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
+        head.Children.Add(new TextBlock { Text = Pretty(Get("name") ?? f.Name), FontSize = 14, FontWeight = FontWeights.Bold, Foreground = Res("TextBrush"), TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
         var pill = connected ? Pill("●  " + Loc.T("Connected"), Green, GreenDim) : Pill(Loc.T("Not connected"), Res("TextDimBrush") as SolidColorBrush, Inset);
         pill.Margin = new Thickness(0);
         Grid.SetColumn(pill, 1);
@@ -156,7 +156,7 @@ public partial class MousePage
             void Add(string text, bool bold)
             {
                 if (facts.Inlines.Count > 0) facts.Inlines.Add(new System.Windows.Documents.Run("    "));
-                facts.Inlines.Add(new System.Windows.Documents.Run(text) { FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal, Foreground = bold ? Res("TextBrush") : Res("TextDimBrush") });
+                facts.Inlines.Add(new System.Windows.Documents.Run(text) { FontWeight = bold ? FontWeights.Bold : FontWeights.Normal, Foreground = bold ? Res("TextBrush") : Res("TextDimBrush") });
             }
             if (Get("connectionType") is { } conn) Add(Loc.T(conn), false);
             if (double.TryParse(Get("batteryPercent"), NumberStyles.Float, CultureInfo.InvariantCulture, out var bat)) Add(Loc.F("{0}%", Math.Round(bat)), true);
@@ -191,7 +191,7 @@ public partial class MousePage
     {
         var sp = new DockPanel();
         var top = new StackPanel();
-        top.Children.Add(new TextBlock { Text = Loc.T("Add device"), FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush") });
+        top.Children.Add(new TextBlock { Text = Loc.T("Add device"), FontSize = 14, FontWeight = FontWeights.Bold, Foreground = Res("TextBrush") });
         top.Children.Add(new TextBlock { Text = Loc.T("Plug in your mouse (or its receiver), then scan to adjust its onboard settings."), FontSize = 11.5, Foreground = Res("TextDimBrush"), Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap });
         DockPanel.SetDock(top, Dock.Top);
         sp.Children.Add(top);
@@ -365,7 +365,7 @@ public partial class MousePage
 
         // Left: the device.
         var left = new StackPanel { Margin = new Thickness(0, 0, 24, 0) };
-        left.Children.Add(new TextBlock { Text = Pretty(Str("name") ?? f.Name), FontSize = 18, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush"), TextWrapping = TextWrapping.Wrap });
+        left.Children.Add(new TextBlock { Text = Pretty(Str("name") ?? f.Name), FontSize = 18, FontWeight = FontWeights.Bold, Foreground = Res("TextBrush"), TextWrapping = TextWrapping.Wrap });
         var facts = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
         facts.Children.Add(Pill(working == null && _error == null && _status.ValueKind == JsonValueKind.Object ? Loc.T("Connected") : working != null ? Loc.T("Connecting") : Loc.T("No answer"),
             _error == null ? Green : Res("BadBrush") as SolidColorBrush, _error == null ? GreenDim : Frozen(Color.FromArgb(0x24, 0xE5, 0x67, 0x4F))));
@@ -434,7 +434,7 @@ public partial class MousePage
             var sp = new StackPanel { Margin = new Thickness(0, 0, 16, 0) };
             sp.Children.Add(new TextBlock { Text = Loc.T(label), FontSize = 11.5, Foreground = Res("TextDimBrush") });
             var v = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 0) };
-            v.Children.Add(new TextBlock { Text = value, FontSize = 26, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush") });
+            v.Children.Add(new TextBlock { Text = value, FontSize = 26, FontWeight = FontWeights.Bold, Foreground = Res("TextBrush") });
             if (unit != null) v.Children.Add(new TextBlock { Text = " " + unit, FontSize = 13, Foreground = Res("TextDimBrush"), VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 5) });
             sp.Children.Add(v);
             if (sub != null) sp.Children.Add(new TextBlock { Text = sub, FontSize = 11, Foreground = Res("TextFaintBrush"), Margin = new Thickness(0, 2, 0, 0) });
@@ -475,7 +475,7 @@ public partial class MousePage
         for (int i = 0; i < stages.Count; i++)
         {
             int stage = i;
-            var box = new TextBox { Style = (Style)FindResource("SearchBox"), Width = 78, Text = stages[i].ToString("0", CultureInfo.CurrentCulture), ToolTip = Loc.F("Stage {0}", i + 1), FontWeight = i == active ? FontWeights.SemiBold : FontWeights.Normal };
+            var box = new TextBox { Style = (Style)FindResource("SearchBox"), Width = 78, Text = stages[i].ToString("0", CultureInfo.CurrentCulture), ToolTip = Loc.F("Stage {0}", i + 1), FontWeight = i == active ? FontWeights.Bold : FontWeights.Normal };
             box.GotKeyboardFocus += (_, _) => { if (stage != active && _methods.Contains("setActiveDpiStage")) Set("setActiveDpiStage", stage); };
             box.KeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Enter && TryNum(box.Text, out var v) && ValidDpi(v, out var dpi)) Set("setDpiStageValue", stage, dpi); };
             var cell = new StackPanel { Margin = new Thickness(0, 0, 6, 6) };
@@ -728,7 +728,7 @@ public partial class MousePage
     Border Panel(string title, UIElement content)
     {
         var sp = new StackPanel();
-        if (title != null) sp.Children.Add(new TextBlock { Text = title, FontSize = 13.5, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush"), Margin = new Thickness(0, 0, 0, 10) });
+        if (title != null) sp.Children.Add(new TextBlock { Text = title, FontSize = 13.5, FontWeight = FontWeights.Bold, Foreground = Res("TextBrush"), Margin = new Thickness(0, 0, 0, 10) });
         sp.Children.Add(content);
         return new Border { Child = sp, Padding = new Thickness(18, 16, 18, 18), Margin = new Thickness(0, 0, 0, 12), CornerRadius = new CornerRadius(12), Background = CardBg, BorderBrush = CardLine, BorderThickness = new Thickness(1) };
     }
@@ -841,7 +841,7 @@ public partial class MousePage
         };
         var mark = new TextBlock
         {
-            Text = "?", FontFamily = new FontFamily("Arial"), FontWeight = FontWeights.SemiBold, Foreground = Brushes.White,
+            Text = "?", FontFamily = new FontFamily("Arial"), FontWeight = FontWeights.Bold, Foreground = Brushes.White,
             FontSize = keyboard ? size * 0.22 : size * 0.3, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, keyboard ? 0 : size * 0.12, 0, 0),
         };

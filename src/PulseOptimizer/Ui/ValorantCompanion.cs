@@ -50,7 +50,7 @@ public static class ValorantCompanion
         var root = new DockPanel { Margin = new Thickness(22, 18, 22, 18) };
         // Header: what VALORANT is doing.
         var head = new Grid { Margin = new Thickness(0, 0, 0, 16) };
-        head.Children.Add(new TextBlock { Text = "VALORANT", FontFamily = (FontFamily)app.FindResource("DisplayFont"), FontSize = 18, FontWeight = FontWeights.SemiBold });
+        head.Children.Add(new TextBlock { Text = "VALORANT", FontFamily = (FontFamily)app.FindResource("DisplayFont"), FontSize = 18, FontWeight = FontWeights.Bold });
         var st = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
         _stateDot = new Border { Width = 8, Height = 8, CornerRadius = new CornerRadius(4), Background = Res("TextFaintBrush"), Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
         _state = new TextBlock { FontSize = 12.5, Foreground = Res("TextDimBrush"), VerticalAlignment = VerticalAlignment.Center };
@@ -253,7 +253,7 @@ public static class ValorantCompanion
         var chance = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right };
         chance.Children.Add(new TextBlock
         {
-            Text = $"{score}%", FontSize = 18, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Right,
+            Text = $"{score}%", FontSize = 18, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Right,
             Foreground = Res(score >= 60 ? "BadBrush" : score >= 35 ? "WarnBrush" : "TextBrush"),
         });
         chance.Children.Add(new TextBlock { Text = Loc.T("smurf chance"), FontSize = 10.5, Foreground = Res("TextFaintBrush"), HorizontalAlignment = HorizontalAlignment.Right });
@@ -276,7 +276,7 @@ public static class ValorantCompanion
     static FrameworkElement Stat(string value, string label, bool flag)
     {
         var sp = new StackPanel();
-        sp.Children.Add(new TextBlock { Text = value, FontFamily = (FontFamily)Application.Current.FindResource("DisplayFont"), FontSize = 18, FontWeight = FontWeights.SemiBold, Foreground = Res(flag ? "WarnBrush" : "TextBrush") });
+        sp.Children.Add(new TextBlock { Text = value, FontFamily = (FontFamily)Application.Current.FindResource("DisplayFont"), FontSize = 18, FontWeight = FontWeights.Bold, Foreground = Res(flag ? "WarnBrush" : "TextBrush") });
         sp.Children.Add(new TextBlock { Text = label, FontSize = 10.5, Foreground = Res("TextFaintBrush") });
         return sp;
     }
@@ -298,7 +298,7 @@ public static class ValorantCompanion
                 ToolTip = Loc.F("Round {0}: {1} · {2} kills{3}", r.N + 1, won ? Loc.T("won") : Loc.T("lost"), kills, died ? " · " + Loc.T("you died") : ""),
                 Child = new TextBlock
                 {
-                    Text = kills > 0 ? kills.ToString() : "", FontSize = 11.5, FontWeight = FontWeights.SemiBold,
+                    Text = kills > 0 ? kills.ToString() : "", FontSize = 11.5, FontWeight = FontWeights.Bold,
                     Foreground = won ? Brushes.White : Res("TextBrush"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
                 },
             };
