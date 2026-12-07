@@ -4,8 +4,8 @@
     <Grid Margin="0,6,0,0">
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
         <StackPanel>
-            <TextBlock Style="{StaticResource H1}" Text="Monitor"/>
-            <TextBlock Style="{StaticResource Sub}" Margin="0,4,0,0" Text="Your PC live: temperatures, load, clocks, memory, storage and network, with a health score that tells you what to fix."/>
+            <TextBlock Style="{StaticResource H1}" Text="Health"/>
+            <TextBlock Style="{StaticResource Sub}" Margin="0,4,0,0" Text="Your PC live, what Vanta itself uses, and what needs your attention first."/>
         </StackPanel>
         <ScrollViewer x:Name="Scroller" Grid.Row="1" Margin="0,16,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel x:Name="Root" Margin="0,0,8,32"/>
