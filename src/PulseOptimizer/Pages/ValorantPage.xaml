@@ -1,0 +1,34 @@
+<UserControl x:Class="Pulse.Pages.ValorantPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Margin="0,6,0,0">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+        <StackPanel>
+            <TextBlock Style="{StaticResource H1}" Text="VALORANT"/>
+            <TextBlock Style="{StaticResource Sub}" Margin="0,4,0,0" Text="Look up any player like on tracker sites: rank, stats, agents, maps, weapons and every match. Plus your store."/>
+            <Grid Margin="0,18,0,0">
+                <Border VerticalAlignment="Bottom" Height="1" Background="{StaticResource BorderBrush}"/>
+                <StackPanel x:Name="Tabs" Orientation="Horizontal"/>
+            </Grid>
+        </StackPanel>
+        <ScrollViewer x:Name="Scroller" Grid.Row="1" Margin="0,18,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel x:Name="Root" Margin="0,0,8,32"/>
+        </ScrollViewer>
+
+        <!-- The tracker's match details: a panel over the page (like tracker.gg), so the profile stays where it was. -->
+        <Grid x:Name="MatchLayer" Grid.RowSpan="2" Visibility="Collapsed">
+            <Border x:Name="MatchDim" Background="#C4080A0E"/>
+            <Border x:Name="MatchPanel" MaxWidth="1180" Margin="18,14,18,14" CornerRadius="8" Background="#191E25"
+                    BorderBrush="#2B323D" BorderThickness="1" ClipToBounds="True">
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <ContentControl x:Name="MatchHead" Focusable="False"/>
+                    <ContentControl x:Name="MatchTabs" Grid.Row="1" Focusable="False"/>
+                    <ScrollViewer x:Name="MatchScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
+                        <ContentControl x:Name="MatchBody" Focusable="False"/>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

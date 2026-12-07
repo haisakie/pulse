@@ -20,6 +20,31 @@ public class SessionReportTests
         Assert.Equal(0, slow.Stutters());
     }
 
+    [Fact]
+    public void Frame_time_line_fits_any_session_in_240_points()
+    {
+        var t = new FrameTally();
+        // One minute at 7 ms, then one at 14 ms: 15 s stretches, so 4 points each.
+        for (int i = 0; i < 60_000 / 7; i++) t.Add(7);
+        for (int i = 0; i < 60_000 / 14; i++) t.Add(14);
+        var line = t.Timeline();
+        Assert.InRange(line.Count, 8, 9);
+        Assert.Equal(7, line[0], 1);
+        Assert.Equal(14, line[^1], 1);
+
+        // Three hours of play still fits, oldest first.
+        var longer = new FrameTally();
+        for (int i = 0; i < 3 * 3600 * 1000 / 8; i++) longer.Add(8);
+        var l2 = longer.Timeline();
+        Assert.InRange(l2.Count, 2, FrameTally.TimelinePoints);
+        Assert.All(l2, v => Assert.Equal(8, v, 1));
+
+        // Pauses aren't frames, and nothing played means no line.
+        var none = new FrameTally();
+        none.Add(500);
+        Assert.Empty(none.Timeline());
+    }
+
     static PlaySession S(string game, DateTime start, double minutes, double avg, double low, int stutters = 0) => new()
     {
         Game = game, Start = start, End = start.AddMinutes(minutes), Frames = (long)(avg * minutes * 60), FrameSeconds = minutes * 60, AvgFps = avg, Low1 = low, Stutters = stutters,

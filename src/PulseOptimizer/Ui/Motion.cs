@@ -40,20 +40,27 @@ public static class Motion
     public static IEasingFunction Snap => new SpringEase { EasingMode = EasingMode.EaseOut };
     public static IEasingFunction Out => new CubicEase { EasingMode = EasingMode.EaseOut };
 
-    public static bool Enabled => SystemParameters.ClientAreaAnimation;
+    /// <summary>Set only by the showcase recording: build machines have Windows' animations turned off.</summary>
+    public static bool? ForceEnabled { get; set; }
 
-    public static Duration Ms(double ms) => new(TimeSpan.FromMilliseconds(Enabled ? ms : 0));
+    public static bool Enabled => ForceEnabled ?? SystemParameters.ClientAreaAnimation;
+
+    /// <summary>Stretches every animation (1 = normal). Only the showcase recording changes it, to film motion smoothly
+    /// on a slow build machine and play it back at normal speed.</summary>
+    public static double TimeScale { get; set; } = 1;
+
+    public static Duration Ms(double ms) => new(TimeSpan.FromMilliseconds(Enabled ? ms * TimeScale : 0));
 
     public static DoubleAnimation To(double to, double ms, IEasingFunction ease = null, double delay = 0)
     {
-        var a = new DoubleAnimation(to, Ms(ms)) { EasingFunction = ease ?? Glide, BeginTime = TimeSpan.FromMilliseconds(Enabled ? delay : 0) };
+        var a = new DoubleAnimation(to, Ms(ms)) { EasingFunction = ease ?? Glide, BeginTime = TimeSpan.FromMilliseconds(Enabled ? delay * TimeScale : 0) };
         Timeline.SetDesiredFrameRate(a, MoveFps);
         return a;
     }
 
     public static DoubleAnimation FromTo(double from, double to, double ms, IEasingFunction ease = null, double delay = 0)
     {
-        var a = new DoubleAnimation(from, to, Ms(ms)) { EasingFunction = ease ?? Glide, BeginTime = TimeSpan.FromMilliseconds(Enabled ? delay : 0), FillBehavior = FillBehavior.HoldEnd };
+        var a = new DoubleAnimation(from, to, Ms(ms)) { EasingFunction = ease ?? Glide, BeginTime = TimeSpan.FromMilliseconds(Enabled ? delay * TimeScale : 0), FillBehavior = FillBehavior.HoldEnd };
         Timeline.SetDesiredFrameRate(a, MoveFps);
         return a;
     }
@@ -81,28 +88,36 @@ public static class Motion
     /// Then it rises a short way from the side it sits on in the menu (dir −1 from above, +1 from below, 0 from just
     /// below) and fades up on a soft ease-out, drawn as one picture on the graphics card while it moves (BitmapCache).
     /// </summary>
-    public static void EnterPage(FrameworkElement host, TranslateTransform t, int dir)
+    public static void EnterPage(FrameworkElement host, TranslateTransform t, int dir, FrameworkElement leaving = null)
     {
         int token = ++_enterToken;
         host.BeginAnimation(UIElement.OpacityProperty, null);
         t.BeginAnimation(TranslateTransform.XProperty, null);
         t.BeginAnimation(TranslateTransform.YProperty, null);
         t.X = 0;
-        if (!Enabled) { host.Opacity = 1; t.Y = 0; host.CacheMode = null; return; }
-        double from = dir < 0 ? -22 : 22;
+        if (!Enabled) { host.Opacity = 1; t.Y = 0; host.CacheMode = null; Leave(leaving, 0, 0); return; }
+        // Tabs run left to right: a page further right comes in from the right while the old one leaves to the left
+        // (and the other way round). The same page again just rises a touch.
+        bool sideways = dir != 0;
+        double from = sideways ? dir * PageTravel : 8;
+        var axis = sideways ? TranslateTransform.XProperty : TranslateTransform.YProperty;
         host.Opacity = 0;
-        t.Y = from;
+        t.Y = 0;
+        if (sideways) t.X = from; else t.Y = from;
         bool started = false;
         void Go()
         {
             if (started || token != _enterToken) return;
             started = true;
             host.CacheMode = new BitmapCache { SnapsToDevicePixels = true, EnableClearType = false, RenderAtScale = 1 };
-            var fade = FromTo(0, 1, 240, Out);
-            var slide = FromTo(from, 0, 420, new QuinticEase { EasingMode = EasingMode.EaseOut });
+            // The new page fades in a beat after the old one starts leaving, so the two never sit on top of each other
+            // at half strength (that muddy middle frame is what makes a crossfade look cheap).
+            var fade = FromTo(0, 1, 260, Out, 110);
+            var slide = FromTo(from, 0, 480, new QuinticEase { EasingMode = EasingMode.EaseOut }, 60);
             slide.Completed += (_, _) => { if (token == _enterToken) host.CacheMode = null; };
             host.BeginAnimation(UIElement.OpacityProperty, fade);
-            t.BeginAnimation(TranslateTransform.YProperty, slide);
+            t.BeginAnimation(axis, slide);
+            Leave(leaving, sideways ? -dir * PageTravel * 0.5 : 0, sideways ? 0 : -6);
         }
         // Wait for layout, then for one frame to be drawn, then move. A safety timer starts it anyway after 250 ms.
         host.Dispatcher.BeginInvoke(() =>
@@ -122,6 +137,61 @@ public static class Motion
     }
 
     static int _enterToken;
+
+    /// <summary>How far a page travels sideways when you change tabs.</summary>
+    public const double PageTravel = 32;
+
+    /// <summary>A picture of what was on screen (see <see cref="Snapshot"/>) sliding away and fading, then removed.</summary>
+    public static void Leave(FrameworkElement ghost, double dx, double dy)
+    {
+        if (ghost == null) return;
+        void Remove() { if (ghost.Parent is Panel p) p.Children.Remove(ghost); }
+        if (!Enabled) { Remove(); return; }
+        var t = new TranslateTransform();
+        ghost.RenderTransform = t;
+        var fade = FromTo(1, 0, 130, Out);
+        fade.Completed += (_, _) => Remove();
+        ghost.BeginAnimation(UIElement.OpacityProperty, fade);
+        var ease = new QuinticEase { EasingMode = EasingMode.EaseOut };
+        if (dx != 0) t.BeginAnimation(TranslateTransform.XProperty, FromTo(0, dx, 260, ease));
+        if (dy != 0) t.BeginAnimation(TranslateTransform.YProperty, FromTo(0, dy, 260, ease));
+    }
+
+    /// <summary>
+    /// A still picture of an element exactly where it sits, placed on an overlay canvas: the old page (or row of
+    /// links) can then slide away while the real element already shows the new one. Null if there's nothing to show.
+    /// </summary>
+    public static System.Windows.Controls.Image Snapshot(FrameworkElement src, System.Windows.Controls.Canvas layer)
+    {
+        if (!Enabled || src == null || layer == null || !src.IsVisible || src.Opacity < 0.05 || src.ActualWidth < 2 || src.ActualHeight < 2) return null;
+        try
+        {
+            double w = src.ActualWidth, h = src.ActualHeight;
+            var dpi = VisualTreeHelper.GetDpi(src);
+            // A VisualBrush draws the element where its parent has it (margin and transform included), so the picture's
+            // window starts there; without this the copy came out shifted by the page's margin.
+            var origin = VisualTreeHelper.GetParent(src) is UIElement parent ? src.TranslatePoint(new Point(0, 0), parent) : new Point(0, 0);
+            var dv = new DrawingVisual();
+            using (var dc = dv.RenderOpen())
+                dc.DrawRectangle(new VisualBrush(src)
+                {
+                    Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top,
+                    ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new Rect(origin.X, origin.Y, w, h),
+                    ViewportUnits = BrushMappingMode.Absolute, Viewport = new Rect(0, 0, w, h),
+                }, null, new Rect(0, 0, w, h));
+            var bmp = new RenderTargetBitmap((int)Math.Ceiling(w * dpi.DpiScaleX), (int)Math.Ceiling(h * dpi.DpiScaleY), dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
+            bmp.Render(dv);
+            bmp.Freeze();
+            var at = src.TranslatePoint(new Point(0, 0), layer);
+            var img = new System.Windows.Controls.Image { Source = bmp, Width = w, Height = h, Stretch = Stretch.Fill, IsHitTestVisible = false, Opacity = src.Opacity };
+            System.Windows.Controls.Canvas.SetLeft(img, at.X);
+            System.Windows.Controls.Canvas.SetTop(img, at.Y);
+            layer.Children.Clear();   // a quick second click: the earlier picture goes at once
+            layer.Children.Add(img);
+            return img;
+        }
+        catch { return null; }
+    }
 
     /// <summary>The blocks of a page (or any panel) rising in one after another.</summary>
     public static void Stagger(FrameworkElement root, double startDelay = 0, int max = 9)

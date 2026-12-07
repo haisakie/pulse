@@ -17,7 +17,7 @@ public class UiShots
     readonly ITestOutputHelper _out;
     public UiShots(ITestOutputHelper o) => _out = o;
 
-    static void Pump(int ms)
+    internal static void Pump(int ms)
     {
         var end = DateTime.UtcNow.AddMilliseconds(ms);
         while (DateTime.UtcNow < end)
@@ -53,7 +53,7 @@ public class UiShots
     }
 
     /// <summary>Ten short clips from FFmpeg's test pictures, named like real ones, in a folder Clips is pointed at.</summary>
-    static string SeedClips(string ffmpeg, List<string> log)
+    internal static string SeedClips(string ffmpeg, List<string> log)
     {
         var ffDir = Pulse.Core.Clips.Ffmpeg.Dir;
         Directory.CreateDirectory(ffDir);
@@ -145,7 +145,7 @@ public class UiShots
                     setupField.SetValue(win, null);
                 }
                 var want = Environment.GetEnvironmentVariable("PULSE_UI_PAGES");
-                var pages = (string.IsNullOrWhiteSpace(want) ? "home,monitor,games,clips,crosshair,roblox,diagnose,tweaks,measure,speed,report,gpu,cleanup,startup,fresh,macros,reaction,mouse,guide,security,safety,settings" : want)
+                var pages = (string.IsNullOrWhiteSpace(want) ? "home,monitor,games,valorant,clips,crosshair,roblox,diagnose,tweaks,measure,speed,report,gpu,cleanup,startup,fresh,macros,reaction,mouse,guide,security,safety,settings" : want)
                     .Split(',', StringSplitOptions.RemoveEmptyEntries);
                 // A few Deadlock games for its page's frame rate card (like the ones on a real PC).
                 var playLog = rep;
@@ -172,6 +172,35 @@ public class UiShots
                         // Home is long: also the whole page, as if the window were tall enough.
                         if (key == "home") { Save(root, Path.Combine(dir, "02b-home-full.png"), W, 1500); Save(root, Path.Combine(dir, "02-home.png"), W, H); }
                         if (key == "games") { Save(root, Path.Combine(dir, "03b-games-full.png"), W, 1400); Save(root, Path.Combine(dir, $"{n - 1:00}-{key}.png"), W, H); }
+                        // VALORANT: every tracker view in full, a match, and the store.
+                        if (key == "valorant") log.Add("valorant page host: " + (win.FindName("Stage")?.GetType().Name ?? "none") + " / " + string.Join(",", ((win.FindName("Stage") as Panel)?.Children.Cast<object>() ?? Array.Empty<object>()).Select(c => c.GetType().Name)));
+                        if (key == "valorant" && win.FindName("Stage") is Panel stage && stage.Children.OfType<ContentControl>().Select(c => c.Content).Concat(stage.Children.Cast<object>()).OfType<Pulse.Pages.ValorantPage>().FirstOrDefault() is { } vp)
+                        {
+                            var t = typeof(Pulse.Pages.ValorantPage);
+                            var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+                            void Call(string m, params object[] a) => t.GetMethod(m, flags)?.Invoke(vp, a);
+                            foreach (var view in new[] { "overview", "matches", "performance", "agents", "maps", "weapons", "encounters", "insights" })
+                            {
+                                try
+                                {
+                                    // _trView is static (the page remembers the view across visits).
+                                    t.GetField("_trView", flags | System.Reflection.BindingFlags.Static)?.SetValue(vp, view);
+                                    Call("Build");
+                                    Pump(1500);
+                                    Save(root, Path.Combine(dir, $"v-{view}.png"), W, 2400);
+                                }
+                                catch (Exception ex) { log.Add($"FAIL valorant {view}: {ex.InnerException?.Message ?? ex.Message}"); }
+                            }
+                            try
+                            {
+                                var first = Pulse.Core.Games.Valorant.VStore.All.FirstOrDefault();
+                                if (first != null) { Call("OpenMatch", first.Id); Pump(2000); Save(root, Path.Combine(dir, "v-match.png"), W, 2000); Call("CloseMatch"); }
+                            }
+                            catch (Exception ex) { log.Add($"FAIL valorant match: {ex.InnerException?.Message ?? ex.Message}"); }
+                            try { Call("ShowTab", "store", false); Pump(2500); Save(root, Path.Combine(dir, "v-store.png"), W, 1600); }
+                            catch (Exception ex) { log.Add($"FAIL valorant store: {ex.InnerException?.Message ?? ex.Message}"); }
+                            Save(root, Path.Combine(dir, $"{n - 1:00}-{key}.png"), W, H);
+                        }
                         log.Add("ok " + key);
                     }
                     catch (Exception ex) { log.Add($"FAIL {key}: {ex.GetType().Name}: {ex.Message}"); }

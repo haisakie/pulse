@@ -28,6 +28,11 @@ public sealed class PlaySession
     /// <summary>Boost while you play was on for this game.</summary>
     public bool Boosted { get; set; }
 
+    /// <summary>
+    /// How long frames took through the session: one average (ms) per stretch of play, at most 240 points, oldest
+    /// first. Drawn as the frame-time line on Home. Empty for sessions recorded before 0.8.7.
+    /// </summary>
+    public List<float> FrameTimeline { get; set; } = new();
     public double Minutes => (End - Start).TotalMinutes;
     public bool HasFps => Frames > 600 && FrameSeconds > 60;
     /// <summary>Hitches per 10 minutes of play.</summary>
@@ -70,6 +75,13 @@ public sealed class FrameTally
     /// </summary>
     public const double PauseMs = 250;
 
+    // The timeline: frames are averaged over a stretch of play (15 s at first); when 240 points are full, pairs are
+    // merged and the stretch doubles, so a session of any length fits in 240 points.
+    public const int TimelinePoints = 240;
+    readonly List<float> _timeline = new();
+    double _stretchMs = 15000, _bucketMs;
+    long _bucketFrames;
+
     public void Add(double ms)
     {
         if (ms <= 0 || ms >= PauseMs) return;
@@ -78,6 +90,35 @@ public sealed class FrameTally
             _count++;
             _sumMs += ms;
             _bins[Math.Min(_bins.Length - 1, (int)(ms * 2))]++;
+            _bucketMs += ms;
+            _bucketFrames++;
+            if (_bucketMs >= _stretchMs) CloseBucket();
+        }
+    }
+
+    void CloseBucket()
+    {
+        if (_bucketFrames == 0) return;
+        _timeline.Add((float)Math.Round(_bucketMs / _bucketFrames, 2));
+        _bucketMs = 0; _bucketFrames = 0;
+        if (_timeline.Count >= TimelinePoints)
+        {
+            var merged = new List<float>(TimelinePoints / 2);
+            for (int i = 0; i + 1 < _timeline.Count; i += 2) merged.Add((float)Math.Round((_timeline[i] + _timeline[i + 1]) / 2, 2));
+            _timeline.Clear();
+            _timeline.AddRange(merged);
+            _stretchMs *= 2;
+        }
+    }
+
+    /// <summary>The frame-time line so far (average ms per stretch of play), including the stretch in progress.</summary>
+    public List<float> Timeline()
+    {
+        lock (_gate)
+        {
+            var list = new List<float>(_timeline);
+            if (_bucketFrames > 0 && _bucketMs >= _stretchMs / 4) list.Add((float)Math.Round(_bucketMs / _bucketFrames, 2));
+            return list;
         }
     }
 

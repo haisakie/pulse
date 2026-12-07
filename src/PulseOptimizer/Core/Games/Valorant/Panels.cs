@@ -49,9 +49,11 @@ public static class Panels
             .OrderByDescending(w => w.Kills).ToList();
     }
 
-    public sealed record RoleLine(string Role, int Wins, int Losses, int Kills, int Deaths, int Assists)
+    /// <summary>Win % counts draws as matches played (wins ÷ matches), the way tracker sites and VALORANT's own career page do.</summary>
+    public sealed record RoleLine(string Role, int Wins, int Losses, int Kills, int Deaths, int Assists, int Draws = 0)
     {
-        public double WinPct => Wins + Losses > 0 ? 100.0 * Wins / (Wins + Losses) : double.NaN;
+        public int Games => Wins + Losses + Draws;
+        public double WinPct => Games > 0 ? 100.0 * Wins / Games : double.NaN;
         public double Kda => Deaths > 0 ? (double)(Kills + Assists) / Deaths : Kills + Assists;
     }
 
@@ -64,30 +66,31 @@ public static class Panels
             if (p == null) continue;
             var role = Analysis.RoleOf(p.Agent);
             if (role.Length == 0) continue;
-            bool won = WonBy(m, p.Team);
+            int res = m.Outcome(p.Team);
             var r = by.GetValueOrDefault(role) ?? new RoleLine(role, 0, 0, 0, 0, 0);
-            by[role] = r with { Wins = r.Wins + (won ? 1 : 0), Losses = r.Losses + (won ? 0 : 1), Kills = r.Kills + p.Kills, Deaths = r.Deaths + p.Deaths, Assists = r.Assists + p.Assists };
+            by[role] = r with { Wins = r.Wins + (res > 0 ? 1 : 0), Losses = r.Losses + (res < 0 ? 1 : 0), Draws = r.Draws + (res == 0 ? 1 : 0), Kills = r.Kills + p.Kills, Deaths = r.Deaths + p.Deaths, Assists = r.Assists + p.Assists };
         }
-        return by.Values.OrderByDescending(r => r.Wins + r.Losses).ToList();
+        return by.Values.OrderByDescending(r => r.Games).ToList();
     }
 
-    public sealed record MapLine(string Map, int Wins, int Losses)
+    public sealed record MapLine(string Map, int Wins, int Losses, int Draws = 0)
     {
-        public int Games => Wins + Losses;
+        public int Games => Wins + Losses + Draws;
         public double WinPct => Games > 0 ? 100.0 * Wins / Games : double.NaN;
     }
 
     public static List<MapLine> Maps(IEnumerable<VMatch> matches, string id)
     {
-        var by = new Dictionary<string, (int W, int L)>();
+        var by = new Dictionary<string, (int W, int L, int D)>();
         foreach (var m in matches)
         {
             if (string.IsNullOrEmpty(m.Map) || m.TeamOf(id) is not { Length: > 0 } team) continue;
             var e = by.GetValueOrDefault(m.Map);
-            if (WonBy(m, team)) e.W++; else e.L++;
+            int res = m.Outcome(team);
+            if (res > 0) e.W++; else if (res < 0) e.L++; else e.D++;
             by[m.Map] = e;
         }
-        return by.Select(kv => new MapLine(kv.Key, kv.Value.W, kv.Value.L)).OrderByDescending(x => x.Games).ThenByDescending(x => x.WinPct).ToList();
+        return by.Select(kv => new MapLine(kv.Key, kv.Value.W, kv.Value.L, kv.Value.D)).OrderByDescending(x => x.Games).ThenByDescending(x => x.WinPct).ToList();
     }
 
     public sealed record AgentLine(string Agent, int Matches, int Wins, long PlayMs, PlayerTotals Totals, double Score, string BestMap, double BestMapWin)
@@ -129,5 +132,4 @@ public static class Panels
             ranked.Count > 0 ? ranked.Average(p => p.Tier) : 0);
     }
 
-    static bool WonBy(VMatch m, string team) => m.WonBy(team);
 }

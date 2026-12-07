@@ -24,6 +24,11 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
+      - name: VALORANT art and names (as the release build has them)
+        shell: pwsh
+        run: |
+          python -m pip install --quiet pillow
+          python tools/get-match-art.py src/PulseOptimizer/Assets/Matches
       - name: All tests
         run: dotnet test tests/PulseOptimizer.Tests/PulseOptimizer.Tests.csproj -c Release --logger "console;verbosity=minimal"
       - name: Start with Windows and the clips hotkeys on a real PC

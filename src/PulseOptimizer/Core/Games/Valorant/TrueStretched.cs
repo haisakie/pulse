@@ -7,6 +7,8 @@ public class StretchedSettings
     public int Height { get; set; } = 1080;
     /// <summary>The screen Vanta stretched and hasn't put back yet (so a crash or restart of Vanta still puts it back).</summary>
     public string ActiveOn { get; set; } = "";
+    /// <summary>The resolutions you've used, newest first ("1920x1440"), to pick from again.</summary>
+    public List<string> Recent { get; set; } = new();
 }
 
 /// <summary>
@@ -20,6 +22,41 @@ public class StretchedSettings
 public static class TrueStretched
 {
     static StretchedSettings S => TweakEngine.State.Stretched;
+
+    /// <summary>
+    /// Reads a typed resolution: "1920x1440", "1920 x 1440", "1920×1440", "1920*1440", "1920,1440" or "1920 1440".
+    /// Any size a screen could run (640×480 up to 7680×4320) is accepted; whether the graphics card offers it is checked
+    /// separately, so you're told before a match rather than prevented.
+    /// </summary>
+    public static bool TryParse(string text, out int w, out int h)
+    {
+        w = h = 0;
+        if (string.IsNullOrWhiteSpace(text)) return false;
+        var parts = text.Trim().ToLowerInvariant().Split(new[] { 'x', '×', '*', ',', ' ', '/', ':' }, StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length != 2 || !int.TryParse(parts[0], out w) || !int.TryParse(parts[1], out h)) { w = h = 0; return false; }
+        if (w < 640 || h < 480 || w > 7680 || h > 4320) { w = h = 0; return false; }
+        return true;
+    }
+
+    /// <summary>Use this resolution from now on, and keep it at the front of your recent ones (6 kept).</summary>
+    public static void Use(int w, int h)
+    {
+        if (S == null) return;
+        S.Width = w; S.Height = h;
+        var key = $"{w}x{h}";
+        S.Recent ??= new();
+        S.Recent.RemoveAll(r => r == key);
+        S.Recent.Insert(0, key);
+        if (S.Recent.Count > 6) S.Recent.RemoveRange(6, S.Recent.Count - 6);
+        TweakEngine.Save();
+    }
+
+    /// <summary>Whether the main screen offers this exact resolution right now (any refresh rate).</summary>
+    public static bool ScreenOffers(int w, int h)
+    {
+        try { return Displays.Enumerate().FirstOrDefault(m => m.IsPrimary)?.Available.Any(a => a.Width == w && a.Height == h) == true; }
+        catch { return false; }
+    }
     static readonly object Gate = new();
 
     public static readonly (int W, int H)[] Presets = { (1440, 1080), (1280, 960), (1280, 1024), (1680, 1050) };
@@ -83,7 +120,8 @@ public static class TrueStretched
                     Follow(On && running);
                 }
                 catch { }
-                await Task.Delay(500);
+                // Twice a second only while it matters (on, VALORANT open); otherwise a nap that costs nothing in games.
+                await Task.Delay(On && running ? 500 : 3000);
             }
         });
     }
