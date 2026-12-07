@@ -37,7 +37,7 @@ public class ButtonRemapTests
         Assert.Equal("keys:17+67", ButtonRemap.Shortcut(new[] { 0x43, 0x11 }));
         Assert.Equal("key:81", ButtonRemap.Shortcut(new[] { 81 }));
         Assert.Null(ButtonRemap.Shortcut(new[] { 1 }));
-        Assert.True(ButtonRemap.Buttons.Contains("tilt-left"));
+        Assert.Contains("tilt-left", ButtonRemap.Buttons);
     }
 
     [Fact]

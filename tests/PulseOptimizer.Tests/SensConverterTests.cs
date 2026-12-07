@@ -85,7 +85,8 @@ public class MouseProfileTests
         s.Profiles.Add(b);
         s.ActiveProfile = b.Id;
         Assert.Same(s.Default, s.Next(1));                              // wraps round
-        Assert.Same(b, s.Next(-1));
+        Assert.Same(s.Default, s.Next(-1));
+        Assert.Same(b, s.Next(2));
         Assert.True(s.Remove(b.Id));
         Assert.Same(s.Default, s.Active);
     }
