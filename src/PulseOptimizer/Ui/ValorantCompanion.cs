@@ -281,6 +281,32 @@ public static class ValorantCompanion
         return sp;
     }
 
+    static FrameworkElement RoundStrip(VMatch m)
+    {
+        var wrap = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
+        var team = m.MyTeam;
+        foreach (var r in m.Rounds.Where(r => r.Result != "Surrendered"))
+        {
+            bool won = r.Winner == team;
+            int kills = m.Kills.Count(k => k.Round == r.N && k.Killer == m.Me);
+            bool died = m.Kills.Any(k => k.Round == r.N && k.Victim == m.Me);
+            var sq = new Border
+            {
+                Width = 26, Height = 26, CornerRadius = new CornerRadius(4), Margin = new Thickness(0, 0, 4, 4),
+                Background = won ? Res("AccentBrush") : Brushes.Transparent, BorderThickness = new Thickness(1.2),
+                BorderBrush = won ? Res("AccentBrush") : Res("BorderBrush"),
+                ToolTip = Loc.F("Round {0}: {1} · {2} kills{3}", r.N + 1, won ? Loc.T("won") : Loc.T("lost"), kills, died ? " · " + Loc.T("you died") : ""),
+                Child = new TextBlock
+                {
+                    Text = kills > 0 ? kills.ToString() : "", FontSize = 11.5, FontWeight = FontWeights.Bold,
+                    Foreground = won ? Brushes.White : Res("TextBrush"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+                },
+            };
+            wrap.Children.Add(sq);
+        }
+        return wrap;
+    }
+
     // ───────── Pieces ─────────
 
     static TextBlock Kicker(string t, double top = 0) => new() { Text = t, FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = Res("TextDimBrush"), Margin = new Thickness(0, top, 0, 8) };
