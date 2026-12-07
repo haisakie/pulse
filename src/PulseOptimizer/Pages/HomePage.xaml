@@ -2,8 +2,8 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="clr-namespace:Pulse.Ui">
-    <!-- Home, editorial: your last session as one big number and a sentence, its frame-time line, the numbers that
-         matter in a row, then your PC right now, the checkup and your latest clips. Hairlines, no cards. -->
+    <!-- Home, editorial: your last game as one big line over its own art, the numbers that matter in a row, your latest
+         clips as pictures, then your PC right now, the checkup and the rest of Vanta one click away. Hairlines, no cards. -->
     <UserControl.Resources>
         <Style x:Key="Kicker" TargetType="TextBlock">
             <Setter Property="FontSize" Value="11"/>
@@ -15,11 +15,6 @@
             <Setter Property="BorderThickness" Value="0,1,0,0"/>
             <Setter Property="Padding" Value="0,16,0,6"/>
         </Style>
-        <Style x:Key="Metric" TargetType="TextBlock">
-            <Setter Property="FontFamily" Value="{StaticResource DisplayFont}"/>
-            <Setter Property="FontSize" Value="24"/>
-            <Setter Property="FontWeight" Value="Bold"/>
-        </Style>
         <Style x:Key="TextLink" TargetType="Button">
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
@@ -29,7 +24,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <ContentPresenter x:Name="C" HorizontalAlignment="Left"/>
+                        <ContentPresenter HorizontalAlignment="Left"/>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{StaticResource TextBrush}"/></Trigger>
                         </ControlTemplate.Triggers>
@@ -37,7 +32,7 @@
                 </Setter.Value>
             </Setter>
         </Style>
-        <!-- A row you can click (a clip): lightens a touch on hover -->
+        <!-- A row you can click: lightens a touch on hover -->
         <Style x:Key="RowButton" TargetType="Button">
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
@@ -46,7 +41,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="Transparent" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,9">
+                        <Border x:Name="Bd" Background="Transparent" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,10">
                             <ContentPresenter/>
                         </Border>
                         <ControlTemplate.Triggers>
@@ -56,12 +51,35 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <!-- A clip as a picture: its border lights up on hover -->
+        <Style x:Key="ClipCard" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+            <Setter Property="Margin" Value="0,0,16,0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <StackPanel Background="Transparent">
+                            <Border x:Name="Frame" CornerRadius="6" BorderThickness="1" BorderBrush="{StaticResource BorderBrush}" Background="#14141D" Height="150" ClipToBounds="True">
+                                <ContentPresenter/>
+                            </Border>
+                            <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="Medium" Margin="0,10,0,0" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="{Binding Meta}" FontSize="11.5" Foreground="{StaticResource TextFaintBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="{StaticResource AccentLineBrush}"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="0,10,0,40">
+        <StackPanel Margin="0,10,0,48">
             <!-- Start with Windows: asked once, as a single quiet line -->
-            <Border x:Name="StartupCard" Visibility="Collapsed" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,0,0,14" Margin="0,0,0,24">
+            <Border x:Name="StartupCard" Visibility="Collapsed" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,0,0,14" Margin="0,0,0,20">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                         <Button Style="{StaticResource TextLink}" Content="Turn on" Click="StartupOn_Click" FontSize="13"/>
@@ -72,59 +90,89 @@
                 </DockPanel>
             </Border>
 
-            <!-- ═════ The headline ═════ -->
+            <!-- ═════ The headline, over the game's own art ═════ -->
             <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="56"/>
-                    <ColumnDefinition Width="360"/>
-                </Grid.ColumnDefinitions>
-                <StackPanel VerticalAlignment="Bottom">
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,18">
-                        <Border Width="18" Height="1" Background="#B3A8FF" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                        <TextBlock x:Name="Kick" FontSize="13" FontWeight="SemiBold" Foreground="#B3A8FF" Text="Welcome to Vanta"/>
-                    </StackPanel>
-                    <!-- "241 fps." : the number, the unit dimmed, a violet full stop -->
-                    <TextBlock x:Name="Headline" FontFamily="{StaticResource DisplayFont}" FontWeight="ExtraBold" FontSize="112"
-                               LineHeight="98" LineStackingStrategy="BlockLineHeight" TextTrimming="None" Margin="-4,0,0,0">
-                        <Run x:Name="HeadNum" Text="Ready"/><Run x:Name="HeadUnit" Foreground="{StaticResource TextFaintBrush}" Text=""/><Run Foreground="{StaticResource AccentBrush}" Text="."/>
-                    </TextBlock>
-                    <TextBlock x:Name="Lede" Margin="0,24,0,0" FontSize="20" LineHeight="29" TextWrapping="Wrap" MaxWidth="600" HorizontalAlignment="Left"
-                               Foreground="{StaticResource TextDimBrush}">
-                        <Run x:Name="LedeStrong" Foreground="{StaticResource TextBrush}" Text="Play a game and Vanta shows how smooth it ran."/> <Run x:Name="LedeRest" Text="Every match: your frame rate, your slowest moments and any stutter you'd feel."/>
-                    </TextBlock>
-                </StackPanel>
+                <!-- The art: the game's wide header, or a frame from your latest clip of it, fading into the page -->
+                <Border x:Name="HeroArt" HorizontalAlignment="Right" Width="760" Margin="0,-10,-40,-30" Opacity="0" IsHitTestVisible="False">
+                    <Border.OpacityMask>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                            <GradientStop Color="#00000000" Offset="0"/>
+                            <GradientStop Color="#99000000" Offset="0.45"/>
+                            <GradientStop Color="#FF000000" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Border.OpacityMask>
+                    <Grid>
+                        <Border x:Name="HeroArtImage"/>
+                        <!-- Darkens the bottom so the chart and buttons always read -->
+                        <Border>
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                    <GradientStop Color="#550A0A0F" Offset="0"/>
+                                    <GradientStop Color="#880A0A0F" Offset="0.55"/>
+                                    <GradientStop Color="#FF0A0A0F" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
+                        </Border>
+                    </Grid>
+                </Border>
 
-                <StackPanel Grid.Column="2" VerticalAlignment="Bottom">
-                    <Grid Margin="0,0,0,12">
-                        <TextBlock Style="{StaticResource Kicker}" Text="FRAME TIME" Foreground="{StaticResource TextFaintBrush}"/>
-                        <TextBlock x:Name="ChartAvg" Style="{StaticResource Kicker}" Foreground="{StaticResource TextFaintBrush}" HorizontalAlignment="Right"/>
-                    </Grid>
-                    <Grid Height="92">
-                        <ui:FrameTimeChart x:Name="Chart" Brush="{StaticResource AccentBrush}" Guide="#3A3A4A"/>
-                        <TextBlock x:Name="ChartEmpty" FontSize="12.5" Foreground="{StaticResource TextFaintBrush}" TextWrapping="Wrap" VerticalAlignment="Center"
-                                   Text="Your next game draws its frame-time line here. Flat is smooth; spikes are hitches."/>
-                    </Grid>
-                    <Grid Margin="0,8,0,0" x:Name="ChartTimes">
-                        <TextBlock x:Name="ChartStart" FontSize="11" Foreground="{StaticResource TextFaintBrush}"/>
-                        <TextBlock x:Name="ChartMid" FontSize="11" Foreground="{StaticResource TextFaintBrush}" HorizontalAlignment="Center"/>
-                        <TextBlock x:Name="ChartEnd" FontSize="11" Foreground="{StaticResource TextFaintBrush}" HorizontalAlignment="Right"/>
-                    </Grid>
-                    <Grid Margin="0,18,0,0">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="10"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                        <Button x:Name="MainBtn" Style="{StaticResource PrimaryButton}" Click="MainBtn_Click" Padding="18,14">
-                            <StackPanel Orientation="Horizontal">
-                                <ui:LineIcon Kind="tweaks" Width="14" Height="14" Foreground="White" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                <TextBlock x:Name="MainBtnText" Text="Run a checkup" FontSize="14"/>
-                            </StackPanel>
-                        </Button>
-                        <Button Grid.Column="2" Style="{StaticResource GhostButton}" Content="All games" FontSize="14" Padding="18,14" Click="AllGames_Click"/>
-                    </Grid>
-                </StackPanel>
+                <Grid Margin="0,8,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="56"/>
+                        <ColumnDefinition Width="360"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Bottom">
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,18">
+                            <Border Width="18" Height="1" Background="#B3A8FF" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            <TextBlock x:Name="Kick" FontSize="13" FontWeight="SemiBold" Foreground="#B3A8FF" Text="Welcome to Vanta"/>
+                        </StackPanel>
+                        <!-- "241 fps." : the number, the unit dimmed, a violet full stop. Long game names shrink to fit. -->
+                        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+                            <TextBlock x:Name="Headline" FontFamily="{StaticResource DisplayFont}" FontWeight="ExtraBold" FontSize="112"
+                                       LineHeight="98" LineStackingStrategy="BlockLineHeight" Margin="-4,0,0,0">
+                                <Run x:Name="HeadNum" Text="Ready"/><Run x:Name="HeadUnit" Foreground="{StaticResource TextFaintBrush}" Text=""/><Run Foreground="{StaticResource AccentBrush}" Text="."/>
+                            </TextBlock>
+                        </Viewbox>
+                        <TextBlock x:Name="Lede" Margin="0,22,0,0" FontSize="20" LineHeight="29" TextWrapping="Wrap" MaxWidth="600" HorizontalAlignment="Left"
+                                   Foreground="{StaticResource TextDimBrush}">
+                            <Run x:Name="LedeStrong" Foreground="{StaticResource TextBrush}" Text="Play a game and Vanta shows how smooth it ran."/> <Run x:Name="LedeRest" Text="Every match: your frame rate, your slowest moments and any stutter you'd feel."/>
+                        </TextBlock>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2" VerticalAlignment="Bottom">
+                        <Grid Margin="0,0,0,12">
+                            <TextBlock x:Name="ChartTitle" Style="{StaticResource Kicker}" Text="FRAME TIME"/>
+                            <TextBlock x:Name="ChartAvg" Style="{StaticResource Kicker}" HorizontalAlignment="Right"/>
+                        </Grid>
+                        <Grid Height="92">
+                            <ui:FrameTimeChart x:Name="Chart" Brush="{StaticResource AccentBrush}" Guide="#3A3A4A"/>
+                            <!-- When the last game has no frame-time line: your week of play, a bar a day -->
+                            <Grid x:Name="WeekBars" Visibility="Collapsed"/>
+                            <TextBlock x:Name="ChartEmpty" FontSize="12.5" Foreground="{StaticResource TextFaintBrush}" TextWrapping="Wrap" VerticalAlignment="Center"
+                                       Text="Your next game draws its frame-time line here. Flat is smooth; spikes are hitches."/>
+                        </Grid>
+                        <Grid x:Name="ChartTimes" Margin="0,8,0,0">
+                            <TextBlock x:Name="ChartStart" FontSize="11" Foreground="{StaticResource TextFaintBrush}"/>
+                            <TextBlock x:Name="ChartMid" FontSize="11" Foreground="{StaticResource TextFaintBrush}" HorizontalAlignment="Center"/>
+                            <TextBlock x:Name="ChartEnd" FontSize="11" Foreground="{StaticResource TextFaintBrush}" HorizontalAlignment="Right"/>
+                        </Grid>
+                        <Grid Margin="0,18,0,0">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="10"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <Button x:Name="MainBtn" Style="{StaticResource PrimaryButton}" Click="MainBtn_Click" Padding="18,14">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:LineIcon Kind="tweaks" Width="14" Height="14" Foreground="White" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <TextBlock x:Name="MainBtnText" Text="Run a checkup" FontSize="14"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Column="2" Style="{StaticResource GhostButton}" Content="All games" FontSize="14" Padding="18,14" Click="AllGames_Click"/>
+                        </Grid>
+                    </StackPanel>
+                </Grid>
             </Grid>
 
             <!-- ═════ The numbers ═════ -->
-            <Border x:Name="MetricsRow" Margin="0,40,0,0" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,1" Padding="0,22">
+            <Border x:Name="MetricsRow" Margin="0,36,0,0" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,1" Padding="0,22">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                         <Ellipse x:Name="FeltDot" Width="8" Height="8" Fill="{StaticResource GoodBrush}" Margin="0,0,10,0"/>
@@ -133,6 +181,35 @@
                     <StackPanel x:Name="Metrics" Orientation="Horizontal"/>
                 </DockPanel>
             </Border>
+
+            <!-- ═════ Your latest clips, as pictures ═════ -->
+            <StackPanel Margin="0,36,0,0">
+                <Grid Margin="0,0,0,14">
+                    <TextBlock Style="{StaticResource Kicker}" Text="RECENT CLIPS"/>
+                    <Button Style="{StaticResource TextLink}" Content="See all" FontSize="12" FontWeight="Normal" Foreground="{StaticResource TextDimBrush}" HorizontalAlignment="Right" Click="Clips_Click"/>
+                </Grid>
+                <ItemsControl x:Name="ClipList" Margin="0,0,-16,0">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><UniformGrid Rows="1" Columns="4"/></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Style="{StaticResource ClipCard}" Click="Clip_Click">
+                                <Grid>
+                                    <Image Source="{Binding Thumb}" Stretch="UniformToFill"/>
+                                    <Border Background="#99000000" CornerRadius="3" Padding="6,2" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="8">
+                                        <TextBlock Text="{Binding Length}" FontSize="11.5" FontWeight="SemiBold" Foreground="White"/>
+                                    </Border>
+                                    <Border Width="34" Height="34" CornerRadius="17" Background="#88000000" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <Path Data="M0 0 L9 5.5 L0 11 Z" Fill="White" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="3,0,0,0"/>
+                                    </Border>
+                                </Grid>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock x:Name="ClipsEmpty" FontSize="15" LineHeight="23" TextWrapping="Wrap" Foreground="{StaticResource TextDimBrush}" Visibility="Collapsed"/>
+            </StackPanel>
 
             <!-- ═════ Three columns ═════ -->
             <Grid Margin="0,40,0,0">
@@ -150,26 +227,34 @@
                     </Border>
                     <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,11" Cursor="Hand" Background="Transparent" MouseLeftButtonUp="Monitor_Click">
                         <Grid>
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="72"/><ColumnDefinition Width="72"/></Grid.ColumnDefinitions>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="72"/><ColumnDefinition Width="56"/></Grid.ColumnDefinitions>
                             <StackPanel><TextBlock Text="Processor" FontSize="14" FontWeight="Medium"/><TextBlock x:Name="CpuName" FontSize="11.5" Foreground="{StaticResource TextFaintBrush}" TextTrimming="CharacterEllipsis"/></StackPanel>
-                            <Grid Grid.Column="1" Height="3" VerticalAlignment="Center"><Border Background="#2C2C3B" CornerRadius="1.5"/><Border x:Name="CpuBar" Background="{StaticResource AccentBrush}" CornerRadius="1.5" HorizontalAlignment="Left" Width="0"/></Grid>
+                            <Grid Grid.Column="1" Height="3" VerticalAlignment="Center"><Border Background="#2C2C3B" CornerRadius="1.5"/><Border x:Name="CpuBar" Background="{StaticResource AccentBrush}" CornerRadius="1.5"/></Grid>
                             <TextBlock x:Name="CpuText" Grid.Column="2" Text="—" FontSize="14" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                         </Grid>
                     </Border>
                     <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,11" Cursor="Hand" Background="Transparent" MouseLeftButtonUp="Monitor_Click">
                         <Grid>
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="72"/><ColumnDefinition Width="72"/></Grid.ColumnDefinitions>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="72"/><ColumnDefinition Width="56"/></Grid.ColumnDefinitions>
                             <StackPanel><TextBlock Text="Graphics" FontSize="14" FontWeight="Medium"/><TextBlock x:Name="GpuName" FontSize="11.5" Foreground="{StaticResource TextFaintBrush}" TextTrimming="CharacterEllipsis"/></StackPanel>
-                            <Grid Grid.Column="1" Height="3" VerticalAlignment="Center"><Border Background="#2C2C3B" CornerRadius="1.5"/><Border x:Name="GpuBar" Background="{StaticResource AccentBrush}" CornerRadius="1.5" HorizontalAlignment="Left" Width="0"/></Grid>
+                            <Grid Grid.Column="1" Height="3" VerticalAlignment="Center"><Border Background="#2C2C3B" CornerRadius="1.5"/><Border x:Name="GpuBar" Background="{StaticResource AccentBrush}" CornerRadius="1.5"/></Grid>
                             <TextBlock x:Name="GpuText" Grid.Column="2" Text="—" FontSize="14" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                         </Grid>
                     </Border>
                     <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,11" Cursor="Hand" Background="Transparent" MouseLeftButtonUp="Monitor_Click">
                         <Grid>
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="72"/><ColumnDefinition Width="72"/></Grid.ColumnDefinitions>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="72"/><ColumnDefinition Width="56"/></Grid.ColumnDefinitions>
                             <StackPanel><TextBlock Text="Memory" FontSize="14" FontWeight="Medium"/><TextBlock x:Name="RamName" FontSize="11.5" Foreground="{StaticResource TextFaintBrush}" TextTrimming="CharacterEllipsis"/></StackPanel>
-                            <Grid Grid.Column="1" Height="3" VerticalAlignment="Center"><Border Background="#2C2C3B" CornerRadius="1.5"/><Border x:Name="RamBar" Background="{StaticResource AccentBrush}" CornerRadius="1.5" HorizontalAlignment="Left" Width="0"/></Grid>
+                            <Grid Grid.Column="1" Height="3" VerticalAlignment="Center"><Border Background="#2C2C3B" CornerRadius="1.5"/><Border x:Name="RamBar" Background="{StaticResource AccentBrush}" CornerRadius="1.5"/></Grid>
                             <TextBlock x:Name="RamText" Grid.Column="2" Text="—" FontSize="14" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                        </Grid>
+                    </Border>
+                    <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,11" Cursor="Hand" Background="Transparent" MouseLeftButtonUp="Debloat_Click">
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="72"/><ColumnDefinition Width="56"/></Grid.ColumnDefinitions>
+                            <StackPanel><TextBlock Text="Storage" FontSize="14" FontWeight="Medium"/><TextBlock x:Name="DiskName" FontSize="11.5" Foreground="{StaticResource TextFaintBrush}" TextTrimming="CharacterEllipsis"/></StackPanel>
+                            <Grid Grid.Column="1" Height="3" VerticalAlignment="Center"><Border Background="#2C2C3B" CornerRadius="1.5"/><Border x:Name="DiskBar" Background="{StaticResource AccentBrush}" CornerRadius="1.5"/></Grid>
+                            <TextBlock x:Name="DiskText" Grid.Column="2" Text="—" FontSize="14" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                         </Grid>
                     </Border>
                 </StackPanel>
@@ -182,9 +267,7 @@
                             <TextBlock x:Name="CheckWhen" FontSize="11.5" Foreground="{StaticResource TextFaintBrush}" HorizontalAlignment="Right"/>
                         </Grid>
                     </Border>
-                    <TextBlock x:Name="CheckText" Margin="0,16,0,0" FontSize="15" LineHeight="23" TextWrapping="Wrap" Foreground="{StaticResource TextDimBrush}">
-                        Not run yet. In about a minute Vanta looks for <Run Foreground="{StaticResource TextBrush}">real problems</Run>, like a monitor stuck at 60 Hz or memory running slow.
-                    </TextBlock>
+                    <TextBlock x:Name="CheckText" Margin="0,16,0,0" FontSize="15" LineHeight="23" TextWrapping="Wrap" Foreground="{StaticResource TextDimBrush}"/>
                     <ItemsControl x:Name="IssueList" Margin="0,10,0,0">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -199,37 +282,12 @@
                     </Button>
                 </StackPanel>
 
-                <!-- Recent clips -->
+                <!-- The rest of Vanta, one click away -->
                 <StackPanel Grid.Column="4">
                     <Border Style="{StaticResource ColHead}">
-                        <Grid>
-                            <TextBlock Style="{StaticResource Kicker}" Text="RECENT CLIPS"/>
-                            <Button Style="{StaticResource TextLink}" Content="See all" FontSize="12" FontWeight="Normal" Foreground="{StaticResource TextDimBrush}" HorizontalAlignment="Right" Click="Clips_Click"/>
-                        </Grid>
+                        <TextBlock Style="{StaticResource Kicker}" Text="MORE IN VANTA"/>
                     </Border>
-                    <ItemsControl x:Name="ClipList" Margin="0,6,0,0">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Button Style="{StaticResource RowButton}" Click="Clip_Click">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions><ColumnDefinition Width="56"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                        <Border Width="56" Height="32" CornerRadius="3" Background="#14141D" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" ClipToBounds="True">
-                                            <Grid>
-                                                <Image Source="{Binding Thumb}" Stretch="UniformToFill"/>
-                                                <Path Data="M0 0 L7 4.5 L0 9 Z" Fill="{StaticResource TextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.85"/>
-                                            </Grid>
-                                        </Border>
-                                        <StackPanel Grid.Column="2" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="Medium" TextTrimming="CharacterEllipsis"/>
-                                            <TextBlock Text="{Binding Meta}" FontSize="11.5" Foreground="{StaticResource TextFaintBrush}" TextTrimming="CharacterEllipsis"/>
-                                        </StackPanel>
-                                        <TextBlock Grid.Column="3" Text="{Binding Length}" FontSize="13" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" Margin="12,0,0,0"/>
-                                    </Grid>
-                                </Button>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <TextBlock x:Name="ClipsEmpty" Margin="0,16,0,0" FontSize="15" LineHeight="23" TextWrapping="Wrap" Foreground="{StaticResource TextDimBrush}" Visibility="Collapsed"/>
+                    <StackPanel x:Name="ToolList"/>
                 </StackPanel>
             </Grid>
         </StackPanel>

@@ -19,12 +19,12 @@ public partial class ValorantPage : UserControl, IPage
     static Core.Clips.ClipSettings S => TweakEngine.State.Clips;
 
     readonly Dictionary<string, (TextBlock Label, Border Line)> _tabs = new();
-    string _tab = "tracker";
+    string _tab = "stretched";
 
     public ValorantPage()
     {
         InitializeComponent();
-        foreach (var (key, title) in new[] { ("tracker", "Tracker"), ("store", "Store") })
+        foreach (var (key, title) in new[] { ("stretched", "Stretched res"), ("store", "Store") })
             Tabs.Children.Add(TabButton(key, title));
         Unloaded += (_, _) => StopRoundPlay();
     }
@@ -32,15 +32,6 @@ public partial class ValorantPage : UserControl, IPage
     public void OnShown(object parameter)
     {
         if (parameter is "review") { _mapMode = "rounds"; parameter = "maps"; }
-        // From the match summary popup: straight to that match's scoreboard.
-        if (parameter is string mk && mk.StartsWith("match:", StringComparison.Ordinal))
-        {
-            _tab = "tracker";
-            _trSearched = null;
-            ShowTab(_tab, false);
-            OpenMatch(mk[6..]);
-            return;
-        }
         if (parameter is string key && _tabs.ContainsKey(key)) _tab = key;
         ShowTab(_tab, false);
     }
@@ -99,7 +90,7 @@ public partial class ValorantPage : UserControl, IPage
             case "coach": BuildCoach(); break;
             case "maps": BuildMaps(); break;
             case "store": BuildStore(); break;
-            case "tracker": BuildTracker(); break;
+            case "stretched": Root.Children.Add(StretchedCard.Build(this)); break;
             case "intel": BuildIntel(); break;
             case "lineups": BuildLineups(); break;
             case "console": BuildConsole(); break;

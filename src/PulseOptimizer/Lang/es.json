@@ -6834,5 +6834,21 @@
  "live": "en vivo",
  "{0} MS AVG": "{0} MS DE MEDIA",
  "{0} in {1} · {2}": "{0} en {1} · {2}",
- "{0} of {1} pass": "{0} de {1} correctas"
+ "{0} of {1} pass": "{0} de {1} correctas",
+ "Play on a stretched resolution without touching the NVIDIA panel each game, and see your store.": "Juega en resolución estirada sin tocar el panel de NVIDIA en cada partida, y mira tu tienda.",
+ "Stretched res": "Resolución estirada",
+ "Choose what starts with Windows": "Elige qué se inicia con Windows",
+ "Clickers, key sequences, G Hub scripts": "Clickers, secuencias de teclas, scripts de G Hub",
+ "Download, upload, ping and lag": "Descarga, subida, ping y lag",
+ "Free up space safely": "Libera espacio de forma segura",
+ "Games this week": "Juegos esta semana",
+ "MORE IN VANTA": "MÁS EN VANTA",
+ "Played this week": "Jugado esta semana",
+ "Sessions this week": "Sesiones esta semana",
+ "THIS WEEK": "ESTA SEMANA",
+ "This session": "Esta sesión",
+ "Vanta couldn't read its frame rate this time, so there's no smoothness score.": "Vanta no pudo leer los FPS esta vez, así que no hay nota de fluidez.",
+ "Your graphics card's best settings for games": "Los mejores ajustes de tu tarjeta gráfica para jugar",
+ "{0} PLAYED": "{0} JUGADO",
+ "{0} played, {1}.": "{0} jugados, {1}."
 }
