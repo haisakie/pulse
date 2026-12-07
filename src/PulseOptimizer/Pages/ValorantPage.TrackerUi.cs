@@ -72,14 +72,14 @@ public partial class ValorantPage
 
     TextBlock Caps(string t, double size = 11, Brush b = null, double spacing = 0) => new()
     {
-        Text = Loc.T(t).ToUpper(CultureInfo.CurrentCulture), FontSize = size, FontWeight = FontWeights.ExtraBold, Foreground = b ?? Res("TextDimBrush"),
+        Text = Loc.T(t).ToUpper(CultureInfo.CurrentCulture), FontSize = size, FontWeight = FontWeights.SemiBold, Foreground = b ?? Res("TextDimBrush"),
     };
 
     Border Pill2(string text, Color c, double size = 11) => new()
     {
         CornerRadius = new CornerRadius(999), Padding = new Thickness(11, 4, 11, 5), BorderThickness = new Thickness(1),
         BorderBrush = B(A(c, 0x73)), Background = B(A(c, 0x1F)), HorizontalAlignment = HorizontalAlignment.Center,
-        Child = new TextBlock { Text = text.ToUpper(CultureInfo.CurrentCulture), FontSize = size, FontWeight = FontWeights.ExtraBold, Foreground = B(c) },
+        Child = new TextBlock { Text = text.ToUpper(CultureInfo.CurrentCulture), FontSize = size, FontWeight = FontWeights.SemiBold, Foreground = B(c) },
     };
 
     // ───────── icons (24×24 line icons) ─────────
@@ -129,7 +129,7 @@ public partial class ValorantPage
         var sp = new StackPanel();
         sp.Children.Add(new TextBlock
         {
-            Text = Spaced(Loc.T(title).ToUpper(CultureInfo.CurrentCulture)), FontSize = 12, FontWeight = FontWeights.Bold,
+            Text = Spaced(Loc.T(title).ToUpper(CultureInfo.CurrentCulture)), FontSize = 12, FontWeight = FontWeights.SemiBold,
             Foreground = B(Color.FromRgb(0xE4, 0xE8, 0xEE)), HorizontalAlignment = HorizontalAlignment.Center,
         });
 
@@ -151,15 +151,15 @@ public partial class ValorantPage
         if (!double.IsNaN(frac) && frac > 0) ring.Children.Add(Ring(size, stroke, frac, B(c)));
         var inner = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 10, 0, 0) };
         var num = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
-        num.Children.Add(new TextBlock { Text = value, FontSize = 28, FontWeight = FontWeights.Bold, Foreground = B(c), FontFamily = (FontFamily)FindResource("DisplayFont") });
-        if (unit.Length > 0) num.Children.Add(new TextBlock { Text = unit, FontSize = 15, FontWeight = FontWeights.Bold, Foreground = B(c), VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(1, 0, 0, 5) });
+        num.Children.Add(new TextBlock { Text = value, FontSize = 28, FontWeight = FontWeights.SemiBold, Foreground = B(c), FontFamily = (FontFamily)FindResource("DisplayFont") });
+        if (unit.Length > 0) num.Children.Add(new TextBlock { Text = unit, FontSize = 15, FontWeight = FontWeights.SemiBold, Foreground = B(c), VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(1, 0, 0, 5) });
         inner.Children.Add(num);
         inner.Children.Add(new Border { Margin = new Thickness(0, 1, 0, 0), HorizontalAlignment = HorizontalAlignment.Center, Child = Icon(icon, Color.FromRgb(0xEE, 0xF0, 0xF4), 27) });
         ring.Children.Add(inner);
         stage.Children.Add(ring);
         sp.Children.Add(stage);
 
-        sp.Children.Add(new TextBlock { Text = Spaced(Loc.T(word).ToUpper(CultureInfo.CurrentCulture)), FontSize = 14, FontWeight = FontWeights.Bold, Foreground = B(c), HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) }
+        sp.Children.Add(new TextBlock { Text = Spaced(Loc.T(word).ToUpper(CultureInfo.CurrentCulture)), FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = B(c), HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) }
             .Also(t => { if (word.Length > 16) t.FontSize = 12; }));
         if (sub.Length > 0)
             sp.Children.Add(new TextBlock { Text = Spaced(sub.ToUpper(CultureInfo.CurrentCulture)), FontSize = 10.5, FontWeight = FontWeights.SemiBold, Foreground = B(Color.FromRgb(0x84, 0x8D, 0x99)), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 5, 0, 0) });
@@ -208,12 +208,12 @@ public partial class ValorantPage
         var mid = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         Grid.SetColumn(mid, 1);
         var nameRow = new WrapPanel();
-        nameRow.Children.Add(new TextBlock { Text = p.Name.Length > 0 ? p.Name : mainAgent ?? Loc.T("Unknown player"), FontSize = 22, FontWeight = FontWeights.Bold, Foreground = Res("TextBrush"), FontFamily = (FontFamily)FindResource("DisplayFont"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) });
+        nameRow.Children.Add(new TextBlock { Text = p.Name.Length > 0 ? p.Name : mainAgent ?? Loc.T("Unknown player"), FontSize = 22, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush"), FontFamily = (FontFamily)FindResource("DisplayFont"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) });
         Border Tag(string t, Color c) => new()
         {
             CornerRadius = new CornerRadius(5), Padding = new Thickness(8, 3, 8, 3), Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center,
             BorderBrush = B(A(c, 0x80)), BorderThickness = new Thickness(1), Background = B(A(c, 0x14)),
-            Child = new TextBlock { Text = Loc.T(t).ToUpper(CultureInfo.CurrentCulture), FontSize = 10.5, FontWeight = FontWeights.ExtraBold, Foreground = B(c) },
+            Child = new TextBlock { Text = Loc.T(t).ToUpper(CultureInfo.CurrentCulture), FontSize = 10.5, FontWeight = FontWeights.SemiBold, Foreground = B(c) },
         };
         if (p.CheatChecks >= 2) nameRow.Children.Add(p.Cheat.Score >= 60 ? Tag("Repeated anomalies", Red) : p.Cheat.Score >= 30 ? Tag("Statistical outlier", Yellow) : Tag("● No anomalies", Green));
         if (p.Private) nameRow.Children.Add(Tag("Private", Grey));
@@ -240,7 +240,7 @@ public partial class ValorantPage
         {
             var sp = new StackPanel { Orientation = Orientation.Horizontal };
             sp.Children.Add(new TextBlock { Text = Loc.T(label), FontSize = 12, Foreground = Res("TextFaintBrush"), Margin = new Thickness(0, 0, 6, 0) });
-            sp.Children.Add(new TextBlock { Text = value, FontSize = 12, FontWeight = FontWeights.Bold, Foreground = Res("TextBrush") });
+            sp.Children.Add(new TextBlock { Text = value, FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush") });
             chips.Children.Add(new Border { Background = B(Color.FromRgb(0x1D, 0x1F, 0x25)), BorderBrush = B(Color.FromRgb(0x2A, 0x2D, 0x35)), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Padding = new Thickness(8, 3, 8, 4), Margin = new Thickness(0, 0, 6, 0), Child = sp });
         }
         Chip2("Matches", p.Matches.Count.ToString(CultureInfo.CurrentCulture));
@@ -303,7 +303,7 @@ public partial class ValorantPage
             Stroke = Res("TextDimBrush"), StrokeThickness = 1.8, StrokeLineJoin = PenLineJoin.Round, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round,
             Width = 34, Height = 34, Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Center,
         });
-        sp.Children.Add(new TextBlock { Text = Loc.T("This profile is private"), FontSize = 17, FontWeight = FontWeights.Bold, Foreground = Res("TextBrush"), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 10, 0, 0) });
+        sp.Children.Add(new TextBlock { Text = Loc.T("This profile is private"), FontSize = 17, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush"), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 10, 0, 0) });
         sp.Children.Add(new TextBlock
         {
             Text = Loc.T("They've hidden their match history in VALORANT's settings, so Riot doesn't share their matches or rank. You'll still see how they did in matches you played together."),
@@ -320,7 +320,7 @@ public partial class ValorantPage
             row.Children.Add(new Image { Source = icon, Width = 36, Height = 36, Margin = new Thickness(0, 0, 10, 0), Effect = Glow(c, 14, 0.45) }.Also(i => RenderOptions.SetBitmapScalingMode(i, BitmapScalingMode.HighQuality)));
         var t = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         t.Children.Add(Caps(label, 10, B(Color.FromRgb(0x7C, 0x80, 0x8A))));
-        t.Children.Add(new TextBlock { Text = tier >= 3 ? ValorantMatches.RankName(tier) : Loc.T("Unrated"), FontSize = 14.5, FontWeight = FontWeights.Bold, Foreground = Res("TextBrush"), Margin = new Thickness(0, 1, 0, 0) });
+        t.Children.Add(new TextBlock { Text = tier >= 3 ? ValorantMatches.RankName(tier) : Loc.T("Unrated"), FontSize = 14.5, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush"), Margin = new Thickness(0, 1, 0, 0) });
         if (!string.IsNullOrEmpty(sub)) t.Children.Add(new TextBlock { Text = sub, FontSize = 11, Foreground = Res("TextDimBrush") });
         row.Children.Add(t);
         return new Border
@@ -347,17 +347,17 @@ public partial class ValorantPage
         var c = known && s.PlaysLikeTier > 0 ? RankColor(s.PlaysLikeTier) : Grey;
         var sp = new StackPanel();
         var head = new Grid();
-        head.Children.Add(new TextBlock { Text = Loc.T(s.Skill.Name).ToUpper(CultureInfo.CurrentCulture), FontSize = 12, FontWeight = FontWeights.ExtraBold, Foreground = B(Color.FromRgb(0xC3, 0xC6, 0xCD)), ToolTip = Loc.T(s.Skill.Explains), VerticalAlignment = VerticalAlignment.Center });
+        head.Children.Add(new TextBlock { Text = Loc.T(s.Skill.Name).ToUpper(CultureInfo.CurrentCulture), FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = B(Color.FromRgb(0xC3, 0xC6, 0xCD)), ToolTip = Loc.T(s.Skill.Explains), VerticalAlignment = VerticalAlignment.Center });
         if (known && !double.IsNaN(s.TopPercent))
             head.Children.Add(new Border
             {
                 HorizontalAlignment = HorizontalAlignment.Right, CornerRadius = new CornerRadius(5), Padding = new Thickness(7, 2, 7, 3), BorderThickness = new Thickness(1),
                 BorderBrush = B(A(c, 0x66)), Background = B(A(c, 0x1F)),
-                Child = new TextBlock { Text = Loc.F("TOP {0:0}%", s.TopPercent), FontSize = 10.5, FontWeight = FontWeights.ExtraBold, Foreground = B(c) },
+                Child = new TextBlock { Text = Loc.F("TOP {0:0}%", s.TopPercent), FontSize = 10.5, FontWeight = FontWeights.SemiBold, Foreground = B(c) },
             });
         sp.Children.Add(head);
         var val = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 2, 0, 6) };
-        val.Children.Add(new TextBlock { Text = Fmt(s), FontSize = 22, FontWeight = FontWeights.ExtraBold, Foreground = Res("TextBrush"), FontFamily = (FontFamily)FindResource("DisplayFont") });
+        val.Children.Add(new TextBlock { Text = Fmt(s), FontSize = 22, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush"), FontFamily = (FontFamily)FindResource("DisplayFont") });
         if (known) val.Children.Add(new TextBlock { Text = UnitOf(s), FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = B(Color.FromRgb(0x8E, 0x92, 0x9B)), VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(3, 0, 0, 4) });
         sp.Children.Add(val);
 
@@ -391,11 +391,11 @@ public partial class ValorantPage
         if (known && s.PlaysLikeTier > 0 && MatchArt.RankIcon(s.PlaysLikeTier) is { } ri)
             like.Children.Add(new Image { Source = ri, Width = 22, Height = 22, Margin = new Thickness(0, 0, 8, 0), Effect = Glow(c, 10, 0.6) }.Also(i => RenderOptions.SetBitmapScalingMode(i, BitmapScalingMode.HighQuality)));
         var lt = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        lt.Children.Add(new TextBlock { Text = Loc.T(likeWord).ToUpper(CultureInfo.CurrentCulture), FontSize = 9.5, FontWeight = FontWeights.ExtraBold, Foreground = B(Color.FromRgb(0x8E, 0x92, 0x9B)) });
+        lt.Children.Add(new TextBlock { Text = Loc.T(likeWord).ToUpper(CultureInfo.CurrentCulture), FontSize = 9.5, FontWeight = FontWeights.SemiBold, Foreground = B(Color.FromRgb(0x8E, 0x92, 0x9B)) });
         lt.Children.Add(new TextBlock
         {
             Text = !known ? Loc.T("Not enough data yet") : s.PlaysLikeTier > 0 ? ValorantMatches.RankName(s.PlaysLikeTier) : Loc.T("Needs more ranked players"),
-            FontSize = known && s.PlaysLikeTier > 0 ? 12.5 : 11, FontWeight = FontWeights.ExtraBold, Foreground = known && s.PlaysLikeTier > 0 ? B(c) : Res("TextFaintBrush"),
+            FontSize = known && s.PlaysLikeTier > 0 ? 12.5 : 11, FontWeight = FontWeights.SemiBold, Foreground = known && s.PlaysLikeTier > 0 ? B(c) : Res("TextFaintBrush"),
         });
         like.Children.Add(lt);
         sp.Children.Add(new Border
@@ -420,7 +420,7 @@ public partial class ValorantPage
         sp.Children.Add(Caps("Impact", 10.5, B(Purple)));
         sp.Children.Add(new TextBlock
         {
-            Text = r == null ? "–" : r.Overall.ToString("0.00", CultureInfo.CurrentCulture), FontSize = 42, FontWeight = FontWeights.ExtraBold, Foreground = Brushes.White,
+            Text = r == null ? "–" : r.Overall.ToString("0.00", CultureInfo.CurrentCulture), FontSize = 42, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White,
             FontFamily = (FontFamily)FindResource("DisplayFont"), Effect = Glow(Purple, 22, 0.55), Margin = new Thickness(0, 0, 0, 0),
         });
         sp.Children.Add(new TextBlock
@@ -441,7 +441,7 @@ public partial class ValorantPage
             track.Children.Add(f);
             track.SizeChanged += (_, e) => { if (!double.IsNaN(v)) f.Width = e.NewSize.Width * Math.Clamp(v / 2, 0, 1); };
             Grid.SetColumn(track, 1); g.Children.Add(track);
-            var t = new TextBlock { Text = double.IsNaN(v) ? "–" : v.ToString("0.00", CultureInfo.CurrentCulture), FontSize = 12.5, FontWeight = FontWeights.Bold, Foreground = Res("TextBrush"), HorizontalAlignment = HorizontalAlignment.Right };
+            var t = new TextBlock { Text = double.IsNaN(v) ? "–" : v.ToString("0.00", CultureInfo.CurrentCulture), FontSize = 12.5, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush"), HorizontalAlignment = HorizontalAlignment.Right };
             Grid.SetColumn(t, 2); g.Children.Add(t);
             sp.Children.Add(g);
         }
@@ -461,7 +461,7 @@ public partial class ValorantPage
         var sp = new StackPanel();
         sp.Children.Add(Caps(s.Skill.Name, 10.5, B(Color.FromRgb(0x9A, 0x9D, 0xA6))));
         var val = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 10) };
-        val.Children.Add(new TextBlock { Text = Fmt(s), FontSize = 21, FontWeight = FontWeights.ExtraBold, Foreground = known ? B(c) : Res("TextFaintBrush"), FontFamily = (FontFamily)FindResource("DisplayFont") });
+        val.Children.Add(new TextBlock { Text = Fmt(s), FontSize = 21, FontWeight = FontWeights.SemiBold, Foreground = known ? B(c) : Res("TextFaintBrush"), FontFamily = (FontFamily)FindResource("DisplayFont") });
         if (known && s.Skill.Unit.Length > 0) val.Children.Add(new TextBlock { Text = s.Skill.Unit, FontSize = 12.5, FontWeight = FontWeights.SemiBold, Foreground = B(A(c, 0xBF)), VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(3, 0, 0, 5) });
         sp.Children.Add(val);
         var segs = new UniformGrid { Columns = 10, Height = 5 };
@@ -473,7 +473,7 @@ public partial class ValorantPage
         Border Tag(string t, Color col) => new()
         {
             CornerRadius = new CornerRadius(4), Padding = new Thickness(7, 2, 7, 2), Margin = new Thickness(0, 0, 6, 0), BorderThickness = new Thickness(1), BorderBrush = B(A(col, 0x80)),
-            Child = new TextBlock { Text = t, FontSize = 10, FontWeight = FontWeights.ExtraBold, Foreground = B(col) },
+            Child = new TextBlock { Text = t, FontSize = 10, FontWeight = FontWeights.SemiBold, Foreground = B(col) },
         };
         if (!known) tags.Children.Add(new TextBlock { Text = Loc.T("Not enough data yet"), FontSize = 11, Foreground = Res("TextFaintBrush") });
         else
@@ -493,7 +493,7 @@ public partial class ValorantPage
     FrameworkElement SectionHead(string title, string note, Color? accentWord = null, string accent = null)
     {
         var g = new Grid { Margin = new Thickness(0, 0, 0, 10) };
-        var t = new TextBlock { FontSize = 15.5, FontWeight = FontWeights.Bold, Foreground = Res("TextBrush"), FontFamily = (FontFamily)FindResource("DisplayFont") };
+        var t = new TextBlock { FontSize = 15.5, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush"), FontFamily = (FontFamily)FindResource("DisplayFont") };
         t.Inlines.Add(new System.Windows.Documents.Run(Loc.T(title)));
         if (accent != null) t.Inlines.Add(new System.Windows.Documents.Run(" " + Loc.T(accent)) { Foreground = B(accentWord ?? Blue) });
         g.Children.Add(t);

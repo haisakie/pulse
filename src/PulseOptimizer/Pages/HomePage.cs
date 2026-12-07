@@ -78,7 +78,7 @@ public sealed class HomePage : UserControl, IPage
         head.ColumnDefinitions.Add(new ColumnDefinition());
         head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var hl = new StackPanel();
-        _greet.FontSize = 30; _greet.FontWeight = FontWeights.Bold; _greet.Foreground = B("TextBrush");
+        _greet.FontSize = 30; _greet.FontWeight = FontWeights.SemiBold; _greet.Foreground = B("TextBrush");
         _greetSub.FontSize = 15; _greetSub.Foreground = B("TextDimBrush"); _greetSub.Margin = new Thickness(0, 4, 0, 0);
         hl.Children.Add(_greet); hl.Children.Add(_greetSub);
         head.Children.Add(hl);
@@ -240,11 +240,11 @@ public sealed class HomePage : UserControl, IPage
                 top.Children.Add(chip);
             }
             sp.Children.Add(top);
-            var num = new TextBlock { Margin = new Thickness(0, 14, 0, 0), FontSize = 30, FontWeight = FontWeights.Bold, Foreground = B("TextBrush"), TextTrimming = TextTrimming.CharacterEllipsis };
+            var num = new TextBlock { Margin = new Thickness(0, 14, 0, 0), FontSize = 30, FontWeight = FontWeights.SemiBold, Foreground = B("TextBrush"), TextTrimming = TextTrimming.CharacterEllipsis };
             var numRun = new System.Windows.Documents.Run(t.Num);
             num.Inlines.Add(numRun);
             if (double.TryParse(t.Num, NumberStyles.Number, C, out var nv) && t.Num.All(ch => char.IsDigit(ch) || ch == ',' || ch == '.')) CountUp(numRun, nv, "N0", 150 + i * 60);
-            if (t.Unit.Length > 0) num.Inlines.Add(new System.Windows.Documents.Run(" " + t.Unit) { FontSize = 15, FontWeight = FontWeights.Medium, Foreground = B("TextDimBrush") });
+            if (t.Unit.Length > 0) num.Inlines.Add(new System.Windows.Documents.Run(" " + t.Unit) { FontSize = 15, FontWeight = FontWeights.Normal, Foreground = B("TextDimBrush") });
             sp.Children.Add(num);
             sp.Children.Add(new TextBlock { Text = t.Label, FontSize = 13, Foreground = B("TextDimBrush"), Margin = new Thickness(0, 4, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis });
             card.Child = sp;
@@ -294,14 +294,14 @@ public sealed class HomePage : UserControl, IPage
         _gameKick.FontSize = 13; _gameKick.FontWeight = FontWeights.SemiBold; _gameKick.Foreground = B("TextDimBrush");
         kick.Children.Add(_gameDot); kick.Children.Add(_gameKick);
         sp.Children.Add(kick);
-        _gameName.FontSize = 26; _gameName.FontWeight = FontWeights.Bold; _gameName.Foreground = B("TextBrush"); _gameName.Margin = new Thickness(0, 10, 0, 0); _gameName.TextTrimming = TextTrimming.CharacterEllipsis;
+        _gameName.FontSize = 26; _gameName.FontWeight = FontWeights.SemiBold; _gameName.Foreground = B("TextBrush"); _gameName.Margin = new Thickness(0, 10, 0, 0); _gameName.TextTrimming = TextTrimming.CharacterEllipsis;
         var nameRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 0) };
         _gameName.Margin = new Thickness(0);
         _gameName.VerticalAlignment = VerticalAlignment.Center;
         nameRow.Children.Add(_gameIcon);
         nameRow.Children.Add(_gameName);
         sp.Children.Add(nameRow);
-        _gameFps.FontFamily = Res<FontFamily>("DisplayFont"); _gameFps.FontWeight = FontWeights.ExtraBold; _gameFps.FontSize = 84; _gameFps.Margin = new Thickness(0, 2, 0, 0); _gameFps.Foreground = B("TextBrush");
+        _gameFps.FontFamily = Res<FontFamily>("DisplayFont"); _gameFps.FontWeight = FontWeights.SemiBold; _gameFps.FontSize = 84; _gameFps.Margin = new Thickness(0, 2, 0, 0); _gameFps.Foreground = B("TextBrush");
         sp.Children.Add(_gameFps);
         _gameStats.Margin = new Thickness(0, 16, 0, 0);
         sp.Children.Add(_gameStats);
@@ -420,13 +420,13 @@ public sealed class HomePage : UserControl, IPage
         _gameFps.Inlines.Add(big);
         if (!GameSessionService.GameRunning && _countedFor != _gameName.Text) { _countedFor = _gameName.Text; CountUp(big, Math.Round(f), "0", 200); }
         _gameFps.Inlines.Add(new System.Windows.Documents.Run(" fps") { Foreground = B("TextFaintBrush"), FontSize = 40 });
-        if (word.Length > 0) _gameFps.Inlines.Add(new System.Windows.Documents.Run("  " + word) { Foreground = B("TextDimBrush"), FontSize = 18, FontFamily = Res<FontFamily>("UiFont"), FontWeight = FontWeights.Medium });
+        if (word.Length > 0) _gameFps.Inlines.Add(new System.Windows.Documents.Run("  " + word) { Foreground = B("TextDimBrush"), FontSize = 18, FontFamily = Res<FontFamily>("UiFont"), FontWeight = FontWeights.Normal });
     }
 
     FrameworkElement Stat(string value, string label, string brush = null)
     {
         var sp = new StackPanel { Margin = new Thickness(0, 0, 36, 0) };
-        sp.Children.Add(new TextBlock { Text = value, FontSize = 20, FontWeight = FontWeights.Bold, Foreground = B(brush ?? "TextBrush") });
+        sp.Children.Add(new TextBlock { Text = value, FontSize = 20, FontWeight = FontWeights.SemiBold, Foreground = B(brush ?? "TextBrush") });
         sp.Children.Add(new TextBlock { Text = label, FontSize = 12, Foreground = B("TextDimBrush"), Margin = new Thickness(0, 3, 0, 0) });
         return sp;
     }
@@ -454,7 +454,7 @@ public sealed class HomePage : UserControl, IPage
         _ringArc.StrokeStartLineCap = _ringArc.StrokeEndLineCap = PenLineCap.Round;
         ring.Children.Add(_ringArc);
         var mid = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-        _ringNum.FontSize = 24; _ringNum.FontWeight = FontWeights.Bold; _ringNum.Foreground = B("TextBrush"); _ringNum.HorizontalAlignment = HorizontalAlignment.Center;
+        _ringNum.FontSize = 24; _ringNum.FontWeight = FontWeights.SemiBold; _ringNum.Foreground = B("TextBrush"); _ringNum.HorizontalAlignment = HorizontalAlignment.Center;
         _ringOf.FontSize = 11; _ringOf.Foreground = B("TextDimBrush"); _ringOf.HorizontalAlignment = HorizontalAlignment.Center;
         mid.Children.Add(_ringNum); mid.Children.Add(_ringOf);
         ring.Children.Add(mid);

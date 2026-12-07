@@ -64,7 +64,7 @@ public partial class SpeedTestPage : UserControl, IPage
 
     TextBlock Caps(string t, double size = 10.5, Brush b = null) => new()
     {
-        Text = Loc.T(t).ToUpper(CultureInfo.CurrentCulture), FontSize = size, FontWeight = FontWeights.ExtraBold, Foreground = b ?? B(Color.FromRgb(0x9A, 0x9D, 0xA6)),
+        Text = Loc.T(t).ToUpper(CultureInfo.CurrentCulture), FontSize = size, FontWeight = FontWeights.SemiBold, Foreground = b ?? B(Color.FromRgb(0x9A, 0x9D, 0xA6)),
     };
     TextBlock Dim(string t, double size = 12.5, double top = 4) => new() { Text = t, FontSize = size, TextWrapping = TextWrapping.Wrap, Foreground = Res("TextDimBrush"), Margin = new Thickness(0, top, 0, 0), LineHeight = size * 1.45 };
     TextBlock Faint(string t, double size = 11.5, double top = 4) => new() { Text = t, FontSize = size, TextWrapping = TextWrapping.Wrap, Foreground = Res("TextFaintBrush"), Margin = new Thickness(0, top, 0, 0) };
@@ -199,12 +199,12 @@ public partial class SpeedTestPage : UserControl, IPage
         var sp = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
         var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
         row.Children.Add(new Border { Width = 20, Height = 20, CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1.5), BorderBrush = B(c), Margin = new Thickness(0, 0, 8, 0),
-            Child = new TextBlock { Text = arrow, FontSize = 12, FontWeight = FontWeights.Bold, Foreground = B(c), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, -2, 0, 0) } });
-        row.Children.Add(new TextBlock { Text = Loc.T(label).ToUpper(CultureInfo.CurrentCulture), FontSize = 14, FontWeight = FontWeights.Bold, Foreground = Res(live ? "TextBrush" : "TextDimBrush"), VerticalAlignment = VerticalAlignment.Center });
+            Child = new TextBlock { Text = arrow, FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = B(c), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, -2, 0, 0) } });
+        row.Children.Add(new TextBlock { Text = Loc.T(label).ToUpper(CultureInfo.CurrentCulture), FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = Res(live ? "TextBrush" : "TextDimBrush"), VerticalAlignment = VerticalAlignment.Center });
         row.Children.Add(new TextBlock { Text = " Mbps", FontSize = 14, Foreground = Res("TextFaintBrush"), VerticalAlignment = VerticalAlignment.Center });
         sp.Children.Add(row);
         if (value >= 0)
-            sp.Children.Add(new TextBlock { Text = Fmt(value), FontSize = 34, FontWeight = FontWeights.Light, Foreground = Res("TextBrush"), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 0) });
+            sp.Children.Add(new TextBlock { Text = Fmt(value), FontSize = 34, FontWeight = FontWeights.Normal, Foreground = Res("TextBrush"), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 0) });
         else
             sp.Children.Add(new Border { Width = 48, Height = 2, Background = live ? B(c) : Res("TextFaintBrush"), Margin = new Thickness(0, 22, 0, 18), HorizontalAlignment = HorizontalAlignment.Center });
         return sp;
@@ -216,7 +216,7 @@ public partial class SpeedTestPage : UserControl, IPage
     {
         var sp = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 22, 0), ToolTip = tip };
         sp.Children.Add(new Border { Width = 18, Height = 18, CornerRadius = new CornerRadius(9), BorderThickness = new Thickness(1.5), BorderBrush = B(c), Margin = new Thickness(0, 0, 7, 0),
-            Child = new TextBlock { Text = icon, FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = B(c), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, -2, 0, 0) } });
+            Child = new TextBlock { Text = icon, FontSize = 10.5, FontWeight = FontWeights.SemiBold, Foreground = B(c), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, -2, 0, 0) } });
         value = new TextBlock { Text = ms > 0 ? ms.ToString("0", CultureInfo.CurrentCulture) : "—", FontSize = 14, Foreground = Res("TextBrush"), VerticalAlignment = VerticalAlignment.Center, MinWidth = 22 };
         sp.Children.Add(value);
         return sp;
@@ -253,7 +253,7 @@ public partial class SpeedTestPage : UserControl, IPage
         for (int i = 0; i < Ticks.Length; i++)
         {
             var p = OnDial(i / (double)(Ticks.Length - 1), r - GStroke - 8);
-            var t = new TextBlock { Text = Ticks[i].ToString("0", CultureInfo.InvariantCulture), FontSize = 14, FontWeight = FontWeights.Bold, Foreground = Res("TextBrush") };
+            var t = new TextBlock { Text = Ticks[i].ToString("0", CultureInfo.InvariantCulture), FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush") };
             t.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
             Canvas.SetLeft(t, p.X - t.DesiredSize.Width / 2); Canvas.SetTop(t, p.Y - t.DesiredSize.Height / 2);
             c.Children.Add(t);
@@ -289,7 +289,7 @@ public partial class SpeedTestPage : UserControl, IPage
         else
         {
             var mid = new StackPanel { Width = 200 };
-            _number = new TextBlock { FontSize = 40, FontWeight = FontWeights.Light, Foreground = Res("TextBrush"), HorizontalAlignment = HorizontalAlignment.Center };
+            _number = new TextBlock { FontSize = 40, FontWeight = FontWeights.Normal, Foreground = Res("TextBrush"), HorizontalAlignment = HorizontalAlignment.Center };
             _unitText = new TextBlock { FontSize = 13, Foreground = Res("TextDimBrush"), HorizontalAlignment = HorizontalAlignment.Center };
             mid.Children.Add(_number); mid.Children.Add(_unitText);
             Canvas.SetLeft(mid, GSize / 2 - 100); Canvas.SetTop(mid, GSize / 2 + 48);
@@ -420,7 +420,7 @@ public partial class SpeedTestPage : UserControl, IPage
         var sp = new StackPanel();
         sp.Children.Add(Caps(label, 10));
         var v = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 3, 0, 0) };
-        v.Children.Add(new TextBlock { Text = value, FontSize = 24, FontWeight = FontWeights.ExtraBold, Foreground = B(c), FontFamily = (FontFamily)FindResource("DisplayFont") });
+        v.Children.Add(new TextBlock { Text = value, FontSize = 24, FontWeight = FontWeights.SemiBold, Foreground = B(c), FontFamily = (FontFamily)FindResource("DisplayFont") });
         if (unit.Length > 0) v.Children.Add(new TextBlock { Text = unit, FontSize = 11.5, FontWeight = FontWeights.SemiBold, Foreground = B(A(c, 0xBF)), VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(3, 0, 0, 4) });
         sp.Children.Add(v);
         if (sub.Length > 0) sp.Children.Add(new TextBlock { Text = sub, FontSize = 10.5, Foreground = Res("TextFaintBrush"), TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = sub });
@@ -437,7 +437,7 @@ public partial class SpeedTestPage : UserControl, IPage
         var all = SpeedTest.Diagnose(r);
         var bad = all.Where(f => f.Level != SpeedTest.Level.Great).OrderBy(f => f.Level == SpeedTest.Level.Bad ? 0 : 1).ToList();
         var sp = new StackPanel();
-        sp.Children.Add(new TextBlock { Text = Loc.T(bad.Any(f => f.Level == SpeedTest.Level.Bad) ? "How to make it better" : "Your connection"), FontSize = 15.5, FontWeight = FontWeights.Bold, Foreground = Res("TextBrush"), FontFamily = (FontFamily)FindResource("DisplayFont") });
+        sp.Children.Add(new TextBlock { Text = Loc.T(bad.Any(f => f.Level == SpeedTest.Level.Bad) ? "How to make it better" : "Your connection"), FontSize = 15.5, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush"), FontFamily = (FontFamily)FindResource("DisplayFont") });
 
         // Everything that's fine, on one line.
         var good = all.Where(f => f.Level == SpeedTest.Level.Great).ToList();
@@ -448,7 +448,7 @@ public partial class SpeedTestPage : UserControl, IPage
                 wp.Children.Add(new Border
                 {
                     CornerRadius = new CornerRadius(999), BorderThickness = new Thickness(1), BorderBrush = B(A(Green, 0x55)), Background = B(A(Green, 0x12)), Padding = new Thickness(10, 3, 10, 4), Margin = new Thickness(0, 0, 6, 6),
-                    Child = new TextBlock { Text = "✓ " + Loc.T(f.Area), FontSize = 11.5, FontWeight = FontWeights.Bold, Foreground = B(Green), ToolTip = Loc.T(f.Summary) },
+                    Child = new TextBlock { Text = "✓ " + Loc.T(f.Area), FontSize = 11.5, FontWeight = FontWeights.SemiBold, Foreground = B(Green), ToolTip = Loc.T(f.Summary) },
                 });
             sp.Children.Add(wp);
         }
@@ -467,7 +467,7 @@ public partial class SpeedTestPage : UserControl, IPage
         head.Children.Add(new Border
         {
             CornerRadius = new CornerRadius(5), Padding = new Thickness(7, 2, 7, 3), Margin = new Thickness(0, 0, 10, 0), BorderThickness = new Thickness(1), BorderBrush = B(A(c, 0x80)), Background = B(A(c, 0x1A)), VerticalAlignment = VerticalAlignment.Center,
-            Child = new TextBlock { Text = Loc.T(f.Area).ToUpper(CultureInfo.CurrentCulture), FontSize = 10, FontWeight = FontWeights.ExtraBold, Foreground = B(c) },
+            Child = new TextBlock { Text = Loc.T(f.Area).ToUpper(CultureInfo.CurrentCulture), FontSize = 10, FontWeight = FontWeights.SemiBold, Foreground = B(c) },
         });
         head.Children.Add(new TextBlock { Text = Loc.T(f.Summary), FontSize = 13.5, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush"), VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap });
         sp.Children.Add(head);
@@ -484,7 +484,7 @@ public partial class SpeedTestPage : UserControl, IPage
                 row.Children.Add(new Border
                 {
                     Width = 18, Height = 18, CornerRadius = new CornerRadius(9), Background = B(A(c, 0x26)), VerticalAlignment = VerticalAlignment.Top, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 1, 0, 0),
-                    Child = new TextBlock { Text = (i++).ToString(CultureInfo.CurrentCulture), FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = B(c), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+                    Child = new TextBlock { Text = (i++).ToString(CultureInfo.CurrentCulture), FontSize = 10.5, FontWeight = FontWeights.SemiBold, Foreground = B(c), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
                 });
                 var t = new TextBlock { Text = Loc.T(fix), FontSize = 12.5, Foreground = Res("TextDimBrush"), TextWrapping = TextWrapping.Wrap, LineHeight = 18 };
                 Grid.SetColumn(t, 1);
@@ -501,7 +501,7 @@ public partial class SpeedTestPage : UserControl, IPage
     FrameworkElement WhatItMeasures()
     {
         var sp = new StackPanel();
-        sp.Children.Add(new TextBlock { Text = Loc.T("What this checks"), FontSize = 15.5, FontWeight = FontWeights.Bold, Foreground = Res("TextBrush"), FontFamily = (FontFamily)FindResource("DisplayFont") });
+        sp.Children.Add(new TextBlock { Text = Loc.T("What this checks"), FontSize = 15.5, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush"), FontFamily = (FontFamily)FindResource("DisplayFont") });
         var grid = new UniformGrid { Columns = 3, Margin = new Thickness(0, 8, -10, 0) };
         void Item(string t, string d, Color c)
         {
@@ -524,7 +524,7 @@ public partial class SpeedTestPage : UserControl, IPage
     FrameworkElement HistoryCard()
     {
         var sp = new StackPanel();
-        sp.Children.Add(new TextBlock { Text = Loc.T("Earlier tests"), FontSize = 15.5, FontWeight = FontWeights.Bold, Foreground = Res("TextBrush"), FontFamily = (FontFamily)FindResource("DisplayFont"), Margin = new Thickness(0, 0, 0, 6) });
+        sp.Children.Add(new TextBlock { Text = Loc.T("Earlier tests"), FontSize = 15.5, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush"), FontFamily = (FontFamily)FindResource("DisplayFont"), Margin = new Thickness(0, 0, 0, 6) });
         var cols = new[] { 150.0, 110, 110, 80, 80, 80, 80 };
         Grid Row(string[] cells, bool head)
         {

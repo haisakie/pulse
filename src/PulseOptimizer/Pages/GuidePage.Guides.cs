@@ -151,7 +151,7 @@ public partial class GuidePage
     FrameworkElement FeaturedCard(GuideDoc g)
     {
         var sp = new StackPanel();
-        sp.Children.Add(new TextBlock { Text = T("Featured guide").ToUpper(CultureInfo.CurrentCulture), FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = Res("AccentBrush") });
+        sp.Children.Add(new TextBlock { Text = T("Featured guide").ToUpper(CultureInfo.CurrentCulture), FontSize = 10.5, FontWeight = FontWeights.SemiBold, Foreground = Res("AccentBrush") });
         sp.Children.Add(Heading(T(g.Title), 21).Also(h => h.Margin = new Thickness(0, 6, 0, 0)));
         sp.Children.Add(Dim(T(g.Summary), 13.5, 6));
         sp.Children.Add(Meta(g));
@@ -292,7 +292,7 @@ public partial class GuidePage
     {
         var sp = new StackPanel();
         var title = new StackPanel { Orientation = Orientation.Horizontal };
-        title.Children.Add(new TextBlock { Text = number.ToString("00", CultureInfo.InvariantCulture), FontSize = 13, FontWeight = FontWeights.Bold, Foreground = Res("TextFaintBrush"), Width = 34, VerticalAlignment = VerticalAlignment.Center });
+        title.Children.Add(new TextBlock { Text = number.ToString("00", CultureInfo.InvariantCulture), FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = Res("TextFaintBrush"), Width = 34, VerticalAlignment = VerticalAlignment.Center });
         title.Children.Add(Heading(T(c.Title), 17));
         sp.Children.Add(title);
         if (!string.IsNullOrEmpty(c.Intro)) sp.Children.Add(Dim(T(c.Intro), 13, 8).Also(t => t.Margin = new Thickness(34, 8, 0, 0)));
@@ -361,7 +361,7 @@ public partial class GuidePage
     FrameworkElement Callout(string label, string body, string brush)
     {
         var sp = new StackPanel();
-        sp.Children.Add(new TextBlock { Text = label.ToUpper(CultureInfo.CurrentCulture), FontSize = 10, FontWeight = FontWeights.Bold, Foreground = Res(brush) });
+        sp.Children.Add(new TextBlock { Text = label.ToUpper(CultureInfo.CurrentCulture), FontSize = 10, FontWeight = FontWeights.SemiBold, Foreground = Res(brush) });
         sp.Children.Add(Dim(body, 12.5, 3));
         return new Border
         {

@@ -5,7 +5,7 @@
         Title="Vanta" Icon="app.ico" Width="1200" Height="780" MinWidth="1000" MinHeight="660"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}"
-        FontFamily="{StaticResource UiFont}" UseLayoutRounding="True"
+        FontFamily="{StaticResource UiFont}" UseLayoutRounding="True" Typography.NumeralAlignment="Tabular"
         TextOptions.TextFormattingMode="Display">
 
     <WindowChrome.WindowChrome>
@@ -41,7 +41,7 @@
         </Grid>
 
         <!-- ═════════ Glass sidebar: the five sections, and game mode and settings at the bottom ═════════ -->
-        <Border x:Name="SideBar" Grid.Row="1" Grid.RowSpan="2" Grid.Column="0" Margin="18,0,8,18" CornerRadius="24" Padding="10,10,10,12" VerticalAlignment="Top"
+        <Border x:Name="SideBar" Grid.Row="1" Grid.RowSpan="2" Grid.Column="0" Margin="18,0,8,18" CornerRadius="8" Padding="10,10,10,12" VerticalAlignment="Top"
                 Background="{StaticResource SidebarFill}" BorderBrush="{StaticResource EdgeBrush}" BorderThickness="1">
             <StackPanel>
                 <StackPanel x:Name="SectionTabs" Orientation="Vertical"/>
@@ -163,7 +163,7 @@
                     </Grid>
                     <!-- The wordmark rises out from under a clip after the mark lands -->
                     <Border ClipToBounds="True" Margin="10,0,0,1" VerticalAlignment="Center">
-                        <TextBlock x:Name="WordMark" Text="Vanta" FontFamily="{StaticResource DisplayFont}" FontSize="17" FontWeight="Bold">
+                        <TextBlock x:Name="WordMark" Text="Vanta" FontFamily="{StaticResource DisplayFont}" FontSize="17" FontWeight="SemiBold">
                             <TextBlock.RenderTransform><TranslateTransform x:Name="WordMarkT"/></TextBlock.RenderTransform>
                         </TextBlock>
                     </Border>
@@ -210,7 +210,7 @@
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0" Background="Transparent" Cursor="Hand"
                             WindowChrome.IsHitTestVisibleInChrome="True" MouseLeftButtonUp="MiniStats_Click"
                             ToolTip="What Vanta uses right now: the app and Vanta Encoder, which records your clips. Click for your whole PC (Monitor).">
-                    <TextBlock Text="VANTA" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBlock Text="VANTA" FontSize="9.5" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
                     <StackPanel Width="46">
                         <TextBlock x:Name="MiniCpu" Text="—" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Left"/>
                         <TextBlock Text="CPU" FontSize="10.5" Foreground="{StaticResource TextFaintBrush}"/>

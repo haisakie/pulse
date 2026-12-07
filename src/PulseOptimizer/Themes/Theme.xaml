@@ -3,22 +3,23 @@
                     xmlns:ui="clr-namespace:Pulse.Ui">
 
     <!-- ═════════ Fonts ═════════ -->
-    <!-- Archivo, built into Pulse (Assets/Fonts): regular width for the interface, the wide cut for titles and game names. -->
-    <FontFamily x:Key="UiFont">/Pulse;component/Assets/Fonts/#Archivo, Segoe UI</FontFamily>
-    <FontFamily x:Key="DisplayFont">/Pulse;component/Assets/Fonts/#Archivo Expanded, Segoe UI</FontFamily>
+    <!-- Windows 11's own type: Segoe UI Variable (the Text cut for the interface, the Display cut for titles), Segoe UI
+         on Windows 10. Built into Windows, so it costs Vanta no memory. -->
+    <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI</FontFamily>
+    <FontFamily x:Key="DisplayFont">Segoe UI Variable Display, Segoe UI</FontFamily>
     <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
     <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas</FontFamily>
 
     <!-- ═════════ Colors: Vanta: near-black ink + violet ═════════ -->
-    <Color x:Key="BgColor">#080916</Color>
-    <Color x:Key="Bg2Color">#0B0D1D</Color>
-    <Color x:Key="SurfaceColor">#151831</Color>
-    <Color x:Key="Surface2Color">#1C1F3B</Color>
-    <Color x:Key="SurfaceHoverColor">#262A4B</Color>
-    <Color x:Key="BorderColor">#262A47</Color>
-    <Color x:Key="TextColor">#F4F5FB</Color>
-    <Color x:Key="TextDimColor">#A3A8C6</Color>
-    <Color x:Key="TextFaintColor">#737A9C</Color>
+    <Color x:Key="BgColor">#0C0C0F</Color>
+    <Color x:Key="Bg2Color">#111115</Color>
+    <Color x:Key="SurfaceColor">#16161B</Color>
+    <Color x:Key="Surface2Color">#1C1C22</Color>
+    <Color x:Key="SurfaceHoverColor">#232329</Color>
+    <Color x:Key="BorderColor">#26262D</Color>
+    <Color x:Key="TextColor">#EDEDF0</Color>
+    <Color x:Key="TextDimColor">#9A9AA3</Color>
+    <Color x:Key="TextFaintColor">#6B6B75</Color>
     <!-- Vanta violet. The old names are kept so every page follows. -->
     <Color x:Key="AccentAColor">#7C6CFF</Color>
     <Color x:Key="AccentBColor">#A35BFF</Color>
@@ -34,7 +35,7 @@
     <SolidColorBrush x:Key="Surface2Brush" Color="{StaticResource Surface2Color}"/>
     <SolidColorBrush x:Key="SurfaceHoverBrush" Color="{StaticResource SurfaceHoverColor}"/>
     <SolidColorBrush x:Key="BorderBrush" Color="{StaticResource BorderColor}"/>
-    <SolidColorBrush x:Key="BorderStrongBrush" Color="#3A3F66"/>
+    <SolidColorBrush x:Key="BorderStrongBrush" Color="#3A3A42"/>
     <SolidColorBrush x:Key="TextBrush" Color="{StaticResource TextColor}"/>
     <SolidColorBrush x:Key="TextDimBrush" Color="{StaticResource TextDimColor}"/>
     <SolidColorBrush x:Key="TextFaintBrush" Color="{StaticResource TextFaintColor}"/>
@@ -47,10 +48,10 @@
     <SolidColorBrush x:Key="Series1Brush" Color="#8B5CF6"/>
     <SolidColorBrush x:Key="Series2Brush" Color="#F5C451"/>
     <SolidColorBrush x:Key="Series3Brush" Color="#3DDC97"/>
-    <SolidColorBrush x:Key="GoodBrush" Color="#3DDC97"/>
-    <SolidColorBrush x:Key="WarnBrush" Color="#F5C451"/>
+    <SolidColorBrush x:Key="GoodBrush" Color="#3DD68C"/>
+    <SolidColorBrush x:Key="WarnBrush" Color="#F5B83D"/>
     <SolidColorBrush x:Key="BadBrush" Color="#FF6B6B"/>
-    <SolidColorBrush x:Key="InfoBrush" Color="#8FA8D8"/>
+    <SolidColorBrush x:Key="InfoBrush" Color="#9A9AA3"/>
     <SolidColorBrush x:Key="GoodSoftBrush" Color="#263DDC97"/>
     <SolidColorBrush x:Key="WarnSoftBrush" Color="#26F5C451"/>
     <SolidColorBrush x:Key="BadSoftBrush" Color="#26FF6B6B"/>
@@ -68,8 +69,8 @@
     <SolidColorBrush x:Key="GlowBrush" Color="Transparent"/>
     <!-- The sidebar: a shade darker than the page, so the content reads as the front layer. -->
     <LinearGradientBrush x:Key="SidebarFill" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#12FFFFFF" Offset="0"/>
-        <GradientStop Color="#08FFFFFF" Offset="1"/>
+        <GradientStop Color="#00FFFFFF" Offset="0"/>
+        <GradientStop Color="#00FFFFFF" Offset="1"/>
     </LinearGradientBrush>
     <!-- The open page's pill in the sidebar. -->
     <LinearGradientBrush x:Key="NavSelectedFill" StartPoint="0,0" EndPoint="1,0">
@@ -91,53 +92,26 @@
          Three levels you can tell apart: the page (Bg), cards on it (lit a little from above, with a soft shadow),
          and things floating over everything (the dock, flyouts, dialogs: lighter, with a deep shadow). Every raised
          surface has a brighter top edge, the way light catches it. -->
-    <LinearGradientBrush x:Key="CardFill" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#16FFFFFF" Offset="0"/>
-        <GradientStop Color="#0BFFFFFF" Offset="1"/>
-    </LinearGradientBrush>
-    <LinearGradientBrush x:Key="EdgeBrush" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#38FFFFFF" Offset="0"/>
-        <GradientStop Color="#14FFFFFF" Offset="0.3"/>
-        <GradientStop Color="#0CFFFFFF" Offset="1"/>
-    </LinearGradientBrush>
-    <LinearGradientBrush x:Key="EdgeHoverBrush" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#55FFFFFF" Offset="0"/>
-        <GradientStop Color="#22FFFFFF" Offset="0.3"/>
-        <GradientStop Color="#16FFFFFF" Offset="1"/>
-    </LinearGradientBrush>
-    <LinearGradientBrush x:Key="DockFill" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#E61A1D38" Offset="0"/>
-        <GradientStop Color="#E6121429" Offset="1"/>
-    </LinearGradientBrush>
-    <LinearGradientBrush x:Key="FlyoutFill" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#F21D2040" Offset="0"/>
-        <GradientStop Color="#F2151830" Offset="1"/>
-    </LinearGradientBrush>
+    <SolidColorBrush x:Key="CardFill" Color="#16161B"/>
+    <SolidColorBrush x:Key="EdgeBrush" Color="#26262D"/>
+    <SolidColorBrush x:Key="EdgeHoverBrush" Color="#3A3A42"/>
+    <SolidColorBrush x:Key="DockFill" Color="#F21C1C22"/>
+    <SolidColorBrush x:Key="FlyoutFill" Color="#FA1C1C22"/>
     <LinearGradientBrush x:Key="PillFill" StartPoint="0,0" EndPoint="0,1">
         <GradientStop Color="#FFFFFF" Offset="0"/>
         <GradientStop Color="#E4E4EA" Offset="1"/>
     </LinearGradientBrush>
-    <LinearGradientBrush x:Key="IconTileFill" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#1FFFFFFF" Offset="0"/>
-        <GradientStop Color="#12FFFFFF" Offset="1"/>
-    </LinearGradientBrush>
+    <SolidColorBrush x:Key="IconTileFill" Color="#0FFFFFFF"/>
     <LinearGradientBrush x:Key="PrimaryFill" StartPoint="0,0" EndPoint="0,1">
         <GradientStop Color="#7C6CFF" Offset="0"/>
         <GradientStop Color="#A35BFF" Offset="1"/>
     </LinearGradientBrush>
-    <LinearGradientBrush x:Key="PrimaryEdge" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#2EFFFFFF" Offset="0"/>
-        <GradientStop Color="#00FFFFFF" Offset="0.2"/>
-        <GradientStop Color="#00000000" Offset="1"/>
-    </LinearGradientBrush>
+    <SolidColorBrush x:Key="PrimaryEdge" Color="#00000000"/>
     <LinearGradientBrush x:Key="GhostFill" StartPoint="0,0" EndPoint="0,1">
         <GradientStop Color="#00000000" Offset="0"/>
         <GradientStop Color="#00000000" Offset="1"/>
     </LinearGradientBrush>
-    <LinearGradientBrush x:Key="GhostHoverFill" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#1FFFFFFF" Offset="0"/>
-        <GradientStop Color="#14FFFFFF" Offset="1"/>
-    </LinearGradientBrush>
+    <SolidColorBrush x:Key="GhostHoverFill" Color="#0FFFFFFF"/>
     <DropShadowEffect x:Key="CardShadow" BlurRadius="28" ShadowDepth="8" Direction="270" Opacity="0.32" Color="Black" RenderingBias="Performance"/>
     <DropShadowEffect x:Key="LiftShadow" BlurRadius="36" ShadowDepth="10" Direction="270" Opacity="0.5" Color="Black" RenderingBias="Performance"/>
     <DropShadowEffect x:Key="FloatShadow" BlurRadius="48" ShadowDepth="16" Direction="270" Opacity="0.6" Color="Black" RenderingBias="Performance"/>
@@ -146,13 +120,13 @@
     <!-- ═════════ Text ═════════ -->
     <Style x:Key="H1" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource DisplayFont}"/>
-        <Setter Property="FontSize" Value="30"/>
-        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="FontSize" Value="28"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
     </Style>
     <Style x:Key="H2" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource DisplayFont}"/>
-        <Setter Property="FontSize" Value="17"/>
+        <Setter Property="FontSize" Value="20"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
     </Style>
@@ -164,17 +138,17 @@
     </Style>
     <Style x:Key="Label" TargetType="TextBlock">
         <Setter Property="FontSize" Value="13"/>
-        <Setter Property="FontWeight" Value="Medium"/>
+        <Setter Property="FontWeight" Value="Normal"/>
         <Setter Property="Foreground" Value="{StaticResource TextDimBrush}"/>
     </Style>
     <Style x:Key="CardTitle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="14.5"/>
+        <Setter Property="FontSize" Value="14"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
         <Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
     <Style x:Key="Body" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="FontSize" Value="14"/>
         <Setter Property="Foreground" Value="{StaticResource TextDimBrush}"/>
         <Setter Property="TextWrapping" Value="Wrap"/>
         <Setter Property="LineHeight" Value="20"/>
@@ -204,18 +178,18 @@
     <!-- ═════════ Card ═════════ -->
     <!-- The one card per page that matters most: Pulse's gradient, so it's the first thing you see -->
     <LinearGradientBrush x:Key="HeroFill" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#337C6CFF" Offset="0"/>
-        <GradientStop Color="#14FFFFFF" Offset="0.55"/>
-        <GradientStop Color="#0BFFFFFF" Offset="1"/>
+        <GradientStop Color="#16161B" Offset="0"/>
+        <GradientStop Color="#16161B" Offset="0.55"/>
+        <GradientStop Color="#16161B" Offset="1"/>
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="HeroEdge" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#AA9B8CFF" Offset="0"/>
-        <GradientStop Color="#30FFFFFF" Offset="0.4"/>
-        <GradientStop Color="#12FFFFFF" Offset="1"/>
+        <GradientStop Color="#26262D" Offset="0"/>
+        <GradientStop Color="#26262D" Offset="0.4"/>
+        <GradientStop Color="#26262D" Offset="1"/>
     </LinearGradientBrush>
     <Style x:Key="HeroCard" TargetType="Border">
-        <Setter Property="CornerRadius" Value="24"/>
-        <Setter Property="Padding" Value="28,24"/>
+        <Setter Property="CornerRadius" Value="8"/>
+        <Setter Property="Padding" Value="24,20"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="Background" Value="{StaticResource HeroFill}"/>
         <Setter Property="BorderBrush" Value="{StaticResource HeroEdge}"/>
@@ -225,8 +199,8 @@
         <Setter Property="Background" Value="{StaticResource CardFill}"/>
         <Setter Property="BorderBrush" Value="{StaticResource EdgeBrush}"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="22"/>
-        <Setter Property="Padding" Value="26,22"/>
+        <Setter Property="CornerRadius" Value="8"/>
+        <Setter Property="Padding" Value="20,16"/>
     </Style>
     <Style x:Key="HoverCard" TargetType="Border" BasedOn="{StaticResource Card}">
         <Style.Triggers>
@@ -236,7 +210,7 @@
         </Style.Triggers>
     </Style>
     <Style x:Key="Pill" TargetType="Border">
-        <Setter Property="CornerRadius" Value="6"/>
+        <Setter Property="CornerRadius" Value="4"/>
         <Setter Property="Padding" Value="8,2,8,3"/>
         <Setter Property="Margin" Value="0,0,6,0"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
@@ -252,7 +226,7 @@
         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="FontSize" Value="13"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
-        <Setter Property="Padding" Value="18,10"/>
+        <Setter Property="Padding" Value="12,7"/>
     </Style>
 
     <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
@@ -264,7 +238,7 @@
                         <Grid.RenderTransform><ScaleTransform x:Name="Sc"/></Grid.RenderTransform>
                         <!-- A red glow under the button that grows when you hover it -->
                         <!-- A soft red glow under the button (a gradient, not a blur: blurs cost every frame) -->
-                        <Border x:Name="Glow" CornerRadius="16" Margin="-6,0,-6,-8" Opacity="0.35" IsHitTestVisible="False" Visibility="Collapsed">
+                        <Border x:Name="Glow" CornerRadius="8" Margin="-6,0,-6,-8" Opacity="0.35" IsHitTestVisible="False" Visibility="Collapsed">
                             <Border.Background>
                                 <RadialGradientBrush Center="0.5,0.7" GradientOrigin="0.5,0.7" RadiusX="0.6" RadiusY="0.7">
                                     <GradientStop Color="#808B5CF6" Offset="0"/>
@@ -272,8 +246,8 @@
                                 </RadialGradientBrush>
                             </Border.Background>
                         </Border>
-                        <Border CornerRadius="12" Background="{StaticResource PrimaryFill}" BorderBrush="{StaticResource PrimaryEdge}" BorderThickness="1"/>
-                        <Border x:Name="Shine" CornerRadius="12" Opacity="0">
+                        <Border CornerRadius="4" Background="{StaticResource PrimaryFill}" BorderBrush="{StaticResource PrimaryEdge}" BorderThickness="1"/>
+                        <Border x:Name="Shine" CornerRadius="4" Opacity="0">
                             <Border.Background>
                                 <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
                                     <GradientStop Color="#40FFFFFF" Offset="0"/>
@@ -328,8 +302,8 @@
                 <ControlTemplate TargetType="Button">
                     <Grid RenderTransformOrigin="0.5,0.5">
                         <Grid.RenderTransform><ScaleTransform x:Name="Sc"/></Grid.RenderTransform>
-                        <Border x:Name="Bd" CornerRadius="12" Background="{TemplateBinding Background}" BorderBrush="{StaticResource EdgeBrush}" BorderThickness="1"/>
-                        <Border x:Name="Hi" CornerRadius="12" Background="{StaticResource GhostHoverFill}" BorderBrush="{StaticResource EdgeHoverBrush}" BorderThickness="1" Opacity="0"/>
+                        <Border x:Name="Bd" CornerRadius="4" Background="{TemplateBinding Background}" BorderBrush="{StaticResource EdgeBrush}" BorderThickness="1"/>
+                        <Border x:Name="Hi" CornerRadius="4" Background="{StaticResource GhostHoverFill}" BorderBrush="{StaticResource EdgeHoverBrush}" BorderThickness="1" Opacity="0"/>
                         <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Grid>
                     <ControlTemplate.Triggers>
@@ -480,7 +454,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="Bd" CornerRadius="10" Padding="12,0,8,0" Background="#0DFFFFFF" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+                    <Border x:Name="Bd" CornerRadius="4" Padding="12,0,8,0" Background="#0DFFFFFF" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
                         <ContentPresenter VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -509,7 +483,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
                     <Grid>
-                        <Border x:Name="Hover" CornerRadius="10" Background="#10FFFFFF" Opacity="0"/>
+                        <Border x:Name="Hover" CornerRadius="4" Background="#10FFFFFF" Opacity="0"/>
                         <Border x:Name="Bd" Background="Transparent" Padding="14,0,10,0">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <StackPanel.RenderTransform><TranslateTransform x:Name="Shift"/></StackPanel.RenderTransform>
@@ -606,11 +580,11 @@
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
                     <Grid>
-                        <Border x:Name="Hover" CornerRadius="15" Background="#12FFFFFF" Opacity="0"/>
-                        <Border x:Name="Sel" CornerRadius="15" Background="#1CFFFFFF" BorderBrush="{StaticResource EdgeBrush}" BorderThickness="1" Opacity="0"/>
+                        <Border x:Name="Hover" CornerRadius="4" Background="#12FFFFFF" Opacity="0"/>
+                        <Border x:Name="Sel" CornerRadius="4" Background="#1CFFFFFF" BorderBrush="{StaticResource EdgeBrush}" BorderThickness="1" Opacity="0"/>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,10,0">
                             <Grid Width="28" Height="28">
-                                <Border x:Name="Tile" CornerRadius="9" Background="{StaticResource AccentGradient}" Opacity="0"/>
+                                <Border x:Name="Tile" CornerRadius="8" Background="{StaticResource AccentGradient}" Opacity="0"/>
                                 <Viewbox Width="17" Height="17">
                                     <Canvas Width="24" Height="24">
                                         <Path x:Name="IcoPath" Data="{Binding Path=(ui:Icon.Path), RelativeSource={RelativeSource TemplatedParent}}"
@@ -650,7 +624,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Grid>
-                        <Border x:Name="Bd" CornerRadius="22" Background="#14FFFFFF" BorderBrush="{StaticResource EdgeBrush}" BorderThickness="1"/>
+                        <Border x:Name="Bd" CornerRadius="8" Background="#14FFFFFF" BorderBrush="{StaticResource EdgeBrush}" BorderThickness="1"/>
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Grid>
                     <ControlTemplate.Triggers>
@@ -672,7 +646,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <Border x:Name="Bd" CornerRadius="15" Padding="14,6,14,7" Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
+                    <Border x:Name="Bd" CornerRadius="4" Padding="14,6,14,7" Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
                         <ContentPresenter x:Name="Label" VerticalAlignment="Center" HorizontalAlignment="Center" RecognizesAccessKey="False"/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -700,7 +674,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <Border x:Name="Bd" CornerRadius="12" Padding="18,9,18,10" Background="Transparent">
+                    <Border x:Name="Bd" CornerRadius="4" Padding="18,9,18,10" Background="Transparent">
                         <ContentPresenter VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -727,7 +701,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="Bd" CornerRadius="12" Background="Transparent">
+                    <Border x:Name="Bd" CornerRadius="4" Background="Transparent">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -751,15 +725,14 @@
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
                     <Grid>
-                        <Border x:Name="Bd" CornerRadius="11" Background="{StaticResource GhostFill}" BorderBrush="{StaticResource EdgeBrush}" BorderThickness="1"/>
-                        <Border x:Name="On" CornerRadius="11" Background="#338B5CF6" BorderBrush="#E68B5CF6" BorderThickness="1" Opacity="0"/>
+                        <Border x:Name="Bd" CornerRadius="4" Background="{StaticResource GhostFill}" BorderBrush="{StaticResource EdgeBrush}" BorderThickness="1"/>
+                        <Border x:Name="On" CornerRadius="4" Background="#232329" BorderBrush="#3A3A42" BorderThickness="1" Opacity="0"/>
                         <ContentPresenter Margin="14,7" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{StaticResource GhostHoverFill}"/><Setter Property="Foreground" Value="{StaticResource TextBrush}"/></Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter Property="Foreground" Value="White"/>
-                            <Setter Property="FontWeight" Value="SemiBold"/>
+                            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
                             <Trigger.EnterActions>
                                 <BeginStoryboard><Storyboard>
                                     <DoubleAnimation Storyboard.TargetName="On" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.2"/>
@@ -787,8 +760,8 @@
                 <ControlTemplate TargetType="CheckBox">
                     <Grid Width="46" Height="26" Background="Transparent">
                         <Border CornerRadius="13" Background="#26262D" BorderBrush="#3A3A44" BorderThickness="1"/>
-                        <Border x:Name="TrackOn" CornerRadius="13" Background="{StaticResource AccentBrush}" Opacity="0"/>
-                        <Ellipse x:Name="Knob" Width="18" Height="18" Fill="#C9C9D1" HorizontalAlignment="Left" Margin="4,0,0,0">
+                        <Border x:Name="TrackOn" CornerRadius="13" Background="{StaticResource PrimaryFill}" Opacity="0"/>
+                        <Ellipse x:Name="Knob" Width="18" Height="18" Fill="#9A9AA3" HorizontalAlignment="Left" Margin="4,0,0,0">
                             <Ellipse.RenderTransform><TranslateTransform X="0"/></Ellipse.RenderTransform>
                         </Ellipse>
                     </Grid>
@@ -827,7 +800,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TextBox">
-                    <Border x:Name="Bd" CornerRadius="9" Background="{StaticResource Bg2Brush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Padding="12,8">
+                    <Border x:Name="Bd" CornerRadius="8" Background="{StaticResource Bg2Brush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Padding="12,8">
                         <Grid>
                             <TextBlock x:Name="Hint" Text="{TemplateBinding Tag}" Foreground="{StaticResource TextFaintBrush}" IsHitTestVisible="False" Visibility="Collapsed"/>
                             <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/>
@@ -985,7 +958,7 @@
                         <TextBox x:Name="PART_EditableTextBox" Margin="10,0,32,0" VerticalAlignment="Center" Visibility="Collapsed"
                                  Background="Transparent" BorderThickness="0" Foreground="{StaticResource TextBrush}" CaretBrush="{StaticResource TextBrush}"/>
                         <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" VerticalOffset="4" AllowsTransparency="True" Focusable="False" PopupAnimation="Fade">
-                            <Border Background="{StaticResource Surface2Brush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="4"
+                            <Border Background="{StaticResource Surface2Brush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="4"
                                     MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}" MaxHeight="{TemplateBinding MaxDropDownHeight}">
                                 <ScrollViewer VerticalScrollBarVisibility="Auto"><ItemsPresenter/></ScrollViewer>
                             </Border>
@@ -1006,7 +979,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ComboBoxItem">
-                    <Border x:Name="Bd" CornerRadius="6" Padding="10,7" Background="Transparent"><ContentPresenter/></Border>
+                    <Border x:Name="Bd" CornerRadius="4" Padding="10,7" Background="Transparent"><ContentPresenter/></Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Bd" Property="Background" Value="{StaticResource SurfaceHoverBrush}"/></Trigger>
                     </ControlTemplate.Triggers>
@@ -1021,7 +994,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ContextMenu">
-                    <Border Background="{StaticResource Surface2Brush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="4" MinWidth="170">
+                    <Border Background="{StaticResource Surface2Brush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="4" MinWidth="170">
                         <StackPanel IsItemsHost="True"/>
                     </Border>
                 </ControlTemplate>
@@ -1034,7 +1007,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="MenuItem">
-                    <Border x:Name="Bd" CornerRadius="6" Padding="12,8" Background="Transparent">
+                    <Border x:Name="Bd" CornerRadius="4" Padding="12,8" Background="Transparent">
                         <ContentPresenter ContentSource="Header" RecognizesAccessKey="True"/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -1145,7 +1118,7 @@
                             </TransformGroup>
                         </Grid.RenderTransform>
 
-                        <Border x:Name="Card" CornerRadius="12" Background="{StaticResource SurfaceBrush}" BorderBrush="#26FFFFFF" BorderThickness="1">
+                        <Border x:Name="Card" CornerRadius="4" Background="{StaticResource SurfaceBrush}" BorderBrush="#26FFFFFF" BorderThickness="1">
                             <Grid>
                                 <Grid.Clip><RectangleGeometry Rect="0,0,138,198" RadiusX="13" RadiusY="13"/></Grid.Clip>
 
@@ -1215,7 +1188,7 @@
                             </Grid>
                         </Border>
                         <!-- Animated border: a gradient that spins around the edge while hovered -->
-                        <Border x:Name="Ring" CornerRadius="12" BorderThickness="2" Opacity="0" IsHitTestVisible="False">
+                        <Border x:Name="Ring" CornerRadius="4" BorderThickness="2" Opacity="0" IsHitTestVisible="False">
                             <Border.BorderBrush>
                                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
                                     <LinearGradientBrush.RelativeTransform>

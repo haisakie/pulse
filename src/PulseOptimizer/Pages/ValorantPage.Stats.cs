@@ -54,7 +54,7 @@ public partial class ValorantPage
         top.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var left = new StackPanel();
         left.Children.Add(new TextBlock { Text = Loc.T("YOUR VALORANT"), FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = Res("TextDimBrush") });
-        var head = new TextBlock { FontSize = 30, FontWeight = FontWeights.Bold, Foreground = Res("TextBrush"), Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap };
+        var head = new TextBlock { FontSize = 30, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush"), Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap };
         if (mine.Count == 0) head.Text = Loc.T("No matches yet");
         else
         {
@@ -118,7 +118,7 @@ public partial class ValorantPage
                         ToolTip = Loc.T("Your last 10 matches against the 10 before"),
                     });
                 ts.Children.Add(row);
-                ts.Children.Add(new TextBlock { Text = it.Value, FontSize = 32, FontWeight = FontWeights.Bold, Foreground = Res("TextBrush"), Margin = new Thickness(0, 6, 0, 0) });
+                ts.Children.Add(new TextBlock { Text = it.Value, FontSize = 32, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush"), Margin = new Thickness(0, 6, 0, 0) });
                 ts.Children.Add(new TextBlock { Text = Loc.T(it.Help), FontSize = 11.5, Foreground = Res("TextFaintBrush"), Margin = new Thickness(0, 2, 0, 0) });
                 tile.Child = ts;
                 Grid.SetColumn(tile, i);
@@ -251,7 +251,7 @@ public partial class ValorantPage
         mid.Children.Add(track);
         Grid.SetColumn(mid, 1); g.Children.Add(mid);
         var pct = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right };
-        pct.Children.Add(new TextBlock { Text = $"{winPct:0}%", FontSize = 18, FontWeight = FontWeights.Bold, Foreground = Res("TextBrush"), HorizontalAlignment = HorizontalAlignment.Right });
+        pct.Children.Add(new TextBlock { Text = $"{winPct:0}%", FontSize = 18, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush"), HorizontalAlignment = HorizontalAlignment.Right });
         pct.Children.Add(new TextBlock { Text = Loc.T("won"), FontSize = 11, Foreground = Res("TextFaintBrush"), HorizontalAlignment = HorizontalAlignment.Right });
         Grid.SetColumn(pct, 2); g.Children.Add(pct);
         return g;
@@ -301,7 +301,7 @@ public partial class ValorantPage
             {
                 CornerRadius = new CornerRadius(12), Padding = new Thickness(10, 6, 10, 7), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center,
                 Background = new SolidColorBrush(Color.FromArgb(0x26, resBrush.Color.R, resBrush.Color.G, resBrush.Color.B)),
-                Child = new TextBlock { Text = $"{(s.Result > 0 ? Loc.T("WIN") : s.Result < 0 ? Loc.T("LOSS") : Loc.T("DRAW"))} {s.Us}–{s.Them}", FontSize = 12, FontWeight = FontWeights.Bold, Foreground = resBrush },
+                Child = new TextBlock { Text = $"{(s.Result > 0 ? Loc.T("WIN") : s.Result < 0 ? Loc.T("LOSS") : Loc.T("DRAW"))} {s.Us}–{s.Them}", FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = resBrush },
             };
             g.Children.Add(badge);
             if (MatchArt.AgentIcon(s.Agent) is { } ai)
@@ -317,7 +317,7 @@ public partial class ValorantPage
             void St(string v, string l)
             {
                 var b = new StackPanel { Margin = new Thickness(22, 0, 0, 0), MinWidth = 54 };
-                b.Children.Add(new TextBlock { Text = v, FontSize = 14, FontWeight = FontWeights.Bold, Foreground = Res("TextBrush"), HorizontalAlignment = HorizontalAlignment.Right });
+                b.Children.Add(new TextBlock { Text = v, FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush"), HorizontalAlignment = HorizontalAlignment.Right });
                 b.Children.Add(new TextBlock { Text = Loc.T(l), FontSize = 10.5, Foreground = Res("TextFaintBrush"), HorizontalAlignment = HorizontalAlignment.Right });
                 stats.Children.Add(b);
             }
@@ -364,7 +364,7 @@ public partial class ValorantPage
         double[] widths = { 60, 70, 80, 80, 90, 110 };
         Grid RowGrid() { var r = new Grid(); foreach (var w in widths) r.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(w) }); return r; }
         head = RowGrid();
-        for (int i = 0; i < cols.Length; i++) { var t = new TextBlock { Text = Loc.T(cols[i]).ToUpper(CultureInfo.CurrentCulture), FontSize = 10, FontWeight = FontWeights.Bold, Foreground = Res("TextFaintBrush") }; Grid.SetColumn(t, i); head.Children.Add(t); }
+        for (int i = 0; i < cols.Length; i++) { var t = new TextBlock { Text = Loc.T(cols[i]).ToUpper(CultureInfo.CurrentCulture), FontSize = 10, FontWeight = FontWeights.SemiBold, Foreground = Res("TextFaintBrush") }; Grid.SetColumn(t, i); head.Children.Add(t); }
         sp.Children.Add(head);
         foreach (var r in m.Rounds.Where(r => r.Result != "Surrendered"))
         {
@@ -390,7 +390,7 @@ public partial class ValorantPage
                 {
                     Text = cells[i], FontSize = 12.5,
                     Foreground = Res(i == 1 ? (won ? "GoodBrush" : "BadBrush") : i == 3 && kills >= 3 ? "AccentBrush" : "TextDimBrush"),
-                    FontWeight = i == 3 && kills >= 3 ? FontWeights.Bold : FontWeights.Normal,
+                    FontWeight = i == 3 && kills >= 3 ? FontWeights.SemiBold : FontWeights.Normal,
                 };
                 Grid.SetColumn(t, i);
                 line.Children.Add(t);

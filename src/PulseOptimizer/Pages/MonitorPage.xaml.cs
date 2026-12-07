@@ -106,7 +106,7 @@ public partial class MonitorPage : UserControl, IPage
 
     TextBlock Caps(string t, Color? c = null) => new()
     {
-        Text = Loc.T(t).ToUpper(CultureInfo.CurrentCulture), FontSize = 10.5, FontWeight = FontWeights.ExtraBold,
+        Text = Loc.T(t).ToUpper(CultureInfo.CurrentCulture), FontSize = 10.5, FontWeight = FontWeights.SemiBold,
         Foreground = c is { } cc ? B(cc) : B(Color.FromRgb(0x9A, 0x9D, 0xA6)),
     };
     TextBlock Dim(string t, double size = 12.5) => new() { Text = t, FontSize = size, TextWrapping = TextWrapping.Wrap, Foreground = Res("TextDimBrush"), TextTrimming = TextTrimming.CharacterEllipsis };
@@ -139,7 +139,7 @@ public partial class MonitorPage : UserControl, IPage
     sealed class Gauge : Grid
     {
         readonly Path _arc = new() { StrokeThickness = 9, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round };
-        readonly TextBlock _big = new() { FontSize = 26, FontWeight = FontWeights.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center };
+        readonly TextBlock _big = new() { FontSize = 26, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center };
         readonly TextBlock _small = new() { FontSize = 11, Foreground = B(Color.FromRgb(0x9A, 0x9D, 0xA6)), HorizontalAlignment = HorizontalAlignment.Center };
         readonly double _size;
         double _shown = -1;
@@ -218,7 +218,7 @@ public partial class MonitorPage : UserControl, IPage
 
         // Vanta health: the ring and what it found.
         _healthG = new Gauge(150, Violet);
-        _healthWord = new TextBlock { FontSize = 22, FontWeight = FontWeights.Bold, Foreground = Brushes.White };
+        _healthWord = new TextBlock { FontSize = 22, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White };
         _healthSub = Dim(Loc.T("Checking your PC…"));
         _checks = new StackPanel { Margin = new Thickness(0, 12, 0, 0) };
         var left = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(26, 0, 0, 0) };

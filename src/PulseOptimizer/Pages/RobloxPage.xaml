@@ -63,7 +63,7 @@
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <StackPanel>
                         <TextBlock Style="{StaticResource CardTitle}" Text="Clean up Roblox automatically"/>
-                        <TextBlock Style="{StaticResource Body}" Margin="0,6,0,0" MaxWidth="620" HorizontalAlignment="Left" Text="Before Roblox starts, Vanta clears its logs and cache once they pass 1 GB. Needs Launch through Pulse."/>
+                        <TextBlock Style="{StaticResource Body}" Margin="0,6,0,0" MaxWidth="620" HorizontalAlignment="Left" Text="Before Roblox starts, Vanta clears its logs and cache once they pass 1 GB. Needs Launch through Vanta."/>
                     </StackPanel>
                     <CheckBox x:Name="AutoCleanSwitch" Grid.Column="1" Style="{StaticResource Switch}" VerticalAlignment="Center" Margin="20,0,0,0" Click="AutoClean_Click"/>
                 </Grid>

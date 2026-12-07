@@ -72,7 +72,7 @@
                     <Canvas x:Name="Field" IsHitTestVisible="False"/>
                     <Canvas x:Name="CrossLayer" IsHitTestVisible="False"/>
                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False">
-                        <TextBlock x:Name="BigText" FontSize="44" FontWeight="Bold" HorizontalAlignment="Center" Text="Click to start"/>
+                        <TextBlock x:Name="BigText" FontSize="44" FontWeight="SemiBold" HorizontalAlignment="Center" Text="Click to start"/>
                         <TextBlock x:Name="SmallText" FontSize="14" Foreground="{StaticResource TextDimBrush}" HorizontalAlignment="Center" Margin="0,8,0,0" TextAlignment="Center"/>
                     </StackPanel>
                     <TextBlock x:Name="ProgressText" FontSize="12" Foreground="{StaticResource TextFaintBrush}" Margin="18,14,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False"/>
@@ -86,7 +86,7 @@
                         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                         <StackPanel>
                             <TextBlock Text="You" FontSize="12" Foreground="{StaticResource TextDimBrush}"/>
-                            <TextBlock x:Name="MedianText" FontSize="44" FontWeight="Bold" Foreground="{StaticResource AccentGradient}"/>
+                            <TextBlock x:Name="MedianText" FontSize="44" FontWeight="SemiBold" Foreground="{StaticResource AccentGradient}"/>
                         </StackPanel>
                         <WrapPanel Grid.Column="1" Margin="32,6,0,0" VerticalAlignment="Center">
                             <StackPanel Margin="0,0,32,8"><TextBlock Text="Best" FontSize="12" Foreground="{StaticResource TextDimBrush}"/><TextBlock x:Name="BestText" FontSize="20" FontWeight="SemiBold"/></StackPanel>
@@ -124,7 +124,7 @@
                             <TextBlock x:Name="PopText" FontSize="12" Foreground="{StaticResource TextDimBrush}" Margin="0,4,0,0" TextWrapping="Wrap"/>
                         </StackPanel>
                         <StackPanel HorizontalAlignment="Right">
-                            <TextBlock x:Name="PopPct" FontSize="28" FontWeight="Bold" Foreground="{StaticResource AccentGradient}" HorizontalAlignment="Right"/>
+                            <TextBlock x:Name="PopPct" FontSize="28" FontWeight="SemiBold" Foreground="{StaticResource AccentGradient}" HorizontalAlignment="Right"/>
                             <TextBlock x:Name="PopTier" FontSize="12" Foreground="{StaticResource TextDimBrush}" HorizontalAlignment="Right"/>
                         </StackPanel>
                     </Grid>

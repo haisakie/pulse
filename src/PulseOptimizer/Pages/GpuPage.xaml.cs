@@ -84,7 +84,7 @@ public partial class GpuPage : UserControl
         if (!string.IsNullOrEmpty(GpuTuning.Notice))
         {
             var n = new StackPanel();
-            n.Children.Add(new TextBlock { Text = Loc.T("Safety net").ToUpper(CultureInfo.CurrentCulture), FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = Res("WarnBrush") });
+            n.Children.Add(new TextBlock { Text = Loc.T("Safety net").ToUpper(CultureInfo.CurrentCulture), FontSize = 10.5, FontWeight = FontWeights.SemiBold, Foreground = Res("WarnBrush") });
             n.Children.Add(Dim(Loc.T(GpuTuning.Notice), 13, 4));
             var ok = new Button { Style = (Style)FindResource("LinkButton"), Content = Loc.T("Got it"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 0) };
             ok.Click += (_, _) => { GpuTuning.Notice = null; Build(); };
@@ -190,14 +190,14 @@ public partial class GpuPage : UserControl
         sp.Children.Add(Heading("Before you tune: the risks"));
         sp.Children.Add(Dim(Loc.T("Tuning changes how your graphics card runs. Most of it is low-risk, but you should know what can happen."), 13, 6));
 
-        sp.Children.Add(new TextBlock { Text = Loc.T("What can go wrong").ToUpper(CultureInfo.CurrentCulture), FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = Res("WarnBrush"), Margin = new Thickness(0, 16, 0, 0) });
+        sp.Children.Add(new TextBlock { Text = Loc.T("What can go wrong").ToUpper(CultureInfo.CurrentCulture), FontSize = 10.5, FontWeight = FontWeights.SemiBold, Foreground = Res("WarnBrush"), Margin = new Thickness(0, 16, 0, 0) });
         sp.Children.Add(Bullets(
             "A setting that goes too far makes games crash, the screen go black for a moment while the driver restarts, or, more rarely, Windows freeze or restart. Anything unsaved is lost.",
             "Overclocking (a higher power limit or positive clocks without a cap) makes the card hotter, louder and use more power. Running hotter for years can shorten its life.",
             "Some card makers don't cover damage they think came from overclocking. Undervolting (lower power and voltage) is the low-risk direction.",
             "Every chip is different. A setting that works on someone else's card can crash yours, so change one thing at a time and test it."));
 
-        sp.Children.Add(new TextBlock { Text = Loc.T("How Vanta keeps you safe").ToUpper(CultureInfo.CurrentCulture), FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = Res("GoodBrush"), Margin = new Thickness(0, 16, 0, 0) });
+        sp.Children.Add(new TextBlock { Text = Loc.T("How Vanta keeps you safe").ToUpper(CultureInfo.CurrentCulture), FontSize = 10.5, FontWeight = FontWeights.SemiBold, Foreground = Res("GoodBrush"), Margin = new Thickness(0, 16, 0, 0) });
         sp.Children.Add(Bullets(
             "Vanta only uses the ranges NVIDIA's driver allows, and can't raise voltage past them.",
             "Restarting the PC always puts the card back to stock. Reset to stock does it instantly.",
@@ -319,7 +319,7 @@ public partial class GpuPage : UserControl
 
         // How to undervolt.
         var how = new StackPanel();
-        how.Children.Add(new TextBlock { Text = Loc.T("How to undervolt").ToUpper(CultureInfo.CurrentCulture), FontSize = 10, FontWeight = FontWeights.Bold, Foreground = Res("AccentBrush") });
+        how.Children.Add(new TextBlock { Text = Loc.T("How to undervolt").ToUpper(CultureInfo.CurrentCulture), FontSize = 10, FontWeight = FontWeights.SemiBold, Foreground = Res("AccentBrush") });
         how.Children.Add(Dim(Loc.T("1. Play a game and note the core clock above while it runs. 2. Turn on the clock cap and set it to that clock. 3. Raise the core clock offset in +15 MHz steps: each step makes the card reach the same clock at a lower voltage, so it runs cooler and quieter at the same speed. 4. Test each step; when a game crashes, go back two steps."), 12.5, 3));
         var start = Pulse.Core.Guide.Afterburner.StartingPoint(Nvml.CardName);
         if (start != null) how.Children.Add(Faint(Loc.T("A common starting point for your card:") + " " + Loc.T(start), 11.5, 6));

@@ -205,7 +205,7 @@
                             <Border Width="76" Height="76" CornerRadius="16" ClipToBounds="True" x:Name="BannerIconBox">
                                 <Grid>
                                     <Image x:Name="BannerIcon" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
-                                    <TextBlock x:Name="BannerLetters" FontFamily="{StaticResource DisplayFont}" FontSize="22" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="BannerLetters" FontFamily="{StaticResource DisplayFont}" FontSize="22" FontWeight="SemiBold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Grid>
                             </Border>
                             <StackPanel Margin="18,0,0,0" VerticalAlignment="Center">
@@ -316,23 +316,23 @@
                             <StackPanel x:Name="CheckRunning" Orientation="Horizontal" Margin="0,16,0,0" Visibility="Collapsed">
                                 <Grid Width="48" Height="48" Margin="0,0,14,0">
                                     <ui:Ring x:Name="CheckRing" Thickness="5" Brush="{StaticResource AccentGradient}"/>
-                                    <TextBlock x:Name="CheckCount" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="CheckCount" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Grid>
                                 <TextBlock x:Name="CheckStatus" Style="{StaticResource Body}" VerticalAlignment="Center" Foreground="{StaticResource TextBrush}"/>
                             </StackPanel>
                             <UniformGrid x:Name="ResultGrid" Columns="3" Margin="0,18,0,0" Visibility="Collapsed">
                                 <StackPanel>
                                     <TextBlock Style="{StaticResource Label}" Text="Delay"/>
-                                    <TextBlock x:Name="DelayValue" FontSize="26" FontWeight="Bold"/>
+                                    <TextBlock x:Name="DelayValue" FontSize="26" FontWeight="SemiBold"/>
                                     <TextBlock x:Name="DelayKind" Style="{StaticResource Body}" FontSize="12"/>
                                 </StackPanel>
                                 <StackPanel>
                                     <TextBlock Style="{StaticResource Label}" Text="Average FPS"/>
-                                    <TextBlock x:Name="FpsValue" FontSize="26" FontWeight="Bold"/>
+                                    <TextBlock x:Name="FpsValue" FontSize="26" FontWeight="SemiBold"/>
                                 </StackPanel>
                                 <StackPanel>
                                     <TextBlock Style="{StaticResource Label}" Text="1% low FPS"/>
-                                    <TextBlock x:Name="LowValue" FontSize="26" FontWeight="Bold"/>
+                                    <TextBlock x:Name="LowValue" FontSize="26" FontWeight="SemiBold"/>
                                 </StackPanel>
                             </UniformGrid>
                             <TextBlock x:Name="CompareText" Style="{StaticResource Body}" Margin="0,12,0,0" Foreground="{StaticResource TextBrush}" Visibility="Collapsed"/>

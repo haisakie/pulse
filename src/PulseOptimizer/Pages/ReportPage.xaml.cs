@@ -104,7 +104,7 @@ public partial class ReportPage : UserControl, IPage
         g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         for (int i = 0; i < heads.Length; i++)
         {
-            var t = new TextBlock { Text = Loc.T(heads[i]).ToUpper(CultureInfo.CurrentCulture), FontSize = 10.5, FontWeight = FontWeights.Bold, Foreground = Res("TextFaintBrush"), Margin = new Thickness(0, 0, 0, 6) };
+            var t = new TextBlock { Text = Loc.T(heads[i]).ToUpper(CultureInfo.CurrentCulture), FontSize = 10.5, FontWeight = FontWeights.SemiBold, Foreground = Res("TextFaintBrush"), Margin = new Thickness(0, 0, 0, 6) };
             Grid.SetColumn(t, i); g.Children.Add(t);
         }
         int row = 1;

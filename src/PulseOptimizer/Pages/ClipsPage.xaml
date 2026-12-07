@@ -116,7 +116,7 @@
                         </LinearGradientBrush>
                     </Border.BorderBrush>
                     <StackPanel>
-                        <TextBlock Text="Never miss the play again." FontFamily="{StaticResource DisplayFont}" FontSize="28" FontWeight="Bold"/>
+                        <TextBlock Text="Never miss the play again." FontFamily="{StaticResource DisplayFont}" FontSize="28" FontWeight="SemiBold"/>
                         <TextBlock Style="{StaticResource Body}" Margin="0,8,0,0" MaxWidth="640" HorizontalAlignment="Left" FontSize="14"
                                    Text="Vanta keeps the last moments of your game ready. One key saves them as a clip, in full quality, without the ads, accounts and background apps other clippers bring."/>
                         <UniformGrid Columns="2" Margin="0,22,0,0">
@@ -624,7 +624,7 @@
                             <GroupStyle.HeaderTemplate>
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal" Margin="0,10,0,14">
-                                        <TextBlock Text="{Binding Name}" FontSize="19" FontWeight="Bold" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding Name}" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center"/>
                                         <TextBlock Text="{Binding ItemCount}" FontSize="12.5" Foreground="{StaticResource TextFaintBrush}" Margin="8,1,0,0" VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </DataTemplate>

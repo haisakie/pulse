@@ -113,7 +113,7 @@ public partial class RobloxPage : UserControl, IPage
         {
             await Task.Run(() => { if (on) { RobloxBoost.EnableLaunch(); RobloxBoost.ApplyAll(); } else RobloxBoost.DisableLaunch(); });
             RobloxBoost.Save();
-            MainWindow.Instance.Toast(on ? "Roblox now launches through Pulse. Press Play on roblox.com as usual." : "Roblox launches on its own again.");
+            MainWindow.Instance.Toast(on ? "Roblox now launches through Vanta. Press Play on roblox.com as usual." : "Roblox launches on its own again.");
         }
         catch (Exception ex)
         {

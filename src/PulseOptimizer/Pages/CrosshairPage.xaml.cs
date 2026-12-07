@@ -185,7 +185,7 @@ public partial class CrosshairPage : UserControl, IPage
         {
             var c = PulseCode.Write(St);
             if (c == null) { MainWindow.Instance.Toast(Loc.T("Picture crosshairs can't be shared as a code. Send the picture instead."), ToastKind.Info); return; }
-            try { Clipboard.SetText(c); MainWindow.Instance.Toast(Loc.T("Share code copied. Friends paste it here in Pulse.")); } catch { }
+            try { Clipboard.SetText(c); MainWindow.Instance.Toast(Loc.T("Share code copied. Friends paste it here in Vanta.")); } catch { }
         };
         code.Children.Add(share);
         LeftCol.Children.Add(Card(code));

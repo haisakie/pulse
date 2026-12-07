@@ -39,7 +39,7 @@ public partial class ValorantPage
     {
         var sp = new StackPanel();
         var head = new Grid { Margin = new Thickness(12, 9, 12, 9) };
-        head.Children.Add(new TextBlock { Text = Loc.T(title).ToUpper(CultureInfo.CurrentCulture), FontSize = 11, FontWeight = FontWeights.Bold, Foreground = B(Color.FromRgb(0x8B, 0x8F, 0x99)) });
+        head.Children.Add(new TextBlock { Text = Loc.T(title).ToUpper(CultureInfo.CurrentCulture), FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = B(Color.FromRgb(0x8B, 0x8F, 0x99)) });
         if (note != null) head.Children.Add(new TextBlock { Text = note, FontSize = 11, Foreground = B(TpMuted), HorizontalAlignment = HorizontalAlignment.Right });
         sp.Children.Add(head);
         sp.Children.Add(new Border { Height = 1, Background = B(TpLine) });
@@ -49,7 +49,7 @@ public partial class ValorantPage
 
     static TextBlock Txt(string t, double size = 12.5, Color? c = null, bool bold = false, HorizontalAlignment align = HorizontalAlignment.Left) => new()
     {
-        Text = t, FontSize = size, Foreground = B(c ?? TpBody), FontWeight = bold ? FontWeights.Bold : FontWeights.Normal, HorizontalAlignment = align,
+        Text = t, FontSize = size, Foreground = B(c ?? TpBody), FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal, HorizontalAlignment = align,
         VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
     };
 

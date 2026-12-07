@@ -482,7 +482,7 @@ public partial class GamesPage : UserControl, IPage
         if (_checking || _current == null) return;
         if (!PresentMonCapture.Available)
         {
-            await MainWindow.Instance.Alert("The delay recorder is missing", "PresentMon wasn't found next to Pulse. Download Vanta again from the official release so the tools folder is included.");
+            await MainWindow.Instance.Alert("The delay recorder is missing", "PresentMon wasn't found next to Vanta. Download Vanta again from the official release so the tools folder is included.");
             return;
         }
         var exe = await Task.Run(() => FindRunningExe());

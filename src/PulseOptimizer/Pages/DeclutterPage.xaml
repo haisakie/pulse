@@ -34,7 +34,7 @@
                         <StackPanel>
                             <TextBlock x:Name="DriveLabel" Style="{StaticResource Label}" Text="Your C: drive"/>
                             <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                <TextBlock x:Name="FreeableBig" Text="—" FontFamily="{StaticResource DisplayFont}" FontSize="34" FontWeight="Bold" VerticalAlignment="Bottom"/>
+                                <TextBlock x:Name="FreeableBig" Text="—" FontFamily="{StaticResource DisplayFont}" FontSize="34" FontWeight="SemiBold" VerticalAlignment="Bottom"/>
                                 <TextBlock x:Name="FreeableSmall" Text="  scanning…" FontSize="15" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Bottom" Margin="0,0,0,6"/>
                             </StackPanel>
                             <TextBlock x:Name="DriveText" Style="{StaticResource Body}" Margin="0,2,0,0"/>
