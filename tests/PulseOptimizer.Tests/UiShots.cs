@@ -145,7 +145,7 @@ public class UiShots
                     setupField.SetValue(win, null);
                 }
                 var want = Environment.GetEnvironmentVariable("PULSE_UI_PAGES");
-                var pages = (string.IsNullOrWhiteSpace(want) ? "home,monitor,games,valorant,clips,crosshair,roblox,diagnose,tweaks,measure,speed,report,gpu,cleanup,startup,fresh,macros,reaction,mouse,guide,security,safety,settings" : want)
+                var pages = (string.IsNullOrWhiteSpace(want) ? "home,lag,monitor,games,valorant,clips,crosshair,roblox,diagnose,tweaks,measure,speed,report,gpu,cleanup,startup,fresh,macros,reaction,mouse,guide,security,safety,settings" : want)
                     .Split(',', StringSplitOptions.RemoveEmptyEntries);
                 // A few Deadlock games for its page's frame rate card (like the ones on a real PC).
                 var playLog = rep;
@@ -259,6 +259,31 @@ public class UiShots
                     log.Add("ok pad overlay");
                 }
                 catch (Exception ex) { log.Add("FAIL pad overlay: " + ex.Message); }
+                // The keyboard and mouse overlay: every look and layout, with keys, a click and a scroll held.
+                try
+                {
+                    var held = new Pulse.Core.Clips.InputFrame { Keys = new[] { 0x57, 0x10, 0x20 }, Mouse = (int)(Pulse.Core.Clips.MouseButton.Left | Pulse.Core.Clips.MouseButton.WheelUp) };
+                    int n = 0;
+                    foreach (var layout in new[] { "compact", "full", "minimal" })
+                        foreach (var theme in Pulse.Ui.InputOverlayView.Themes.Select(t => t.Id))
+                        {
+                            if (layout != "compact" && theme != "glass") continue;
+                            Pulse.Ui.InputOverlayView.Layout = layout;
+                            var bmp = Pulse.Ui.InputOverlayView.Render(held, "kbm", 2, theme);
+                            var dv = new DrawingVisual();
+                            var bg = new LinearGradientBrush(Color.FromRgb(0x3A, 0x5A, 0x78), Color.FromRgb(0xC9, 0xB4, 0x89), 30);
+                            using (var dc = dv.RenderOpen()) { dc.DrawRectangle(bg, null, new Rect(0, 0, bmp.PixelWidth + 40, bmp.PixelHeight + 40)); dc.DrawImage(bmp, new Rect(20, 20, bmp.PixelWidth, bmp.PixelHeight)); }
+                            var rtb = new RenderTargetBitmap(bmp.PixelWidth + 40, bmp.PixelHeight + 40, 96, 96, PixelFormats.Pbgra32);
+                            rtb.Render(dv);
+                            var enc = new PngBitmapEncoder();
+                            enc.Frames.Add(BitmapFrame.Create(rtb));
+                            using var fs = File.Create(Path.Combine(dir, $"97{(char)('a' + n++)}-kbm-{layout}-{theme}.png"));
+                            enc.Save(fs);
+                        }
+                    Pulse.Ui.InputOverlayView.Layout = "compact";
+                    log.Add("ok kbm overlay");
+                }
+                catch (Exception ex) { log.Add("FAIL kbm overlay: " + ex.Message); }
 
                 // gamepadviewer, opened hidden and moved by Pulse: A and the right bumper held, left stick pushed.
                 foreach (var (url, kind, name) in new[] { ("https://gamepadviewer.com/?p=1&s=0", "xbox", "97a-viewer-s0"), ("https://gamepadviewer.com/?p=1&s=2", "ps", "97b-viewer-s2") })

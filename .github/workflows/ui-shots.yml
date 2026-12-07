@@ -5,7 +5,7 @@ name: UI screenshots
 
 on:
   push:
-    branches: [overhaul, clips-fix, clip-links-free, page-motion, catbox-account, library-refine, mic-mute, ui-stalls, clips-look, keep-clips, r2-links, perf-macros-deadlock, session-report, game-banners, game-boost, roomy-games, fov-43, safe-fov, ban-safe, readd, stretched, fps-config, color-strong, dl-macros, tab-smooth, link-fast, link-instant, player-smooth, aim-tracker, aim-coach, aim-extras, server-ping, live-moments, pad-overlay, pad-real, pad-look, pad-finish, pad-shape, pad-viewer, crash-log, recap-countdown, glass-update, home-glass, home-fill, themes-motion]
+    branches: [overhaul, clips-fix, clip-links-free, page-motion, catbox-account, library-refine, mic-mute, ui-stalls, clips-look, keep-clips, r2-links, perf-macros-deadlock, session-report, game-banners, game-boost, roomy-games, fov-43, safe-fov, ban-safe, readd, stretched, fps-config, color-strong, dl-macros, tab-smooth, link-fast, link-instant, player-smooth, aim-tracker, aim-coach, aim-extras, server-ping, live-moments, pad-overlay, pad-real, pad-look, pad-finish, pad-shape, pad-viewer, crash-log, recap-countdown, glass-update, home-glass, home-fill, themes-motion, input-lag]
   workflow_dispatch:
     inputs:
       pages:
