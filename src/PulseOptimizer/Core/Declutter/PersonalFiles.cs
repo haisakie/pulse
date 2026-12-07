@@ -15,14 +15,16 @@ public class PersonalItem : Observable
     public DateTime Modified { get; init; }
     /// <summary>Never removed here (Vanta's clips, or a kept app's own folder), with why.</summary>
     public string KeptBecause { get; set; } = "";
-    bool _remove;
-    public bool Remove { get => _remove; set => Set(ref _remove, value); }
+    bool _keep;
+    /// <summary>Ticked to keep. Everything not kept is deleted (after the user gives permission).</summary>
+    public bool Keep { get => _keep; set => Set(ref _keep, value); }
+    public bool Goes => !Keep && KeptBecause.Length == 0;
 }
 
 /// <summary>
 /// Clean slate's "Your files": the top level of your Desktop, Documents, Downloads, Pictures, Videos and Music, so a
-/// clean start can include them. Nothing is picked by default; picked items go to the Recycle Bin (never a permanent
-/// delete, and Windows warns first if something is too big for the Recycle Bin). Vanta's clips folder always stays.
+/// clean start can include them. You tick what you keep; after you give permission (a dialog that says it can't be
+/// undone and lists what goes), everything else is deleted for good. Vanta's clips and kept apps' folders always stay.
 /// </summary>
 public static class PersonalFiles
 {
@@ -100,14 +102,13 @@ public static class PersonalFiles
     static extern int SHFileOperation(ref SHFILEOPSTRUCT op);
 
     const uint FO_DELETE = 3;
-    // Undoable (Recycle Bin), no "are you sure" per item, no error pop-ups, but Windows still warns before anything
-    // too big for the Recycle Bin would be deleted for good.
-    const ushort FOF_NOCONFIRMATION = 0x10, FOF_ALLOWUNDO = 0x40, FOF_NOERRORUI = 0x400, FOF_WANTNUKEWARNING = 0x4000;
+    // A permanent delete (the user gave permission for exactly this list): no per-item questions, no error pop-ups.
+    const ushort FOF_SILENT = 0x4, FOF_NOCONFIRMATION = 0x10, FOF_NOERRORUI = 0x400;
 
-    /// <summary>Sends the picked items to the Recycle Bin, one at a time. Returns (moved, bytes, failed names).</summary>
-    public static Task<(int moved, long bytes, List<string> failed)> RecycleAsync(IEnumerable<PersonalItem> items, IProgress<string> progress)
+    /// <summary>Deletes everything not kept, one item at a time. Only call after the user agreed. Returns (deleted, bytes, failed names).</summary>
+    public static Task<(int moved, long bytes, List<string> failed)> DeleteAsync(IEnumerable<PersonalItem> items, IProgress<string> progress)
     {
-        var list = items.Where(i => i.Remove && i.KeptBecause.Length == 0).ToList();
+        var list = items.Where(i => i.Goes).ToList();
         var done = new TaskCompletionSource<(int, long, List<string>)>();
         var th = new Thread(() =>
         {
@@ -115,16 +116,16 @@ public static class PersonalFiles
             for (int n = 0; n < list.Count; n++)
             {
                 var it = list[n];
-                progress?.Report($"Moving {it.Name} to the Recycle Bin ({n + 1} of {list.Count})");
+                progress?.Report($"Deleting {it.Name} ({n + 1} of {list.Count})");
                 try
                 {
-                    var op = new SHFILEOPSTRUCT { wFunc = FO_DELETE, pFrom = it.Path + "\0\0", fFlags = (ushort)(FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_NOERRORUI | FOF_WANTNUKEWARNING) };
+                    var op = new SHFILEOPSTRUCT { wFunc = FO_DELETE, pFrom = it.Path + "\0\0", fFlags = (ushort)(FOF_SILENT | FOF_NOCONFIRMATION | FOF_NOERRORUI) };
                     bool ok = SHFileOperation(ref op) == 0 && op.fAnyOperationsAborted == 0 && !File.Exists(it.Path) && !Directory.Exists(it.Path);
                     if (ok) { moved++; bytes += it.Size; } else failed.Add(it.Name);
                 }
                 catch { failed.Add(it.Name); }
             }
-            if (moved > 0) TweakEngine.AddLog("clean", $"Clean slate: moved {moved} of your files and folders ({Format.Bytes(bytes)}) to the Recycle Bin");
+            if (moved > 0) TweakEngine.AddLog("clean", $"Clean slate: deleted {moved} of your files and folders ({Format.Bytes(bytes)}), with your permission");
             done.SetResult((moved, bytes, failed));
         }) { IsBackground = true };
         th.SetApartmentState(ApartmentState.STA);

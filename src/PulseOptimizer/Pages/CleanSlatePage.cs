@@ -119,10 +119,10 @@ public sealed class CleanSlatePage : UserControl, IPage
         _filesNote.Margin = new Thickness(0, 4, 0, 0);
         _filesNote.TextWrapping = TextWrapping.Wrap;
         _filesNote.Foreground = B("TextFaintBrush");
-        _filesNote.Text = Loc.T("Your Desktop, Documents, Downloads, Pictures, Videos and Music. Tick what goes: it's moved to the Recycle Bin, so you can still get it back. Your Vanta clips always stay.");
+        _filesNote.Text = Loc.T("Your Desktop, Documents, Downloads, Pictures, Videos and Music. Tick what you keep. Everything else is deleted for good, after you give permission. Your Vanta clips and the folders of apps you keep always stay.");
         ftext.Children.Add(_filesNote);
         fhead.Children.Add(ftext);
-        _filesGo = new Button { Style = Res<Style>("PrimaryButton"), Content = Loc.T("Move to Recycle Bin"), Margin = new Thickness(16, 0, 0, 0), VerticalAlignment = VerticalAlignment.Top, IsEnabled = false };
+        _filesGo = new Button { Style = Res<Style>("PrimaryButton"), Content = Loc.T("Delete the rest"), Margin = new Thickness(16, 0, 0, 0), VerticalAlignment = VerticalAlignment.Top, IsEnabled = false };
         _filesGo.Click += FilesGo_Click;
         Grid.SetColumn(_filesGo, 1);
         fhead.Children.Add(_filesGo);
@@ -311,12 +311,12 @@ public sealed class CleanSlatePage : UserControl, IPage
             hg.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             hg.Children.Add(new TextBlock { Style = Res<Style>("Label"), Text = $"{Loc.T(group.Key).ToUpper()} · {items.Count} · {Format.Bytes(items.Sum(i => i.Size))}" });
             var removable = items.Where(i => i.KeptBecause.Length == 0).ToList();
-            var all = new Button { Style = Res<Style>("LinkButton"), Content = Loc.T("Select all") };
+            var all = new Button { Style = Res<Style>("LinkButton"), Content = Loc.T("Keep all") };
             all.Click += (_, _) =>
             {
-                bool to = removable.Any(i => !i.Remove);
-                foreach (var i in removable) i.Remove = to;
-                all.Content = Loc.T(to ? "Select none" : "Select all");
+                bool to = removable.Any(i => !i.Keep);
+                foreach (var i in removable) i.Keep = to;
+                all.Content = Loc.T(to ? "Keep none" : "Keep all");
                 UpdateFiles();
             };
             Grid.SetColumn(all, 1);
@@ -325,7 +325,7 @@ public sealed class CleanSlatePage : UserControl, IPage
             foreach (var it in items.Take(60)) _files.Children.Add(FileRow(it));
             if (items.Count > 60)
                 _files.Children.Add(new TextBlock { Style = Res<Style>("Body"), FontSize = 12, Foreground = B("TextFaintBrush"), Margin = new Thickness(0, 4, 0, 0),
-                    Text = Loc.F("And {0} smaller items (Select all includes them).", items.Count - 60) });
+                    Text = Loc.F("And {0} smaller items, which go unless you press Keep all.", items.Count - 60) });
         }
         if (_personal.Count == 0)
             _files.Children.Add(new TextBlock { Style = Res<Style>("Body"), Text = Loc.T("Your folders are already empty."), Margin = new Thickness(0, 6, 0, 0) });
@@ -339,10 +339,10 @@ public sealed class CleanSlatePage : UserControl, IPage
         g.ColumnDefinitions.Add(new ColumnDefinition());
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         bool locked = it.KeptBecause.Length > 0;
-        var box = new CheckBox { Style = Res<Style>("Tick"), IsChecked = it.Remove, IsEnabled = !locked, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
-        System.Windows.Automation.AutomationProperties.SetName(box, Loc.T("Remove") + " " + it.Name);
-        box.Click += (_, _) => { it.Remove = box.IsChecked == true; UpdateFiles(); };
-        it.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(PersonalItem.Remove)) box.IsChecked = it.Remove; };
+        var box = new CheckBox { Style = Res<Style>("Tick"), IsChecked = locked || it.Keep, IsEnabled = !locked, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
+        System.Windows.Automation.AutomationProperties.SetName(box, Loc.T("Keep") + " " + it.Name);
+        box.Click += (_, _) => { it.Keep = box.IsChecked == true; UpdateFiles(); };
+        it.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(PersonalItem.Keep)) box.IsChecked = it.Keep; };
         var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         text.Children.Add(new TextBlock { Style = Res<Style>("Body"), Text = it.Name, Foreground = B("TextBrush"), TextTrimming = TextTrimming.CharacterEllipsis });
         text.Children.Add(new TextBlock { Style = Res<Style>("Body"), FontSize = 12, Foreground = B("TextFaintBrush"),
@@ -355,28 +355,31 @@ public sealed class CleanSlatePage : UserControl, IPage
 
     void UpdateFiles()
     {
-        var pick = _personal.Where(p => p.Remove && p.KeptBecause.Length == 0).ToList();
+        var pick = _personal.Where(p => p.Goes).ToList();
         _filesGo.IsEnabled = pick.Count > 0;
-        _filesGo.Content = pick.Count > 0 ? Loc.F("Move {0} to Recycle Bin ({1})", pick.Count, Format.Bytes(pick.Sum(p => p.Size))) : Loc.T("Move to Recycle Bin");
+        _filesGo.Content = pick.Count > 0 ? Loc.F("Delete {0} ({1})", pick.Count, Format.Bytes(pick.Sum(p => p.Size))) : Loc.T("Nothing to delete");
     }
 
     async void FilesGo_Click(object sender, RoutedEventArgs e)
     {
-        var pick = _personal.Where(p => p.Remove && p.KeptBecause.Length == 0).ToList();
+        var pick = _personal.Where(p => p.Goes).ToList();
         if (pick.Count == 0) return;
-        var names = string.Join(", ", pick.Take(8).Select(p => p.Name)) + (pick.Count > 8 ? $" {Loc.T("and")} {pick.Count - 8} {Loc.T("more")}" : "");
-        if (!await W.Confirm(Loc.F("Move {0} items to the Recycle Bin?", pick.Count),
-                names + "\n\n" + Loc.F("That's {0}. You can get any of it back from the Recycle Bin until you empty it.", Format.Bytes(pick.Sum(p => p.Size))),
-                Loc.T("Move them")))
+        var byFolder = string.Join("\n", pick.GroupBy(p => p.Folder).Select(g => $"• {Loc.T(g.Key)}: {g.Count()} {Loc.T(g.Count() == 1 ? "item" : "items")} ({Format.Bytes(g.Sum(p => p.Size))})"));
+        var kept = _personal.Count(p => !p.Goes);
+        if (!await W.Confirm(Loc.F("Delete {0} items for good?", pick.Count),
+                byFolder + "\n\n" +
+                Loc.F("That's {0} in all. They won't go to the Recycle Bin and can't be brought back. The {1} items you kept stay.", Format.Bytes(pick.Sum(p => p.Size)), kept) +
+                (pick.Any(p => PersonalFiles.InOneDrive(p.Path)) ? "\n\n" + Loc.T("Some are in OneDrive, so they're deleted from OneDrive on your other devices too.") : ""),
+                Loc.T("Yes, delete them"), Loc.T("Cancel")))
             return;
         _filesGo.IsEnabled = false;
-        W.ShowBusy(Loc.T("Clearing your files"), Loc.T("Moving what you picked to the Recycle Bin."), Loc.T("Starting…"));
+        W.ShowBusy(Loc.T("Deleting your files"), Loc.T("Deleting everything you didn't keep."), Loc.T("Starting…"));
         var progress = new Progress<string>(m => W.SetBusyStatus(m));
         (int moved, long bytes, List<string> failed) r;
-        try { r = await PersonalFiles.RecycleAsync(pick, progress); }
+        try { r = await PersonalFiles.DeleteAsync(pick, progress); }
         finally { W.HideOverlay(); }
-        if (r.failed.Count == 0) W.Toast(Loc.F("Moved {0} items ({1}) to the Recycle Bin.", r.moved, Format.Bytes(r.bytes)));
-        else await W.Alert(Loc.T("Mostly done"), Loc.F("Moved {0} items ({1}) to the Recycle Bin.", r.moved, Format.Bytes(r.bytes)) + "\n\n" +
+        if (r.failed.Count == 0) W.Toast(Loc.F("Deleted {0} items, {1} freed.", r.moved, Format.Bytes(r.bytes)));
+        else await W.Alert(Loc.T("Mostly done"), Loc.F("Deleted {0} items, {1} freed.", r.moved, Format.Bytes(r.bytes)) + "\n\n" +
             Loc.T("These were in use or Windows didn't allow it, so they stayed:") + "\n• " + string.Join("\n• ", r.failed.Take(12)));
         await LoadFiles();
     }
