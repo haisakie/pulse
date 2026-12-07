@@ -40,23 +40,36 @@ public partial class MainWindow : Window
     readonly Dictionary<string, DateTime> _lastSeen = new();
 
     /// <summary>Screens that never run anything in the background, so they can be rebuilt when opened again.</summary>
-    static readonly HashSet<string> LightPages = new() { "home", "guide", "safety", "startup", "reaction", "mouse" };
+    /// <summary>Pages that hold a lot (whole program lists, file lists, charts): let go as soon as you leave them.</summary>
+    static readonly HashSet<string> HeavyPages = new() { "slate", "cleanup", "lag", "diagnose", "tweaks", "monitor", "security", "fresh", "report", "measure", "speed", "gpu", "startup", "guide", "safety", "settings" };
 
-    /// <summary>Lets go of light screens not looked at for 3 minutes (they're rebuilt in a moment when opened again).</summary>
+    /// <summary>
+    /// Lets go of pages you aren't looking at: heavy ones the moment you leave them, the rest after 90 seconds unseen
+    /// (Clips stays, it's kept laid out on purpose). They're rebuilt in a moment when opened again. Freed memory is
+    /// handed back once the window is idle, without trimming the working set (that made the next clicks stutter).
+    /// </summary>
     void DropIdlePages(string showing)
     {
         bool dropped = false;
         foreach (var key in _pages.Keys.ToList())
         {
-            if (key == showing || !LightPages.Contains(key)) continue;
-            if (_lastSeen.TryGetValue(key, out var seen) && DateTime.UtcNow - seen < TimeSpan.FromMinutes(3)) continue;
+            if (key == showing || KeepAlive.Contains(key)) continue;
+            bool heavy = HeavyPages.Contains(key);
+            if (!heavy && _lastSeen.TryGetValue(key, out var seen) && DateTime.UtcNow - seen < TimeSpan.FromSeconds(90)) continue;
+            if (_shown == _pages[key]) continue;
             if (_pages[key] is IReleasable r) try { r.Release(); } catch { }
             _pages.Remove(key);
             dropped = true;
         }
-        // No working-set trim here (there used to be): it pushed all of Pulse out of memory right after a page switch,
-        // and the next seconds of clicking and animating stuttered while Windows paged it all back in.
+        if (dropped) Dispatcher.BeginInvoke(() =>
+        {
+            System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
+            GC.Collect(2, GCCollectionMode.Optimized, blocking: false, compacting: true);
+        }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
     }
+
+    System.Windows.Threading.DispatcherTimer _dropTimer;
+
     TaskCompletionSource<bool> _dialog;
     object _pendingParameter;
     int _toastVersion;
@@ -69,6 +82,9 @@ public partial class MainWindow : Window
         Loaded += (_, _) => LogoPulse(true, intro: true);
         LangLabel.Text = Ui.Loc.Current == "pt-BR" ? "PT" : Ui.Loc.Current.ToUpperInvariant();
         Loaded += OnLoaded;
+        // Pages you haven't looked at for a while are let go even if you stay on one page.
+        _dropTimer = new System.Windows.Threading.DispatcherTimer(TimeSpan.FromSeconds(45), System.Windows.Threading.DispatcherPriority.ApplicationIdle,
+            (_, _) => { if (_currentKey != null && !_lean) DropIdlePages(_currentKey); }, Dispatcher);
         StartUpdateChecks();
         VersionText.Text = Updater.CurrentVersion == "0.0.0" ? "dev" : Updater.CurrentVersion;
         ClipsService.Changed += () => Dispatcher.InvokeAsync(ShowClipsPill);
