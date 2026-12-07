@@ -263,7 +263,7 @@ public class UiShots
                 try
                 {
                     var held = new Pulse.Core.Clips.InputFrame { Keys = new[] { 0x57, 0x10, 0x20 }, Mouse = (int)(Pulse.Core.Clips.MouseButton.Left | Pulse.Core.Clips.MouseButton.WheelUp) };
-                    int n = 0;
+                    int shot = 0;
                     foreach (var layout in new[] { "compact", "full", "minimal" })
                         foreach (var theme in Pulse.Ui.InputOverlayView.Themes.Select(t => t.Id))
                         {
@@ -277,7 +277,7 @@ public class UiShots
                             rtb.Render(dv);
                             var enc = new PngBitmapEncoder();
                             enc.Frames.Add(BitmapFrame.Create(rtb));
-                            using var fs = File.Create(Path.Combine(dir, $"97{(char)('a' + n++)}-kbm-{layout}-{theme}.png"));
+                            using var fs = File.Create(Path.Combine(dir, $"97{(char)('a' + shot++)}-kbm-{layout}-{theme}.png"));
                             enc.Save(fs);
                         }
                     Pulse.Ui.InputOverlayView.Layout = "compact";

@@ -187,7 +187,71 @@ public static class LagCheck
             : new LagFinding { Id = "overlays", State = LagState.Info, Title = $"{running.Count} overlay{(running.Count == 1 ? "" : "s")} running: {string.Join(", ", running)}",
                 Detail = "Overlays draw on every frame of your game. Turn off the ones you don't use in their own settings (Discord's is under Settings › Game overlay)." });
 
+        // Apps gamers keep open: what each costs, with a fix where Vanta can make one.
+        list.AddRange(GamingApps(names));
+        Add("browser-background", "Chrome and Brave close when you close them", "Chrome or Brave keeps running after you close it",
+            "When an extension asks to, the browser stays running in the background while you play, using memory and some CPU.");
+        Add("edge-background", "Edge doesn't run in the background", "Edge runs in the background",
+            "Edge starts with Windows and keeps running after you close it, using memory while you play.");
+
         return list.OrderBy(f => f.State switch { LagState.Fix => 0, LagState.Info => 1, _ => 2 }).ToList();
+    }
+
+    /// <summary>RGB and motherboard suites: heavy background services, and a known cause of driver delays that show up as stutter.</summary>
+    internal static readonly (string Process, string Name)[] RgbSuites =
+    {
+        ("iCUE", "Corsair iCUE"), ("ArmouryCrate.Service", "ASUS Armoury Crate"), ("ArmourySocketServer", "ASUS Armoury Crate"), ("LightingService", "ASUS Aura lighting"),
+        ("RazerCentralService", "Razer Synapse"), ("Razer Synapse Service", "Razer Synapse"), ("MSI.CentralServer", "MSI Center"), ("MSI_Central_Service", "MSI Center"),
+        ("SignalRgb", "SignalRGB"), ("NZXT CAM", "NZXT CAM"), ("CAM", "NZXT CAM"), ("GCC", "Gigabyte Control Center"), ("RGBFusion", "Gigabyte RGB Fusion"),
+        ("OpenRGB", "OpenRGB"), ("SteelSeriesGG", "SteelSeries GG"), ("HyperX NGENUITY", "HyperX NGENUITY"),
+    };
+
+    /// <summary>Launchers that stay open in the background (and update things mid-match).</summary>
+    internal static readonly (string Process, string Name)[] Launchers =
+    {
+        ("EpicGamesLauncher", "Epic Games"), ("EADesktop", "EA app"), ("UbisoftConnect", "Ubisoft Connect"), ("upc", "Ubisoft Connect"),
+        ("Battle.net", "Battle.net"), ("GalaxyClient", "GOG Galaxy"), ("RockstarService", "Rockstar Launcher"),
+    };
+
+    /// <summary>
+    /// The apps gamers keep open, from what's running and installed now. Nothing is closed or uninstalled here: each
+    /// finding says what the app costs and where to turn the costly part off.
+    /// </summary>
+    internal static List<LagFinding> GamingApps(HashSet<string> running)
+    {
+        var list = new List<LagFinding>();
+        string pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+
+        // NVIDIA App: Tom's Hardware measured up to 15% lower FPS from its Game Filters and Photo Mode, even unused.
+        if (File.Exists(Path.Combine(pf, @"NVIDIA Corporation\NVIDIA App\CEF\NVIDIA App.exe")) || running.Contains("NVIDIA App"))
+            list.Add(new LagFinding { Id = "app-nvidia", State = LagState.Info, Title = "NVIDIA App: turn off Game Filters and Photo Mode",
+                Detail = "Tests measured up to 15% lower FPS with this feature on, even if you never use a filter. Open the NVIDIA App → Settings → Features → turn off \"Game filters and photo mode\". Its instant replay costs 1 to 3% more; turn it off if Vanta records your clips." });
+
+        // RGB and motherboard suites.
+        var rgb = RgbSuites.Where(r => running.Contains(r.Process)).Select(r => r.Name).Distinct().ToList();
+        if (rgb.Count > 0)
+            list.Add(new LagFinding { Id = "app-rgb", State = LagState.Info, FixText = "Startup apps", Action = "page:startup",
+                Title = $"Running in the background: {string.Join(", ", rgb)}",
+                Detail = "Lighting and motherboard suites run several services all the time, and are a known cause of driver delays that show up as stutter. Save your lighting to the device's own memory (most can), then stop the suite starting with Windows, or remove it in Clean slate." });
+
+        // Launchers left open.
+        var launchers = Launchers.Where(l => running.Contains(l.Process)).Select(l => l.Name).Distinct().ToList();
+        if (launchers.Count > 0)
+            list.Add(new LagFinding { Id = "app-launchers", State = LagState.Info, FixText = "Startup apps", Action = "page:startup",
+                Title = $"Game launchers open: {string.Join(", ", launchers)}",
+                Detail = "Each stays in memory and can download updates while you play. Close the ones you aren't using, and stop them starting with Windows; they still open when you start one of their games." });
+
+        // Discord: overlay and its own GPU drawing.
+        if (running.Contains("Discord"))
+            list.Add(new LagFinding { Id = "app-discord", State = LagState.Info, Title = "Discord: turn off what you don't use",
+                Detail = "In Discord → Settings: Game Overlay off if you don't use it (it draws on every frame), and under Advanced, Hardware Acceleration off if your game stutters while Discord is open (Discord then draws itself on the processor instead of your graphics card)." });
+
+        // Wallpaper Engine.
+        if (running.Contains("wallpaper32") || running.Contains("wallpaper64"))
+            list.Add(new LagFinding { Id = "app-wallpaper", State = LagState.Info, Title = "Wallpaper Engine is running",
+                Detail = "Animated wallpapers keep using your graphics card. In Wallpaper Engine → Settings → Performance, set \"Other application fullscreen\" and \"Other application focused\" to Pause (or Stop to free its memory too)." });
+
+        return list;
     }
 
     /// <summary>Programs using the most processor right now (over about a second), so the user can see what fights the game.</summary>

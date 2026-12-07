@@ -777,6 +777,24 @@ public static class TweakCatalog
         },
         new Tweak
         {
+            Id = "browser-background", Category = TweakCategory.Performance, Risk = Risk.Safe,
+            Evidence = Evidence.Documented, Proof = ProofMetric.BackgroundCpu,
+            SourceName = "Chrome Enterprise policy: BackgroundModeEnabled", SourceUrl = "https://chromeenterprise.google/policies/#BackgroundModeEnabled",
+            Title = "Stop Chrome and Brave running after you close them",
+            Summary = "Closing the browser really closes it, instead of leaving it running in the background while you play.",
+            Explain = "Chrome and Brave keep running after the last window closes when an extension or app asks to, using memory and some CPU. This sets the browser's own documented policy (BackgroundModeEnabled) to off. Brave uses the same Chromium policies.",
+            Changes = @"HKLM\SOFTWARE\Policies\Google\Chrome and HKLM\SOFTWARE\Policies\BraveSoftware\Brave → BackgroundModeEnabled = 0",
+            Gain = "Memory and a little CPU back while you play, on PCs where the browser lingers in the background.",
+            Tradeoff = "Extensions that work with the browser closed (some chat or download helpers) stop until you open it. The browser's settings say 'managed by your organization' for this switch; that just means a policy is set.",
+            Gate = () => Browsers() is { Count: > 0 } b ? Yes(string.Join(" and ", b) + " installed.") : No("Neither Chrome nor Brave is installed."),
+            Actions =
+            {
+                LM(@"SOFTWARE\Policies\Google\Chrome", "BackgroundModeEnabled", 0),
+                LM(@"SOFTWARE\Policies\BraveSoftware\Brave", "BackgroundModeEnabled", 0),
+            }
+        },
+        new Tweak
+        {
             Id = "edge-background", Category = TweakCategory.Performance, Risk = Risk.Safe,
             Evidence = Evidence.Documented, Proof = ProofMetric.BackgroundCpu,
             SourceName = "Microsoft Learn: Edge policy StartupBoostEnabled", SourceUrl = SrcEdgeBoost,
@@ -869,6 +887,15 @@ public static class TweakCatalog
     const string SrcCoreParking = "https://learn.microsoft.com/en-us/windows-hardware/customize/power-settings/options-for-perf-state-engine-cpminparkedcores";
     const string SrcPowerThrottling = "https://learn.microsoft.com/en-us/windows/win32/procthread/quality-of-service";
     const string SrcGamingVbs = "https://support.microsoft.com/en-us/windows/options-to-optimize-gaming-performance-in-windows-11-a255f612-2949-4373-a566-ff6f3f474613";
+
+    static List<string> Browsers()
+    {
+        var found = new List<string>();
+        string[] roots = { Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData) };
+        if (roots.Any(r => File.Exists(Path.Combine(r, @"Google\Chrome\Application\chrome.exe")))) found.Add("Chrome");
+        if (roots.Any(r => File.Exists(Path.Combine(r, @"BraveSoftware\Brave-Browser\Application\brave.exe")))) found.Add("Brave");
+        return found;
+    }
 
     static GateResult MemoryIntegrityGate()
     {
