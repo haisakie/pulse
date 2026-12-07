@@ -66,8 +66,8 @@ public static class MatchService
             if (!summary && !lobby) return;
             _ = Task.Delay(6000).ContinueWith(_ => LobbyOverlay.AfterMatch(vm, summary, lobby));
         };
-        // Agent select: your best agents for the map (a popup, and the companion window if it's open).
-        ValorantMatches.Pregame += () => { if (Coach.AgentTips || ValorantCompanion.IsOpen) ValorantCompanion.AgentSelect(); };
+        // Agent select: your best agents for the map, in the companion window if it's open.
+        ValorantMatches.Pregame += () => { if (ValorantCompanion.IsOpen) ValorantCompanion.AgentSelect(); };
         ValorantMatches.MatchSaved += vm => ValorantCompanion.MatchEnded(vm);
         _watch = new System.Threading.Timer(_ => Watch(), null, 3000, 5000);
         StoreWatch.Init();
@@ -93,7 +93,7 @@ public static class MatchService
     /// a match, and match highlights.
     /// </summary>
     static bool ValorantWatch => S is { Enabled: true } || S is { AfterMatchLobby: true } || S is { PostMatchSummary: true } || S is { ValorantHighlights: true } || Pulse.Core.Games.Valorant.TrueStretched.On
-        || Coach.AgentTips || Coach.Companion;
+        || Coach.Companion;
 
     static Pulse.Core.Games.Valorant.CoachState Coach => TweakEngine.State.Coach ??= new Pulse.Core.Games.Valorant.CoachState();
     static bool _valorantSeen;

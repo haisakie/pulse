@@ -64,8 +64,6 @@ public partial class ValorantPage
     {
         var sp = new StackPanel();
         sp.Children.Add(Heading("While you play"));
-        sp.Children.Add(Switch("Your best agents in agent select",
-            "A popup with the agents you win most with on that map, from your own matches.", CS.AgentTips, v => CS.AgentTips = v));
         sp.Children.Add(Switch("Open the companion window when VALORANT starts",
             "A window for your second screen: your picks in agent select, your usual game on that map during the match, and the match round by round after. It never draws over the game.", CS.Companion, v => CS.Companion = v));
         var open = Btn("Open the companion window");
@@ -299,12 +297,6 @@ public partial class ValorantPage
             }
             sp.Children.Add(line);
         }
-        var replay = Btn("Replay the rounds on the map");
-        replay.Tag = "keep";
-        replay.HorizontalAlignment = HorizontalAlignment.Left;
-        replay.Margin = new Thickness(0, 10, 0, 0);
-        replay.Click += (_, e) => { e.Handled = true; _mapMode = "rounds"; ShowTab("maps", true); };
-        sp.Children.Add(replay);
         return sp;
     }
 }

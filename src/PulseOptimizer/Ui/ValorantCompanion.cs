@@ -92,7 +92,6 @@ public static class ValorantCompanion
         Application.Current?.Dispatcher.BeginInvoke(() =>
         {
             if (_w != null) Render();
-            if (CS.AgentTips) Tip(info);
         });
     }
 
@@ -100,17 +99,6 @@ public static class ValorantCompanion
     public static void MatchEnded(VMatch m)
     {
         Application.Current?.Dispatcher.BeginInvoke(() => { _last = m; _pregame = null; if (_w != null) Render(); });
-    }
-
-    /// <summary>The popup in agent select: your best agent for the map in one line.</summary>
-    static void Tip(ValorantPregame.Info info)
-    {
-        if (string.IsNullOrEmpty(info.Map)) return;
-        var picks = AgentPicks.For(AgentPicks.Mine(), info.Map, take: 2);
-        if (picks.Count == 0) return;
-        var best = picks[0];
-        string detail = best.LineFor(info.Map) + (picks.Count > 1 ? "\n" + Loc.F("Then {0}: {1}", picks[1].Agent, picks[1].LineFor(info.Map)) : "");
-        ClipToast.Show(Loc.F("{0}: your best is {1}", info.Map, best.Agent), detail, ClipToast.Kind.Ok);
     }
 
     static string _shownState;

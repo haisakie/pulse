@@ -24,7 +24,7 @@ public partial class ValorantPage : UserControl, IPage
     public ValorantPage()
     {
         InitializeComponent();
-        foreach (var (key, title) in new[] { ("stats", "Stats"), ("coach", "Coach"), ("maps", "Maps"), ("lineups", "Lineups"), ("stretched", "Stretched res"), ("store", "Store") })
+        foreach (var (key, title) in new[] { ("stats", "Stats"), ("lineups", "Lineups"), ("stretched", "Stretched res"), ("store", "Store") })
             Tabs.Children.Add(TabButton(key, title));
         Unloaded += (_, _) => StopRoundPlay();
     }
