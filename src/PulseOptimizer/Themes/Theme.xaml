@@ -568,23 +568,24 @@
 
     <!-- The glass sidebar's sections: icon and name; the open one sits on a raised, lit pill. -->
     <Style x:Key="SideTab" TargetType="RadioButton">
-        <Setter Property="Height" Value="42"/>
+        <Setter Property="Height" Value="36"/>
         <Setter Property="Margin" Value="0,2"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="Foreground" Value="{StaticResource TextDimBrush}"/>
         <Setter Property="FontSize" Value="14"/>
-        <Setter Property="FontWeight" Value="Medium"/>
+        <Setter Property="FontWeight" Value="Normal"/>
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
                     <Grid>
                         <Border x:Name="Hover" CornerRadius="4" Background="#12FFFFFF" Opacity="0"/>
-                        <Border x:Name="Sel" CornerRadius="4" Background="#1CFFFFFF" BorderBrush="{StaticResource EdgeBrush}" BorderThickness="1" Opacity="0"/>
+                        <Border x:Name="Sel" CornerRadius="4" Background="{StaticResource AccentSoftBrush}" Opacity="0"/>
+                        <Border x:Name="Bar" Width="3" Height="16" CornerRadius="1.5" HorizontalAlignment="Left" Margin="0,0,0,0" Background="{StaticResource AccentBrush}" Opacity="0"/>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,10,0">
-                            <Grid Width="28" Height="28">
-                                <Border x:Name="Tile" CornerRadius="8" Background="{StaticResource AccentGradient}" Opacity="0"/>
+                            <Grid Width="20" Height="20">
+                                <Border x:Name="Tile" Opacity="0"/>
                                 <Viewbox Width="17" Height="17">
                                     <Canvas Width="24" Height="24">
                                         <Path x:Name="IcoPath" Data="{Binding Path=(ui:Icon.Path), RelativeSource={RelativeSource TemplatedParent}}"
@@ -602,10 +603,8 @@
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
-                            <Setter Property="FontWeight" Value="SemiBold"/>
                             <Setter TargetName="Sel" Property="Opacity" Value="1"/>
-                            <Setter TargetName="Tile" Property="Opacity" Value="1"/>
-                            <Setter TargetName="IcoPath" Property="Stroke" Value="#FFFFFF"/>
+                            <Setter TargetName="Bar" Property="Opacity" Value="1"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
