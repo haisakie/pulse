@@ -194,6 +194,8 @@
             </ScrollViewer>
         </Grid>
 
+        <Canvas x:Name="FxSub" Grid.Row="1" Grid.Column="1" IsHitTestVisible="False" ClipToBounds="True"/>
+
         <!-- ═════════ Page host ═════════ -->
         <Grid Grid.Row="2" Grid.Column="1" ClipToBounds="True">
             <!-- Pages sit in a centered column, so lines stay readable on wide and maximized windows -->
@@ -203,6 +205,8 @@
                 <Grid.RenderTransform><TranslateTransform x:Name="PageHostT"/></Grid.RenderTransform>
                 <ContentControl x:Name="PageHost" Focusable="False"/>
             </Grid>
+            <!-- The page you're leaving, as a picture, slides away here while the new one comes in -->
+            <Canvas x:Name="FxPage" IsHitTestVisible="False"/>
         </Grid>
 
         <!-- ═════════ Toast ═════════ -->

@@ -81,6 +81,10 @@ public partial class MainWindow
     void ShowSection(Section sec)
     {
         if (sec == null || sec == _shownSection) return;
+        int dir = _shownSection == null ? 0 : Math.Sign(_sections.IndexOf(sec) - _sections.IndexOf(_shownSection));
+        // The old row of links slides away as a picture while the new one comes in from the same side as the page.
+        var leaving = _shownSection is { Pages.Count: > 1 } ? Motion.Snapshot(SubNavRow, FxSub) : null;
+        Motion.Leave(leaving, -dir * 18, 0);
         _shownSection = sec;
         foreach (var t in _sectionTab.Values) { _suppressNav = true; t.IsChecked = false; _suppressNav = false; }
         if (_sectionTab.TryGetValue(sec, out var tab)) { _suppressNav = true; tab.IsChecked = true; _suppressNav = false; Slide(TabLine, TabLineT, tab, SectionTabs); }
@@ -93,6 +97,7 @@ public partial class MainWindow
         bool rows = sec.Pages.Count > 1;
         // The row keeps its height either way (Home and Clips just show it empty), so switching sections never
         // shifts the page up or down mid-transition.
+        SubLine.BeginAnimation(OpacityProperty, rows ? Motion.FromTo(0, 1, 220, Motion.Out, 80) : null);
         SubLine.Opacity = rows ? 1 : 0;
         if (!rows) return;
         int i = 0;
@@ -104,10 +109,12 @@ public partial class MainWindow
             _subTab[key] = sub;
             SubTabs.Children.Add(sub);
             // The row comes in quickly, left to right (opacity and a few pixels only: cheap for the graphics card).
-            var shift = new TranslateTransform(0, 4);
+            var shift = new TranslateTransform(dir == 0 ? 0 : dir * 18, dir == 0 ? 4 : 0);
             sub.RenderTransform = shift;
-            sub.BeginAnimation(OpacityProperty, Motion.FromTo(0, 1, 200, Motion.Out, i * 12));
-            shift.BeginAnimation(TranslateTransform.YProperty, Motion.To(0, 300, Motion.Glide, i * 12));
+            sub.Opacity = 0;
+            sub.BeginAnimation(OpacityProperty, Motion.FromTo(0, 1, 220, Motion.Out, 60 + i * 10));
+            var ease = new System.Windows.Media.Animation.QuinticEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
+            shift.BeginAnimation(dir == 0 ? TranslateTransform.YProperty : TranslateTransform.XProperty, Motion.To(0, 420, ease, i * 10));
             i++;
         }
     }

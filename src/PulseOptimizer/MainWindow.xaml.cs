@@ -255,6 +255,8 @@ public partial class MainWindow : Window
         // is nearly done, so loading never steals frames from the animation.
         var old = _shown;
         int dir = Math.Sign(NavIndex(key) - NavIndex(_currentKey));
+        // A picture of the page you're leaving, taken before anything changes, so it can slide out as the new one slides in.
+        var leaving = old != null && old != page ? Ui.Motion.Snapshot(Stage, FxPage) : null;
         if (_currentKey != null && _currentKey != key && !_goingBack) { _history.Push(_currentKey); if (_history.Count > 30) _history.TrimExcess(); }
         _goingBack = false;
         _currentKey = key;
@@ -287,7 +289,7 @@ public partial class MainWindow : Window
         _pendingParameter = null;
         if (page is IPage ip)
             Dispatcher.BeginInvoke(() => { if (_shown == page) try { ip.OnShown(p); } catch { } }, System.Windows.Threading.DispatcherPriority.Loaded);
-        if (old != page) Ui.Motion.EnterPage(Stage, PageHostT, dir);
+        if (old != page) Ui.Motion.EnterPage(Stage, PageHostT, dir, leaving);
     }
 
     string _currentKey;
