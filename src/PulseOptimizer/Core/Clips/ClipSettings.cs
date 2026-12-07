@@ -206,5 +206,18 @@ public class ClipSettings
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "Pulse Clips"); // kept: existing clips live here
 
     public string ClipsFolder => string.IsNullOrWhiteSpace(Folder) ? DefaultFolder : Folder;
+
+    /// <summary>
+    /// New clips wait in Vanta (a hidden folder in AppData) until you press Save, which puts them in your clips folder,
+    /// in a folder for the game. True keeps the old way: every clip goes straight to your clips folder.
+    /// </summary>
+    public bool SaveAutomatically { get; set; }
+
+    /// <summary>Where clips wait until you save them.</summary>
+    public static string UnsavedFolder =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Vanta", "Clips");
+
+    /// <summary>Where new recordings are written: the waiting folder, or your clips folder with Save automatically on.</summary>
+    public string RecordFolder => SaveAutomatically ? ClipsFolder : UnsavedFolder;
     public string ScreenshotsFolder => Path.Combine(ClipsFolder, "Screenshots");
 }

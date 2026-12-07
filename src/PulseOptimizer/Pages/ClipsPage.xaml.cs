@@ -82,6 +82,11 @@ public class ClipVm : Observable
         ? t.ToString(@"h\:mm\:ss", CultureInfo.InvariantCulture) : t.ToString(@"m\:ss", CultureInfo.InvariantCulture);
     public bool HasDuration => Clip.Seconds > 0;
     public string FavGlyph => Clip.Favorite ? "\uE735" : "\uE734";
+    /// <summary>Still only in Vanta: the card shows "Not saved" and a Save button.</summary>
+    public Visibility UnsavedVisibility => Clip.Saved ? Visibility.Collapsed : Visibility.Visible;
+    string _saveLabel;
+    /// <summary>"Save", or how far saving has got.</summary>
+    public string SaveLabel { get => _saveLabel ?? Loc.T("Save"); set { _saveLabel = value; Raise(); } }
     public Brush FavBrush => Clip.Favorite ? new SolidColorBrush(Color.FromRgb(0xFB, 0xBF, 0x24)) : null;
     /// <summary>The bottom bar's star: gold when a favorite, else dim.</summary>
     public Brush FavBrushOrDim => Clip.Favorite ? new SolidColorBrush(Color.FromRgb(0xFB, 0xBF, 0x24)) : (Brush)Application.Current.TryFindResource("TextDimBrush") ?? Brushes.Gray;
@@ -157,7 +162,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         CloseViewer();
         try { ClosePlayer(); } catch { }
         _usage.Stop(); _reload.Stop(); _fsIdle.Stop();
-        _watcher?.Dispose(); _watcher = null;
+        _watcher?.Dispose(); _watcher = null; _waitingWatcher?.Dispose(); _waitingWatcher = null;
         _allClips = new();
         ClipGrid.ItemsSource = null;
         _shown = new(); _cards = null; _visible = PageSize;
@@ -197,25 +202,32 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
     }
 
     // Clips saved while the page is open, by a second copy, or moved into the folder by hand show up on their own.
-    FileSystemWatcher _watcher;
+    FileSystemWatcher _watcher, _waitingWatcher;
     readonly System.Windows.Threading.DispatcherTimer _reload = new() { Interval = TimeSpan.FromMilliseconds(700) };
 
+    /// <summary>Your clips folder (and its game folders), and where new clips wait until you save them.</summary>
     void WatchFolder()
     {
-        var folder = S.ClipsFolder;
-        if (_watcher?.Path == folder) return;
-        _watcher?.Dispose();
-        _watcher = null;
-        if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder)) return;
+        _watcher = Watch(_watcher, S.ClipsFolder, sub: true);
+        _waitingWatcher = Watch(_waitingWatcher, ClipSettings.UnsavedFolder, sub: false);
+    }
+
+    FileSystemWatcher Watch(FileSystemWatcher had, string folder, bool sub)
+    {
+        if (had?.Path == folder) return had;
+        had?.Dispose();
+        if (string.IsNullOrEmpty(folder)) return null;
         try
         {
-            _watcher = new FileSystemWatcher(folder, "*.mp4") { NotifyFilter = NotifyFilters.FileName, EnableRaisingEvents = true };
+            Directory.CreateDirectory(folder);
+            var w = new FileSystemWatcher(folder, "*.mp4") { NotifyFilter = NotifyFilters.FileName, IncludeSubdirectories = sub, EnableRaisingEvents = true };
             FileSystemEventHandler h = (_, _) => Dispatcher.InvokeAsync(() => { _reload.Stop(); _reload.Start(); });
-            _watcher.Created += h;
-            _watcher.Deleted += h;
-            _watcher.Renamed += (s, e) => h(s, e);
+            w.Created += h;
+            w.Deleted += h;
+            w.Renamed += (s, e) => h(s, e);
+            return w;
         }
-        catch { _watcher = null; }
+        catch { return null; }
     }
 
     async Task LoadEncoders()
@@ -501,6 +513,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         _ = Account.Refresh();
         RecapSwitch.IsChecked = S.MatchRecaps;
         OpenAfterSwitch.IsChecked = S.OpenClipsAfterClip;
+        SaveAutoSwitch.IsChecked = S.SaveAutomatically;
         FolderText.Text = S.ClipsFolder;
         HotkeyBtn.Content = ClipsService.HotkeyText(S.HotkeyModifiers, S.HotkeyKey);
         QuickBtn.Content = ClipsService.HotkeyText(S.QuickModifiers, S.QuickKey);
@@ -573,6 +586,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         if (!S.ValorantHighlights) ClipsService.DropMatchTape();
         S.MatchRecaps = RecapSwitch.IsChecked == true;
         S.OpenClipsAfterClip = OpenAfterSwitch.IsChecked == true;
+        if (S.SaveAutomatically != (SaveAutoSwitch.IsChecked == true)) { S.SaveAutomatically = SaveAutoSwitch.IsChecked == true; BuildNav(); }
         S.QuickClip = QuickSwitch.IsChecked == true;
         S.Screenshot = ShotSwitch.IsChecked == true;
         S.SessionHotkey = SessionSwitch.IsChecked == true;
@@ -966,6 +980,8 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         IEnumerable<ClipVm> list = _allClips;
         if (_view == "fav") list = list.Where(v => v.Clip.Favorite);
         else if (_view == "auto") list = list.Where(v => v.Clip.Auto);
+        else if (_view == "unsaved") list = list.Where(v => !v.Clip.Saved);
+        else if (_view == "saved") list = list.Where(v => v.Clip.Saved);
         else if (_view.StartsWith("game:", StringComparison.Ordinal)) list = list.Where(v => v.Clip.Game == _view[5..]);
         else if (_view == "matches" && _matchFilter == null) list = list.Where(v => Core.Games.MatchStore.All.Any(m => v.Clip.Created >= m.Start.AddMinutes(-1) && v.Clip.Created <= m.End.AddMinutes(2)));
         if (q.Length > 0) list = list.Where(v => v.Clip.Name.Contains(q, StringComparison.CurrentCultureIgnoreCase) || (v.Clip.Title ?? "").Contains(q, StringComparison.CurrentCultureIgnoreCase));
@@ -1049,6 +1065,9 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         if ((sender as FrameworkElement)?.Tag is not ClipVm vm) return;
         if (SelectToggle.IsChecked == true) { vm.Selected = !vm.Selected; UpdateSelection(); return; }
         _open = vm;
+        // Not saved yet: "Save". Saved: "Show in folder".
+        SaveBtnText.Text = Loc.T(vm.Clip.Saved ? "Show in folder" : "Save");
+        SaveBtnIcon.Text = vm.Clip.Saved ? "\uE838" : "\uE74E";
         Timeline.Markers = ClipLibrary.LoadMarks(vm.Clip.Path);
         Timeline.Moments = new();
         MomentsLegend.Visibility = Visibility.Collapsed;
@@ -2617,6 +2636,112 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{_open.Clip.Path}\"") { UseShellExecute = true });
     }
 
+    // ───────── Saving: new clips wait in Vanta until you press Save ─────────
+
+    bool _savingClip;
+
+    /// <summary>
+    /// Saves a clip into your clips folder, in its game's folder, as a full-quality file that plays at the right shape
+    /// everywhere (a stretched clip becomes a real 16:9 picture). Returns the saved path.
+    /// </summary>
+    async Task<string> SaveClipAsync(ClipFile clip, Action<double> progress)
+    {
+        if (_open?.Clip.Path == clip.Path) { ClosePlayer(); await Task.Delay(150); } // the player lets go of the file
+        var enc = Encoders.Pick(_encoders ?? new(), "h264") ?? BestEncoder();
+        var dest = await ClipLibrary.SaveToFolder(clip.Path, S, enc, progress);
+        TweakEngine.Save();
+        TweakEngine.AddLog("clips", $"Saved {Path.GetFileName(dest)} to {Path.GetDirectoryName(dest)}");
+        return dest;
+    }
+
+    /// <summary>A card's Save: the clip goes to your clips folder, in its game's folder.</summary>
+    async void CardSave_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is not ClipVm vm || vm.Clip.Saved || _savingClip) return;
+        _savingClip = true;
+        vm.SaveLabel = Loc.T("Saving…");
+        try
+        {
+            var dest = await SaveClipAsync(vm.Clip, p => Dispatcher.BeginInvoke(() => vm.SaveLabel = Loc.F("Saving {0}", p.ToString("0%", CultureInfo.CurrentCulture))));
+            MainWindow.Instance.Toast(Loc.F("Saved to {0}", Path.GetDirectoryName(dest)), ToastKind.Success);
+        }
+        catch (Exception ex) { vm.SaveLabel = null; MainWindow.Instance.Toast(ex.Message, ToastKind.Warning); }
+        finally { _savingClip = false; }
+        LoadLibrary();
+    }
+
+    /// <summary>The editor's Save (or, once saved, Show in folder).</summary>
+    async void Save_Click(object sender, RoutedEventArgs e)
+    {
+        if (_open == null || _savingClip) return;
+        var clip = _open.Clip;
+        if (clip.Saved) { Reveal(clip.Path); return; }
+        _savingClip = true;
+        var steps = new List<ProgressStep> { new("Saving the clip") };
+        MainWindow.Instance.ShowSteps("Saving", "", steps, "");
+        steps[0].Start();
+        try
+        {
+            var dest = await SaveClipAsync(clip, p => Dispatcher.BeginInvoke(() => { steps[0].Fraction = p; steps[0].Detail = $"{p:0%}"; }));
+            steps[0].Finish(Format.Bytes(new FileInfo(dest).Length));
+            await MainWindow.Instance.FinishSteps("Clip saved", Loc.F("It's in {0}.", Path.GetDirectoryName(dest)));
+            _openWhenLoaded = dest;
+        }
+        catch (Exception ex)
+        {
+            steps[0].Skip(Loc.T("Didn't finish"));
+            await MainWindow.Instance.FinishSteps("Saving didn't work", ex.Message, ok: false);
+        }
+        finally { _savingClip = false; }
+        LoadLibrary();
+    }
+
+    /// <summary>
+    /// Copy file: the full-quality clip on your clipboard, ready to paste into Discord or any chat (Ctrl+V). A clip
+    /// that isn't saved yet is saved first, so the file plays at the right shape everywhere.
+    /// </summary>
+    async void CopyFile_Click(object sender, RoutedEventArgs e)
+    {
+        if (_open == null || _savingClip) return;
+        var clip = _open.Clip;
+        string path = clip.Path;
+        if (!clip.Saved)
+        {
+            _savingClip = true;
+            var steps = new List<ProgressStep> { new("Saving the clip") };
+            MainWindow.Instance.ShowSteps("Copying the file", "", steps, "");
+            steps[0].Start();
+            try
+            {
+                path = await SaveClipAsync(clip, p => Dispatcher.BeginInvoke(() => { steps[0].Fraction = p; steps[0].Detail = $"{p:0%}"; }));
+                steps[0].Finish(Format.Bytes(new FileInfo(path).Length));
+                MainWindow.Instance.CloseSteps();
+                _openWhenLoaded = path;
+            }
+            catch (Exception ex)
+            {
+                steps[0].Skip(Loc.T("Didn't finish"));
+                await MainWindow.Instance.FinishSteps("Saving didn't work", ex.Message, ok: false);
+                return;
+            }
+            finally { _savingClip = false; LoadLibrary(); }
+        }
+        try
+        {
+            Clipboard.SetFileDropList(new System.Collections.Specialized.StringCollection { path });
+            long size = new FileInfo(path).Length;
+            MainWindow.Instance.Toast(size <= ClipLibrary.DiscordLimitBytes
+                ? Loc.T("File copied. Paste it in Discord or any chat with Ctrl+V.")
+                : Loc.F("File copied ({0}). Discord takes files this big with Nitro; without it, use Share link.", Format.Bytes(size)), ToastKind.Success);
+        }
+        catch (Exception ex) { MainWindow.Instance.Toast(ex.Message, ToastKind.Warning); }
+    }
+
+    static void Reveal(string path)
+    {
+        try { Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true }); } catch { }
+    }
+
     async void Delete_Click(object sender, RoutedEventArgs e)
     {
         if (_open == null) return;
@@ -2650,6 +2775,12 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         Section("Library", first: true);
         NavItem("all", "", "All clips", _allClips.Count);
         NavItem("fav", "", "Favorites", _allClips.Count(v => v.Clip.Favorite));
+        // New clips wait in Vanta until you press Save; saved ones are in your clips folder, by game.
+        if (!S.SaveAutomatically || _allClips.Any(v => !v.Clip.Saved))
+        {
+            NavItem("unsaved", "\uE823", "Not saved", _allClips.Count(v => !v.Clip.Saved));
+            NavItem("saved", "\uE74E", "Saved", _allClips.Count(v => v.Clip.Saved));
+        }
         if (_allClips.Any(v => v.Clip.Auto) || S.AutoClip) NavItem("auto", "", "Auto clips", _allClips.Count(v => v.Clip.Auto));
         int matches = Core.Games.MatchStore.All.Count();
         if (matches > 0 || S.MatchRecaps) NavItem("matches", "", "Match recaps", matches);

@@ -517,6 +517,10 @@ public class ClipsTests
             var old = Make("old.mp4", 2);
             var recent = Make("recent.mp4", 1);
             s.Favorites.Add("old fav.mp4");
+            // Clips you saved (in your clips folder) are never removed for space: only ones still waiting in Vanta are.
+            Assert.Equal(0, ClipLibrary.EnforceLimit(s));
+            // With "save every clip right away" on, every clip lives in the folder and counts, as before.
+            s.SaveAutomatically = true;
             Assert.Equal(1, ClipLibrary.EnforceLimit(s));
             Assert.True(File.Exists(oldFav));
             Assert.False(File.Exists(old));

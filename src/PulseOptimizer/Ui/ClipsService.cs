@@ -472,11 +472,11 @@ public static class ClipsService
         CleanOldTapes();
         try
         {
-            var drive = new DriveInfo(Path.GetPathRoot(Path.GetFullPath(S.ClipsFolder))!);
+            var drive = new DriveInfo(Path.GetPathRoot(Path.GetFullPath(S.RecordFolder))!);
             if (drive.AvailableFreeSpace < TapeBudgetBytes) return "Not enough free space on the clips drive";
         }
         catch { }
-        try { _rec.StartTape(S.ClipsFolder); TweakEngine.AddLog("clips", "Keeping this VALORANT match for highlights"); return null; }
+        try { _rec.StartTape(S.RecordFolder); TweakEngine.AddLog("clips", "Keeping this VALORANT match for highlights"); return null; }
         catch (Exception ex) { return ex.Message; }
     }
 
@@ -506,7 +506,7 @@ public static class ClipsService
                 try
                 {
                     var name = (vm.Map is { Length: > 0 } map ? "VALORANT " + map : "VALORANT");
-                    var path = rec != null && rec.Running ? await rec.CutTape(file, from, len, S.ClipsFolder, name) : await CutPlain(file, from, len, name);
+                    var path = rec != null && rec.Running ? await rec.CutTape(file, from, len, S.RecordFolder, name) : await CutPlain(file, from, len, name);
                     S.Titles[Path.GetFileNameWithoutExtension(path)] = p.Title;   // "Ace", "4K", "1v3 clutch"
                     ClipLibrary.SaveEnd(path, p.To);
                     made++;
@@ -546,12 +546,12 @@ public static class ClipsService
     }
 
     /// <summary>Match files left behind by a crash or a power cut.</summary>
-    static void CleanOldTapes() => ReplayRecorder.DeleteOldTapes(S.ClipsFolder, _pendingTape?.Path);
+    static void CleanOldTapes() => ReplayRecorder.DeleteOldTapes(S.RecordFolder, _pendingTape?.Path);
 
     /// <summary>Cutting after the recorder stopped (VALORANT was closed before the match data arrived).</summary>
     static async Task<string> CutPlain(string tape, double from, double seconds, string name)
     {
-        var mp4 = ReplayRecorder.UniquePath(S.ClipsFolder, name);
+        var mp4 = ReplayRecorder.UniquePath(S.RecordFolder, name);
         string ss = from.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture), len = seconds.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
         var (code, err) = await Ffmpeg.Run($"-hide_banner -loglevel error -y -ss {ss} -i \"{tape}\" -map 0 -c copy -t {len} -movflags +faststart \"{mp4}\"", default, 300_000);
         if (code != 0 || !File.Exists(mp4)) throw new InvalidOperationException(err.Trim());
@@ -592,7 +592,7 @@ public static class ClipsService
         if (title == null) Feedback.Pressed(S, seconds); // the sound and "Clipping…" popup come the moment the key is pressed (auto clips show when saved)
         try
         {
-            var path = await _rec.Save(S.ClipsFolder, _game ?? "Desktop", seconds);
+            var path = await _rec.Save(S.RecordFolder, _game ?? "Desktop", seconds);
             SaveInputs(path);
             ClipLibrary.SaveEnd(path, _rec?.LastEnd ?? pressedAt); // when its last frame was really captured
             if (title != null)
@@ -644,7 +644,7 @@ public static class ClipsService
         {
             try
             {
-                _rec.StartSession(S.ClipsFolder, _game ?? "Desktop");
+                _rec.StartSession(S.RecordFolder, _game ?? "Desktop");
                 SyncInput();
                 ClipToast.Show(Loc.T("Recording started"), Loc.F("Press {0} again to stop.", HotkeyText(S.SessionModifiers, S.SessionKey)), true);
                 TweakEngine.AddLog("clips", "Started a long recording");
@@ -656,7 +656,7 @@ public static class ClipsService
         ClipToast.Show(Loc.T("Finishing the recording…"), "", true);
         try
         {
-            var path = await _rec.StopSession(S.ClipsFolder);
+            var path = await _rec.StopSession(S.RecordFolder);
             SaveInputs(path);
             SyncInput();
             Feedback.Saved(S, 0, Loc.T("Recording saved"), playSound: true);

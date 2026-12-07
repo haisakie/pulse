@@ -534,6 +534,15 @@
                                 <TextBlock Style="{StaticResource RowLabel}" Text="Open Clips when you come back to Vanta after clipping"/>
                                 <CheckBox x:Name="OpenAfterSwitch" Grid.Column="1" Style="{StaticResource Switch}" Click="Setting_Click"/>
                             </Grid>
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource RowLabel}" Text="Save every clip to my clips folder right away"/>
+                                    <TextBlock FontSize="12" Foreground="{StaticResource TextFaintBrush}" TextWrapping="Wrap" Margin="0,3,0,0"
+                                               Text="Off: new clips wait in Vanta until you press Save, so your folder only has the ones you keep. Clips you don't save are cleared out first when space runs low."/>
+                                </StackPanel>
+                                <CheckBox x:Name="SaveAutoSwitch" Grid.Column="1" Style="{StaticResource Switch}" Click="Setting_Click" VerticalAlignment="Center"/>
+                            </Grid>
                         </StackPanel>
                     </StackPanel>
                 </Border>
@@ -646,6 +655,10 @@
                                                     <TextBlock Text="Auto" FontSize="11" FontWeight="SemiBold" Foreground="White" Margin="5,0,0,0" VerticalAlignment="Center"/>
                                                 </StackPanel>
                                             </Border>
+                                            <Border Height="22" CornerRadius="11" Padding="8,0" Background="#CC0B0B0E" VerticalAlignment="Center" Margin="6,0,0,0"
+                                                    Visibility="{Binding UnsavedVisibility}" ToolTip="Only in Vanta for now. Press Save to put it in your clips folder.">
+                                                <TextBlock Text="Not saved" FontSize="11" FontWeight="SemiBold" Foreground="#B3A8FF" VerticalAlignment="Center"/>
+                                            </Border>
                                         </StackPanel>
                                         <StackPanel x:Name="CardTools" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="6" Opacity="0"
                                                     Visibility="{Binding DeleteVisibility}">
@@ -705,6 +718,13 @@
                                                         </ControlTemplate.Triggers>
                                                     </ControlTemplate>
                                                 </Button.Template>
+                                            </Button>
+                                            <Button Style="{StaticResource GhostButton}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,50,0" Padding="12,5" Tag="{Binding}" Click="CardSave_Click"
+                                                    Visibility="{Binding UnsavedVisibility}" ToolTip="Save it to your clips folder, in a folder for the game, at full quality">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="&#xE74E;" Style="{StaticResource IconText}" FontSize="13" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="{Binding SaveLabel}" FontSize="13" FontWeight="SemiBold" Margin="7,0,0,0" VerticalAlignment="Center"/>
+                                                </StackPanel>
                                             </Button>
                                             <Button Style="{StaticResource IconButton}" HorizontalAlignment="Right" Margin="0,0,8,0" Width="36" Height="34" Tag="{Binding}" Click="CardFav_Click" ToolTip="Favorite">
                                                 <TextBlock Text="{Binding FavGlyph}" Style="{StaticResource IconText}" FontSize="16" Foreground="{Binding FavBrushOrDim}"/>
@@ -871,6 +891,20 @@
                                 </StackPanel>
                             </Button>
                             <Button x:Name="SaveCopyBtn" Style="{StaticResource GhostButton}" Content="Save trimmed copy" Click="Trim_Click" Margin="0,0,8,0"/>
+                            <Button x:Name="SaveBtn" Style="{StaticResource GhostButton}" Click="Save_Click" Margin="0,0,8,0"
+                                    ToolTip="Put the whole clip in your clips folder, in a folder for the game, at full quality">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock x:Name="SaveBtnIcon" Text="&#xE74E;" Style="{StaticResource IconText}" FontSize="13"/>
+                                    <TextBlock x:Name="SaveBtnText" Text="Save" Margin="8,0,0,0"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="CopyFileBtn" Style="{StaticResource GhostButton}" Click="CopyFile_Click" Margin="0,0,8,0"
+                                    ToolTip="The full-quality file on your clipboard: paste it in Discord or any chat with Ctrl+V (saves it first if it isn't yet)">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE8C8;" Style="{StaticResource IconText}" FontSize="13"/>
+                                    <TextBlock Text="Copy file" Margin="8,0,0,0"/>
+                                </StackPanel>
+                            </Button>
                             <Button x:Name="DiscordBtn" Style="{StaticResource GhostButton}" Click="Discord_Click" Margin="0,0,8,0" ToolTip="Shrunk to fit Discord's free 10 MB limit: a little below the original clip's quality.">
                                 <StackPanel Orientation="Horizontal">
                                     <ui:LineIcon Kind="share" Width="14.9" Height="14.9"/>

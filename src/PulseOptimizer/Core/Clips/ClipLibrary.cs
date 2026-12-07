@@ -22,6 +22,8 @@ public class ClipFile
     public string Heading => !string.IsNullOrWhiteSpace(CustomName) ? CustomName : string.IsNullOrEmpty(Title) ? Game : Title;
     /// <summary>The game part of the name ("VALORANT 2026-11-04 01-30-22" → "VALORANT").</summary>
     public string Game => GameOf(Name);
+    /// <summary>In your clips folder (pressed Save, or from before); false while it only lives in Vanta.</summary>
+    public bool Saved { get; init; } = true;
 
     /// <summary>
     /// "NBA 2K26 2026-11-04 02-38-47 (trimmed)" → "NBA 2K26": drops the date, and the "(trimmed)" or "(Discord)" a
@@ -112,16 +114,52 @@ public static class ClipLibrary
 
     static readonly HashSet<string> Tidied = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// Every clip: the ones waiting in Vanta (not saved yet), and the saved ones in your clips folder and its game
+    /// folders.
+    /// </summary>
     public static List<ClipFile> List(ClipSettings s)
     {
-        var folder = s.ClipsFolder;
+        var all = new List<ClipFile>();
+        var saved = s.ClipsFolder;
+        foreach (var dir in SavedFolders(saved)) all.AddRange(ListIn(s, dir, true));
+        var waiting = ClipSettings.UnsavedFolder;
+        if (!SameFolder(waiting, saved)) all.AddRange(ListIn(s, waiting, false));
+        return all.OrderByDescending(c => c.Created).ToList();
+    }
+
+    static bool SameFolder(string a, string b)
+    {
+        try { return string.Equals(System.IO.Path.GetFullPath(a).TrimEnd('\\'), System.IO.Path.GetFullPath(b).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase); }
+        catch { return false; }
+    }
+
+    /// <summary>Your clips folder and the game folders in it (not Screenshots or Vanta's hidden ones).</summary>
+    static IEnumerable<string> SavedFolders(string root)
+    {
+        if (!Directory.Exists(root)) yield break;
+        yield return root;
+        string[] subs;
+        try { subs = Directory.GetDirectories(root); } catch { yield break; }
+        foreach (var d in subs)
+        {
+            var name = System.IO.Path.GetFileName(d);
+            if (name.StartsWith('.') || name.Equals("Screenshots", StringComparison.OrdinalIgnoreCase)) continue;
+            try { if ((File.GetAttributes(d) & FileAttributes.Hidden) != 0) continue; } catch { continue; }
+            yield return d;
+        }
+    }
+
+    static List<ClipFile> ListIn(ClipSettings s, string folder, bool saved)
+    {
         if (!Directory.Exists(folder)) return new();
         // Once per folder per run: the small files from before go into the hidden ".vanta" folder.
         lock (Tidied) if (Tidied.Add(folder)) System.Threading.Tasks.Task.Run(() => TidyFolder(folder));
         return new DirectoryInfo(folder).GetFiles("*.mp4")
+            .Where(f => !f.Name.EndsWith(".embed.mp4", StringComparison.OrdinalIgnoreCase) && !f.Name.EndsWith(".saving.mp4", StringComparison.OrdinalIgnoreCase))
             .Select(f => new ClipFile
             {
-                Path = f.FullName, Created = f.CreationTime, Size = f.Length,
+                Path = f.FullName, Created = f.CreationTime, Size = f.Length, Saved = saved,
                 // The new picture, else the older one (until it's remade at the play), never an empty file.
                 Thumbnail = GoodPicture(ThumbFor(f.FullName)) ? ThumbFor(f.FullName) : GoodPicture(OldThumbFor(f.FullName)) ? OldThumbFor(f.FullName) : null,
                 Favorite = s.Favorites.Contains(f.Name, StringComparer.OrdinalIgnoreCase),
@@ -130,7 +168,7 @@ public static class ClipLibrary
                 CustomName = s.Names.TryGetValue(System.IO.Path.GetFileNameWithoutExtension(f.Name), out var nm) ? nm : null,
                 Seconds = Mp4Seconds(f),
             })
-            .OrderByDescending(c => c.Created).ToList();
+            .ToList();
     }
 
     static readonly Dictionary<string, (long Size, DateTime Write, double Seconds)> _lengths = new(StringComparer.OrdinalIgnoreCase);
@@ -343,6 +381,105 @@ public static class ClipLibrary
         return dest;
     }
 
+    /// <summary>Moves a clip and all its small files (picture, bookmarks, keys and clicks…) to <paramref name="dest"/>.</summary>
+    static void MoveWithSides(string clip, string dest, bool video = true)
+    {
+        if (video) MoveFile(clip, dest);
+        void Side(string from, string to) { try { if (File.Exists(from)) MoveFile(from, to); } catch { } }
+        Directory.CreateDirectory(ThumbDir(System.IO.Path.GetDirectoryName(dest)!));
+        Side(ThumbFor(clip), ThumbFor(dest));
+        Side(StripFor(clip), StripFor(dest));
+        Side(MarksFor(clip), MarksFor(dest));
+        Side(EndFor(clip), EndFor(dest));
+        Side(SideFile(clip, ".aspect"), SideFile(dest, ".aspect"));
+        Side(InputTimeline.FileFor(clip), InputTimeline.FileFor(dest));
+    }
+
+    /// <summary>A move that also works from one drive to another (copy, then delete).</summary>
+    static void MoveFile(string from, string to)
+    {
+        try { File.Move(from, to, true); }
+        catch (IOException) when (!string.Equals(System.IO.Path.GetPathRoot(from), System.IO.Path.GetPathRoot(to), StringComparison.OrdinalIgnoreCase))
+        {
+            File.Copy(from, to, true);
+            File.Delete(from);
+        }
+    }
+
+    /// <summary>The game folder a saved clip goes in ("VALORANT", "Fortnite"…), safe as a folder name.</summary>
+    internal static string GameFolderName(string game)
+    {
+        var name = string.IsNullOrWhiteSpace(game) ? "Other" : game.Trim();
+        foreach (var c in System.IO.Path.GetInvalidFileNameChars()) name = name.Replace(c, ' ');
+        name = Regex.Replace(name, " {2,}", " ").Trim().TrimEnd('.').Trim();
+        return name.Length == 0 ? "Other" : name;
+    }
+
+    /// <summary>
+    /// Whether a clip's picture is stored at a different shape than it's shown at (a stretched-resolution clip:
+    /// 1440×1080 marked to show 16:9). Players that ignore that mark (Discord, browsers, some apps) show such a file as
+    /// a 4:3 box, so saving it makes a real 16:9 picture.
+    /// </summary>
+    internal static bool NeedsSquaring(int width, int height, double shownAspect) =>
+        width > 0 && height > 0 && shownAspect > 0.2 && Math.Abs(shownAspect - width / (double)height) > shownAspect * 0.03;
+
+    /// <summary>
+    /// Saves a clip that's waiting in Vanta into your clips folder, in a folder for its game. A clip recorded at a
+    /// stretched resolution is made into a real 16:9 picture on the way (on the graphics card, at a higher bitrate than
+    /// it was recorded, so nothing is lost), so it plays stretched in every player and app. Every sound track is
+    /// kept as it is. Returns the saved file's path.
+    /// </summary>
+    public static async Task<string> SaveToFolder(string clip, ClipSettings s, Encoder e, Action<double> progress = null, CancellationToken ct = default)
+    {
+        var name = System.IO.Path.GetFileName(clip);
+        var folder = System.IO.Path.Combine(s.ClipsFolder, GameFolderName(ClipFile.GameOf(System.IO.Path.GetFileNameWithoutExtension(clip))));
+        Directory.CreateDirectory(folder);
+        var dest = System.IO.Path.Combine(folder, name);
+        for (int i = 2; File.Exists(dest); i++)
+            dest = System.IO.Path.Combine(folder, $"{System.IO.Path.GetFileNameWithoutExtension(clip)} ({i}){System.IO.Path.GetExtension(clip)}");
+
+        double shown = await ShowAspect(clip);
+        var (w, h) = await VideoSize(clip);
+        if (e != null && NeedsSquaring(w, h, shown))
+        {
+            double seconds = await Duration(clip);
+            double srcMbps = seconds > 0 ? new FileInfo(clip).Length * 8 / seconds / 1e6 : 40;
+            // The picture gets wider (1440 → 1920 across), so it gets more bits than it was recorded with.
+            int mbps = (int)Math.Clamp(Math.Ceiling(srcMbps * 1.4), 20, 160);
+            var tmp = dest + ".saving.mp4";
+            var (code, err) = await Ffmpeg.Run(
+                $"-hide_banner -loglevel error -y -hwaccel auto -i \"{clip}\" -map 0:v:0 -vf {SquareFilter(shown)} {Encoders.Options(e, mbps, 60)} -map 0:a? -c:a copy -map_metadata 0 -movflags +faststart \"{tmp}\"",
+                seconds, progress, ct, background: true);
+            if (code != 0 || !File.Exists(tmp))
+            {
+                try { File.Delete(tmp); } catch { }
+                throw new InvalidOperationException("Saving didn't work: " + err.Trim());
+            }
+            File.Move(tmp, dest);
+            try { File.SetCreationTime(dest, File.GetCreationTime(clip)); } catch { }
+            MoveWithSides(clip, dest, video: false);
+            try { File.Delete(SideFile(dest, ".aspect")); } catch { }   // the picture is the right shape now
+            File.Delete(clip);
+        }
+        else
+        {
+            var created = File.GetCreationTime(clip);
+            MoveWithSides(clip, dest);
+            try { File.SetCreationTime(dest, created); } catch { }
+        }
+        // Favorites, titles and names are kept by file name: a clip saved under a new name keeps them too.
+        var oldKey = System.IO.Path.GetFileNameWithoutExtension(clip);
+        var newKey = System.IO.Path.GetFileNameWithoutExtension(dest);
+        if (oldKey != newKey)
+        {
+            if (s.Titles.Remove(oldKey, out var t)) s.Titles[newKey] = t;
+            if (s.Names.Remove(oldKey, out var n)) s.Names[newKey] = n;
+            if (s.Links.Remove(name, out var l)) s.Links[System.IO.Path.GetFileName(dest)] = l;
+            if (s.Favorites.RemoveAll(f => f.Equals(name, StringComparison.OrdinalIgnoreCase)) > 0) s.Favorites.Add(System.IO.Path.GetFileName(dest));
+        }
+        return dest;
+    }
+
     /// <summary>The name of each sound track, in order. Clips from before tracks had names get "All sound", "Game", "Microphone".</summary>
     public static async Task<List<string>> AudioTrackNames(string clip)
     {
@@ -468,7 +605,9 @@ public static class ClipLibrary
         long limit = s.StorageLimitGb * 1024L * 1024 * 1024;
         // Clips brought in from other apps don't count and are never removed for space (most take none: hard links).
         var imported = new HashSet<string>(s.ImportedNames ?? new(), StringComparer.OrdinalIgnoreCase);
-        var clips = List(s).Where(c => !imported.Contains(System.IO.Path.GetFileName(c.Path))).ToList();
+        // Clips you saved are yours: only the ones still waiting in Vanta are removed for space (with Save
+        // automatically on, every clip waits in your folder, so all of them count, as before).
+        var clips = List(s).Where(c => !imported.Contains(System.IO.Path.GetFileName(c.Path)) && (!c.Saved || s.SaveAutomatically)).ToList();
         long total = clips.Sum(c => c.Size);
         int removed = 0;
         foreach (var c in clips.Where(c => !c.Favorite).OrderBy(c => c.Created))
@@ -504,7 +643,11 @@ public static class ClipLibrary
             var f = from.ToString("0.###", CultureInfo.InvariantCulture);
             var d = (to - from).ToString("0.###", CultureInfo.InvariantCulture);
             string args;
-            if (burn == null)
+            // A stretched clip's copy gets a real 16:9 picture, so it plays right everywhere (that needs an encode).
+            double shown = await ShowAspect(clip);
+            var (sw, sh) = await VideoSize(clip);
+            bool square = NeedsSquaring(sw, sh, shown);
+            if (burn == null && !square)
             {
                 // Nothing drawn on the picture: the video is copied as it is, not encoded again. It takes seconds
                 // instead of minutes, and it's exactly the recorded quality. (Clips have a keyframe every second; the
@@ -514,7 +657,7 @@ public static class ClipLibrary
             }
             else
                 // The keys and clicks are drawn into the picture, so it's encoded again: decoded on the graphics card.
-                args = $"-hide_banner -loglevel error -y -hwaccel auto -ss {f} -i \"{clip}\" {OverlayInput(burn)} -t {d} {VideoArgs(burn, 0, await ShowAspect(clip))} {Encoders.Options(e, mbps, 60)} {AudioArgs(audio ?? new[] { 0 })} -movflags +faststart \"{dest}\"";
+                args = $"-hide_banner -loglevel error -y -hwaccel auto -ss {f} -i \"{clip}\" {OverlayInput(burn)} -t {d} {VideoArgs(burn, 0, shown)} {Encoders.Options(e, square ? Math.Max(mbps, 40) : mbps, 60)} {AudioArgs(audio ?? new[] { 0 })} -movflags +faststart \"{dest}\"";
             var (code, err) = await Ffmpeg.Run(args, to - from, progress, ct, background: true);
             if (code != 0) throw new InvalidOperationException("Trimming didn't work: " + err.Trim());
             return dest;
@@ -946,6 +1089,14 @@ public static class ClipLibrary
     static string Sibling(string clip, string tag, string ext = ".mp4")
     {
         var dir = System.IO.Path.GetDirectoryName(clip)!;
+        // Made from a clip that's still waiting in Vanta: what you make is something you're saving, so it goes in your
+        // clips folder (in the game's folder) like a saved clip.
+        var s = TweakEngine.State?.Clips;
+        if (s != null && SameFolder(dir, ClipSettings.UnsavedFolder) && !SameFolder(dir, s.ClipsFolder))
+        {
+            dir = System.IO.Path.Combine(s.ClipsFolder, GameFolderName(ClipFile.GameOf(System.IO.Path.GetFileNameWithoutExtension(clip))));
+            Directory.CreateDirectory(dir);
+        }
         var name = System.IO.Path.GetFileNameWithoutExtension(clip) + $" ({tag})";
         var path = System.IO.Path.Combine(dir, name + ext);
         for (int i = 2; File.Exists(path); i++) path = System.IO.Path.Combine(dir, $"{name} {i}{ext}");
