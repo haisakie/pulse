@@ -40,7 +40,10 @@ public static class Motion
     public static IEasingFunction Snap => new SpringEase { EasingMode = EasingMode.EaseOut };
     public static IEasingFunction Out => new CubicEase { EasingMode = EasingMode.EaseOut };
 
-    public static bool Enabled => SystemParameters.ClientAreaAnimation;
+    /// <summary>Set only by the showcase recording: build machines have Windows' animations turned off.</summary>
+    public static bool? ForceEnabled { get; set; }
+
+    public static bool Enabled => ForceEnabled ?? SystemParameters.ClientAreaAnimation;
 
     /// <summary>Stretches every animation (1 = normal). Only the showcase recording changes it, to film motion smoothly
     /// on a slow build machine and play it back at normal speed.</summary>

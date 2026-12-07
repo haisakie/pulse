@@ -53,12 +53,14 @@ public class UiShowcase
             Pulse.MainWindow win = null;
             try
             {
+                Pulse.Ui.Motion.ForceEnabled = true;
                 win = new Pulse.MainWindow { Width = W, Height = H, Left = 0, Top = 0, WindowStartupLocation = WindowStartupLocation.Manual, ShowActivated = false };
                 win.Show();
                 UiShots.Pump(4000);
                 CloseSetup(win);
                 var root = (FrameworkElement)win.Content;
                 Pulse.Ui.Motion.TimeScale = Slow;
+                Pulse.Ui.Motion.ForceEnabled = true;
                 clock.Restart();
                 double AppMs() => clock.Elapsed.TotalMilliseconds / Slow;
 
@@ -110,8 +112,12 @@ public class UiShowcase
                     }
                     catch (Exception ex) { log.Add($"FAIL {key}: {ex.Message}"); }
                 }
-                win.Navigate("home");
-                Record(1500);
+                // Section jumps both ways, nothing else, so the transition itself is easy to watch.
+                foreach (var key in new[] { "home", "games", "clips", "diagnose", "macros", "cleanup", "valorant", "home", "settings", "home" })
+                {
+                    win.Navigate(key);
+                    Record(1300);
+                }
             }
             catch (Exception ex) { log.Add("FAIL window: " + ex); }
             try { input.Close(); } catch { }
