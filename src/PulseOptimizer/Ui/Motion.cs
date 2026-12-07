@@ -100,7 +100,7 @@ public static class Motion
         var axis = sideways ? TranslateTransform.XProperty : TranslateTransform.YProperty;
         host.Opacity = 0;
         t.Y = 0;
-        t.SetValue(axis, from);
+        if (sideways) t.X = from; else t.Y = from;
         bool started = false;
         void Go()
         {
