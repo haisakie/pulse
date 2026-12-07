@@ -152,8 +152,9 @@ public partial class MonitorPage : UserControl, IPage
     /// <summary>A minute of history: one thin line, a faint fill, no axes. Fixed scale, so it never jumps.</summary>
     sealed class Spark : Grid
     {
-        readonly Polyline _line = new() { StrokeThickness = 1.5 };
-        readonly Polygon _fill = new() { Opacity = 0.12 };
+        // Left/top aligned, so the points sit where they're drawn (a shape left to the grid would be centred).
+        readonly Polyline _line = new() { StrokeThickness = 1.5, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
+        readonly Polygon _fill = new() { Opacity = 0.12, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
         public Spark(Brush stroke, double height = 40)
         {
             Height = height;

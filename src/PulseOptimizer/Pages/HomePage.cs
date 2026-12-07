@@ -232,7 +232,7 @@ public sealed class HomePage : UserControl, IPage
             var card = new Border { Style = Res<Style>("Card"), Padding = new Thickness(16, 14, 16, 14), Margin = new Thickness(i == 0 ? 0 : 6, 0, i == tiles.Length - 1 ? 0 : 6, 0) };
             var sp = new StackPanel();
             sp.Children.Add(new TextBlock { Text = t.Label.ToUpper(C), FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = B("TextFaintBrush") });
-            var num = new TextBlock { Margin = new Thickness(0, 8, 0, 0), FontSize = 28, FontWeight = FontWeights.SemiBold, Foreground = i == 2 && fpsOk ? B(feel.Item2) : B("TextBrush"), TextTrimming = TextTrimming.CharacterEllipsis };
+            var num = new TextBlock { Margin = new Thickness(0, 8, 0, 0), FontSize = t.Num.Length > 6 ? 20 : 28, MinHeight = 37, FontWeight = FontWeights.SemiBold, Foreground = i == 2 && fpsOk ? B(feel.Item2) : B("TextBrush"), TextTrimming = TextTrimming.CharacterEllipsis };
             var numRun = new System.Windows.Documents.Run(t.Num);
             num.Inlines.Add(numRun);
             if (double.TryParse(t.Num, NumberStyles.Number, C, out var nv) && t.Num.All(ch => char.IsDigit(ch) || ch == ',')) CountUp(numRun, nv, "N0", 150 + i * 40);
