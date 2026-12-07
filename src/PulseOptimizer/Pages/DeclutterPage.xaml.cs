@@ -106,8 +106,8 @@ public partial class DeclutterPage : UserControl, IPage
         // Scan everything in parallel; cards update as their own scan finishes.
         var catTask = Task.WhenAll(_quick.Where(q => q.Kind == "category").Select(q => Task.Run(() =>
         {
-            Cleaner.Scan(q.Category);
-            q.Size = q.Category.Size;
+            try { Cleaner.Scan(q.Category); } catch { }
+            q.Size = Math.Max(0, q.Category.Size); // never left "still measuring", which would keep Free disabled
         })));
         var dismTask = Task.Run(() => DeclutterEngine.AnalyzeComponentStore());
         var filesTask = Task.Run(() => (DeclutterEngine.OldInstallers(), DeclutterEngine.LargeOldFiles(token)));
