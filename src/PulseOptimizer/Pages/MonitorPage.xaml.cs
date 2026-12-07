@@ -171,7 +171,7 @@ public partial class MonitorPage : UserControl, IPage
             max = Math.Max(max, 1e-9);
             var pts = new PointCollection();
             for (int i = 0; i < values.Count; i++)
-                pts.Add(new Point(w - (values.Count - 1 - i) * (w / (History - 1)), h - 1 - Math.Clamp(values[i] / max, 0, 1) * (h - 2)));
+                pts.Add(new Point(i * w / (values.Count - 1), h - 1 - Math.Clamp(values[i] / max, 0, 1) * (h - 2)));
             _line.Points = pts;
             _fill.Points = new PointCollection(pts) { new Point(pts[^1].X, h), new Point(pts[0].X, h) };
         }
