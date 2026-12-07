@@ -20,7 +20,8 @@ public class NvOption : RobloxOption
 
 /// <summary>
 /// The NVIDIA settings Pulse offers for Roblox. Setting IDs and values are NVIDIA's, from NvApiDriverSettings.h in
-/// NVIDIA's public NVAPI headers (github.com/NVIDIA/nvapi) and the names NVIDIA Profile Inspector shows for them.
+/// NVIDIA's public NVAPI headers (github.com/NVIDIA/nvapi) and the names NVIDIA Profile Inspector shows for them. The two
+/// Ultra Low Latency IDs (ULL_ENABLED, ULL_CPL_STATE) aren't in the public headers: they're the IDs NVIDIA Profile Inspector shows.
 /// Only Roblox's profile is changed, and every change is backed up for Undo.
 /// </summary>
 public static class NvidiaCatalog
@@ -85,10 +86,10 @@ public static class NvidiaCatalog
         {
             latency,
             Simple("power", PREFERRED_PSTATE, "Power management mode",
-                "Keeps the card at full speed so it doesn't stutter while speeding back up.",
+                "Keeps the card at full clock speed. Tests found no FPS difference between modes, and it raises idle power while Roblox is open.",
                 ("Normal", 5), ("Maximum performance", 1)),
             Simple("vsync", VSYNCMODE, "Vertical sync",
-                "Off gives the least delay. Turn it on only if you see tearing and don't have G-SYNC.",
+                "Off gives the least delay. With G-SYNC or FreeSync, set On here together with a frame cap 3 below your refresh rate: no tearing and almost no added delay.",
                 ("Roblox decides", VSYNC_APP), ("Off", VSYNC_OFF), ("On", VSYNC_ON), ("Fast Sync", VSYNC_FAST)),
             Simple("frl", FRL_FPS, "Max Frame Rate (driver)",
                 hz >= 100 ? Pulse.Ui.Loc.F("NVIDIA's frame limiter. {0} keeps G-SYNC working on your {1} Hz screen. Don't use it together with the Roblox frame cap above.", cap, hz)
@@ -101,19 +102,19 @@ public static class NvidiaCatalog
                 "Only turn this off if Roblox's menus flicker.",
                 ("Allow", 0), ("Off", 1)),
             Simple("texfilter", QUALITY_ENHANCEMENTS, "Texture filtering quality",
-                "Slightly blurrier textures at an angle for a few more FPS. Helps most on older cards.",
+                "Slightly blurrier textures at an angle. On current cards the FPS difference is too small to measure.",
                 ("High performance", 20), ("Performance", 10), ("Quality", 0), ("High quality", 0xFFFFFFF6)),
             Simple("threads", THREAD_CONTROL, "Threaded optimization",
                 "Spreads the driver's work across CPU cores. Auto is right for almost every PC.",
                 ("Auto", 0), ("On", 1), ("Off", 2)),
         };
-        foreach (var r in rows) if (r.Key is "nv-power" or "nv-vsync" or "nv-frl") r.Main = true;
+        foreach (var r in rows) if (r.Key is "nv-vsync" or "nv-frl") r.Main = true;
         return rows;
     }
 
     public static readonly Dictionary<string, Dictionary<string, string>> Presets = new()
     {
-        ["lowlatency"] = new() { ["nv-latency"] = "ultra", ["nv-power"] = "1", ["nv-vsync"] = VSYNC_OFF.ToString(CultureInfo.InvariantCulture), ["nv-refresh"] = "1" },
+        ["lowlatency"] = new() { ["nv-latency"] = "ultra", ["nv-vsync"] = VSYNC_OFF.ToString(CultureInfo.InvariantCulture), ["nv-refresh"] = "1" },
         ["none"] = new(),
     };
 

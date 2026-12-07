@@ -113,7 +113,7 @@ public sealed class LagPage : UserControl, IPage
         _sub.Text = fix == 0
             ? Loc.T("Everything Vanta checks is set up for the lowest delay. Check again after big Windows or driver updates.")
             : Loc.T("Fix them one at a time below, or all at once. A restore point is made first.");
-        _fixAll.Visibility = _list.Count(f => f.State == LagState.Fix && f.Monitor == null) > 1 ? Visibility.Visible : Visibility.Collapsed;
+        _fixAll.Visibility = _list.Count(f => f.State == LagState.Fix && f.Monitor == null && f.Action.Length == 0) > 1 ? Visibility.Visible : Visibility.Collapsed;
 
         _findings.Children.Clear();
         foreach (var f in _list) _findings.Children.Add(Card(f));
@@ -139,10 +139,11 @@ public sealed class LagPage : UserControl, IPage
         Grid.SetColumn(text, 1);
         g.Children.Add(dot);
         g.Children.Add(text);
-        if (f.State == LagState.Fix && f.FixText.Length > 0)
+        if ((f.State == LagState.Fix || f.Action.Length > 0) && f.FixText.Length > 0)
         {
             var btn = new Button { Style = Res<Style>("PrimaryButton"), Content = Loc.T(f.FixText), Margin = new Thickness(16, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-            btn.Click += async (_, _) => { btn.IsEnabled = false; await Fix(f); await Check(); };
+            if (f.Action.Length > 0) { btn.Style = Res<Style>("GhostButton"); btn.Click += (_, _) => W.RunAction(f.Action); }
+            else btn.Click += async (_, _) => { btn.IsEnabled = false; await Fix(f); await Check(); };
             Grid.SetColumn(btn, 2);
             g.Children.Add(btn);
         }
@@ -152,6 +153,7 @@ public sealed class LagPage : UserControl, IPage
 
     static async Task Fix(LagFinding f)
     {
+        if (f.Action.Length > 0) { W.RunAction(f.Action); return; }
         if (f.Monitor != null && f.BestMode != null)
         {
             await DisplayFixer.Apply($"{f.Monitor.DeviceName}|{f.BestMode.Width}|{f.BestMode.Height}|{f.BestMode.Hz}");
@@ -183,7 +185,7 @@ public sealed class LagPage : UserControl, IPage
 
     async void FixAll_Click(object sender, RoutedEventArgs e)
     {
-        var todo = _list.Where(f => f.State == LagState.Fix && f.Monitor == null).ToList();
+        var todo = _list.Where(f => f.State == LagState.Fix && f.Monitor == null && f.Action.Length == 0).ToList();
         if (todo.Count == 0) return;
         if (!await W.Confirm(Loc.T("Fix everything?"), string.Join("\n", todo.Select(f => "• " + f.Title)) + "\n\n" + Loc.T("Each change can be undone from Undo & restore."), Loc.T("Fix all")))
             return;

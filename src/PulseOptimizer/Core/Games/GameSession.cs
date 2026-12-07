@@ -34,7 +34,7 @@ public class GameSessionSettings
     /// <summary>Ctrl+Shift+O shows or hides it while you play.</summary>
     public bool OverlayHotkey { get; set; } = true;
     /// <summary>
-    /// Boost while you play: High priority for the game (where that's safe), Below normal for busy background programs,
+    /// Boost while you play: Below normal for busy background programs,
     /// OneDrive closed; all put back when the game closes.
     /// </summary>
     public bool Boost { get; set; }
@@ -75,6 +75,7 @@ public static class GamePowerPlan
         try
         {
             if (Active) return true;
+            if (SystemInfo.HasBattery && !SystemInfo.IsPluggedIn) return false; // on battery: leave the laptop's power saving alone
             var plan = Guid(Shell.Run(Powercfg, "/getactivescheme", 10_000).Output);
             if (plan != Balanced) return false; // power mode only exists on Balanced; another plan is the user's choice
             if (PowerGetEffectiveOverlayScheme(out var current) != 0 || current == BestPerformance) return false;

@@ -115,12 +115,13 @@ public class GameBoostTests
         Assert.Equal(expected, Pulse.Core.Games.GameBoost.MayLower(name, busy));
 
     [Fact]
-    public void Only_games_known_to_be_fine_get_a_higher_priority()
+    public void The_game_itself_is_never_reprioritised()
     {
-        Assert.Contains("deadlock", Pulse.Core.Games.GameBoost.RaiseOk);
-        Assert.Contains("cs2", Pulse.Core.Games.GameBoost.RaiseOk);
-        Assert.DoesNotContain("VALORANT-Win64-Shipping", Pulse.Core.Games.GameBoost.RaiseOk);
-        Assert.DoesNotContain("RobloxPlayerBeta", Pulse.Core.Games.GameBoost.RaiseOk);
+        // No test shows a gain, and FACEIT/Vanguard can flag programs that open the game.
+        var src = File.ReadAllText(Path.Combine(Repo.Root, "src", "PulseOptimizer", "Core", "Games", "GameBoost.cs"));
+        Assert.DoesNotContain("ProcessPriorityClass.High;", src);
+        Assert.True(Pulse.Core.Games.GameBoost.MayLower("chrome", false));
+        Assert.False(Pulse.Core.Games.GameBoost.MayLower("FACEITService", true));
     }
 
     static PlaySession S(DateTime start, int stutters, bool boosted) => new()

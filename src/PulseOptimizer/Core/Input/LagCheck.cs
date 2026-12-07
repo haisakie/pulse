@@ -21,6 +21,8 @@ public class LagFinding
     public ModeInfo BestMode { get; init; }
     /// <summary>Turns on Game boost (Best performance power mode while a game runs).</summary>
     public bool GameBoost { get; init; }
+    /// <summary>A RunAction key ("page:…", "settings:…", "url:…") the button opens instead of changing anything.</summary>
+    public string Action { get; init; } = "";
     /// <summary>Installed games without Reflex that get NVIDIA Low Latency Mode Ultra in their own profile.</summary>
     public List<KnownGame> NvidiaGames { get; init; }
 }
@@ -90,7 +92,11 @@ public static class LagCheck
         Add("game-dvr", "Background recording is off", "Xbox background recording is on",
             "Windows keeps recording your games in the background for the Xbox Game Bar. Vanta's clips already do this, so it's double work.");
         Add("hags", "Hardware-accelerated GPU scheduling is on", "Hardware-accelerated GPU scheduling is off",
-            "Lets the graphics card manage its own work queue, which can trim a little latency on recent cards. Needs a restart.");
+            "Needed for DLSS Frame Generation on your RTX card. Tests found no general speed-up from it otherwise. Needs a restart.");
+        Add("hpet-cleanup", "Windows uses its default timer", "Windows is being forced onto the slow HPET timer",
+            "Another tool set useplatformclock, which sends every timing call to an old, slow chip. Removing it measured up to 27% more FPS where it was set. Needs a restart.");
+        Add("windowed-opt", "Optimizations for windowed games is on", "Optimizations for windowed games is off",
+            "Microsoft's switch moves borderless and windowed DirectX 10 and 11 games to the faster way of showing frames, which lowers delay.");
         Add("usb-suspend", "USB power saving is off", "USB power saving is on",
             "Windows can put USB ports to sleep to save power, which can make a mouse or keyboard miss inputs after being idle.");
         Add("net-adapter-power", "Network card power saving is off", "Network card power saving is on",
@@ -110,8 +116,58 @@ public static class LagCheck
                             Detail = string.Join(", ", games.Select(g => g.Name)) + ". Set in each game's own NVIDIA profile; undo it from the game's page in Games." }
                         : new LagFinding { Id = "nvll", State = LagState.Fix, NvidiaGames = todo, FixText = "Set to Ultra",
                             Title = $"NVIDIA Low Latency Mode is off for {todo.Count} game{(todo.Count == 1 ? "" : "s")} without Reflex",
-                            Detail = $"{string.Join(", ", todo.Select(g => g.Name))}. Without Reflex, this is NVIDIA's next-best way to cut delay: frames go to the graphics card just in time instead of waiting in a queue. NVIDIA measured up to 33% less delay when the graphics card is the limit. Only these games' own NVIDIA profiles change, and DirectX 12 and Vulkan games decide for themselves." });
+                            Detail = $"{string.Join(", ", todo.Select(g => g.Name))}. Without Reflex, this is NVIDIA's next-best way to cut delay: frames go to the graphics card just in time instead of waiting in a queue. In DirectX 9 and 11 games NVIDIA measured up to 33% less delay when the graphics card is the limit. Only these games' own NVIDIA profiles change, and DirectX 12 and Vulkan games decide for themselves." });
             }
+        }
+        catch { }
+
+        // Windows' own mouse-stutter fix (KB5127648, October 2026) on 24H2, 25H2 and 26H2.
+        int build = SystemInfo.Build, ubr = SystemInfo.Ubr;
+        if (build is 26100 or 26200 or 26300 && ubr > 0)
+            list.Add(ubr >= 9711
+                ? new LagFinding { Id = "kb-mouse", State = LagState.Good, Title = "Windows has its mouse stutter fix", Detail = $"Build {build}.{ubr} includes October 2026's fix for mouse input stuttering in some games." }
+                : new LagFinding { Id = "kb-mouse", State = LagState.Fix, FixText = "Open Windows Update", Action = "settings:ms-settings:windowsupdate",
+                    Title = "Windows is missing its fix for mouse stutter in games",
+                    Detail = $"Build {build}.{ubr} is older than October 2026's update (KB5127648), which Microsoft says fixes mouse input stuttering in some games. Install the latest Windows update." });
+
+        // RAM at its base speed (XMP/EXPO off): the biggest common FPS loss on desktops.
+        try
+        {
+            if (PcDiagnostics.RamAtBaseSpeed() is { } ram)
+                list.Add(new LagFinding
+                {
+                    Id = "ram", State = LagState.Info, FixText = "Look up this RAM",
+                    Action = string.IsNullOrEmpty(ram.Part) ? "" : "url:https://www.bing.com/search?q=" + Uri.EscapeDataString(ram.Part + " RAM speed"),
+                    Title = $"Your {ram.Ddr} may be running at its slow default speed ({ram.Speed} MT/s)",
+                    Detail = $"Boards fall back to {ram.Speed} MT/s when XMP or EXPO is off. If your RAM is rated faster, turning it on in the BIOS is often worth 5 to 12% more FPS and smoother 1% lows. Vanta can't change BIOS settings for you.",
+                });
+        }
+        catch { }
+
+        // Dual-CCD Ryzen X3D: AMD's driver keeps games on the cache cores only with Balanced, Game Mode and Game Bar.
+        if (CpuKind.DualCcdX3D)
+        {
+            var problems = new List<string>();
+            if (Reg.Get(Microsoft.Win32.RegistryHive.LocalMachine, @"SYSTEM\CurrentControlSet\Services\amd3dvcache", "ImagePath") == null)
+                problems.Add("AMD's 3D V-Cache driver isn't installed (it comes with the AMD chipset driver)");
+            var plan = GamePowerPlan.Guid(Shell.Run(Path.Combine(Environment.SystemDirectory, "powercfg.exe"), "/getactivescheme", 10_000).Output);
+            if (plan != null && plan != GamePowerPlan.Balanced) problems.Add("Windows isn't on the Balanced power plan");
+            if (Reg.Get(Microsoft.Win32.RegistryHive.CurrentUser, @"Software\Microsoft\GameBar", "AutoGameModeEnabled") is int gm && gm == 0)
+                problems.Add("Windows Game Mode is off");
+            list.Add(problems.Count == 0
+                ? new LagFinding { Id = "x3d", State = LagState.Good, Title = "Your Ryzen X3D keeps games on its cache cores", Detail = "AMD's driver, the Balanced plan and Game Mode are all in place. If a game isn't detected, press Win+G in it and tick \"Remember this is a game\"." }
+                : new LagFinding { Id = "x3d", State = LagState.Info, FixText = "Get AMD's chipset driver", Action = "url:https://www.amd.com/en/support/download/drivers.html",
+                    Title = "Your Ryzen X3D may be running games on the wrong cores",
+                    Detail = string.Join(". ", problems) + ". AMD's driver needs all three to keep games on the cache cores; without them tests show 10 to 30% lower FPS. Undo Vanta's \"Ultimate Performance\" or \"core parking\" tweaks if they're on." });
+        }
+
+        // Wi-Fi: the biggest cause of ping spikes, far more than any Windows setting.
+        try
+        {
+            if (NetworkCheck.OnWifi())
+                list.Add(new LagFinding { Id = "wifi", State = LagState.Info, FixText = "Test for lag spikes", Action = "page:speed",
+                    Title = "You're on Wi-Fi",
+                    Detail = "Wi-Fi adds ping spikes when others use it (tests: worst-case delay several times higher under load). A cable is the biggest fix for jitter. If you can't, the speed test's lag-under-load check shows whether your router needs its QoS/SQM setting turned on." });
         }
         catch { }
 
@@ -124,7 +180,8 @@ public static class LagCheck
 
         // 4. Overlays drawing on top of games.
         var names = Process.GetProcesses().Select(p => { try { return p.ProcessName; } catch { return ""; } }).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var running = Overlays.Where(o => names.Contains(o.Process)).Select(o => o.Name).Distinct().ToList();
+        // On dual-CCD Ryzen X3D, Game Bar is needed (AMD's driver uses it), so it isn't listed as one to turn off.
+        var running = Overlays.Where(o => names.Contains(o.Process) && !(CpuKind.DualCcdX3D && o.Process.StartsWith("GameBar"))).Select(o => o.Name).Distinct().ToList();
         list.Add(running.Count == 0
             ? new LagFinding { Id = "overlays", State = LagState.Good, Title = "No overlays running", Detail = "Nothing is drawing on top of your games right now." }
             : new LagFinding { Id = "overlays", State = LagState.Info, Title = $"{running.Count} overlay{(running.Count == 1 ? "" : "s")} running: {string.Join(", ", running)}",

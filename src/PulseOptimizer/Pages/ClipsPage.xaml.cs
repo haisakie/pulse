@@ -415,8 +415,12 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         Fill(SyncChips, "sync", new[] { ("100 ms earlier", "-100"), ("50 ms earlier", "-50"), ("In sync", "0"), ("50 ms later", "50"), ("100 ms later", "100") });
         Fill(LimitChips, "lim", new[] { ("10 GB", "10"), ("30 GB", "30"), ("100 GB", "100"), ("No limit", "0") });
         ThemePreview.Frame = new InputFrame { Keys = new[] { 0x57, 0x10 }, Mouse = (int)Pulse.Core.Clips.MouseButton.Left };
+        InputOverlayView.Layout = S.InputLayout ?? "compact";
+        InputOverlayView.Size = S.InputSize ?? "M";
         Fill(InputCornerChips, "icorner", new[] { ("Top right", "TopRight"), ("Top left", "TopLeft"), ("Bottom right", "BottomRight"), ("Bottom left", "BottomLeft") });
         Fill(InputThemeChips, "itheme", InputOverlayView.Themes.Select(t => (t.Name, t.Id)).ToArray());
+        Fill(InputLayoutChips, "ilayout", new[] { ("Shooter keys", "compact"), ("Left of keyboard", "full"), ("WASD only", "minimal") });
+        Fill(InputSizeChips, "isize", new[] { ("Small", "S"), ("Medium", "M"), ("Large", "L") });
         Fill(CornerChips, "corner", new[] { ("Top right", "TopRight"), ("Top left", "TopLeft"), ("Bottom right", "BottomRight"), ("Bottom left", "BottomLeft") });
         Fill(CaptureChips, "cap", new[] { ("The game", "game"), ("Whole screen", "screen") });
         int monitors = Math.Max(1, MonitorCount());
@@ -456,6 +460,8 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         Mark(CornerChips, S.PopupCorner);
         Mark(InputCornerChips, S.InputCorner);
         Mark(InputThemeChips, S.InputTheme);
+        Mark(InputLayoutChips, S.InputLayout ?? "compact");
+        Mark(InputSizeChips, S.InputSize ?? "M");
         ThemePreview.Theme = S.InputTheme;
         Mark(GameVolChips, S.GameVolume.ToString(CultureInfo.InvariantCulture));
         Mark(MicVolChips, S.MicVolume.ToString(CultureInfo.InvariantCulture));
@@ -556,6 +562,8 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
             case "codec": S.Codec = v; break;
             case "icorner": S.InputCorner = v; VideoGrid_SizeChanged(null, null); break;
             case "itheme": S.InputTheme = v; ThemePreview.Theme = v; VideoGrid_SizeChanged(null, null); break;
+            case "ilayout": S.InputLayout = v; InputOverlayView.Layout = v; RedrawOverlays(); break;
+            case "isize": S.InputSize = v; InputOverlayView.Size = v; VideoGrid_SizeChanged(null, null); break;
             case "corner":
                 S.PopupCorner = v; ClipToast.Corner = v;
                 ClipToast.Show(Loc.T("Clip saved"), Loc.T("Your clip popup shows here"), true); // a preview
@@ -1180,6 +1188,13 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
     }
 
     void OverlayFrame(object sender, EventArgs e) => UpdateInputOverlay();
+
+    /// <summary>The keys layout changed: both overlays measure again (their size depends on it) and redraw.</summary>
+    void RedrawOverlays()
+    {
+        foreach (var v in new[] { ThemePreview, InputView }) { v.InvalidateMeasure(); v.InvalidateVisual(); }
+        VideoGrid_SizeChanged(null, null);
+    }
 
     /// <summary>Per-frame overlay updates while the player is open (and only then).</summary>
     void OverlayEveryFrame(bool on)

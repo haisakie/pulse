@@ -5,7 +5,7 @@
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
         <StackPanel>
             <TextBlock Style="{StaticResource H1}" Text="GPU tuning"/>
-            <TextBlock x:Name="SubText" Style="{StaticResource Sub}" Margin="0,4,0,0" Text="Watch your graphics card live, and tune its power, clocks and voltage, like MSI Afterburner, built into Pulse."/>
+            <TextBlock x:Name="SubText" Style="{StaticResource Sub}" Margin="0,4,0,0" Text="Watch your graphics card live, and tune its power limit and clocks (an undervolt through the clock curve), like MSI Afterburner, built into Vanta."/>
         </StackPanel>
         <ScrollViewer x:Name="Scroller" Grid.Row="1" Margin="0,18,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel x:Name="Root" Margin="0,0,8,32"/>

@@ -161,7 +161,7 @@ public static class LatencyPlan
                 Title = on ? "NVIDIA Low Latency Mode is Ultra for this game" : "Set NVIDIA Low Latency Mode to Ultra for this game",
                 Detail = on
                     ? "Vanta set it in this game's own NVIDIA profile. Works in DirectX 9 and 11 games; in DirectX 12 and Vulkan games the game decides. Undo puts the profile back exactly."
-                    : $"{g.Name} doesn't have NVIDIA Reflex, so this is NVIDIA's next-best option: the CPU hands each frame to the graphics card just in time instead of queueing it. NVIDIA measured up to 33% less delay when the graphics card is the limit. Works in DirectX 9 and 11 games; DirectX 12 and Vulkan games decide for themselves.",
+                    : $"{g.Name} doesn't have NVIDIA Reflex, so this is NVIDIA's next-best option: the CPU hands each frame to the graphics card just in time instead of queueing it. In DirectX 9 and 11 games NVIDIA measured up to 33% less delay when the graphics card is the limit; DirectX 12 and Vulkan games decide for themselves, so nothing changes there.",
                 ActionKey = on ? $"nvll-undo:{g.Id}" : $"nvll:{g.Id}",
                 ActionText = on ? "Undo" : "Do it for me",
             });
@@ -172,8 +172,8 @@ public static class LatencyPlan
                 Id = "ullm", Done = T("ullm"),
                 Title = "Set Low Latency Mode to Ultra for this game",
                 Detail = g.IsGeneric
-                    ? "If the game has NVIDIA Reflex, use that instead. Otherwise: NVIDIA Control Panel → Manage 3D settings → Program Settings → add the game → Low Latency Mode → Ultra → Apply. (Doesn't work in Vulkan games.)"
-                    : $"{g.Name} doesn't have NVIDIA Reflex, so this is NVIDIA's next-best option: NVIDIA Control Panel → Manage 3D settings → Program Settings → add {g.Name} → Low Latency Mode → Ultra → Apply.",
+                    ? "If the game has NVIDIA Reflex, use that instead. Otherwise: NVIDIA App → Graphics → Program settings (or NVIDIA Control Panel, if you still have it) → add the game → Low Latency Mode → Ultra → Apply. (Doesn't work in Vulkan games.)"
+                    : $"{g.Name} doesn't have NVIDIA Reflex, so this is NVIDIA's next-best option: NVIDIA App → Graphics → Program settings → add {g.Name} → Low Latency Mode → Ultra → Apply.",
             });
         else if (hw.Gpu == GpuVendor.Amd)
             steps.Add(new PlanStep
@@ -211,7 +211,7 @@ public static class LatencyPlan
                 Id = "sync", Done = T("sync"),
                 Title = reflexHandlesCap ? "G-SYNC on, V-Sync on in the driver, off in the game" : $"G-SYNC/FreeSync on and cap at {cap} FPS",
                 Detail = reflexHandlesCap
-                    ? $"Turn on G-SYNC (see Diagnose for the steps), set Vertical sync to On in NVIDIA Control Panel, and turn V-Sync off inside {g.Name}. With Reflex on, the driver then caps your frame rate just under {hz} Hz automatically."
+                    ? $"Turn on G-SYNC (see Diagnose for the steps), set Vertical sync to On in the NVIDIA App (Graphics → Global settings), and turn V-Sync off inside {g.Name}. With Reflex on, the driver then caps your frame rate just under {hz} Hz automatically."
                     : $"Turn on G-SYNC or FreeSync, turn V-Sync off in the game, and cap the frame rate at {cap} FPS (3 below your {hz} Hz) with the game's own limiter if it has one. That keeps you inside the adaptive-sync range without added delay.",
             });
         }
@@ -232,9 +232,9 @@ public static class LatencyPlan
             Title = "Set up your mouse for the lowest delay",
             Detail = string.Join("\n", new[]
             {
-                "•  Polling rate: 1000 Hz or higher in your mouse's software. At 125 Hz, NVIDIA measured up to 3 ms extra delay. 4000–8000 Hz only helps on a fast CPU and a high-refresh monitor; on slower CPUs it can cost FPS in CS2, VALORANT and Fortnite.",
-                "•  Connection: a cable or the mouse's own 2.4 GHz receiver, never Bluetooth. Plug it into a port on the back of the PC, not a hub or the monitor.",
-                "•  DPI: 800–1600 is a good range. A higher DPI reports small movements a little sooner; if you raise it, lower your in-game sensitivity so it feels the same.",
+                "•  Polling rate: 1000 Hz or higher in your mouse's software. At 125 Hz, NVIDIA measured up to 3 ms extra delay. Above 2000 Hz the gain is under 0.5 ms, and 8000 Hz can cost a lot of FPS on slower CPUs. In VALORANT, turn on Raw Input Buffer at 2000 Hz and up.",
+                "•  Connection: a cable or the mouse's own 2.4 GHz receiver (as fast as a cable in tests), never Bluetooth (measured about 20 ms slower). Plug it into a port on the back of the PC, and keep a wireless receiver close and away from USB 3 hubs.",
+                "•  DPI: 800–1600 is a good range. NVIDIA says higher DPI doesn't lower latency, so pick what aims well and set sensitivity in the game.",
                 "•  In the game: raw input on (where offered), mouse acceleration and smoothing off.",
                 "•  Windows' \"Enhance pointer precision\" adds acceleration. Turn it off in Tweaks so your desktop and game aim match.",
             }),

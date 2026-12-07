@@ -82,8 +82,12 @@ public class ClipSettings
     public string InputCorner { get; set; } = "TopRight";
     /// <summary>A gamepadviewer.com link (the one used in OBS). Set: clips with a controller show that overlay instead of Pulse's.</summary>
     public string PadViewerUrl { get; set; } = "";
-    /// <summary>The overlay's look: dark, glass, neon, light or outline.</summary>
-    public string InputTheme { get; set; } = "dark";
+    /// <summary>The overlay's look: glass, dark, neon, vanta, contrast, light or outline.</summary>
+    public string InputTheme { get; set; } = "glass";
+    /// <summary>Which keys the keyboard overlay shows: compact, full or minimal (see InputOverlayView.Layout).</summary>
+    public string InputLayout { get; set; } = "compact";
+    /// <summary>Overlay size: S, M or L.</summary>
+    public string InputSize { get; set; } = "M";
 
     /// <summary>Save a clip when you say a phrase (Windows' offline speech engine). Off by default.</summary>
     public bool VoiceClip { get; set; }

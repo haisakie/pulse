@@ -461,6 +461,16 @@
                                 <WrapPanel x:Name="InputCornerChips" Grid.Column="1"/>
                             </Grid>
                             <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource RowLabel}" Text="Overlay keys"/>
+                                <WrapPanel x:Name="InputLayoutChips" Grid.Column="1"/>
+                            </Grid>
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource RowLabel}" Text="Overlay size"/>
+                                <WrapPanel x:Name="InputSizeChips" Grid.Column="1"/>
+                            </Grid>
+                            <Grid Style="{StaticResource Row}">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="200"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                 <TextBlock Style="{StaticResource RowLabel}" Text="Overlay style"/>
                                 <WrapPanel x:Name="InputThemeChips" Grid.Column="1" VerticalAlignment="Center"/>

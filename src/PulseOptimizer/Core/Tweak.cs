@@ -16,6 +16,11 @@ public enum Evidence
     Gated,
     /// <summary>Comfort/privacy setting. No performance claim until a Process Monitor trace proves Windows reads it.</summary>
     NoPerformanceClaim,
+    /// <summary>
+    /// A real setting people ask for, but controlled tests found no measurable gain (Dec 2026 research). Kept for those
+    /// who want it, never recommended, and never described as making games faster.
+    /// </summary>
+    NoMeasuredGain,
 }
 
 /// <summary>What the measurement module uses to judge a tweak.</summary>
@@ -93,7 +98,7 @@ public class Tweak : Observable
     public string MeasuredResult { get => _measured; set { if (Set(ref _measured, value)) Raise(nameof(HasMeasuredResult)); } }
     public bool HasMeasuredResult => !string.IsNullOrEmpty(MeasuredResult);
 
-    public bool MakesPerformanceClaim => Evidence != Evidence.NoPerformanceClaim && Proof is ProofMetric.FrameTime or ProofMetric.Latency or ProofMetric.Polling or ProofMetric.DiskActivity or ProofMetric.BackgroundCpu;
+    public bool MakesPerformanceClaim => Evidence is not (Evidence.NoPerformanceClaim or Evidence.NoMeasuredGain) && Proof is ProofMetric.FrameTime or ProofMetric.Latency or ProofMetric.Polling or ProofMetric.DiskActivity or ProofMetric.BackgroundCpu;
     public bool HasRestartNote => !string.IsNullOrEmpty(RestartNote);
     public bool HasSource => !string.IsNullOrEmpty(SourceUrl);
 
@@ -108,6 +113,7 @@ public class Tweak : Observable
     {
         Evidence.Documented => "Documented by Microsoft",
         Evidence.Gated => "Helps only on some PCs",
+        Evidence.NoMeasuredGain => "Tests found no measurable gain",
         _ => "Comfort / privacy: no speed claim",
     };
 

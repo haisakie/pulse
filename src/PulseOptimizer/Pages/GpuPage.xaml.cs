@@ -68,7 +68,7 @@ public partial class GpuPage : UserControl
         _tiles.Clear();
         if (!Nvml.Available)
         {
-            SubText.Text = Loc.T("Watch your graphics card live, and tune its power, clocks and voltage, like MSI Afterburner, built into Pulse.");
+            SubText.Text = Loc.T("Watch your graphics card live, and tune its power limit and clocks (an undervolt through the clock curve), like MSI Afterburner, built into Vanta.");
             var sp = new StackPanel();
             sp.Children.Add(Heading("GPU tuning needs an NVIDIA graphics card"));
             sp.Children.Add(Dim(SystemInfo.HasAmd

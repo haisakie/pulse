@@ -64,6 +64,9 @@ public static class SystemInfo
 
     public static bool IsWindows11 => Build >= 22000;
 
+    /// <summary>The update revision after the build ("26100.9711" → 9711): which monthly update is installed.</summary>
+    public static int Ubr => Reg.Get(RegistryHive.LocalMachine, NtKey, "UBR") is int u ? u : 0;
+
     public static string OsName
     {
         get
