@@ -523,8 +523,3 @@ public sealed class HomePage : UserControl, IPage
 
     static string Duration(double minutes) => minutes < 60 ? Loc.F("{0} min", (int)Math.Round(minutes)) : Loc.F("{0}h {1}m", (int)(minutes / 60), (int)Math.Round(minutes % 60));
 }
-
-static class HomeExt
-{
-    public static T Also<T>(this T x, Action<T> a) { a(x); return x; }
-}
