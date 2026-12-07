@@ -57,6 +57,37 @@ public static class ValorantLobby
 
     public static Lobby Last { get; private set; }
 
+    /// <summary>Players who hid their name (Incognito) in each match you played while Vanta ran, by match id.</summary>
+    static readonly Dictionary<string, HashSet<string>> _hidden = new();
+
+    /// <summary>
+    /// When a match loads: notes who in it chose to hide their name (the game's own player list, nothing else), so that
+    /// after the match those players stay hidden: no name, no rank, no smurf read. Two requests; no ranks are read now.
+    /// </summary>
+    public static async Task NoteHidden()
+    {
+        try
+        {
+            var s = await ValorantMatches.Login();
+            if (s == null || string.IsNullOrEmpty(s.Region)) return;
+            var glz = $"https://glz-{s.Region}-1.{s.Shard}.a.pvp.net";
+            using var me = await ValorantMatches.Get(s, $"{glz}/core-game/v1/players/{s.Puuid}");
+            var matchId = me?.RootElement.Str("MatchID");
+            if (string.IsNullOrEmpty(matchId)) return;
+            using var match = await ValorantMatches.Get(s, $"{glz}/core-game/v1/matches/{matchId}");
+            if (match?.RootElement.Get("Players") is not { ValueKind: JsonValueKind.Array } players) return;
+            var hidden = new HashSet<string>(players.EnumerateArray()
+                .Where(p => p.Get("PlayerIdentity", "Incognito") is { ValueKind: JsonValueKind.True } && p.Str("Subject") != s.Puuid)
+                .Select(p => p.Str("Subject")));
+            lock (_hidden) _hidden[matchId] = hidden;
+        }
+        catch { }
+    }
+
+    /// <summary>Whether Vanta saw this match load (so it knows who hid their name in it).</summary>
+    public static bool KnowsHidden(string matchId) { lock (_hidden) return matchId != null && _hidden.ContainsKey(matchId); }
+    static bool IsHidden(string matchId, string puuid) { lock (_hidden) return matchId != null && _hidden.TryGetValue(matchId, out var h) && h.Contains(puuid); }
+
     public static async Task<Lobby> Load()
     {
         var s = await ValorantMatches.Login();
@@ -261,6 +292,14 @@ public static class ValorantLobby
         var list = new List<LobbyPlayer>();
         foreach (var p in vm.Players)
         {
+            // Hid their name in this match: kept hidden, nothing about them is looked up. A match Vanta didn't see load
+            // (so it can't know who hid) is treated the same way for everyone but you.
+            if (p.Id != vm.Me && (!KnowsHidden(vm.Id) || IsHidden(vm.Id, p.Id)))
+            {
+                list.Add(new LobbyPlayer(p.Id, p.Team == vm.MyTeam, false, p.Agent.Length > 0 ? p.Agent : ValorantMatches.AgentName(p.AgentId), null, true,
+                    0, 0, 0, 0, "", 0, 0, Smurf.None) { Unusual = Smurf.None });
+                continue;
+            }
             var (tier, rr, peak, peakAct, win, games) = await Mmr(s, p.Id);
             var gains = await RecentGains(s, p.Id);
             bool me = p.Id == vm.Me;
@@ -277,6 +316,18 @@ public static class ValorantLobby
             await Task.Delay(120); // gentle on Riot's servers
         }
         return new Lobby(vm.Id, vm.Map, vm.Queue, list);
+    }
+
+    static readonly Dictionary<string, Task<Lobby>> _afterCache = new();
+
+    /// <summary>The after-match lobby, read once per match and kept for this session (the companion and Stats share it).</summary>
+    public static Task<Lobby> AfterMatchOnce(Pulse.Core.Games.Valorant.VMatch vm)
+    {
+        lock (_afterCache)
+        {
+            if (_afterCache.TryGetValue(vm.Id, out var t) && !t.IsFaulted && !(t.IsCompleted && t.Result == null)) return t;
+            return _afterCache[vm.Id] = Task.Run(() => AfterMatch(vm));
+        }
     }
 
     /// <summary>The rank after a player's last competitive match (for players who haven't played ranked this act).</summary>

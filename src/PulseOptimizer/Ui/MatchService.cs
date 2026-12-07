@@ -45,6 +45,8 @@ public static class MatchService
         if (Pulse.Core.Games.Valorant.TrueStretched.Active && !ValorantMatches.Running()) Pulse.Core.Games.Valorant.TrueStretched.LeaveMatch();
         ValorantMatches.InGame += () =>
         {
+            // Who hid their name in this match, so the after-match view keeps them hidden.
+            _ = ValorantLobby.NoteHidden();
             if (LobbyOn) LobbyOverlay.MatchFound();
             if (S?.ValorantHighlights == true)
                 System.Windows.Application.Current?.Dispatcher.BeginInvoke(() =>

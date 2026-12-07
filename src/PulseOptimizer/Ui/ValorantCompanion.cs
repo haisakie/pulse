@@ -198,6 +198,66 @@ public static class ValorantCompanion
         _body.Children.Add(Kicker(Loc.T("ROUND BY ROUND"), 16));
         _body.Children.Add(RoundStrip(m));
         _body.Children.Add(Para(Loc.T("Each square is a round: filled if your team won it, the number is your kills."), "TextFaintBrush", 11));
+        _body.Children.Add(Kicker(Loc.T("ENEMY TEAM"), 18));
+        _body.Children.Add(EnemyTable(m));
+    }
+
+    /// <summary>
+    /// The other team after the match: agent, rank now, peak rank, and how much each looks like a smurf (with the signs
+    /// behind it). Players who hid their name stay hidden; nothing is looked up during a match.
+    /// </summary>
+    public static FrameworkElement EnemyTable(VMatch m)
+    {
+        var host = new StackPanel();
+        if (!ValorantLobby.KnowsHidden(m.Id))
+        {
+            host.Children.Add(Para(Loc.T("Enemy ranks show for matches played while Vanta was running."), "TextFaintBrush", 12));
+            return host;
+        }
+        host.Children.Add(Para(Loc.T("Reading ranks…"), "TextFaintBrush", 12));
+        _ = Fill(host, m);
+        return host;
+    }
+
+    static async Task Fill(StackPanel host, VMatch m)
+    {
+        Lobby lobby = null;
+        try { lobby = await ValorantLobby.AfterMatchOnce(m); } catch { }
+        host.Children.Clear();
+        if (lobby == null) { host.Children.Add(Para(Loc.T("Couldn't read ranks: open VALORANT or the Riot Client, then look again."), "TextFaintBrush", 12)); return; }
+        foreach (var p in lobby.Players.Where(p => !p.Ally).OrderByDescending(p => p.Smurf.Score))
+            host.Children.Add(EnemyRow(p));
+        Fade(host);
+    }
+
+    static FrameworkElement EnemyRow(LobbyPlayer p)
+    {
+        var g = new Grid();
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(36) });
+        g.ColumnDefinitions.Add(new ColumnDefinition());
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        if (Pulse.Core.Games.MatchArt.AgentIcon(p.Agent) is { } icon) g.Children.Add(new Image { Source = icon, Width = 28, Height = 28, HorizontalAlignment = HorizontalAlignment.Left });
+        var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        words.Children.Add(new TextBlock { Text = p.Agent, FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush") });
+        string ranks = p.Hidden ? Loc.T("Hid their name: not looked up")
+            : (p.Tier >= 3 ? ValorantMatches.RankName(p.Tier) : Loc.T("Unranked")) + "  ·  " + Loc.F("peak {0}", p.PeakTier >= 3 ? ValorantMatches.RankName(p.PeakTier) + (p.PeakAct.Length > 0 ? $" ({p.PeakAct})" : "") : "–");
+        words.Children.Add(new TextBlock { Text = ranks, FontSize = 12, Foreground = Res("TextDimBrush"), TextWrapping = TextWrapping.Wrap });
+        if (!string.IsNullOrEmpty(p.Extra)) words.Children.Add(new TextBlock { Text = p.Extra, FontSize = 11.5, Foreground = Res("TextFaintBrush") });
+        Grid.SetColumn(words, 1); g.Children.Add(words);
+        if (!p.Hidden)
+        {
+            int score = p.Smurf.Score;
+            var chance = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right };
+            chance.Children.Add(new TextBlock
+            {
+                Text = $"{score}%", FontSize = 16, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Right,
+                Foreground = Res(score >= 60 ? "BadBrush" : score >= 35 ? "WarnBrush" : "TextBrush"),
+            });
+            chance.Children.Add(new TextBlock { Text = Loc.T("smurf chance"), FontSize = 10.5, Foreground = Res("TextFaintBrush"), HorizontalAlignment = HorizontalAlignment.Right });
+            g.ToolTip = p.Smurf.Signs.Count > 0 ? string.Join("\n", p.Smurf.Signs) : Loc.T("Nothing unusual about this account");
+            Grid.SetColumn(chance, 2); g.Children.Add(chance);
+        }
+        return new Border { BorderBrush = Res("BorderBrush"), BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(0, 8, 0, 8), Child = g };
     }
 
     static FrameworkElement RoundStrip(VMatch m)

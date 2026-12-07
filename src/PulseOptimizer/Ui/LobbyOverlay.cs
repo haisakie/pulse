@@ -89,7 +89,7 @@ public static partial class LobbyOverlay
         if (app == null || vm == null || (!summary && !lobby)) return;
         if (!app.Dispatcher.CheckAccess()) { app.Dispatcher.BeginInvoke(() => AfterMatch(vm, summary, lobby)); return; }
         _after = vm;
-        if (lobby) _afterLoading = Task.Run(() => ValorantLobby.AfterMatch(vm));
+        if (lobby) _afterLoading = ValorantLobby.AfterMatchOnce(vm);
         var sum = summary ? Pulse.Core.Games.Valorant.PostMatch.For(vm) : null;
         var body = new StackPanel { Margin = new Thickness(14, 12, 14, 14) };
         var buttons = new List<(string, bool, Action)>();

@@ -6893,5 +6893,11 @@
  "{0:0}% won here": "{0:0}% ganadas aquí",
  "No saved matches on this map yet.": "Aún no hay partidas guardadas en este mapa.",
  "{0}: your best is {1}": "{0}: tu mejor es {1}",
- "Then {0}: {1}": "Después {0}: {1}"
+ "Then {0}: {1}": "Después {0}: {1}",
+ "ENEMY TEAM": "EQUIPO ENEMIGO",
+ "Enemy ranks show for matches played while Vanta was running.": "Los rangos enemigos se muestran en partidas jugadas con Vanta abierto.",
+ "Reading ranks…": "Leyendo rangos…",
+ "Couldn't read ranks: open VALORANT or the Riot Client, then look again.": "No se pudieron leer los rangos: abre VALORANT o el cliente de Riot y vuelve a mirar.",
+ "Hid their name: not looked up": "Ocultó su nombre: no se consulta",
+ "smurf chance": "probabilidad de smurf"
 }

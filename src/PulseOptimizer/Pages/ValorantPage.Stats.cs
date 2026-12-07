@@ -297,6 +297,9 @@ public partial class ValorantPage
             }
             sp.Children.Add(line);
         }
+        // The other team, read after the match: rank, peak and smurf chance (hidden players stay hidden).
+        sp.Children.Add(Label("Enemy team").Also(l => l.Margin = new Thickness(0, 16, 0, 4)));
+        sp.Children.Add(ValorantCompanion.EnemyTable(m));
         return sp;
     }
 }
