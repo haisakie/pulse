@@ -23,8 +23,8 @@ public sealed class InputOverlayView : FrameworkElement
     public static double Share => 0.17 * SizeScale;
 
     /// <summary>"S", "M" or "L" (Clips settings): 75%, 100% or 130% of the normal size.</summary>
-    public static string Size { get; set; } = "M";
-    static double SizeScale => Size switch { "S" => 0.75, "L" => 1.3, _ => 1.0 };
+    public static string OverlaySize { get; set; } = "M";
+    static double SizeScale => OverlaySize switch { "S" => 0.75, "L" => 1.3, _ => 1.0 };
 
     /// <summary>
     /// Which keys the keyboard part shows (Clips settings): "compact" (Q W E R, Shift A S D F, Ctrl C Space: the keys
@@ -113,8 +113,8 @@ public sealed class InputOverlayView : FrameworkElement
     };
     static readonly (string L, int Vk, double W)[][] Minimal =
     {
-        new[] { ("", -1, 1), ("W", 0x57, 1) },
-        new[] { ("A", 0x41, 1), ("S", 0x53, 1), ("D", 0x44, 1) },
+        new[] { ("", -1, 1.0), ("W", 0x57, 1.0) },
+        new[] { ("A", 0x41, 1.0), ("S", 0x53, 1.0), ("D", 0x44, 1.0) },
         new[] { ("SPACE", 0x20, 3.27) },
     };
 

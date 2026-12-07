@@ -416,7 +416,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         Fill(LimitChips, "lim", new[] { ("10 GB", "10"), ("30 GB", "30"), ("100 GB", "100"), ("No limit", "0") });
         ThemePreview.Frame = new InputFrame { Keys = new[] { 0x57, 0x10 }, Mouse = (int)Pulse.Core.Clips.MouseButton.Left };
         InputOverlayView.Layout = S.InputLayout ?? "compact";
-        InputOverlayView.Size = S.InputSize ?? "M";
+        InputOverlayView.OverlaySize = S.InputSize ?? "M";
         Fill(InputCornerChips, "icorner", new[] { ("Top right", "TopRight"), ("Top left", "TopLeft"), ("Bottom right", "BottomRight"), ("Bottom left", "BottomLeft") });
         Fill(InputThemeChips, "itheme", InputOverlayView.Themes.Select(t => (t.Name, t.Id)).ToArray());
         Fill(InputLayoutChips, "ilayout", new[] { ("Shooter keys", "compact"), ("Left of keyboard", "full"), ("WASD only", "minimal") });
@@ -563,7 +563,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
             case "icorner": S.InputCorner = v; VideoGrid_SizeChanged(null, null); break;
             case "itheme": S.InputTheme = v; ThemePreview.Theme = v; VideoGrid_SizeChanged(null, null); break;
             case "ilayout": S.InputLayout = v; InputOverlayView.Layout = v; RedrawOverlays(); break;
-            case "isize": S.InputSize = v; InputOverlayView.Size = v; VideoGrid_SizeChanged(null, null); break;
+            case "isize": S.InputSize = v; InputOverlayView.OverlaySize = v; VideoGrid_SizeChanged(null, null); break;
             case "corner":
                 S.PopupCorner = v; ClipToast.Corner = v;
                 ClipToast.Show(Loc.T("Clip saved"), Loc.T("Your clip popup shows here"), true); // a preview
