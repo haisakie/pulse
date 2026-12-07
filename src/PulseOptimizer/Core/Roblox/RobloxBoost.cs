@@ -28,7 +28,7 @@ public class RobloxSettings
     public NvImport NvidiaImport { get; set; }
     /// <summary>Ask Windows to run Roblox on the dedicated graphics card (PCs with two graphics chips, like most gaming laptops).</summary>
     public bool HighPerformanceGpu { get; set; }
-    /// <summary>While Roblox runs: Windows' High performance power plan, put back when Roblox closes.</summary>
+    /// <summary>While Roblox runs: Windows' Best performance power mode, put back when Roblox closes.</summary>
     public bool GameMode { get; set; }
     /// <summary>Before each launch: clear Roblox's logs and cache when they're over 1 GB (Roblox closed only).</summary>
     public bool AutoClean { get; set; }
@@ -578,30 +578,22 @@ public static class RobloxBoost
     }
 
     /// <summary>Switches to High performance and remembers the plan to go back to. Returns it, or null if nothing changed.</summary>
-    static string StartGameMode()
-    {
-        try
-        {
-            var current = ActivePlan(Shell.Run(Powercfg, "/getactivescheme", 10_000).Output);
-            if (current == null || current == HighPerformancePlan) return null;
-            if (!Shell.Run(Powercfg, $"/setactive {HighPerformancePlan}", 10_000).Ok) return null; // no such plan (many laptops): leave it
-            Directory.CreateDirectory(Path.GetDirectoryName(PowerFile)!);
-            File.WriteAllText(PowerFile, current);
-            return current;
-        }
-        catch { return null; }
-    }
+    /// <summary>Windows' Best performance power mode while Roblox runs (the same as Game boost; see GamePowerPlan).</summary>
+    static string StartGameMode() => Pulse.Core.Games.GamePowerPlan.Start() ? "on" : null;
 
-    /// <summary>Puts the power plan back (also called when Pulse starts, in case the watcher was stopped).</summary>
+    /// <summary>Puts the power mode back (also called when Pulse starts, in case the watcher was stopped).</summary>
     public static void EndGameMode()
     {
         try
         {
-            if (!File.Exists(PowerFile)) return;
-            var plan = ActivePlan(File.ReadAllText(PowerFile));
-            if (plan == null || Process.GetProcessesByName("RobloxPlayerBeta").Length > 0) return;
-            Shell.Run(Powercfg, $"/setactive {plan}", 10_000);
-            File.WriteAllText(PowerFile, "");
+            if (Process.GetProcessesByName("RobloxPlayerBeta").Length > 0) return;
+            // Left by an older version that switched to the High performance plan.
+            if (File.Exists(PowerFile) && ActivePlan(File.ReadAllText(PowerFile)) is string plan)
+            {
+                Shell.Run(Powercfg, $"/setactive {plan}", 10_000);
+                File.WriteAllText(PowerFile, "");
+            }
+            Pulse.Core.Games.GamePowerPlan.End();
         }
         catch { }
     }

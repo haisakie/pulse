@@ -111,7 +111,10 @@ public static class TweakCatalog
             Explain = "Game Bar's own switches (Settings → Gaming → Xbox Game Bar), plus a do-nothing handler for the links games and the Xbox button use to open it, so removing Game Bar on the Debloat page doesn't leave popups behind. The handler points at Windows' own systray.exe, which does nothing. Undo removes it.",
             Changes = @"GameBar\UseNexusForGameBarEnabled = 0 · GameDVR\AppCaptureEnabled = 0 · GameConfigStore\GameDVR_Enabled = 0 · HKCU\Software\Classes\ms-gamebar, ms-gamebarservices, ms-gamingoverlay → systray.exe",
             Gain = "No Game Bar popping up over games, and no leftover popups after removing it.",
-            Tradeoff = "Win+G, Game Bar widgets and Game Bar screenshots stop working. On AMD Ryzen 7950X3D/7900X3D, keep Game Bar installed: AMD's driver uses it to put games on the right cores.",
+            Tradeoff = "Win+G, Game Bar widgets and Game Bar screenshots stop working. On Ryzen 7900X3D, 7950X3D, 9900X3D and 9950X3D, keep Game Bar: AMD's driver uses it to put games on the right cores.",
+            Gate = () => CpuKind.DualCcdX3D
+                ? No("Your Ryzen X3D needs Game Bar: AMD's driver uses it to spot games and keep them on the cache cores. Turning it off can cost a lot of FPS.")
+                : Yes(),
             Actions =
             {
                 CU(@"Software\Microsoft\GameBar", "UseNexusForGameBarEnabled", 0, def: 1),
@@ -286,7 +289,8 @@ public static class TweakCatalog
             Changes = "Creates the 'Ultimate Performance' plan and makes it active (falls back to 'High performance').",
             Gain = "Can reduce micro-stutter in CPU-heavy games; often no change in average FPS. Measure 1% lows.",
             Tradeoff = "Higher power use and temperatures at idle.",
-            Gate = () => !SystemInfo.HasBattery ? Yes()
+            Gate = () => CpuKind.KeepBalancedReason is string keep ? No(keep)
+                : !SystemInfo.HasBattery ? Yes()
                 : SystemInfo.IsPluggedIn ? Yes("Laptop: only worth it while plugged in.")
                 : No("You're on battery. This plan drains battery faster; plug in to use it."),
             Actions = { new PowerPlanAction() }
@@ -812,7 +816,8 @@ public static class TweakCatalog
             Changes = "Active power plan → Processor performance core parking min cores = 100% (plugged in). Undo puts back the exact value it had.",
             Gain = "Can steady 1% lows in CPU-heavy games on CPUs that park cores (common on Balanced). No change if your plan already keeps them awake. Measure 1% lows.",
             Tradeoff = "A few watts more at idle while plugged in.",
-            Gate = () => !SystemInfo.HasBattery ? Yes() : SystemInfo.IsPluggedIn ? Yes("Laptop: applies to plugged in only, battery is unchanged.") : No("Plug in first: this only changes the plugged-in setting."),
+            Gate = () => CpuKind.DualCcdX3D ? No(CpuKind.KeepBalancedReason)
+                : !SystemInfo.HasBattery ? Yes() : SystemInfo.IsPluggedIn ? Yes("Laptop: applies to plugged in only, battery is unchanged.") : No("Plug in first: this only changes the plugged-in setting."),
             Actions = { new PowerSettingSnapAction("54533251-82be-4824-96c1-47b60b740d00", "0cc5b647-c1df-4637-891a-dec35c318583", 100) }
         },
         new Tweak

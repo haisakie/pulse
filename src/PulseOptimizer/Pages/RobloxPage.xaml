@@ -52,7 +52,7 @@
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <StackPanel>
                         <TextBlock Style="{StaticResource CardTitle}" Text="Game mode while Roblox runs"/>
-                        <TextBlock Style="{StaticResource Body}" Margin="0,6,0,0" MaxWidth="620" HorizontalAlignment="Left" Text="Switches Windows to its High performance power plan when you press Play, and back when Roblox closes. Helps most on laptops, where the default plan slows the processor down. Needs Launch through Pulse."/>
+                        <TextBlock Style="{StaticResource Body}" Margin="0,6,0,0" MaxWidth="620" HorizontalAlignment="Left" Text="Sets Windows to its Best performance power mode when you press Play, and back when Roblox closes. Helps most on laptops, where power saving slows the processor down. Needs Launch through Vanta."/>
                     </StackPanel>
                     <CheckBox x:Name="GameModeSwitch" Grid.Column="1" Style="{StaticResource Switch}" VerticalAlignment="Center" Margin="20,0,0,0" Click="GameMode_Click"/>
                 </Grid>

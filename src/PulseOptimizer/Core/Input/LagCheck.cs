@@ -19,7 +19,7 @@ public class LagFinding
     /// <summary>A monitor to switch to its fastest refresh rate.</summary>
     public MonitorInfo Monitor { get; init; }
     public ModeInfo BestMode { get; init; }
-    /// <summary>Turns on Game boost (high performance power plan while a game runs).</summary>
+    /// <summary>Turns on Game boost (Best performance power mode while a game runs).</summary>
     public bool GameBoost { get; init; }
     /// <summary>Installed games without Reflex that get NVIDIA Low Latency Mode Ultra in their own profile.</summary>
     public List<KnownGame> NvidiaGames { get; init; }
@@ -118,9 +118,9 @@ public static class LagCheck
         // 3. Power plan while a game runs.
         var gs = TweakEngine.State.GameSession ??= new GameSessionSettings();
         list.Add(gs.GameMode
-            ? new LagFinding { Id = "boost", State = LagState.Good, Title = "Game boost is on", Detail = "While a game runs, Windows uses the high performance power plan, and it goes back afterwards." }
+            ? new LagFinding { Id = "boost", State = LagState.Good, Title = "Game boost is on", Detail = "While a game runs, Windows uses its Best performance power mode, and it goes back afterwards." }
             : new LagFinding { Id = "boost", State = LagState.Fix, GameBoost = true, FixText = "Turn on", Title = "Game boost is off",
-                Detail = "Power saving lets the processor slow down between frames, which shows up as uneven frame times. Game boost uses the high performance plan only while a game runs." });
+                Detail = "While a game runs, Game boost sets Windows' Best performance power mode, so Windows stops slowing the processor and background apps to save power. Biggest help on laptops; desktops usually see little change." });
 
         // 4. Overlays drawing on top of games.
         var names = Process.GetProcesses().Select(p => { try { return p.ProcessName; } catch { return ""; } }).ToHashSet(StringComparer.OrdinalIgnoreCase);
