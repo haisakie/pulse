@@ -98,7 +98,7 @@ public partial class MainWindow
         SubLine.Width = 0;
         bool rows = sec.Pages.Count > 1;
         // One-page sections (Home, Clips) have no second row at all, so there's no empty band above the page.
-        SubNavHeight.Height = new GridLength(rows ? 46 : 0);
+        SubNavHeight.Height = rows ? GridLength.Auto : new GridLength(0);
         // The row keeps its height either way (Home and Clips just show it empty), so switching sections never
         // shifts the page up or down mid-transition.
         SubLine.BeginAnimation(OpacityProperty, rows ? Motion.FromTo(0, 1, 220, Motion.Out, 80) : null);

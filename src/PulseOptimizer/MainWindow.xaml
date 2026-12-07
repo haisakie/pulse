@@ -249,10 +249,10 @@
         <!-- Kept for the code that used to show a row of pages under the dock: everything is in the sidebar now. -->
         <!-- The open section's pages, as text links; the same short line marks the open page -->
         <Grid x:Name="SubNavRow" Grid.Row="1" Grid.Column="1" Margin="28,0,36,0">
-            <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Focusable="False">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled" Focusable="False">
                 <Grid>
-                    <StackPanel x:Name="SubTabs" Orientation="Horizontal" VerticalAlignment="Stretch"/>
-                    <Border x:Name="SubLine" Height="2" Width="0" HorizontalAlignment="Left" VerticalAlignment="Bottom" CornerRadius="1" Background="{StaticResource TextBrush}" IsHitTestVisible="False">
+                    <WrapPanel x:Name="SubTabs" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,0,2"/>
+                    <Border x:Name="SubLine" Visibility="Collapsed" Height="2" Width="0" HorizontalAlignment="Left" VerticalAlignment="Bottom" CornerRadius="1" Background="{StaticResource TextBrush}" IsHitTestVisible="False">
                         <Border.RenderTransform><TranslateTransform x:Name="SubLineT"/></Border.RenderTransform>
                     </Border>
                 </Grid>
