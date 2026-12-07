@@ -113,6 +113,7 @@ public partial class App : Application
         Core.TweakEngine.Migrate();
         // Colour theme first, so every page is built in it.
         try { Ui.Themes.Prepare(); Ui.Themes.Apply(Core.TweakEngine.State.Settings.Theme); } catch { }
+        Ui.Motion.Setting = Core.TweakEngine.State.Settings.Animations ?? "on";
         var window = new Pulse.MainWindow();
         Ui.TrayIcon.OpenRequested += window.ShowFromTray;
         Ui.TrayIcon.QuitRequested += window.QuitApp;

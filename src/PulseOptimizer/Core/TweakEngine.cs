@@ -26,6 +26,8 @@ public class AppSettings
     public List<string> CleanSlateKeep { get; set; } = new();
     /// <summary>Colour theme id (see Ui.Themes).</summary>
     public string Theme { get; set; } = "midnight";
+    /// <summary>"on", "windows" (follow Windows' animation effects) or "off".</summary>
+    public string Animations { get; set; } = "on";
     /// <summary>The user was asked once whether to skip the admin prompt (see Elevation).</summary>
     public bool AskedNoAdminPrompt { get; set; }
     /// <summary>"auto" follows Windows; otherwise a language code from Loc.Languages.</summary>

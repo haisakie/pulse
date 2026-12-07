@@ -124,6 +124,18 @@ public partial class SettingsPage : UserControl, IPage
         }
         Root.Children.Add(Section("Theme", themes));
 
+        // Animations: on even when Windows' animation effects are off (the default), follow Windows, or off.
+        var anim = new WrapPanel { Margin = new Thickness(0, 12, 0, 6) };
+        foreach (var (code, name) in new[] { ("on", "On"), ("windows", "Follow Windows"), ("off", "Off") })
+        {
+            var chip = new RadioButton { Style = (Style)FindResource("Chip"), Content = Loc.T(name), GroupName = "anim", IsChecked = (st.Animations ?? "on") == code, Margin = new Thickness(0, 0, 6, 6) };
+            var c = code;
+            chip.Checked += (_, _) => { st.Animations = c; Motion.Setting = c; TweakEngine.Save(); };
+            anim.Children.Add(chip);
+        }
+        Root.Children.Add(Section("Animations", anim,
+            new TextBlock { Text = Loc.T("On keeps Vanta's motion even if Windows' animation effects are turned off. Follow Windows uses that switch. Off turns Vanta's motion off."), FontSize = 12, Foreground = Res("TextDimBrush"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) }));
+
         var setup = new Button { Style = (Style)FindResource("GhostButton"), Content = Loc.T("Run setup again"), HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(14, 6, 14, 6), Margin = new Thickness(0, 12, 0, 10) };
         setup.Click += (_, _) => MainWindow.Instance.ShowSetup();
         Root.Children.Add(Section("Setup",
