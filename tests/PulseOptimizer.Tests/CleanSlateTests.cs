@@ -46,6 +46,26 @@ public class CleanSlateTests
         Assert.True(items.Single().Locked);
     }
 
+    [Fact]
+    public void Drivers_runtimes_and_anti_cheat_are_listed_but_always_stay()
+    {
+        var items = CleanSlate.Build(new[] { App("Riot Vanguard", "Protected"), App("Junk") }, new HashSet<string>());
+        var vg = items.Single(i => i.Name == "Riot Vanguard");
+        Assert.True(vg.Kept);
+        Assert.True(vg.Locked);
+        CleanSlate.Resolve(items);
+        Assert.True(items.Single(i => i.Name == "Riot Vanguard").Kept);
+        Assert.False(items.Single(i => i.Name == "Junk").Kept);
+    }
+
+    [Theory]
+    [InlineData("Microsoft.WindowsStore", true)]
+    [InlineData("NVIDIACorp.NVIDIAControlPanel", true)]
+    [InlineData("SpotifyAB.SpotifyMusic", false)]
+    [InlineData("Clipchamp.Clipchamp", false)]
+    public void Store_apps_Windows_needs_are_protected(string pkg, bool expected) =>
+        Assert.Equal(expected, CleanSlate.IsProtectedStoreApp(pkg));
+
     [Theory]
     [InlineData("MsiExec.exe /I{1234-ABCD}", "MsiExec.exe /X{1234-ABCD} /qn /norestart")]
     [InlineData("\"C:\\Program Files\\Foo\\unins000.exe\"", "\"C:\\Program Files\\Foo\\unins000.exe\" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART")]

@@ -91,7 +91,7 @@ public sealed class CleanSlatePage : UserControl, IPage
         sp.Children.Add(new TextBlock
         {
             Style = Res<Style>("Body"), Margin = new Thickness(0, 4, 0, 10), TextWrapping = TextWrapping.Wrap, Foreground = B("TextFaintBrush"),
-            Text = Loc.T("Drivers, shared runtimes (Visual C++, .NET, DirectX, WebView2) and anti-cheat aren't listed: they always stay. Programs that come with something you keep stay too."),
+            Text = Loc.T("Everything installed on this PC is listed. Drivers, shared runtimes (Visual C++, .NET, DirectX, WebView2), anti-cheat and the parts of Windows it needs are at the bottom and always stay. Programs that come with something you keep stay too."),
         });
         _search.Style = Res<Style>("SearchBox");
         _search.Tag = Loc.T("Search programs");
@@ -120,7 +120,7 @@ public sealed class CleanSlatePage : UserControl, IPage
         _status.Text = "";
         _go.IsEnabled = false;
         _list.Children.Clear();
-        var apps = await Task.Run(() => { try { return DeclutterEngine.Apps(); } catch { return new List<AppEntry>(); } });
+        var apps = await Task.Run(() => { try { return CleanSlate.Inventory(); } catch { return new List<AppEntry>(); } });
         _items = CleanSlate.Build(apps, new HashSet<string>(Saved, StringComparer.OrdinalIgnoreCase));
         _loading = false;
         ShowList();
@@ -135,6 +135,8 @@ public sealed class CleanSlatePage : UserControl, IPage
             ("Programs", i => i.App.Kind is "Program" or "Leftover"),
             ("Games", i => i.App.Kind == "Game"),
             ("Extras that came with Windows or your PC", i => i.App.Kind == "Suggested"),
+            ("Microsoft Store apps", i => i.App.Kind == "Store"),
+            ("Kept so Windows and your games keep working", i => i.App.Kind == "Protected"),
         })
         {
             var rows = _items.Where(group).Where(i => _filter.Length == 0 || i.Name.Contains(_filter, StringComparison.CurrentCultureIgnoreCase)).OrderBy(i => i.Name, StringComparer.OrdinalIgnoreCase).ToList();

@@ -6,7 +6,7 @@ using Pulse.Ui;
 namespace Pulse.Core.Declutter;
 
 /// <summary>Why something on the Clean slate list stays.</summary>
-public enum SlateKeep { No, Chosen, Needed, Vanta }
+public enum SlateKeep { No, Chosen, Needed, Vanta, System }
 
 /// <summary>One program on the Clean slate list: kept (by you, or because something you keep needs it) or removed.</summary>
 public class SlateItem : Observable
@@ -19,7 +19,7 @@ public class SlateItem : Observable
     public SlateKeep Keep { get => _keep; set { if (Set(ref _keep, value)) { Raise(nameof(Kept)); Raise(nameof(Locked)); } } }
     public bool Kept => _keep != SlateKeep.No;
     /// <summary>Kept for a reason the user can't untick here (Vanta itself, or a companion of something kept).</summary>
-    public bool Locked => _keep is SlateKeep.Vanta or SlateKeep.Needed;
+    public bool Locked => _keep is SlateKeep.Vanta or SlateKeep.Needed or SlateKeep.System;
 }
 
 /// <summary>What a Clean slate run did.</summary>
@@ -81,6 +81,7 @@ public static class CleanSlate
         foreach (var it in items)
         {
             if (IsVanta(it.Name)) { it.Keep = SlateKeep.Vanta; it.Detail = "Vanta itself"; }
+            else if (it.App.Kind == "Protected") { it.Keep = SlateKeep.System; it.Detail = it.App.Why; }
             else if (chosen.Contains(it.Name)) it.Keep = SlateKeep.Chosen;
         }
         Resolve(items);
@@ -91,6 +92,7 @@ public static class CleanSlate
     public static void Resolve(List<SlateItem> items)
     {
         foreach (var it in items.Where(i => i.Keep == SlateKeep.Needed)) { it.Keep = SlateKeep.No; it.Detail = ""; }
+        foreach (var it in items.Where(i => i.App.Kind == "Protected" && i.Keep != SlateKeep.System)) { it.Keep = SlateKeep.System; it.Detail = it.App.Why; }
         var kept = items.Where(i => i.Kept).Select(i => i.Name).ToList();
         foreach (var (keep, also) in Companions)
         {
@@ -102,6 +104,81 @@ public static class CleanSlate
         bool steam = items.Any(i => i.Kept && Matches(i.Name, "Steam"));
         foreach (var it in items.Where(i => !i.Kept && IsSteamGame(i.App)))
             it.Detail = steam ? "Steam game (removed through Steam)" : "Steam game";
+    }
+
+    /// <summary>Store apps that keep Windows working (the Store itself, app installer, security, drivers' control panels).</summary>
+    internal static bool IsProtectedStoreApp(string package) =>
+        new[] { "Microsoft.WindowsStore", "Microsoft.DesktopAppInstaller", "Microsoft.SecHealthUI", "Microsoft.StorePurchaseApp", "Microsoft.Winget",
+                "Microsoft.WindowsAppRuntime", "Microsoft.VCLibs", "Microsoft.UI.Xaml", "Microsoft.NET", "Microsoft.Services.Store",
+                "NVIDIACorp.", "RealtekSemiconductorCorp.", "AppUp.Intel", "AdvancedMicroDevicesInc", "DolbyLaboratories.", "WavesAudio.", "Microsoft.HEVCVideoExtension",
+                "Microsoft.VP9VideoExtensions", "Microsoft.WebMediaExtensions", "Microsoft.AV1VideoExtension", "Microsoft.HEIFImageExtension", "Microsoft.WebpImageExtension",
+                "Microsoft.RawImageExtension", "Microsoft.MPEG2VideoExtension", "Microsoft.Windows.Photos", "Microsoft.ScreenSketch", "Microsoft.WindowsNotepad",
+                "Microsoft.WindowsCalculator", "Microsoft.Paint", "Microsoft.WindowsTerminal", "Microsoft.MicrosoftEdge", "Microsoft.Edge" }
+            .Any(p => package.StartsWith(p, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// Literally everything installed, for Clean slate: every program and game (DeclutterEngine.Apps), every Microsoft
+    /// Store app (not just known extras), and the drivers, runtimes and anti-cheat Debloat hides, which are shown as
+    /// kept (Windows and your games need them). Takes a while: call off the UI thread.
+    /// </summary>
+    public static List<AppEntry> Inventory()
+    {
+        var list = DeclutterEngine.Apps();
+        var storeKeys = new HashSet<string>(list.Where(a => a.IsStoreApp).Select(a => a.RemoveKey ?? ""), StringComparer.OrdinalIgnoreCase);
+        var names = new HashSet<string>(list.Select(a => a.Name), StringComparer.OrdinalIgnoreCase);
+
+        // Every Store app for this account (frameworks and Windows' own system parts aren't apps you can remove).
+        try
+        {
+            var r = Shell.PowerShell("ConvertTo-Json -Compress -InputObject @(Get-AppxPackage | Where-Object { -not $_.IsFramework -and -not $_.IsResourcePackage -and $_.SignatureKind -ne 'System' -and -not $_.NonRemovable } | ForEach-Object { [pscustomobject]@{ N = $_.Name; F = $_.PackageFullName; L = [string]$_.InstallLocation } })", 120_000);
+            using var doc = JsonDocument.Parse(r.Output.Trim().Length == 0 ? "[]" : r.Output);
+            foreach (var e in doc.RootElement.EnumerateArray())
+            {
+                var pkg = e.GetProperty("N").GetString() ?? "";
+                var full = e.GetProperty("F").GetString() ?? "";
+                if (pkg.Length == 0 || storeKeys.Contains(full)) continue;
+                var loc = e.GetProperty("L").GetString();
+                var name = DeclutterEngine.FriendlyStoreName(pkg);
+                if (!names.Add(name)) name = $"{name} ({pkg})";
+                bool prot = IsProtectedStoreApp(pkg);
+                list.Add(new AppEntry
+                {
+                    Name = name, IsStoreApp = true, RemoveKey = full, InstallLocation = loc, IconPath = loc, Size = DeclutterEngine.FolderSize(loc),
+                    Kind = prot ? "Protected" : "Store", Advice = prot ? AppAdvice.Keep : AppAdvice.Check,
+                    Why = prot ? "Part of Windows or your drivers: kept so Windows keeps working" : "Microsoft Store app",
+                });
+            }
+        }
+        catch { }
+
+        // Drivers, runtimes and anti-cheat: listed so nothing is hidden, but always kept.
+        var seen = new HashSet<string>(names, StringComparer.OrdinalIgnoreCase);
+        foreach (var (hive, path) in new[]
+        {
+            (Microsoft.Win32.RegistryHive.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"),
+            (Microsoft.Win32.RegistryHive.LocalMachine, @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"),
+            (Microsoft.Win32.RegistryHive.CurrentUser, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"),
+        })
+        {
+            foreach (var sub in Reg.SubKeys(hive, path))
+            {
+                var k = $@"{path}\{sub}";
+                if (Reg.Get(hive, k, "DisplayName") is not string name || name.Length == 0) continue;
+                if (Reg.Get(hive, k, "ParentKeyName") is string) continue;
+                if (Reg.Get(hive, k, "ReleaseType") is string rt && rt.Contains("Update", StringComparison.OrdinalIgnoreCase)) continue;
+                if (!DeclutterEngine.IsRuntime(name) || !seen.Add(name)) continue;
+                long size = Reg.Get(hive, k, "EstimatedSize") is int kb ? kb * 1024L : 0;
+                bool cheat = name.Contains("Vanguard", StringComparison.OrdinalIgnoreCase) || name.Contains("Anti-Cheat", StringComparison.OrdinalIgnoreCase)
+                             || name.Contains("EasyAntiCheat", StringComparison.OrdinalIgnoreCase) || name.Contains("BattlEye", StringComparison.OrdinalIgnoreCase);
+                bool driver = new[] { "NVIDIA", "AMD", "Intel", "Realtek", "PhysX" }.Any(d => name.StartsWith(d, StringComparison.OrdinalIgnoreCase) || name.Contains(" " + d, StringComparison.OrdinalIgnoreCase));
+                list.Add(new AppEntry
+                {
+                    Name = name, Publisher = Reg.Get(hive, k, "Publisher") as string ?? "", Size = size, Kind = "Protected", Advice = AppAdvice.Keep,
+                    RemoveKey = "", Why = cheat ? "Anti-cheat: your games won't start without it" : driver ? "Driver: your hardware needs it" : "Shared runtime: other apps need it to run",
+                });
+            }
+        }
+        return list;
     }
 
     /// <summary>
@@ -183,7 +260,7 @@ public static class CleanSlate
         var report = new SlateReport();
         var keptFolders = items.Where(i => i.Kept).Select(i => i.App.InstallLocation).Where(f => !string.IsNullOrWhiteSpace(f)).ToList();
         var startup = await Task.Run(() => { try { return StartupManager.Load(); } catch { return new List<StartupItem>(); } });
-        var todo = items.Where(i => !i.Kept).ToList();
+        var todo = items.Where(i => !i.Kept && i.App.Kind != "Protected").ToList();
         int n = 0;
         foreach (var it in todo)
         {
