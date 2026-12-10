@@ -43,8 +43,9 @@ public class SafetyTests
             "Share link uploads the one clip the user chose to Pulse's own clip server (AppInfo.ClipLinks), only when they click it and after saying it's public, or, with the opt-in Have links ready, their newest clip after a game closes, taken down if not copied in 3 hours (ClipLinks.cs, InstantLinks.cs). " +
             "The Deadlock page reads GameBanana's public Deadlock mod list and downloads the mods the user picks, only from gamebanana.com (GameBanana.cs), " +
             "and reads public hero and build win rates from deadlock-api.com (DeadlockBuilds.cs). " +
-            "The VALORANT tracker can look a Riot ID up without the Riot Client, through Vanta's own server or, with the user's own key, the HenrikDev API (api.henrikdev.xyz) (ValorantWeb.cs)",
-            "ValorantWeb.cs", "GameBanana.cs", "DeadlockBuilds.cs", "Ffmpeg.cs", "Updater.cs", "LeagueLive.cs", "RocketLeagueLive.cs", "ValorantMatches.cs", "ValorantLobby.cs", "GuideLive.cs", "ValorantStore.cs", "DriverCheck.cs", "ValorantSearch.cs", "SpeedTest.cs", "DeviceArt.cs", "BrawlhallaApi.cs", "ClipLinks.cs", "Account.cs", "ServerPing.cs", "PadViewer.cs");
+            "The VALORANT tracker can look a Riot ID up without the Riot Client, through Vanta's own server or, with the user's own key, the HenrikDev API (api.henrikdev.xyz) (ValorantWeb.cs). " +
+            "The opt-in phone companion listens on the home network for the user's own paired phone (a random key in the pairing code) and answers only devices on the local network; it sends nothing anywhere (PhoneServer.cs)",
+            "PhoneServer.cs", "ValorantWeb.cs", "GameBanana.cs", "DeadlockBuilds.cs", "Ffmpeg.cs", "Updater.cs", "LeagueLive.cs", "RocketLeagueLive.cs", "ValorantMatches.cs", "ValorantLobby.cs", "GuideLive.cs", "ValorantStore.cs", "DriverCheck.cs", "ValorantSearch.cs", "SpeedTest.cs", "DeviceArt.cs", "BrawlhallaApi.cs", "ClipLinks.cs", "Account.cs", "ServerPing.cs", "PadViewer.cs");
 
     [Fact]
     public void Deadlock_builds_only_read_deadlock_api()
