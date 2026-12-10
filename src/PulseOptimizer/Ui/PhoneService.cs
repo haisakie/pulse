@@ -117,8 +117,8 @@ public static class PhoneService
             };
         });
 
-        public Task<string> SaveClip() => OnUi(ClipsService.SaveClip);
-        public Task<string> SaveScreenshot() => OnUi(ClipsService.SaveScreenshot);
+        public Task<string> SaveClip() => OnUi(() => ClipsService.SaveClip());
+        public Task<string> SaveScreenshot() => OnUi(() => ClipsService.SaveScreenshot());
         public Task<string> Link(string clip) => QuickLink.LinkFor(clip);
 
         static byte[] _icon;
