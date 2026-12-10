@@ -173,6 +173,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         _usage.Start();
         if (parameter as string == "newest") { _view = "all"; _settingsOpen = false; Scroll?.ScrollToTop(); }
         if (parameter as string == "matches") { _view = "matches"; _matchFilter = null; _settingsOpen = false; Scroll?.ScrollToTop(); }
+        if (parameter as string == "phone") { _view = "phone"; _settingsOpen = true; }
         // From the clip popup: open that clip in the player as soon as the library has it.
         if (parameter is string open && open.StartsWith("open:", StringComparison.Ordinal))
         {
@@ -189,6 +190,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         if (_settingsOpen) await BuildSettings();
         else _ = LoadEncoders();
         UpdateStatus();
+        if (_view == "phone") ScrollToPhone();
     }
 
     bool _settingsStale = true;
@@ -311,6 +313,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         // Your clips come first; settings open from the Settings button.
         SettingsCard.Visibility = on && _settingsOpen ? Visibility.Visible : Visibility.Collapsed;
         LibraryPanel.Visibility = on && _settingsOpen ? Visibility.Collapsed : Visibility.Visible;
+        UpdatePhoneCard();
         if (!on) return;
 
         var hk = ClipsService.HotkeyText(S.HotkeyModifiers, S.HotkeyKey);
@@ -2808,6 +2811,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         }
         Section("Recording");
         NavItem("settings", "", "Clip settings", -1);
+        NavItem("phone", "", "Phone", -1);
         if (_view.StartsWith("game:", StringComparison.Ordinal) && !games.Any(g => "game:" + g.Key == _view)) _view = "all";
         UpdateStorage();
     }
@@ -2878,7 +2882,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
     void SelectView(string key)
     {
         _view = key;
-        _settingsOpen = key == "settings";
+        _settingsOpen = key is "settings" or "phone";
         if (_settingsOpen && _settingsStale) _ = BuildSettings();
         if (key != "matches") _matchFilter = null;
         _visible = PageSize;
@@ -2896,6 +2900,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         ApplyLibraryFilter();
         PageHead.Visibility = PageSub.Visibility = _allClips.Count > 0 && !_settingsOpen ? Visibility.Collapsed : Visibility.Visible;
         Scroll.ScrollToTop();
+        if (key == "phone") ScrollToPhone();
     }
 
     void UpdateStorage()
