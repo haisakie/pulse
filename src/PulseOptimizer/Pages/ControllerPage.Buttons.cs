@@ -99,7 +99,7 @@ public sealed partial class ControllerPage
     {
         var c = new Canvas { Width = CW, Height = CH };
         // The body: two grips and the middle, like a DualShock 4 or DualSense from the front.
-        c.Children.Add(new Path
+        c.Children.Add(new System.Windows.Shapes.Path
         {
             Data = Geometry.Parse("M 170 58 C 210 46 390 46 430 58 L 472 66 C 522 76 548 128 562 196 C 576 262 570 306 532 310 C 502 313 478 288 454 252 L 428 222 L 172 222 L 146 252 C 122 288 98 313 68 310 C 30 306 24 262 38 196 C 52 128 78 76 128 66 Z"),
             Fill = B("Surface2Brush"), Stroke = B("BorderBrush"), StrokeThickness = 1.5,
