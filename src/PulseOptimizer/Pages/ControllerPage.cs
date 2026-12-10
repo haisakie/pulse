@@ -437,13 +437,14 @@ public sealed class ControllerPage : UserControl, IPage
         foreach (var hex in new[] { "#7B5CFF", "#2E6BFF", "#00C8FF", "#20E040", "#FFD000", "#FF7A00", "#FF2050", "#FF40C0", "#FFFFFF", "#000000" })
         {
             var c = PadProfile.Color(hex).Value;
-            var sw = new Button
+            bool picked = !p.LightShowsBattery && string.Equals(p.Light, hex, StringComparison.OrdinalIgnoreCase);
+            var sw = new Border
             {
-                Width = 28, Height = 28, Margin = new Thickness(0, 0, 8, 8), Cursor = System.Windows.Input.Cursors.Hand,
+                Width = 28, Height = 28, Margin = new Thickness(0, 0, 8, 8), Cursor = System.Windows.Input.Cursors.Hand, CornerRadius = new CornerRadius(14),
+                Background = new SolidColorBrush(Color.FromRgb(c.R, c.G, c.B)), BorderThickness = new Thickness(picked ? 3 : 1), BorderBrush = picked ? B("TextBrush") : B("BorderBrush"),
                 ToolTip = hex == "#000000" ? Loc.T("Off") : hex,
-                Template = SwatchTemplate(Color.FromRgb(c.R, c.G, c.B), !p.LightShowsBattery && string.Equals(p.Light, hex, StringComparison.OrdinalIgnoreCase)),
             };
-            sw.Click += (_, _) => { p.Light = hex; p.LightShowsBattery = false; Changed(rebuild: true); };
+            sw.MouseLeftButtonUp += (_, _) => { p.Light = hex; p.LightShowsBattery = false; Changed(rebuild: true); };
             colors.Children.Add(sw);
         }
         _profile.Children.Add(colors);
@@ -509,17 +510,5 @@ public sealed class ControllerPage : UserControl, IPage
         Grid.SetColumn(sl, 1); Grid.SetColumn(val, 2);
         row.Children.Add(sl); row.Children.Add(val);
         _profile.Children.Add(row);
-    }
-
-    ControlTemplate SwatchTemplate(Color c, bool picked)
-    {
-        var t = new ControlTemplate(typeof(Button));
-        var f = new FrameworkElementFactory(typeof(Border));
-        f.SetValue(Border.CornerRadiusProperty, new CornerRadius(14));
-        f.SetValue(Border.BackgroundProperty, new SolidColorBrush(c));
-        f.SetValue(Border.BorderThicknessProperty, new Thickness(picked ? 3 : 1));
-        f.SetValue(Border.BorderBrushProperty, picked ? B("TextBrush") : B("BorderBrush"));
-        t.VisualTree = f;
-        return t;
     }
 }
