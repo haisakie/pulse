@@ -145,7 +145,7 @@ public class UiShots
                     setupField.SetValue(win, null);
                 }
                 var want = Environment.GetEnvironmentVariable("PULSE_UI_PAGES");
-                var pages = (string.IsNullOrWhiteSpace(want) ? "home,lag,monitor,games,valorant,clips,crosshair,roblox,diagnose,tweaks,measure,speed,report,gpu,cleanup,startup,fresh,macros,reaction,mouse,guide,security,safety,settings" : want)
+                var pages = (string.IsNullOrWhiteSpace(want) ? "home,lag,monitor,games,valorant,clips,crosshair,roblox,diagnose,tweaks,measure,speed,report,gpu,cleanup,startup,fresh,macros,reaction,mouse,controller,guide,security,safety,settings" : want)
                     .Split(',', StringSplitOptions.RemoveEmptyEntries);
                 // A few Deadlock games for its page's frame rate card (like the ones on a real PC).
                 var playLog = rep;
@@ -171,6 +171,17 @@ public class UiShots
                         Save(root, Path.Combine(dir, $"{n++:00}-{key}.png"), W, H);
                         // Home is long: also the whole page, as if the window were tall enough.
                         if (key == "home") { Save(root, Path.Combine(dir, "02b-home-full.png"), W, 1500); Save(root, Path.Combine(dir, "02-home.png"), W, H); }
+                        // The Controller page in full, then with Xbox controller mode on (no driver on the test PC: the "get ViGEmBus" box).
+                        if (key == "controller")
+                        {
+                            Save(root, Path.Combine(dir, "98a-controller-full.png"), W, 1900);
+                            var pads = Pulse.Core.TweakEngine.State.Pads ??= new Pulse.Core.Pads.PadSettings();
+                            pads.XboxMode = true;
+                            win.Navigate("home"); Pump(800); win.Navigate("controller"); Pump(3000);
+                            Save(root, Path.Combine(dir, "98b-controller-xbox.png"), W, 1900);
+                            pads.XboxMode = false;
+                            Pulse.Ui.PadService.Sync();
+                        }
                         if (key == "games") { Save(root, Path.Combine(dir, "03b-games-full.png"), W, 1400); Save(root, Path.Combine(dir, $"{n - 1:00}-{key}.png"), W, H); }
                         // VALORANT: every tracker view in full, a match, and the store.
                         if (key == "valorant") log.Add("valorant page host: " + (win.FindName("Stage")?.GetType().Name ?? "none") + " / " + string.Join(",", ((win.FindName("Stage") as Panel)?.Children.Cast<object>() ?? Array.Empty<object>()).Select(c => c.GetType().Name)));
