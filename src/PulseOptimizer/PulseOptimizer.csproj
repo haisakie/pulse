@@ -35,6 +35,8 @@
     <PackageReference Include="SharpCompress" Version="0.38.0" />
     <!-- Edge WebView2 (part of Windows 10 and 11): only for the gamepadviewer controller overlay, loaded when it's used. -->
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3719.77" />
+    <!-- Nefarius' ViGEm client (MIT): talks to the ViGEmBus driver, when installed, for the Controller page's Xbox controller mode. -->
+    <PackageReference Include="Nefarius.ViGEm.Client" Version="1.21.256" />
   </ItemGroup>
 
   <ItemGroup>
