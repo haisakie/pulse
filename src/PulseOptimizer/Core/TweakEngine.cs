@@ -107,6 +107,8 @@ public class AppState
     public Pulse.Core.Reaction.ReactionSettings Reaction { get; set; } = new();
     public Pulse.Core.Aim.AimSettings Aim { get; set; } = new();
     public Pulse.Core.Mouse.MouseSettings Mouse { get; set; } = new();
+    /// <summary>The Controller page: PlayStation controllers as Xbox controllers, and their profiles.</summary>
+    public Pulse.Core.Pads.PadSettings Pads { get; set; } = new();
     public Pulse.Core.Games.Brawlhalla.BrawlhallaSettings Brawlhalla { get; set; } = new();
     /// <summary>The Deadlock page: mods (in load order) and what Pulse wrote into the game.</summary>
     public Pulse.Core.Games.Deadlock.DeadlockSettings Deadlock { get; set; } = new();
