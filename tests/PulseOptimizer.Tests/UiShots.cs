@@ -179,6 +179,21 @@ public class UiShots
                             pads.XboxMode = true;
                             win.Navigate("home"); Pump(800); win.Navigate("controller"); Pump(3000);
                             Save(root, Path.Combine(dir, "98b-controller-xbox.png"), W, 1900);
+                            // A button picked on the drawing, with one changed, to show the picker.
+                            try
+                            {
+                                var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+                                var cache = (System.Collections.IDictionary)typeof(Pulse.MainWindow).GetField("_pages", flags).GetValue(win);
+                                var cp = (Pulse.Pages.ControllerPage)cache["controller"];
+                                pads.Normalize();
+                                pads.Default.Remap["Circle"] = "Y";
+                                typeof(Pulse.Pages.ControllerPage).GetField("_pick", flags).SetValue(cp, "Cross");
+                                typeof(Pulse.Pages.ControllerPage).GetMethod("BuildProfile", flags).Invoke(cp, null);
+                                Pump(1200);
+                                Save(root, Path.Combine(dir, "98c-controller-buttons.png"), W, 1900);
+                                pads.Default.Remap.Clear();
+                            }
+                            catch (Exception ex) { log.Add("FAIL controller buttons: " + (ex.InnerException?.Message ?? ex.Message)); }
                             pads.XboxMode = false;
                             Pulse.Ui.PadService.Sync();
                         }

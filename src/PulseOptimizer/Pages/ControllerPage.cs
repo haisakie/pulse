@@ -15,7 +15,7 @@ namespace Pulse.Pages;
 /// The Controller page: Vanta's own DS4Windows. PlayStation controllers as Xbox controllers, a live view of each one,
 /// and profiles (sticks, triggers, buttons, touchpad, lightbar, rumble) that switch with the game.
 /// </summary>
-public sealed class ControllerPage : UserControl, IPage
+public sealed partial class ControllerPage : UserControl, IPage
 {
     const string ViGEmPage = "https://github.com/nefarius/ViGEmBus/releases/latest";
     const string HidHidePage = "https://github.com/nefarius/HidHide/releases/latest";
@@ -77,7 +77,8 @@ public sealed class ControllerPage : UserControl, IPage
     }
 
     T Res<T>(string key) where T : class => (T)FindResource(key);
-    Brush B(string key) => Res<Brush>(key);
+    /// <summary>A theme brush (the Classic theme lacks a few newer ones: those fall back to the accent).</summary>
+    Brush B(string key) => TryFindResource(key) as Brush ?? Res<Brush>("AccentBrush");
     static void Save() => TweakEngine.Save();
 
     public void OnShown(object parameter)
@@ -451,40 +452,7 @@ public sealed class ControllerPage : UserControl, IPage
         Toggle(_profile, "Lightbar shows the battery", "Green, then amber below half, then red below a fifth.", () => p.LightShowsBattery, v => { p.LightShowsBattery = v; Changed(rebuild: true); });
         Slider("Rumble", 0, 1, 0.05, () => p.Rumble, v => p.Rumble = v, Pct);
 
-        // Buttons.
-        _buttons.Children.Add(new TextBlock { Style = Res<Style>("CardTitle"), Text = Loc.T("Buttons") });
-        _buttons.Children.Add(new TextBlock { Style = Res<Style>("Body"), FontSize = 12.5, Foreground = B("TextDimBrush"), Margin = new Thickness(0, 3, 0, 10), TextWrapping = TextWrapping.Wrap,
-            Text = Loc.T("What each button is to games (in this profile). The extra ones only show up on a DualSense Edge.") });
-        var grid = new UniformGrid { Columns = 3 };
-        foreach (var (_, name, usual) in PadMapper.Buttons)
-        {
-            var row = new Grid { Margin = new Thickness(0, 0, 18, 8) };
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(96) });
-            row.ColumnDefinitions.Add(new ColumnDefinition());
-            row.Children.Add(new TextBlock { Text = Loc.T(name), FontSize = 12.5, Foreground = B("TextBrush"), VerticalAlignment = VerticalAlignment.Center });
-            var box = new ComboBox { VerticalAlignment = VerticalAlignment.Center };
-            foreach (var t in PadMapper.Targets) box.Items.Add(new ComboBoxItem { Content = Loc.T(t), Tag = t });
-            string current = PadMapper.TargetOf(p, name, usual);
-            box.SelectedIndex = Array.IndexOf(PadMapper.Targets, current);
-            string key = name, def = usual == XButton.None ? "None" : usual.ToString();
-            box.SelectionChanged += (_, _) =>
-            {
-                if (_loading || box.SelectedItem is not ComboBoxItem { Tag: string t }) return;
-                if (t == def) p.Remap.Remove(key); else p.Remap[key] = t;
-                Changed();
-            };
-            Grid.SetColumn(box, 1);
-            row.Children.Add(box);
-            grid.Children.Add(row);
-        }
-        _buttons.Children.Add(grid);
-        if (p.Remap.Count > 0)
-        {
-            var reset = Ghost("Put every button back", () => { p.Remap.Clear(); Changed(rebuild: true); });
-            reset.HorizontalAlignment = HorizontalAlignment.Left;
-            reset.Margin = new Thickness(0, 6, 0, 0);
-            _buttons.Children.Add(reset);
-        }
+        BuildButtons(p);
         _loading = false;
     }
 
