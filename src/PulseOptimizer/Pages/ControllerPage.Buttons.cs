@@ -14,23 +14,62 @@ namespace Pulse.Pages;
 /// </summary>
 public sealed partial class ControllerPage
 {
-    const double CW = 600, CH = 330;
+    const double CW = 600, CH = 348;
     /// <summary>The button being changed (its name from <see cref="PadMapper.Buttons"/>), or null.</summary>
     string _pick;
 
     /// <summary>Where each button sits on the drawing: centre, size, round or not.</summary>
     static readonly Dictionary<string, (double X, double Y, double W, double H, bool Round)> Spots = new()
     {
-        ["L1"] = (128, 40, 74, 18, false), ["R1"] = (472, 40, 74, 18, false),
-        ["Share"] = (196, 84, 16, 26, false), ["Options"] = (404, 84, 16, 26, false),
-        ["Touchpad"] = (300, 104, 160, 64, false),
-        ["Up"] = (134, 110, 24, 24, false), ["Down"] = (134, 162, 24, 24, false),
-        ["Left"] = (108, 136, 24, 24, false), ["Right"] = (160, 136, 24, 24, false),
-        ["Triangle"] = (466, 108, 30, 30, true), ["Cross"] = (466, 164, 30, 30, true),
-        ["Square"] = (438, 136, 30, 30, true), ["Circle"] = (494, 136, 30, 30, true),
-        ["L3"] = (214, 194, 48, 48, true), ["R3"] = (386, 194, 48, 48, true),
-        ["PS"] = (300, 168, 26, 26, true), ["Mute"] = (300, 196, 26, 10, false),
+        ["L1"] = (134, 44, 0, 0, false), ["R1"] = (466, 44, 0, 0, false),
+        ["Share"] = (200, 86, 9, 24, false), ["Options"] = (400, 86, 9, 24, false),
+        ["Touchpad"] = (300, 101, 0, 0, false),
+        ["Up"] = (134, 114, 0, 0, false), ["Right"] = (156, 136, 0, 0, false), ["Down"] = (134, 158, 0, 0, false), ["Left"] = (112, 136, 0, 0, false),
+        ["Triangle"] = (466, 106, 30, 30, true), ["Cross"] = (466, 166, 30, 30, true),
+        ["Square"] = (436, 136, 30, 30, true), ["Circle"] = (496, 136, 30, 30, true),
+        ["L3"] = (230, 196, 46, 46, true), ["R3"] = (370, 196, 46, 46, true),
+        ["PS"] = (300, 204, 20, 20, true), ["Mute"] = (300, 224, 20, 6, false),
     };
+
+    // The art: a DualSense from the front. Shell, black centre plate, touchpad, shoulders, d-pad arrow.
+    const string ShellPath = "M 150 74 C 180 58 228 56 262 60 L 338 60 C 372 56 420 58 450 74 C 498 84 530 108 549 156 C 571 214 590 284 566 318 C 548 343 506 340 488 314 C 468 286 452 256 428 243 C 396 230 204 230 172 243 C 148 256 132 286 112 314 C 94 340 52 343 34 318 C 10 284 29 214 51 156 C 70 108 102 84 150 74 Z";
+    const string PlatePath = "M 214 64 L 386 64 C 404 104 430 150 444 196 C 450 222 438 238 414 238 L 186 238 C 162 238 150 222 156 196 C 170 150 196 104 214 64 Z";
+    const string TouchPath = "M 222 58 L 378 58 C 386 58 390 63 388 71 L 376 132 C 374 140 368 144 360 144 L 240 144 C 232 144 226 140 224 132 L 212 71 C 210 63 214 58 222 58 Z";
+    const string L1Path = "M 92 46 C 110 34 150 30 176 36 C 182 38 182 48 176 50 C 150 46 116 50 96 60 C 88 62 84 50 92 46 Z";
+    const string R1Path = "M 508 46 C 490 34 450 30 424 36 C 418 38 418 48 424 50 C 450 46 484 50 504 60 C 512 62 516 50 508 46 Z";
+    const string ArrowPath = "M 125 104 L 143 104 C 146 104 147 106 147 108 L 147 116 L 134 128 L 121 116 L 121 108 C 121 106 122 104 125 104 Z";
+
+    static Color Hex(uint v, byte a = 255) => Color.FromArgb(a, (byte)(v >> 16), (byte)(v >> 8), (byte)v);
+    static Brush Linear(params (double At, Color C)[] stops)
+    {
+        var b = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1) };
+        foreach (var (at, c) in stops) b.GradientStops.Add(new GradientStop(c, at));
+        b.Freeze();
+        return b;
+    }
+    static Brush Radial(double cx, double cy, double r, params (double At, Color C)[] stops)
+    {
+        var b = new RadialGradientBrush { Center = new Point(cx, cy), GradientOrigin = new Point(cx, cy), RadiusX = r, RadiusY = r };
+        foreach (var (at, c) in stops) b.GradientStops.Add(new GradientStop(c, at));
+        b.Freeze();
+        return b;
+    }
+
+    static readonly Brush ShellFill = Linear((0, Hex(0x3b3850)), (0.55, Hex(0x262335)), (1, Hex(0x16141f)));
+    static readonly Brush RimFill = Linear((0, Hex(0xffffff, 115)), (0.35, Hex(0xffffff, 20)), (1, Hex(0xffffff, 0)));
+    static readonly Brush PlateFill = Linear((0, Hex(0x121019)), (1, Hex(0x08070c)));
+    static readonly Brush TouchFill = Linear((0, Hex(0x34314a)), (1, Hex(0x1f1d2c)));
+    static readonly Brush TouchHover = Linear((0, Hex(0x48445f)), (1, Hex(0x2c2a3c)));
+    static readonly Brush ShoulderFill = Linear((0, Hex(0x4a4662)), (1, Hex(0x24212f)));
+    static readonly Brush ShoulderHover = Linear((0, Hex(0x625d80)), (1, Hex(0x34304a)));
+    static readonly Brush CapFill = Radial(0.4, 0.32, 0.75, (0, Hex(0x3a3750)), (0.7, Hex(0x17151f)), (1, Hex(0x0c0b11)));
+    static readonly Brush CapHover = Radial(0.4, 0.32, 0.75, (0, Hex(0x555172)), (0.7, Hex(0x25222f)), (1, Hex(0x14121b)));
+    static readonly Brush StickFill = Radial(0.42, 0.36, 0.7, (0, Hex(0x4a4763)), (0.6, Hex(0x22202e)), (1, Hex(0x121018)));
+    static readonly Brush StickHover = Radial(0.42, 0.36, 0.7, (0, Hex(0x625e82)), (0.6, Hex(0x302d40)), (1, Hex(0x1a1822)));
+    static readonly Brush WellFill = Radial(0.5, 0.55, 0.55, (0.6, Hex(0x050408)), (1, Hex(0x1d1b28)));
+    static readonly Brush Edge = new SolidColorBrush(Hex(0xffffff, 36));
+    static readonly Brush ChangedEdge = new SolidColorBrush(Hex(0xa58bff));
+    static readonly Brush PickedEdge = new SolidColorBrush(Hex(0xb9a4ff));
 
     static readonly string[] EdgeOnly = { "Fn left", "Fn right", "Left paddle", "Right paddle" };
 
@@ -97,75 +136,111 @@ public sealed partial class ControllerPage
 
     FrameworkElement Drawing(PadProfile p)
     {
-        var c = new Canvas { Width = CW, Height = CH };
-        // The body: two grips and the middle, like a DualShock 4 or DualSense from the front.
-        c.Children.Add(new System.Windows.Shapes.Path
+        var c = new Canvas { Width = CW, Height = CH, Margin = new Thickness(0, -6, 0, 0) };
+        // Triggers behind the shoulders: they stay triggers (their pull goes through as it is), so not clickable.
+        foreach (var (x, label) in new[] { (132.0, "L2 → LT"), (468.0, "R2 → RT") })
         {
-            Data = Geometry.Parse("M 170 58 C 210 46 390 46 430 58 L 472 66 C 522 76 548 128 562 196 C 576 262 570 306 532 310 C 502 313 478 288 454 252 L 428 222 L 172 222 L 146 252 C 122 288 98 313 68 310 C 30 306 24 262 38 196 C 52 128 78 76 128 66 Z"),
-            Fill = B("Surface2Brush"), Stroke = B("BorderBrush"), StrokeThickness = 1.5,
-        });
-        // Triggers stay triggers (their pull is passed through as it is): drawn for reference, not clickable.
-        foreach (var (x, label) in new[] { (128.0, "L2 → LT"), (472.0, "R2 → RT") })
-        {
-            var t = new Border { Width = 74, Height = 18, CornerRadius = new CornerRadius(9, 9, 4, 4), Background = B("SurfaceBrush"), BorderBrush = B("BorderBrush"), BorderThickness = new Thickness(1), Opacity = 0.7,
-                ToolTip = Loc.T("Triggers stay triggers"), Child = new TextBlock { Text = label, FontSize = 10, Foreground = B("TextFaintBrush"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
-            Canvas.SetLeft(t, x - 37); Canvas.SetTop(t, 10);
-            c.Children.Add(t);
+            c.Children.Add(new System.Windows.Shapes.Path
+            {
+                Data = Geometry.Parse(FormattableString.Invariant($"M {x - 44} 40 C {x - 40} 18 {x + 40} 12 {x + 44} 30 L {x + 40} 42 L {x - 40} 46 Z")),
+                Fill = ShoulderFill, Stroke = Edge, StrokeThickness = 1, Opacity = 0.85, ToolTip = Loc.T("Triggers stay triggers"),
+            });
+            c.Children.Add(Label(label, x, 28, 9.5, new SolidColorBrush(Hex(0x8d87ab))));
         }
-        // Thumbstick wells under the sticks.
-        foreach (var x in new[] { 214.0, 386.0 })
+        // The shell, with its shadow, a light from above, and an edge.
+        c.Children.Add(new System.Windows.Shapes.Path { Data = Geometry.Parse(ShellPath), Fill = ShellFill,
+            Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 26, ShadowDepth = 10, Direction = 270, Opacity = 0.55, Color = Colors.Black } });
+        c.Children.Add(new System.Windows.Shapes.Path { Data = Geometry.Parse(ShellPath), Fill = RimFill, Opacity = 0.5, Stroke = new SolidColorBrush(Hex(0xffffff, 56)), StrokeThickness = 1.2 });
+        c.Children.Add(new System.Windows.Shapes.Path { Data = Geometry.Parse(PlatePath), Fill = PlateFill, Stroke = new SolidColorBrush(Hex(0x000000, 150)), StrokeThickness = 1 });
+        // The light strips either side of the touchpad, in this profile's lightbar colour.
+        var light = PadProfile.Color(p.Light) is { } lc && (lc.R | lc.G | lc.B) != 0 ? Color.FromRgb(lc.R, lc.G, lc.B) : Hex(0x8b6cff);
+        foreach (var (x1, x2) in new[] { (210.0, 222.0), (390.0, 378.0) })
         {
-            var well = new Ellipse { Width = 62, Height = 62, Fill = B("SurfaceBrush"), Opacity = 0.6 };
-            Canvas.SetLeft(well, x - 31); Canvas.SetTop(well, 194 - 31);
-            c.Children.Add(well);
+            c.Children.Add(new Line { X1 = x1, Y1 = 72, X2 = x2, Y2 = 138, Stroke = new SolidColorBrush(light), StrokeThickness = 5, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round,
+                Effect = new System.Windows.Media.Effects.BlurEffect { Radius = 7 }, Opacity = 0.9 });
+            c.Children.Add(new Line { X1 = x1, Y1 = 72, X2 = x2, Y2 = 138, Stroke = new SolidColorBrush(Color.FromArgb(255, (byte)((light.R + 255) / 2), (byte)((light.G + 255) / 2), (byte)((light.B + 255) / 2))), StrokeThickness = 1.6,
+                StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round });
         }
-        foreach (var (name, spot) in Spots) c.Children.Add(Spot(p, name, spot));
+        // Speaker holes under the touchpad, and the stick wells.
+        for (int i = 0; i < 9; i++) Put(c, new Ellipse { Width = 1.8, Height = 1.8, Fill = new SolidColorBrush(Hex(0x2c2a3a)) }, 284 + i * 4, 158);
+        foreach (var x in new[] { 230.0, 370.0 }) Put(c, new Ellipse { Width = 66, Height = 66, Fill = WellFill, Stroke = new SolidColorBrush(Hex(0xffffff, 15)) }, x, 196);
+        foreach (var (name, spot) in Spots) Spot(c, p, name, spot);
         return c;
     }
 
+    static void Put(Canvas c, FrameworkElement e, double cx, double cy)
+    {
+        Canvas.SetLeft(e, cx - e.Width / 2);
+        Canvas.SetTop(e, cy - e.Height / 2);
+        c.Children.Add(e);
+    }
+
+    static TextBlock Label(string text, double cx, double cy, double size, Brush color)
+    {
+        var t = new TextBlock { Text = text, FontSize = size, FontWeight = FontWeights.Bold, Foreground = color, Width = 200, TextAlignment = TextAlignment.Center, IsHitTestVisible = false };
+        Canvas.SetLeft(t, cx - 100);
+        Canvas.SetTop(t, cy - size * 0.68);
+        return t;
+    }
+
     /// <summary>One clickable button on the drawing, showing what games get from it.</summary>
-    FrameworkElement Spot(PadProfile p, string name, (double X, double Y, double W, double H, bool Round) s)
+    void Spot(Canvas c, PadProfile p, string name, (double X, double Y, double W, double H, bool Round) s)
     {
         string target = PadMapper.TargetOf(p, name, Usual(name));
-        bool changed = p.Remap.ContainsKey(name);
-        bool picked = _pick == name;
-        var color = XboxColor(target);
-        var label = new TextBlock
+        bool changed = p.Remap.ContainsKey(name), picked = _pick == name;
+        Shape shape;
+        Brush fill, hover;
+        if (name is "L1" or "R1") { shape = new System.Windows.Shapes.Path { Data = Geometry.Parse(name == "L1" ? L1Path : R1Path) }; fill = ShoulderFill; hover = ShoulderHover; }
+        else if (name == "Touchpad") { shape = new System.Windows.Shapes.Path { Data = Geometry.Parse(TouchPath) }; fill = TouchFill; hover = TouchHover; }
+        else if (name is "Up" or "Down" or "Left" or "Right")
         {
-            Text = name == "Touchpad" ? Loc.T("Touchpad") + "  →  " + ShortTarget(target) : ShortTarget(target),
-            FontSize = name == "Touchpad" ? 12 : s.W < 20 || s.H < 14 ? 9 : 12.5, FontWeight = FontWeights.Bold,
-            Foreground = color is { } col ? new SolidColorBrush(col) : B(target == "None" ? "TextFaintBrush" : "TextBrush"),
-            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-        };
-        // Share and Options are thin: their label sits above them instead.
-        bool outside = name is "Share" or "Options" or "Mute";
-        var b = new Border
+            // The d-pad's four arrow-shaped buttons, pointing out from the middle.
+            double rot = name switch { "Right" => 90, "Down" => 180, "Left" => 270, _ => 0 };
+            shape = new System.Windows.Shapes.Path { Data = Geometry.Parse(ArrowPath), RenderTransform = new RotateTransform(rot, 134, 136) };
+            fill = CapFill; hover = CapHover;
+        }
+        else if (s.Round)
         {
-            Width = s.W, Height = s.H,
-            CornerRadius = new CornerRadius(s.Round ? s.W / 2 : name is "L1" or "R1" ? 9 : name == "Touchpad" ? 10 : 5),
-            Background = B(picked ? "AccentSoftBrush" : "SurfaceBrush"),
-            BorderBrush = B(picked ? "AccentBrush" : changed ? "AccentLineBrush" : "BorderBrush"),
-            BorderThickness = new Thickness(picked ? 2 : changed ? 1.5 : 1),
-            Cursor = Cursors.Hand,
-            ToolTip = Loc.F("{0}: games get {1}", Loc.T(name), Loc.T(target)),
-            Child = outside ? null : label,
-        };
-        b.MouseEnter += (_, _) => { if (_pick != name) b.Background = B("SurfaceHoverBrush"); };
-        b.MouseLeave += (_, _) => { if (_pick != name) b.Background = B("SurfaceBrush"); };
-        b.MouseLeftButtonUp += (_, _) => { _pick = _pick == name ? null : name; BuildButtons(p); };
-        Canvas.SetLeft(b, s.X - s.W / 2);
-        Canvas.SetTop(b, s.Y - s.H / 2);
-        if (!outside) return b;
+            shape = new Ellipse { Width = s.W, Height = s.H };
+            Canvas.SetLeft(shape, s.X - s.W / 2); Canvas.SetTop(shape, s.Y - s.H / 2);
+            (fill, hover) = name is "L3" or "R3" ? (StickFill, StickHover) : (CapFill, CapHover);
+        }
+        else
+        {
+            shape = new Rectangle { Width = s.W, Height = s.H, RadiusX = Math.Min(s.W, s.H) / 2, RadiusY = Math.Min(s.W, s.H) / 2 };
+            Canvas.SetLeft(shape, s.X - s.W / 2); Canvas.SetTop(shape, s.Y - s.H / 2);
+            fill = CapFill; hover = CapHover;
+        }
+        shape.Fill = fill;
+        shape.Stroke = picked ? PickedEdge : changed ? ChangedEdge : Edge;
+        shape.StrokeThickness = picked ? 2.6 : changed ? 1.8 : 1;
+        shape.Cursor = Cursors.Hand;
+        shape.ToolTip = Loc.F("{0}: games get {1}", Loc.T(name), Loc.T(target));
+        shape.Effect = picked
+            ? new System.Windows.Media.Effects.DropShadowEffect { ShadowDepth = 0, BlurRadius = 16, Color = Hex(0x8b6cff), Opacity = 1 }
+            : new System.Windows.Media.Effects.DropShadowEffect { ShadowDepth = 1.6, Direction = 270, BlurRadius = 4, Color = Colors.Black, Opacity = 0.7 };
+        shape.MouseEnter += (_, _) => shape.Fill = hover;
+        shape.MouseLeave += (_, _) => shape.Fill = fill;
+        shape.MouseLeftButtonUp += (_, _) => { _pick = _pick == name ? null : name; BuildButtons(p); };
+        c.Children.Add(shape);
+        if (name is "L3" or "R3")
+            Put(c, new Ellipse { Width = s.W - 12, Height = s.H - 12, Stroke = new SolidColorBrush(Hex(0xffffff, 18)), StrokeThickness = 2, IsHitTestVisible = false }, s.X, s.Y);
 
-        var wrap = new Canvas();
-        wrap.Children.Add(b);
-        label.FontSize = 10.5;
-        var tag = new Border { Child = label, Width = 40, Cursor = Cursors.Hand };
-        tag.MouseLeftButtonUp += (_, _) => { _pick = _pick == name ? null : name; BuildButtons(p); };
-        Canvas.SetLeft(tag, s.X - 20);
-        Canvas.SetTop(tag, name == "Mute" ? s.Y + 7 : s.Y - s.H / 2 - 17);
-        wrap.Children.Add(tag);
-        return wrap;
+        // What games get: on the button, or beside it for the thin ones. Mute says nothing while it does nothing.
+        if (name == "Mute" && target == "None") return;
+        bool outside = name is "Share" or "Options" or "Mute";
+        double tx = name switch { "L1" => 134, "R1" => 466, "Mute" => s.X + 22, _ => s.X };
+        double ty = name switch { "Share" or "Options" => s.Y - s.H / 2 - 10, "Touchpad" => 101, "L1" or "R1" => 44, _ => s.Y };
+        string text = name == "Touchpad" ? Loc.T("Touchpad") + "  →  " + ShortTarget(target) : ShortTarget(target);
+        var color = XboxColor(target) is { } col ? new SolidColorBrush(col) : B(target == "None" ? "TextFaintBrush" : "TextBrush");
+        c.Children.Add(Label(text, tx, ty, outside ? 10.5 : name is "L3" or "R3" ? 13 : 12.5, color));
+        if (outside)
+        {
+            // The label is clickable too (the button itself is a sliver).
+            var hit = new Rectangle { Width = 36, Height = 16, Fill = Brushes.Transparent, Cursor = Cursors.Hand };
+            hit.MouseLeftButtonUp += (_, _) => { _pick = _pick == name ? null : name; BuildButtons(p); };
+            Put(c, hit, tx, ty);
+        }
     }
 
     /// <summary>The DualSense Edge's Fn buttons and back paddles (on its back, so as a row under the drawing).</summary>
