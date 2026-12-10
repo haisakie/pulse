@@ -163,6 +163,12 @@ public class PhoneTests
         public void Paired(PhoneDevice device) => Phones.Add(device);
         public void Seen(PhoneDevice device) { }
         public void Forget(PhoneDevice device) => Phones.RemoveAll(p => p.Id == device.Id);
+        public readonly List<(string Name, string Game, DateTime Created, byte[] Bytes)> Imports = new();
+        public Task<string> Import(string file, string originalName, string game, DateTime created)
+        {
+            Imports.Add((originalName, game, created, File.ReadAllBytes(file)));
+            return Task.FromResult(Path.Combine(Path.GetDirectoryName(Clip)!, game + " import.mp4"));
+        }
     }
 
     [Fact]
@@ -201,6 +207,24 @@ public class PhoneTests
         Assert.False(server.TooManyTries("192.168.1.10"));
         now = now.AddMinutes(2);
         Assert.False(server.TooManyTries("192.168.1.9"));
+    }
+
+    [Fact]
+    public void ImportTypes()
+    {
+        Assert.Equal("video", PhoneServer.KindOf("clip.MOV"));
+        Assert.Equal("video", PhoneServer.KindOf("PS5 clip.mp4"));
+        Assert.Equal("image", PhoneServer.KindOf("IMG_0042.HEIC"));
+        Assert.Equal("image", PhoneServer.KindOf("shot.jpeg"));
+        Assert.Null(PhoneServer.KindOf("notes.txt"));
+        Assert.Null(PhoneServer.KindOf("run.exe"));
+        Assert.Null(PhoneServer.KindOf(null));
+        var now = new DateTime(2026, 12, 9, 22, 0, 0);
+        var t = new DateTimeOffset(2026, 12, 8, 18, 30, 0, TimeSpan.Zero);
+        Assert.Equal(t.LocalDateTime, PhoneServer.CreatedFrom(t.ToUnixTimeMilliseconds().ToString(), now));
+        Assert.Equal(now, PhoneServer.CreatedFrom("", now));
+        Assert.Equal(now, PhoneServer.CreatedFrom("12", now));                 // 1970: nonsense
+        Assert.Equal(now, PhoneServer.CreatedFrom("99999999999999", now));     // far future
     }
 
     [Fact]
@@ -299,6 +323,25 @@ public class PhoneTests
             server.Notify("clips");
             await reader.ReadLineAsync();                            // the blank line after the first event
             Assert.Equal("event: clips", await reader.ReadLineAsync());
+
+            // A console capture sent from the phone: the whole body arrives, with its name, console and date.
+            var video = Enumerable.Range(0, 3_000_000).Select(i => (byte)(i * 7)).ToArray();
+            var made = new DateTimeOffset(2026, 12, 8, 18, 30, 0, TimeSpan.Zero);
+            var up = Req(HttpMethod.Post, $"/api/import?name=IMG_0042.MOV&game=PlayStation%205&t={made.ToUnixTimeMilliseconds()}", key);
+            up.Content = new ByteArrayContent(video);
+            var upr = await http.SendAsync(up);
+            Assert.Equal(HttpStatusCode.OK, upr.StatusCode);
+            Assert.Contains("\"kind\":\"video\"", await upr.Content.ReadAsStringAsync());
+            var imp = Assert.Single(host.Imports);
+            Assert.Equal(("IMG_0042.MOV", "PlayStation 5", made.LocalDateTime), (imp.Name, imp.Game, imp.Created));
+            Assert.Equal(video, imp.Bytes);
+            var bad = Req(HttpMethod.Post, "/api/import?name=setup.exe", key);
+            bad.Content = new ByteArrayContent(new byte[] { 1, 2, 3 });
+            Assert.Equal(HttpStatusCode.UnsupportedMediaType, (await http.SendAsync(bad)).StatusCode);
+            var anon = Req(HttpMethod.Post, "/api/import?name=a.mp4", null);
+            anon.Content = new ByteArrayContent(new byte[] { 1, 2, 3 });
+            Assert.Equal(HttpStatusCode.Unauthorized, (await http.SendAsync(anon)).StatusCode);
+            Assert.Single(host.Imports);
 
             // The phone signs itself out.
             await http.SendAsync(Req(HttpMethod.Post, "/api/forget", key));

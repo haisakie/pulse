@@ -91,6 +91,7 @@ public partial class ClipsPage
         });
         left.Children.Add(line);
         left.Children.Add(PhoneDim(Loc.T("Your clips on your phone, and a remote for the replay: save the last 15 seconds to the whole replay, take a screenshot, bookmark a moment or start a long recording, from the couch or with a controller in your hands. Star, rename, download and share clips too."), 6));
+        left.Children.Add(PhoneDim(Loc.T("Play on console? Clips and screenshots you save from the PlayStation App, the Xbox app or a Switch to your phone come into Vanta from the phone's Import tab, filed under your console, ready to trim and share."), 4));
         left.Children.Add(PhoneDim(Loc.T("It works over your own Wi-Fi: nothing goes through the internet, and only phones you pair can see your clips."), 4));
         head.Children.Add(left);
         _phoneSwitch = new CheckBox { Style = (Style)FindResource("Switch"), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(16, 4, 0, 0) };

@@ -129,6 +129,30 @@ nav.tabs button.on{background:rgba(255,255,255,.1);color:#fff}
 .off.on{display:block}
 .menu .item{width:100%;border:0;background:none;text-align:left;padding:15px 6px;font-size:15.5px;font-weight:650;border-bottom:1px solid rgba(255,255,255,.07)}
 .menu .item.red{color:#FF9B9B}
+.pick{width:100%;border:2px dashed rgba(169,156,255,.55);background:rgba(142,123,255,.10);border-radius:24px;padding:26px 16px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:17px;font-weight:800}
+.pick svg{width:34px;height:34px;color:#C9BEFF}
+.pick small{font-size:12.5px;font-weight:500;color:var(--dim)}
+.field{width:100%;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:rgba(0,0,0,.28);color:var(--text);font:inherit;font-size:15px;padding:12px 14px;margin-top:10px}
+.label{font-size:12.5px;font-weight:700;color:var(--faint);text-transform:uppercase;letter-spacing:.06em;margin:18px 2px 8px}
+.queue{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.qi{display:flex;gap:10px;align-items:center;border-radius:16px;padding:8px}
+.qi .th{width:64px;height:40px;border-radius:9px;background:#11132a center/cover no-repeat;flex:none;display:grid;place-items:center;color:var(--faint)}
+.qi .th svg{width:18px;height:18px}
+.qi .in{flex:1;min-width:0}
+.qi b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qi span{font-size:11.5px;color:var(--dim)}
+.bar{height:4px;border-radius:2px;background:rgba(255,255,255,.1);margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#B7A5FF,#6FE3F5);transition:width .2s}
+.qi.ok span{color:var(--good)}
+.qi.bad span{color:#FFB3B3}
+details.how{border-radius:18px;padding:0 14px;margin-top:10px}
+details.how summary{list-style:none;padding:14px 0;font-weight:700;display:flex;align-items:center;gap:10px;cursor:pointer}
+details.how summary::-webkit-details-marker{display:none}
+details.how summary::after{content:"+";margin-left:auto;color:var(--faint);font-size:20px;font-weight:500}
+details.how[open] summary::after{content:"\2013"}
+details.how ol{margin:0 0 14px;padding-left:20px;color:var(--dim);font-size:13.5px}
+details.how li{margin:4px 0}
+details.how p{color:var(--faint);font-size:12.5px;margin:0 0 14px}
 @keyframes spin{to{transform:rotate(360deg)}}
 .spin{width:22px;height:22px;border-radius:50%;border:3px solid rgba(10,7,24,.25);border-top-color:#0A0718;animation:spin .8s linear infinite}
 </style>
@@ -171,6 +195,33 @@ nav.tabs button.on{background:rgba(255,255,255,.1);color:#fff}
   <div id="latest"></div>
 </section>
 
+<!-- Import: console captures from this phone -->
+<section class="view" id="importView" hidden>
+  <header><img src="/icon.png" alt=""><b>Import</b></header>
+  <p class="sub" style="margin:10px 2px 0">Bring your console's clips and screenshots into Vanta: pick them on this phone and they land in your library on the PC, filed under your console.</p>
+  <div class="label">From</div>
+  <div class="chips" id="consoles"></div>
+  <input class="field" id="gameIn" placeholder="Game (optional), like Fortnite" autocomplete="off" maxlength="40">
+  <div style="margin-top:14px"><button class="pick" id="pickBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0-4.5 4.5M12 4l4.5 4.5M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>Choose clips and screenshots<small>Videos go to your clips, pictures to your Screenshots folder</small></button></div>
+  <input type="file" id="files" accept="video/*,image/*" multiple hidden>
+  <div class="queue" id="queue"></div>
+  <div class="label">Getting captures onto this phone</div>
+  <details class="how glass"><summary>PlayStation 5</summary><ol>
+    <li>On the PS5: Settings › Captures and Broadcasts › Captures, turn on Auto-Upload.</li>
+    <li>In the PlayStation App: Library › Captures, open one and tap Download.</li>
+    <li>Come back here and choose it.</li></ol>
+    <p>The app gets videos up to 3 minutes at 1080p, and keeps them for 14 days.</p></details>
+  <details class="how glass"><summary>Xbox</summary><ol>
+    <li>On the Xbox: Settings › Preferences › Capture &amp; share, set Automatically upload on.</li>
+    <li>In the Xbox app: My Library › Captures, open one and tap Save.</li>
+    <li>Come back here and choose it.</li></ol></details>
+  <details class="how glass"><summary>Nintendo Switch</summary><ol>
+    <li>On the Switch: HOME Menu › Album, pick a capture, then Posting and Editing › Send to Smart Device.</li>
+    <li>Scan the code on the Switch with this phone and save what it sends (up to 10 screenshots or one video at a time).</li>
+    <li>The phone joins the Switch's own Wi-Fi for that: switch back to your home Wi-Fi, then choose them here.</li></ol>
+    <p>On Switch 2, captures you upload to the Nintendo Switch App can be saved from the app too.</p></details>
+</section>
+
 <!-- Clips -->
 <section class="view" id="clipsView" hidden>
   <header><img src="/icon.png" alt=""><b>Your clips</b><span style="margin-left:auto;color:var(--faint);font-size:13px" id="count"></span></header>
@@ -180,6 +231,7 @@ nav.tabs button.on{background:rgba(255,255,255,.1);color:#fff}
 
 <nav class="tabs glass" id="tabs" hidden>
   <button id="tabRemote" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5" fill="currentColor"/></svg>Remote</button>
+  <button id="tabImport"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0-4 4m4-4 4 4M4 13v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>Import</button>
   <button id="tabClips"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4" width="7" height="7" rx="2"/><rect x="13.5" y="4" width="7" height="7" rx="2"/><rect x="3.5" y="14" width="7" height="7" rx="2"/><rect x="13.5" y="14" width="7" height="7" rx="2"/></svg>Clips</button>
 </nav>
 
@@ -235,7 +287,9 @@ nav.tabs button.on{background:rgba(255,255,255,.1);color:#fff}
 
   // ───── Pairing ─────
   function show(view) {
-    for (const v of ['pairView', 'remoteView', 'clipsView']) $(v).hidden = v !== view;
+    for (const v of ['pairView', 'remoteView', 'importView', 'clipsView']) $(v).hidden = v !== view;
+    $('tabImport').classList.toggle('on', view === 'importView');
+    if (view !== 'pairView') store.set('tab', view);
     $('tabs').hidden = view === 'pairView';
     $('tabRemote').classList.toggle('on', view === 'remoteView');
     $('tabClips').classList.toggle('on', view === 'clipsView');
@@ -402,6 +456,74 @@ nav.tabs button.on{background:rgba(255,255,255,.1);color:#fff}
   // ───── Tabs and menu ─────
   $('tabRemote').onclick = () => show('remoteView');
   $('tabClips').onclick = () => { show('clipsView'); list(); };
+  $('tabImport').onclick = () => show('importView');
+
+  // ───── Import ─────
+  const CONSOLES = ['PlayStation 5', 'Xbox', 'Nintendo Switch 2', 'Nintendo Switch', 'Other'];
+  let fromConsole = store.get('console') || 'PlayStation 5';
+  function paintConsoles() {
+    $('consoles').innerHTML = CONSOLES.map(c => `<button class="chip${c === fromConsole ? ' on' : ''}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
+  }
+  paintConsoles();
+  $('consoles').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; fromConsole = b.dataset.c; store.set('console', fromConsole); vib(8); paintConsoles(); };
+  $('gameIn').value = store.get('game') || '';
+  $('gameIn').oninput = () => store.set('game', $('gameIn').value.trim());
+  $('pickBtn').onclick = () => $('files').click();
+  const jobs = [];
+  let sending = false;
+  $('files').onchange = () => {
+    const files = [...$('files').files];
+    $('files').value = '';
+    for (const f of files) {
+      const row = document.createElement('div');
+      row.className = 'qi glass';
+      const isImg = f.type.startsWith('image/');
+      const th = document.createElement('div');
+      th.className = 'th';
+      if (isImg) th.style.backgroundImage = `url(${URL.createObjectURL(f)})`;
+      else th.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h11v10H4zM15 10.5 20 8v8l-5-2.5"/></svg>';
+      row.appendChild(th);
+      const inner = document.createElement('div');
+      inner.className = 'in';
+      inner.innerHTML = `<b>${esc(f.name)}</b><span>${mb(f.size)} · waiting</span><div class="bar"><i></i></div>`;
+      row.appendChild(inner);
+      $('queue').prepend(row);
+      jobs.push({ f, row });
+    }
+    send();
+  };
+  // One at a time, so a phone on Wi-Fi isn't splitting its speed (and the order stays the phone's).
+  async function send() {
+    if (sending) return;
+    sending = true;
+    while (jobs.length) {
+      const { f, row } = jobs.shift();
+      const label = row.querySelector('span'), bar = row.querySelector('.bar i');
+      const game = ($('gameIn').value || '').trim() || (fromConsole === 'Other' ? 'Console' : fromConsole);
+      const name = f.name || (f.type.startsWith('image/') ? 'picture.jpg' : 'video.mp4');
+      const url = `/api/import?name=${encodeURIComponent(name)}&game=${encodeURIComponent(game)}&t=${f.lastModified || ''}`;
+      try {
+        const r = await new Promise((ok, no) => {
+          const x = new XMLHttpRequest();
+          x.open('POST', url);
+          x.setRequestHeader('X-Vanta-Key', key);
+          x.upload.onprogress = e => { if (e.lengthComputable) { const p = e.loaded / e.total; bar.style.width = (p * 100).toFixed(1) + '%'; label.textContent = `${mb(f.size)} · ${Math.round(p * 100)}%`; } };
+          x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch (e) { } if (x.status === 401) { signedOut(); } x.status === 200 ? ok(j) : no(new Error(j.error || 'Couldn’t import it')); };
+          x.onerror = () => no(new Error('Can’t reach your PC'));
+          x.send(f);
+        });
+        row.classList.add('ok');
+        bar.style.width = '100%';
+        label.textContent = r.kind === 'image' ? `Saved to Screenshots · ${game}` : `In your clips · ${game}`;
+        vib(15);
+      } catch (e) {
+        row.classList.add('bad');
+        label.textContent = e.message;
+      }
+    }
+    sending = false;
+    list();
+  }
   $('moreBtn').onclick = () => { $('menuInfo').textContent = 'Connected to Vanta at ' + location.host; $('menu').classList.add('on'); };
   $('mClose').onclick = () => closeSheet('menu');
   $('mRefresh').onclick = () => { closeSheet('menu'); startEvents(); list(); };
@@ -414,7 +536,7 @@ nav.tabs button.on{background:rgba(255,255,255,.1);color:#fff}
   if (ios && !standalone && !store.get('tipDone')) $('homeTip').hidden = false;
   $('homeTipX').onclick = () => { $('homeTip').hidden = true; store.set('tipDone', '1'); };
 
-  function start() { show('remoteView'); startEvents(); list(); }
+  function start() { const t = store.get('tab'); show(['remoteView', 'importView', 'clipsView'].includes(t) ? t : 'remoteView'); startEvents(); list(); }
 
   const m = location.hash.match(/p=([A-Za-z0-9-]+)/);
   if (m) { history.replaceState(null, '', '/'); if (!key) { show('pairView'); $('codeIn').value = m[1].slice(0, 4) + '-' + m[1].slice(4, 8); pair(m[1]); return; } }

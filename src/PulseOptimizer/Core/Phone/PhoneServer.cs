@@ -45,6 +45,11 @@ public interface IPhoneHost
     Task<string> Link(string clip);
     /// <summary>Vanta's icon (PNG), for the phone's home screen.</summary>
     byte[] Icon { get; }
+    /// <summary>
+    /// A video or screenshot sent from the phone (a console's capture, usually): file it in the library under
+    /// <paramref name="game"/>. <paramref name="file"/> is a temporary file Vanta may move. Returns where it went.
+    /// </summary>
+    Task<string> Import(string file, string originalName, string game, DateTime created);
 
     IReadOnlyList<PhoneDevice> Devices();
     /// <summary>A phone just paired: keep it.</summary>
@@ -357,11 +362,11 @@ public sealed class PhoneServer : IDisposable
                 var stream = client.GetStream();
                 using var timeout = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
                 timeout.CancelAfter(TimeSpan.FromSeconds(15));
-                var head = await ReadHead(stream, timeout.Token);
+                var (head, extra) = await ReadHead(stream, timeout.Token);
                 if (head == null) return;
                 var req = Parse(head);
                 if (req == null) { await Send(stream, 400, "text/plain", "Bad request"u8.ToArray()); return; }
-                await Route(stream, req, remote.Address);
+                await Route(stream, req, remote.Address, extra);
                 await stream.FlushAsync();
                 client.Client.Shutdown(SocketShutdown.Send);   // the whole answer goes out before the connection closes
             }
@@ -369,24 +374,89 @@ public sealed class PhoneServer : IDisposable
         }
     }
 
-    static async Task<string> ReadHead(NetworkStream s, CancellationToken ct)
+    /// <summary>The request's head, and whatever of its body already arrived with it.</summary>
+    static async Task<(string Head, byte[] Extra)> ReadHead(NetworkStream s, CancellationToken ct)
     {
         var buf = new byte[16384];
         int n = 0;
         while (n < buf.Length)
         {
             int r = await s.ReadAsync(buf.AsMemory(n), ct);
-            if (r <= 0) return null;
+            if (r <= 0) return (null, null);
             n += r;
             int end = buf.AsSpan(0, n).IndexOf("\r\n\r\n"u8);
-            if (end >= 0) return Encoding.ASCII.GetString(buf, 0, end);   // bodies aren't used: everything is in the address
+            if (end >= 0) return (Encoding.ASCII.GetString(buf, 0, end), buf[(end + 4)..n]);
         }
-        return null;
+        return (null, null);
+    }
+
+    static readonly string[] VideoTypes = { ".mp4", ".mov", ".m4v", ".webm", ".mkv", ".3gp" };
+    static readonly string[] ImageTypes = { ".jpg", ".jpeg", ".png", ".heic", ".heif", ".webp" };
+    /// <summary>The biggest file a phone may send (a long 4K video is a few GB).</summary>
+    public const long MaxImport = 8L << 30;
+
+    /// <summary>"video", "image", or null for a file that can't be imported.</summary>
+    internal static string KindOf(string name)
+    {
+        var ext = Path.GetExtension(name ?? "").ToLowerInvariant();
+        return VideoTypes.Contains(ext) ? "video" : ImageTypes.Contains(ext) ? "image" : null;
+    }
+
+    /// <summary>When the file was made, from the phone's milliseconds; now when missing or nonsense.</summary>
+    internal static DateTime CreatedFrom(string ms, DateTime now)
+    {
+        if (!long.TryParse(ms, NumberStyles.None, CultureInfo.InvariantCulture, out var v)) return now;
+        try
+        {
+            var t = DateTimeOffset.FromUnixTimeMilliseconds(v).LocalDateTime;
+            return t.Year < 2010 || t > now.AddDays(1) ? now : t;
+        }
+        catch { return now; }
+    }
+
+    /// <summary>
+    /// Takes a file from the phone: the body is written to a temporary file as it arrives (never all in memory),
+    /// then handed to Vanta to file in the library. Stops if the phone goes quiet for a minute.
+    /// </summary>
+    async Task Import(NetworkStream s, Request r, byte[] extra)
+    {
+        var name = r.Query.TryGetValue("name", out var n) ? Path.GetFileName(n) : "";
+        var kind = KindOf(name);
+        if (kind == null) { await SendJson(s, 415, new { error = "Vanta takes videos (MP4, MOV) and pictures (JPG, PNG)." }); return; }
+        if (!r.Headers.TryGetValue("Content-Length", out var cl) || !long.TryParse(cl, NumberStyles.None, CultureInfo.InvariantCulture, out var length) || length <= 0)
+        { await SendJson(s, 411, new { error = "No file came with the request." }); return; }
+        if (length > MaxImport) { await SendJson(s, 413, new { error = "That file is over 8 GB." }); return; }
+        var dir = Path.Combine(Path.GetTempPath(), "Vanta", "phone-import");
+        Directory.CreateDirectory(dir);
+        var tmp = Path.Combine(dir, Guid.NewGuid().ToString("N") + Path.GetExtension(name).ToLowerInvariant());
+        try
+        {
+            using (var f = new FileStream(tmp, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 20, useAsync: true))
+            {
+                long got = Math.Min(extra.Length, length);
+                await f.WriteAsync(extra.AsMemory(0, (int)got));
+                var buf = new byte[1 << 20];
+                while (got < length)
+                {
+                    using var idle = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
+                    idle.CancelAfter(TimeSpan.FromSeconds(60));
+                    int k = await s.ReadAsync(buf.AsMemory(0, (int)Math.Min(buf.Length, length - got)), idle.Token);
+                    if (k <= 0) throw new IOException("The phone stopped sending.");
+                    await f.WriteAsync(buf.AsMemory(0, k));
+                    got += k;
+                }
+            }
+            var game = r.Query.TryGetValue("game", out var g) && g.Trim().Length > 0 ? g.Trim() : "Console";
+            var saved = await _host.Import(tmp, name, game, CreatedFrom(r.Query.TryGetValue("t", out var t) ? t : null, DateTime.Now));
+            await SendJson(s, 200, new { ok = true, kind, id = kind == "video" ? IdOf(saved) : null, name = Path.GetFileName(saved) });
+        }
+        catch (Exception ex) { await SendJson(s, 500, new { error = ex.Message }); }
+        finally { try { if (File.Exists(tmp)) File.Delete(tmp); } catch { } }
     }
 
     internal static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
-    async Task Route(NetworkStream s, Request r, IPAddress from)
+    async Task Route(NetworkStream s, Request r, IPAddress from, byte[] extra)
     {
         switch (r.Path)
         {
@@ -488,6 +558,9 @@ public sealed class PhoneServer : IDisposable
                 catch (Exception ex) { await SendJson(s, 500, new { error = ex.Message }); }
                 return;
             }
+            case ("POST", "/api/import"):
+                await Import(s, r, extra);
+                return;
             case ("POST", "/api/forget"):
                 _host.Forget(device);
                 Activity?.Invoke();
@@ -540,7 +613,7 @@ public sealed class PhoneServer : IDisposable
     static string Reason(int code) => code switch
     {
         200 => "OK", 206 => "Partial Content", 400 => "Bad Request", 401 => "Unauthorized", 403 => "Forbidden", 404 => "Not Found",
-        416 => "Range Not Satisfiable", 429 => "Too Many Requests", 500 => "Internal Server Error", _ => "OK",
+        411 => "Length Required", 413 => "Content Too Large", 415 => "Unsupported Media Type", 416 => "Range Not Satisfiable", 429 => "Too Many Requests", 500 => "Internal Server Error", _ => "OK",
     };
 
     static async Task Send(NetworkStream s, int code, string type, byte[] body, bool cache = false)

@@ -270,6 +270,62 @@ public static class PhoneService
             catch { return null; }
         }
 
+        /// <summary>
+        /// A console capture sent from the phone: a picture goes to the Screenshots folder; a video to the clips
+        /// folder as an MP4 (an iPhone's MOV or another format is repackaged, or converted if it has to be), named like
+        /// Vanta's own clips ("PlayStation 5 2026-12-09 21-04-11.mp4") so it's filed under the console.
+        /// </summary>
+        public async Task<string> Import(string file, string originalName, string game, DateTime created)
+        {
+            game = System.Text.RegularExpressions.Regex.Replace(game ?? "", @"[\\/:*?""<>|\x00-\x1f]", "").Trim();
+            if (game.Length > 40) game = game[..40].Trim();
+            if (game.Length == 0) game = "Console";
+            var (clipsFolder, shotsFolder) = OnUi(() => (S.ClipsFolder, S.ScreenshotsFolder));
+            bool picture = PhoneServer.KindOf(originalName) == "image";
+            string dest;
+            if (picture)
+            {
+                Directory.CreateDirectory(shotsFolder);
+                dest = ClipImport.TargetName(shotsFolder, new ImportCandidate(file, game, created, 0));
+                File.Move(file, dest);
+            }
+            else
+            {
+                Directory.CreateDirectory(clipsFolder);
+                dest = ClipImport.TargetName(clipsFolder, new ImportCandidate(Path.ChangeExtension(file, ".mp4"), game, created, 0));
+                if (Path.GetExtension(file).Equals(".mp4", StringComparison.OrdinalIgnoreCase)) File.Move(file, dest);
+                else
+                {
+                    if (!Ffmpeg.Installed) throw new InvalidOperationException(Loc.T("Turn on Clips in Vanta first: it uses its recorder to bring in phone videos."));
+                    // Same picture and sound in an MP4 (seconds, no quality lost); converted only if that can't work.
+                    var (code, _) = await Ffmpeg.Run($"-hide_banner -loglevel error -y -i \"{file}\" -map 0:v:0 -map 0:a? -c copy -movflags +faststart \"{dest}\"", default, 600_000, background: true);
+                    if (code != 0 || !File.Exists(dest))
+                    {
+                        try { File.Delete(dest); } catch { }
+                        var (code2, err) = await Ffmpeg.Run($"-hide_banner -loglevel error -y -i \"{file}\" -map 0:v:0 -map 0:a? -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart \"{dest}\"", default, 3_600_000, background: true);
+                        if (code2 != 0 || !File.Exists(dest)) throw new InvalidOperationException(Loc.T("Vanta couldn't read that video.") + " " + err.Trim());
+                    }
+                }
+            }
+            try { File.SetCreationTime(dest, created); File.SetLastWriteTime(dest, created); } catch { }
+            OnUi(() =>
+            {
+                S.ImportedNames ??= new();
+                S.ImportedNames.Add(Path.GetFileName(dest));
+                TweakEngine.Save();
+                TweakEngine.AddLog("phone", $"Imported {Path.GetFileName(dest)} from a phone");
+            });
+            if (!picture)
+            {
+                Forget();
+                try { await ClipLibrary.MakeThumbnail(dest); } catch { }
+                Forget();
+                OnUi(() => LibraryChanged?.Invoke());
+                _server?.Notify("clips");
+            }
+            return dest;
+        }
+
         public IReadOnlyList<PhoneDevice> Devices() => OnUi(() => S.PhoneDevices.ToList());
 
         public void Paired(PhoneDevice device) => OnUi(() =>
