@@ -1,0 +1,106 @@
+2026-12-10 11:29:35.307  --- Vanta 0.1.0 started. Drawing: graphics card; screen 64 Hz; Windows 10.0.26100.0; 4 threads
+2026-12-10 11:29:35.699  slow work on the window thread: 103 ms in MainWindow.<ShowBuilt>b__0 (Loaded, on home)
+2026-12-10 11:29:35.786  window didn't answer for 373 ms (on home)
+2026-12-10 11:29:36.043  switch to home: built now in 14 ms; 10 frames in 0.7 s (14 fps), usual frame 78.1 ms, longest 202 ms, 1 hitches
+2026-12-10 11:29:39.845  window didn't answer for 325 ms (on home)
+2026-12-10 11:29:43.593  window didn't answer for 238 ms (on home)
+2026-12-10 11:29:44.213  switch to home: already built; 19 frames in 0.7 s (27 fps), usual frame 31.3 ms, longest 63 ms, 0 hitches
+2026-12-10 11:29:47.395  window didn't answer for 887 ms (on lag)
+2026-12-10 11:29:48.049  switch to lag: built now in 1 ms; 15 frames in 0.7 s (21 fps), usual frame 46.9 ms, longest 125 ms, 1 hitches
+2026-12-10 11:29:50.692  window didn't answer for 219 ms (on monitor)
+2026-12-10 11:29:50.822  slow work on the window thread: 84 ms in MediaContext.RenderMessageHandler (Render, on monitor)
+2026-12-10 11:29:51.320  switch to monitor: built now in 2 ms; 14 frames in 0.7 s (20 fps), usual frame 46.9 ms, longest 78 ms, 0 hitches
+2026-12-10 11:29:54.058  window didn't answer for 368 ms (on games)
+2026-12-10 11:29:54.674  switch to games: built now in 79 ms; 14 frames in 0.7 s (20 fps), usual frame 46.9 ms, longest 78 ms, 0 hitches
+2026-12-10 11:29:54.782  slow work on the window thread: 88 ms in MediaContext.RenderMessageHandler (Render, on games)
+2026-12-10 11:29:54.827  window didn't answer for 136 ms (on games)
+2026-12-10 11:29:58.352  slow work on the window thread: 431 ms in MainWindow.<ShowBuilt>b__0 (Loaded, on valorant)
+2026-12-10 11:29:58.395  window didn't answer for 1356 ms (on valorant)
+2026-12-10 11:29:58.574  switch to valorant: built now in 3 ms; 7 frames in 0.7 s (10 fps), usual frame 46.9 ms, longest 438 ms, 1 hitches
+2026-12-10 11:30:01.289  window didn't answer for 334 ms (on valorant)
+2026-12-10 11:30:03.527  window didn't answer for 682 ms (on valorant)
+2026-12-10 11:30:05.706  window didn't answer for 672 ms (on valorant)
+2026-12-10 11:30:07.931  window didn't answer for 694 ms (on valorant)
+2026-12-10 11:30:10.211  window didn't answer for 810 ms (on valorant)
+2026-12-10 11:30:12.687  window didn't answer for 1013 ms (on valorant)
+2026-12-10 11:30:14.824  window didn't answer for 625 ms (on valorant)
+2026-12-10 11:30:17.018  window didn't answer for 700 ms (on valorant)
+2026-12-10 11:30:19.246  slow work on the window thread: 75 ms in MediaContext.RenderMessageHandler (Render, on valorant)
+2026-12-10 11:30:19.247  window didn't answer for 731 ms (on valorant)
+2026-12-10 11:30:20.340  window didn't answer for 102 ms (on valorant)
+2026-12-10 11:30:21.687  window didn't answer for 409 ms (on valorant)
+2026-12-10 11:30:24.954  slow work on the window thread: 232 ms in MainWindow.<ShowBuilt>b__0 (Loaded, on clips)
+2026-12-10 11:30:25.107  slow work on the window thread: 115 ms in MediaContext.RenderMessageHandler (Render, on clips)
+2026-12-10 11:30:25.137  window didn't answer for 1033 ms (on clips)
+2026-12-10 11:30:25.375  switch to clips: built now in 31 ms; 7 frames in 0.7 s (10 fps), usual frame 46.9 ms, longest 250 ms, 2 hitches
+2026-12-10 11:30:25.846  window didn't answer for 215 ms (on clips)
+2026-12-10 11:30:28.111  slow work on the window thread: 88 ms in MediaContext.RenderMessageHandler (Render, on crosshair)
+2026-12-10 11:30:28.112  window didn't answer for 359 ms (on crosshair)
+2026-12-10 11:30:28.672  switch to crosshair: built now in 30 ms; 14 frames in 0.7 s (20 fps), usual frame 46.9 ms, longest 94 ms, 0 hitches
+2026-12-10 11:30:31.416  window didn't answer for 332 ms (on roblox)
+2026-12-10 11:30:31.975  switch to roblox: built now in 10 ms; 14 frames in 0.7 s (20 fps), usual frame 46.9 ms, longest 94 ms, 0 hitches
+2026-12-10 11:30:34.622  window didn't answer for 229 ms (on diagnose)
+2026-12-10 11:30:35.262  switch to diagnose: built now in 3 ms; 15 frames in 0.7 s (21 fps), usual frame 46.9 ms, longest 63 ms, 0 hitches
+2026-12-10 11:30:37.895  window didn't answer for 206 ms (on tweaks)
+2026-12-10 11:30:38.564  switch to tweaks: built now in 4 ms; 17 frames in 0.7 s (24 fps), usual frame 31.3 ms, longest 94 ms, 1 hitches
+2026-12-10 11:30:41.194  window didn't answer for 271 ms (on measure)
+2026-12-10 11:30:41.870  switch to measure: built now in 6 ms; 17 frames in 0.7 s (24 fps), usual frame 46.9 ms, longest 63 ms, 0 hitches
+2026-12-10 11:30:44.542  window didn't answer for 390 ms (on speed)
+2026-12-10 11:30:45.104  switch to speed: built now in 1 ms; 16 frames in 0.7 s (23 fps), usual frame 46.9 ms, longest 63 ms, 0 hitches
+2026-12-10 11:30:47.696  window didn't answer for 244 ms (on report)
+2026-12-10 11:30:48.335  switch to report: built now in 1 ms; 22 frames in 0.7 s (31 fps), usual frame 31.3 ms, longest 47 ms, 0 hitches
+2026-12-10 11:30:50.965  window didn't answer for 213 ms (on gpu)
+2026-12-10 11:30:51.617  switch to gpu: built now in 2 ms; 19 frames in 0.7 s (27 fps), usual frame 31.3 ms, longest 47 ms, 0 hitches
+2026-12-10 11:30:54.303  window didn't answer for 302 ms (on cleanup)
+2026-12-10 11:30:54.966  switch to cleanup: built now in 11 ms; 18 frames in 0.7 s (26 fps), usual frame 46.9 ms, longest 78 ms, 0 hitches
+2026-12-10 11:30:57.531  window didn't answer for 288 ms (on startup)
+2026-12-10 11:30:58.193  switch to startup: built now in 2 ms; 18 frames in 0.7 s (26 fps), usual frame 31.3 ms, longest 63 ms, 0 hitches
+2026-12-10 11:31:00.828  window didn't answer for 287 ms (on fresh)
+2026-12-10 11:31:01.479  switch to fresh: built now in 2 ms; 22 frames in 0.7 s (31 fps), usual frame 31.3 ms, longest 63 ms, 0 hitches
+2026-12-10 11:31:04.285  slow work on the window thread: 180 ms in MediaContext.RenderMessageHandler (Render, on macros)
+2026-12-10 11:31:04.286  window didn't answer for 476 ms (on macros)
+2026-12-10 11:31:04.742  switch to macros: built now in 3 ms; 12 frames in 0.7 s (17 fps), usual frame 46.9 ms, longest 188 ms, 1 hitches
+2026-12-10 11:31:07.473  slow work on the window thread: 72 ms in MediaContext.RenderMessageHandler (Render, on reaction)
+2026-12-10 11:31:07.497  window didn't answer for 399 ms (on reaction)
+2026-12-10 11:31:08.053  switch to reaction: built now in 17 ms; 16 frames in 0.7 s (23 fps), usual frame 31.3 ms, longest 78 ms, 0 hitches
+2026-12-10 11:31:10.980  slow work on the window thread: 304 ms in MediaContext.RenderMessageHandler (Render, on mouse)
+2026-12-10 11:31:11.000  window didn't answer for 542 ms (on mouse)
+2026-12-10 11:31:11.314  switch to mouse: built now in 7 ms; 11 frames in 0.7 s (16 fps), usual frame 31.3 ms, longest 297 ms, 1 hitches
+2026-12-10 11:31:14.693  switch to controller: built now in 2 ms; 2 frames in 0.7 s (3 fps), usual frame 31.3 ms, longest 31 ms, 0 hitches
+2026-12-10 11:31:14.694  slow work on the window thread: 765 ms in MediaContext.RenderMessageHandler (Render, on controller)
+2026-12-10 11:31:14.695  window didn't answer for 1019 ms (on controller)
+2026-12-10 11:31:17.845  window didn't answer for 874 ms (on home)
+2026-12-10 11:31:18.357  switch to home: built now in 2 ms; 13 frames in 0.7 s (19 fps), usual frame 46.9 ms, longest 78 ms, 0 hitches
+2026-12-10 11:31:19.354  switch to controller: already built; 16 frames in 0.7 s (23 fps), usual frame 31.3 ms, longest 63 ms, 0 hitches
+2026-12-10 11:31:22.236  window didn't answer for 542 ms (on controller)
+2026-12-10 11:31:23.947  window didn't answer for 532 ms (on controller)
+2026-12-10 11:31:25.435  window didn't answer for 442 ms (on controller)
+2026-12-10 11:31:27.119  window didn't answer for 627 ms (on guide)
+2026-12-10 11:31:27.649  switch to guide: built now in 35 ms; 13 frames in 0.7 s (19 fps), usual frame 46.9 ms, longest 78 ms, 0 hitches
+2026-12-10 11:31:30.409  window didn't answer for 272 ms (on security)
+2026-12-10 11:31:31.096  switch to security: built now in 3 ms; 15 frames in 0.7 s (21 fps), usual frame 46.9 ms, longest 78 ms, 0 hitches
+2026-12-10 11:31:33.712  window didn't answer for 305 ms (on safety)
+2026-12-10 11:31:34.303  switch to safety: built now in 2 ms; 16 frames in 0.7 s (23 fps), usual frame 46.9 ms, longest 78 ms, 0 hitches
+2026-12-10 11:31:37.011  window didn't answer for 293 ms (on settings)
+2026-12-10 11:31:37.625  switch to settings: built now in 1 ms; 17 frames in 0.7 s (24 fps), usual frame 31.3 ms, longest 78 ms, 0 hitches
+2026-12-10 11:31:40.999  window didn't answer for 960 ms (on aim)
+2026-12-10 11:31:41.635  switch to aim: built now in 6 ms; 19 frames in 0.7 s (27 fps), usual frame 31.3 ms, longest 47 ms, 0 hitches
+2026-12-10 11:31:55.078  window didn't answer for 10001 ms (on aim)
+2026-12-10 11:31:55.284  window didn't answer for 105 ms (on aim)
+2026-12-10 11:32:04.785  slow work on the window thread: 83 ms in <>c__DisplayClass32_0.<<EnsureCoreWebView2Async>g__Init|0>d (Normal, on aim)
+2026-12-10 11:32:04.810  window didn't answer for 1744 ms (on aim)
+2026-12-10 11:32:06.816  slow work on the window thread: 305 ms in PadViewerPage.<Open>d__3 (Normal, on aim)
+2026-12-10 11:32:06.970  window didn't answer for 411 ms (on aim)
+2026-12-10 11:32:07.535  window didn't answer for 465 ms (on aim)
+2026-12-10 11:32:25.138  slow work on the window thread: 393 ms in PadViewerPage.<Shot>d__4 (Normal, on aim)
+2026-12-10 11:32:25.150  window didn't answer for 395 ms (on aim)
+2026-12-10 11:32:35.252  window didn't answer for 10000 ms (on aim)
+2026-12-10 11:32:39.452  window didn't answer for 4099 ms (on aim)
+2026-12-10 11:32:42.596  window didn't answer for 128 ms (on games)
+2026-12-10 11:32:43.251  switch to games: built now in 10 ms; 10 frames in 0.7 s (14 fps), usual frame 62.5 ms, longest 141 ms, 0 hitches
+2026-12-10 11:32:46.476  window didn't answer for 360 ms (on macros)
+2026-12-10 11:32:47.062  switch to macros: built now in 11 ms; 14 frames in 0.7 s (20 fps), usual frame 46.9 ms, longest 78 ms, 0 hitches
+2026-12-10 11:32:50.006  slow work on the window thread: 70 ms in MediaContext.RenderMessageHandler (Render, on clips)
+2026-12-10 11:32:50.026  window didn't answer for 463 ms (on clips)
+2026-12-10 11:32:50.555  switch to clips: already built; 17 frames in 0.7 s (24 fps), usual frame 31.3 ms, longest 78 ms, 0 hitches
+2026-12-10 11:32:55.199  window didn't answer for 213 ms (on clips)

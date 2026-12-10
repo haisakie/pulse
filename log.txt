@@ -1,0 +1,57 @@
+seed 8: [Parsed_mandelbrot_0 @ 00000278c78eb280] [Eval @ 000000beffbfd530] Invalid chars '=s=1280x720' at the end of expression '0.01=s=1280x720'
+[Parsed_mandelbrot_0 @ 00000278c78eb280] Unable to parse "end_scale" option value "0.01=s=1280x720"
+[Parsed_mandelbrot_0 @ 00000278c78eb280] Error setting option end_scale to value 0.01=s=1280x720.
+[AVFilterGraph @ 00000278c7869280] Error processing filtergraph: Invalid argument
+[in#0 @ 00000278c7866700] Error opening input: Invalid argument
+Error opening input file mandelbrot=end_scale=0.01=s=1280x720:r=30.
+Error opening input files: Invalid argument
+ok seeded 9 clips
+ok first open
+ok setup
+ok home
+ok lag
+ok monitor
+ok games
+valorant page host: Grid / ContentControl
+ok valorant
+ok clips
+ok crosshair
+ok roblox
+ok diagnose
+ok tweaks
+ok measure
+ok speed
+ok report
+ok gpu
+ok cleanup
+ok startup
+ok fresh
+ok macros
+ok reaction
+ok mouse
+ok controller
+ok guide
+ok security
+ok safety
+ok settings
+ok aim
+ok pad overlay
+ok kbm overlay
+viewer 97a-viewer-s0: shown after 0.8 s
+viewer 97a-viewer-s0: browser ready after 19.0 s
+viewer 97a-viewer-s0: navigating after 21.0 s
+viewer 97a-viewer-s0: loaded after 38.6 s
+viewer 97a-viewer-s0: reset after 38.6 s
+viewer 97a-viewer-s0: opened
+viewer 97a-viewer-s0: 1000x788, drawing 750x630 at 125,79
+viewer 97b-viewer-s2: shown after 0.0 s
+viewer 97b-viewer-s2: browser ready after 0.2 s
+viewer 97b-viewer-s2: navigating after 0.3 s
+viewer 97b-viewer-s2: loaded after 2.7 s
+viewer 97b-viewer-s2: reset after 2.7 s
+viewer 97b-viewer-s2: opened
+viewer 97b-viewer-s2: 1000x788, drawing 784x557 at 108,115
+ok game banner
+ok macro simple
+ok clip editor
+ok flyout
