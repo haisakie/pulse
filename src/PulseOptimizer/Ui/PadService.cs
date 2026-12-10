@@ -218,7 +218,8 @@ public static class PadService
         PadState st;
         lock (s.Dev.State) st = s.Dev.State.Copy();
         if (s.Xbox != null) try { s.Xbox.Send(PadMapper.Map(st, p)); } catch { }
-        if (p.Touchpad == "mouse" && st.Full) try { s.Touch.Update(st, p.TouchSpeed, 1920); }   // both pads' touchpads are 1920 wide catch { }
+        // Both pads' touchpads are 1920 wide.
+        if (p.Touchpad == "mouse" && st.Full) try { s.Touch.Update(st, p.TouchSpeed, 1920); } catch { }
         if (st.Battery >= 0) Battery(s, st);
     }
 
