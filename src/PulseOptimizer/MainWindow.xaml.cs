@@ -704,7 +704,6 @@ public partial class MainWindow : Window
     static void StopServicesNow()
     {
         try { Ui.ClipsService.Shutdown(); } catch { }
-        try { Ui.PhoneService.Stop(); } catch { }
         try { Ui.MacroService.Shutdown(); } catch { }
         try { Ui.MatchService.Shutdown(); } catch { }
         try { Ui.GameSessionService.Shutdown(); } catch { }
@@ -1009,7 +1008,6 @@ public partial class MainWindow : Window
         try { Ui.TrayIcon.Hide(); } catch { }
         try { Hide(); } catch { }
         _ = Task.Delay(TimeSpan.FromSeconds(90)).ContinueWith(_ => Environment.Exit(0));
-        try { Ui.PhoneService.Stop(); } catch { }
         try { await Ui.ClipsService.ShutdownAsync(TimeSpan.FromSeconds(75)); } catch { }
         try { Ui.MacroService.Shutdown(); } catch { }
         try { Ui.MatchService.Shutdown(); } catch { }
