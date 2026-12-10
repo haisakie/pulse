@@ -191,6 +191,13 @@ public class UiShots
                                 typeof(Pulse.Pages.ControllerPage).GetMethod("BuildProfile", flags).Invoke(cp, null);
                                 Pump(1200);
                                 Save(root, Path.Combine(dir, "98c-controller-buttons.png"), W, 1900);
+                                foreach (var (lay, file) in new[] { ("ps4", "98d-controller-ps4.png"), ("xbox", "98e-controller-xbox.png") })
+                                {
+                                    typeof(Pulse.Pages.ControllerPage).GetField("_layout", flags).SetValue(cp, lay);
+                                    typeof(Pulse.Pages.ControllerPage).GetMethod("BuildProfile", flags).Invoke(cp, null);
+                                    Pump(1000);
+                                    Save(root, Path.Combine(dir, file), W, 1900);
+                                }
                                 pads.Default.Remap.Clear();
                             }
                             catch (Exception ex) { log.Add("FAIL controller buttons: " + (ex.InnerException?.Message ?? ex.Message)); }
