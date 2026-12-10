@@ -244,6 +244,7 @@ public static class ClipsService
             _ticking = false;
             try { SyncInput(); } catch { }
             try { SyncVoice(); } catch { }
+            try { SyncAwake(); } catch { }
         }
     }
 
@@ -252,6 +253,7 @@ public static class ClipsService
         if (!S.Enabled) { StopRecorder(); Set(ClipsState.Off); return; }
         if (!Ffmpeg.Installed) { StopRecorder(); Set(ClipsState.NeedsSetup); return; }
         if (Paused) { StopRecorder(); return; } // the "what Clips costs" test is measuring without it
+        if (S.RecordsConsole()) { await TickConsole(); return; }
 
         // Finding the game and its window reads other processes: never on the window thread.
         var (game, window) = await Task.Run(() => { var g = GameDetector.RunningGame(); return (g, WantWindow(g)); });
@@ -381,6 +383,105 @@ public static class ClipsService
         }
     }
 
+    // ───────── Console (capture card) ─────────
+
+    /// <summary>The capture card being recorded (its mode as read when the recording started), or null.</summary>
+    public static CaptureSource Card => _rec?.Card;
+
+    /// <summary>
+    /// Records a console through a capture card. No game to wait for: the replay runs while Clips is on, filed under
+    /// the console's name. When the card gives no picture (console off, another app has the card), it says why and
+    /// tries again by itself, slower each time.
+    /// </summary>
+    static async Task TickConsole()
+    {
+        _game = string.IsNullOrWhiteSpace(S.ConsoleName) ? "Console" : S.ConsoleName.Trim();
+        if (string.IsNullOrWhiteSpace(S.CaptureDevice))
+        {
+            StopRecorder();
+            Set(ClipsState.Problem, "Pick your capture card under Console, on the Clips page.");
+            return;
+        }
+        if (_rec != null && _rec.Card == null) StopRecorder();   // switched from recording this PC
+        if (_rec != null && _rec.Running && !_rec.Stalled)
+        {
+            if (_rec.BufferSeconds > 30) _failures = 0;
+            Set(ClipsState.Recording);
+            return;
+        }
+        if (_rec != null)
+        {
+            var why = _rec.LastError;
+            bool hadPicture = _rec.HadVideo;
+            StopRecorder();
+            _failures++;
+            TweakEngine.AddLog("clips", "The capture card stopped: " + (why.Length > 0 ? why : "no picture"));
+            _retryAfter = DateTime.Now.AddSeconds(Math.Min(5 * (1 << Math.Min(_failures - 1, 3)), 40));
+            if (!hadPicture || _failures >= 3) { Set(ClipsState.Problem, CaptureCards.Explain(why)); return; }
+        }
+        if (DateTime.Now < _retryAfter) return;
+        try
+        {
+            var encoders = await Encoders.Available();
+            var enc = Encoders.Pick(encoders, S.Codec);
+            if (enc == null) { Set(ClipsState.Problem, "FFmpeg didn't find a video encoder that works on this PC."); return; }
+            int gen = _generation;
+            var card = await Task.Run(() => ConsoleSource(S));
+            if (gen != _generation) return;
+            var rec = new ReplayRecorder(S, enc) { Card = card };
+            try { await Task.Run(rec.Start); }
+            catch { _ = Task.Run(rec.Dispose); throw; }
+            if (gen != _generation || _rec != null) { _ = Task.Run(rec.Dispose); return; }
+            _rec = rec;
+            TweakEngine.AddLog("clips", $"Recording {card.Video} ({card.Mode?.Label ?? "its own size"}) with {enc.Name}");
+            Set(ClipsState.Recording);
+        }
+        catch (Exception ex)
+        {
+            StopRecorder();
+            _failures++;
+            _retryAfter = DateTime.Now.AddSeconds(10);
+            Set(ClipsState.Problem, ex.Message);
+        }
+    }
+
+    /// <summary>The card, its sound and the way it's read, from the settings (asks FFmpeg what the card offers).</summary>
+    static async Task<CaptureSource> ConsoleSource(ClipSettings s)
+    {
+        var modes = await CaptureCards.Modes(s.CaptureDevice);
+        var mode = CaptureCards.Pick(modes, s.CaptureMode);
+        string audio = s.CaptureAudio;
+        if (audio == "none") audio = null;
+        else if (string.IsNullOrEmpty(audio))
+        {
+            var (_, sound) = await CaptureCards.Devices();
+            audio = CaptureCards.MatchAudio(s.CaptureDevice, sound);
+        }
+        return new CaptureSource(s.CaptureDevice, audio, mode);
+    }
+
+    [DllImport("kernel32.dll")] static extern uint SetThreadExecutionState(uint flags);
+    static bool _awake;
+
+    /// <summary>While a console records, the PC mustn't fall asleep (the screen may still turn off).</summary>
+    static void SyncAwake()
+    {
+        bool want = S.ConsoleKeepAwake && _rec?.Card != null && _rec.Running;
+        if (want == _awake) return;
+        _awake = want;
+        const uint ES_CONTINUOUS = 0x80000000, ES_SYSTEM_REQUIRED = 0x00000001;
+        try { SetThreadExecutionState(want ? ES_CONTINUOUS | ES_SYSTEM_REQUIRED : ES_CONTINUOUS); } catch { }
+    }
+
+    /// <summary>The newest picture of the replay as a small JPEG (for the console preview), or null.</summary>
+    public static async Task<string> PreviewFrame(string file)
+    {
+        var r = _rec;
+        if (r == null || !r.Running || !r.HadVideo) return null;
+        try { return await r.SaveFrame(file); }
+        catch { return null; }
+    }
+
     static string _levelGame;
     static bool _levelHadPicture;
     static int _stretchSeen; // ticks in a row the game's screen shape differed from the recording's (6 s: not a blip)
@@ -428,7 +529,7 @@ public static class ClipsService
     /// <summary>Input recording follows the replay: on while it records (if the overlay is turned on).</summary>
     static void SyncInput()
     {
-        bool want = S.InputOverlay && _rec != null && _rec.Running;
+        bool want = S.InputOverlay && _rec != null && _rec.Running && _rec.Card == null;   // a console's buttons aren't on this PC
         if (want && _input == null) { try { _input = InputCapture.Acquire(); } catch { _input = null; } }
         else if (!want && _input != null) { InputCapture.Release(); _input = null; }
         if (_input != null) _input.KeepSeconds = _rec?.SessionActive == true ? 6 * 3600 : S.ReplaySeconds + 60;

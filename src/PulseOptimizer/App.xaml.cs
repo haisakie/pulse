@@ -124,6 +124,7 @@ public partial class App : Application
         void StartServices()
         {
             Ui.ClipsService.Init();
+            try { Ui.PhoneService.Sync(); } catch { }
             Ui.MacroService.Init();
             Ui.MatchService.Init();
             Core.Audio.OldBoostCleanup.Start(); // Sound boost was removed: put any app it rerouted back
@@ -279,6 +280,7 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         try { Ui.ClipsService.Shutdown(); } catch { }
+        try { Ui.PhoneService.Stop(); } catch { }
         try { Ui.MacroService.Shutdown(); } catch { }
         try { Ui.MatchService.Shutdown(); } catch { }
         try { Ui.GameSessionService.Shutdown(); } catch { }

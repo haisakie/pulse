@@ -68,6 +68,9 @@ public sealed class ReplayRecorder : IDisposable
     public Encoder Encoder => _encoder;
     /// <summary>The game window being recorded, or Zero for the whole display.</summary>
     public IntPtr Window => _window;
+    /// <summary>A capture card to record instead of this PC (a console), or null.</summary>
+    public CaptureSource Card { get; init; }
+
     /// <summary>The screen's shape (width / height, from its native resolution), for stretched resolutions. 0 = unknown.</summary>
     public double ScreenAspect { get; set; }
 
@@ -75,7 +78,7 @@ public sealed class ReplayRecorder : IDisposable
     async Task<string> StretchFor(string ts)
     {
         _stretchAspect = 0;
-        if (!_s.StretchToScreen || ScreenAspect <= 0) return "";
+        if (!_s.StretchToScreen || ScreenAspect <= 0 || Card != null) return "";   // a console's picture is never reshaped to this PC's screen
         var (w, h) = await ClipLibrary.VideoSize(ts);
         var sar = ClipLibrary.StretchSar(w, h, ScreenAspect);
         if (sar != null) _stretchAspect = ScreenAspect;
@@ -170,7 +173,7 @@ public sealed class ReplayRecorder : IDisposable
     {
         string id = $"pulse-clips-{Environment.ProcessId}-{Guid.NewGuid():N}";
         NamedPipeServerStream gamePipe = null, micPipe = null;
-        if (_s.GameAudio)
+        if (_s.GameAudio && Card == null)   // a console's sound comes from the capture card itself
         {
             _game = AudioCapture.GameSound();
             _game.Volume = _s.GameVolume / 100f;
@@ -187,7 +190,7 @@ public sealed class ReplayRecorder : IDisposable
 
         // Separate tracks per app (game, Discord, music) so a clip can mute any of them later.
         var appPipes = new List<(string Title, string Pipe, NamedPipeServerStream Server, AudioCapture Capture)>();
-        if (_s.AppTracks && _s.GameAudio && AudioCapture.AppCaptureSupported)
+        if (Card == null && _s.AppTracks && _s.GameAudio && AudioCapture.AppCaptureSupported)
         {
             foreach (var (title, pid) in AppAudio.Sources(_gamePid))
             {
@@ -202,7 +205,7 @@ public sealed class ReplayRecorder : IDisposable
 
         InputQueue = Ffmpeg.InputQueueOption;
         var args = Arguments(_s, _encoder, gamePipe != null ? $@"\\.\pipe\{id}-game" : null, micPipe != null ? $@"\\.\pipe\{id}-mic" : null, _window,
-            appPipes.Select(a => (a.Title, a.Pipe)).ToList(), TrackTitles, VideoLevel, CanvasUsed = StretchCanvas());
+            appPipes.Select(a => (a.Title, a.Pipe)).ToList(), TrackTitles, VideoLevel, CanvasUsed = StretchCanvas(), Card);
         _ffmpeg = Process.Start(Ffmpeg.Start(args, redirectOut: true))!;
         // Capture must never wait for the game: at below-normal priority (what Pulse used before) a game loading the CPU
         // made it miss its moment, and clips lost about one frame in 50 (a steady micro-stutter). On the graphics
@@ -239,13 +242,14 @@ public sealed class ReplayRecorder : IDisposable
 
     /// <summary>The FFmpeg command line. Exposed for tests.</summary>
     internal static string Arguments(ClipSettings s, Encoder e, string gamePipe, string micPipe, IntPtr window = default,
-        IReadOnlyList<(string Title, string Pipe)> apps = null, List<string> titles = null, int videoLevel = 0, (int W, int H) canvas = default)
+        IReadOnlyList<(string Title, string Pipe)> apps = null, List<string> titles = null, int videoLevel = 0, (int W, int H) canvas = default,
+        CaptureSource card = null)
     {
         apps ??= Array.Empty<(string, string)>();
         titles ??= new List<string>();
         titles.Clear();
         var a = new List<string> { "-hide_banner", "-loglevel", "warning", "-nostats" };
-        int fps = Math.Clamp(s.Fps, 24, 240);
+        int fps = Math.Clamp(card != null ? card.Fps : s.Fps, 24, 240);
         int cursor = s.RecordCursor ? 1 : 0;
 
         // Input 0: grabbed on the graphics card. Either the game's own window (Windows Graphics Capture, which keeps
@@ -254,20 +258,25 @@ public sealed class ReplayRecorder : IDisposable
         // A full-screen game with stretching on gets a fixed picture in the screen's shape that the game fills
         // (resize_mode=scale), so a stretched resolution is recorded stretched; otherwise the window's own size, and a
         // window that changes size is fitted inside it (scale_aspect).
-        if (window != IntPtr.Zero && canvas.W > 0 && canvas.H > 0)
+        // A console: the capture card, through DirectShow (its picture and, when picked, its sound in one input).
+        if (card != null)
+            a.Add(CaptureCards.InputArgs(card, InputQueue ? 64 : 0));
+        else if (window != IntPtr.Zero && canvas.W > 0 && canvas.H > 0)
             a.Add($"{Queue(64)}-f lavfi -i gfxcapture=hwnd={(long)window}:capture_cursor={cursor}:capture_border=0:display_border=0:max_framerate={fps}:resize_mode=scale:width={canvas.W}:height={canvas.H}");
         else if (window != IntPtr.Zero)
             a.Add($"{Queue(64)}-f lavfi -i gfxcapture=hwnd={(long)window}:capture_cursor={cursor}:capture_border=0:display_border=0:max_framerate={fps}:resize_mode=scale_aspect:width=-2:height=-2");
         else
             a.Add($"{Queue(64)}-f lavfi -i ddagrab=output_idx={Math.Max(0, s.Monitor)}:framerate={fps}:draw_mouse={cursor}");
         // Window capture sends a frame when the game draws one; make it a steady frame rate like the screen capture.
-        string src = window != IntPtr.Zero ? $"[0:v]fps={fps}," : "[0:v]";
+        // A capture card's frames come with the card's own clock: the same steady frame rate keeps clips smooth.
+        string src = window != IntPtr.Zero || card != null ? $"[0:v]fps={fps}," : "[0:v]";
         int next = 1;
         int gameIn = -1, micIn = -1;
         int offset = Math.Clamp(s.AudioOffsetMs, -500, 500);
         string shift = offset == 0 ? "" : $"-itsoffset {(offset / 1000.0).ToString("0.###", CultureInfo.InvariantCulture)} ";
         string Raw(string pipe) => $"{Queue(128)}{shift}-f f32le -ar {AudioCapture.Rate} -ac 2 -i {pipe}";
-        if (gamePipe != null) { a.Add(Raw(gamePipe)); gameIn = next++; }
+        if (card != null && !string.IsNullOrEmpty(card.Audio)) gameIn = 0;   // the console's sound, from the card
+        else if (gamePipe != null) { a.Add(Raw(gamePipe)); gameIn = next++; }
         if (micPipe != null) { a.Add(Raw(micPipe)); micIn = next++; }
 
         // Video. Each step down is only taken when the one before gave no picture on this PC (see MaxVideoLevel):
@@ -284,7 +293,10 @@ public sealed class ReplayRecorder : IDisposable
         string v;
         // Even sizes (a game window can be any size; encoders need even ones).
         string gpuSize = h == 0 ? "width=trunc(iw/2)*2:height=trunc(ih/2)*2" : $"width=-2:height={h}";
-        if (e.TakesGpuFrames && videoLevel == 0 && h == 0) v = src + "null[v]";
+        // A console: the card's frames are in the PC's memory already. One conversion to the encoder's format (and a
+        // resize when a smaller size is picked): every encoder takes these frames.
+        if (card != null) v = src + (h > 0 && card.Mode is { } cm && h < cm.Height ? $"scale=-2:{h}:flags=bicubic,format=nv12[v]" : "format=nv12[v]");
+        else if (e.TakesGpuFrames && videoLevel == 0 && h == 0) v = src + "null[v]";
         else if (e.TakesGpuFrames && cpuStep < 0) v = src + $"scale_d3d11={gpuSize}:format=nv12[v]";
         else if (h == 0 && videoLevel == 0 && e.Vendor == "Intel") v = src + "hwmap=derive_device=qsv,format=qsv[v]";
         else if (h == 0) v = src + "hwdownload,format=bgra,scale=trunc(iw/2)*2:trunc(ih/2)*2,format=nv12[v]";
@@ -316,7 +328,7 @@ public sealed class ReplayRecorder : IDisposable
         if (gameIn >= 0 || micIn >= 0) titles.Add("All sound");
         // Then one track per app, the game sound without the mic, and the mic alone.
         for (int i = 0; i < appIn.Count; i++) { maps.AddRange(new[] { "-map", $"{appIn[i]}:a" }); titles.Add(apps[i].Title); }
-        if (gameTrack) { maps.AddRange(new[] { "-map", "[g2]" }); titles.Add(appIn.Count > 0 ? ClipLibrary.WithoutMicTrack : "Game"); }
+        if (gameTrack) { maps.AddRange(new[] { "-map", "[g2]" }); titles.Add(card != null ? "Console" : appIn.Count > 0 ? ClipLibrary.WithoutMicTrack : "Game"); }
         if (micTrack) { maps.AddRange(new[] { "-map", micIn >= 0 && gameIn < 0 ? $"{micIn}:a" : "[m2]" }); titles.Add("Microphone"); }
 
         // The picture gets its own filter graph (FFmpeg runs each graph on its own thread), so the picture never waits
@@ -326,8 +338,8 @@ public sealed class ReplayRecorder : IDisposable
         if (filters.Count > 1) a.Add("-filter_complex \"" + string.Join(";", filters.Skip(1)) + "\"");
         a.AddRange(maps);
         // Pixel rate decides how hard the encoder can work: native is assumed 1440p when not known.
-        int outH = h > 0 ? h : 1440;
-        a.Add(Encoders.Options(e, Math.Clamp(s.BitrateMbps, 2, 150), fps, (long)outH * outH * 16 / 9 * fps, light: window == IntPtr.Zero));
+        int outH = h > 0 ? h : card?.Mode?.Height ?? 1440;
+        a.Add(Encoders.Options(e, Math.Clamp(s.BitrateMbps, 2, 150), fps, (long)outH * outH * 16 / 9 * fps, light: window == IntPtr.Zero && card == null));
         // 256 kb/s per track: clean at any volume. Each extra app track is a copy of part of the sound.
         if (gameIn >= 0 || micIn >= 0) a.Add("-c:a aac -b:a 256k");
         a.Add("-f mpegts -mpegts_start_pid 0x100 -mpegts_flags +initial_discontinuity pipe:1");
@@ -474,6 +486,22 @@ public sealed class ReplayRecorder : IDisposable
             var (code, err) = await Ffmpeg.Run($"-hide_banner -loglevel error -y -i \"{ts}\" -an -update 1 \"{png}\"", ct, 60_000);
             if (code != 0 || !File.Exists(png)) throw new InvalidOperationException("FFmpeg couldn't save the screenshot: " + err.Trim());
             return png;
+        }
+        finally { try { File.Delete(ts); } catch { } }
+    }
+
+    /// <summary>The newest frame of the replay as a small JPEG at <paramref name="jpg"/> (a live preview).</summary>
+    public async Task<string> SaveFrame(string jpg, CancellationToken ct = default)
+    {
+        var ts = Path.Combine(Path.GetTempPath(), $"pulse-frame-{Guid.NewGuid():N}.ts");
+        try
+        {
+            double now = Now;
+            long n = await Task.Run(() => { using var f = File.Create(ts); return _ring.SaveTo(f, 0.5, now); }, ct);
+            if (n == 0) return null;
+            Directory.CreateDirectory(Path.GetDirectoryName(jpg)!);
+            var (code, _) = await Ffmpeg.Run($"-hide_banner -loglevel error -y -i \"{ts}\" -an -vf scale=640:-2 -q:v 4 -update 1 \"{jpg}\"", ct, 30_000, background: true);
+            return code == 0 && File.Exists(jpg) ? jpg : null;
         }
         finally { try { File.Delete(ts); } catch { } }
     }

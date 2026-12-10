@@ -82,6 +82,63 @@ public static class QuickLink
         }
     }
 
+    /// <summary>
+    /// A link for a whole clip, for the phone companion: the one made before if it's still up, else the clip is
+    /// uploaded now (the same copy as "Copy link") and its link returned once the server has handed it out.
+    /// </summary>
+    public static async Task<string> LinkFor(string clip)
+    {
+        if (clip == null || !File.Exists(clip)) throw new InvalidOperationException(Loc.T("That clip isn't there anymore."));
+        var name = Path.GetFileName(clip);
+        var key = Path.GetFileNameWithoutExtension(clip);
+        // The settings are read on the window's thread (the phone's request comes in on another).
+        (SharedLink Have, string Title, string Author) Read() => (Existing(S.Links, clip),
+            S.Names.TryGetValue(key, out var named) && named is { Length: > 0 } ? named : S.Titles.TryGetValue(key, out var t) ? t : ClipFile.GameOf(key),
+            S.LinkAuthor);
+        var d = System.Windows.Application.Current?.Dispatcher;
+        var (have, title, author) = d != null && !d.CheckAccess() ? d.Invoke(() => Read()) : Read();
+        if (have != null) return have.Url;
+        string file = null;
+        var game = ClipFile.GameOf(key);
+        var ready = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        try
+        {
+            var upload = Task.Run(async () =>
+            {
+                var h264 = Encoders.Pick(await Encoders.Available(), "h264") ?? throw new InvalidOperationException(Loc.T("No video encoder found."));
+                var seconds = await ClipLibrary.Duration(clip);
+                file = await ClipLibrary.ForLink(clip, 0, 0, seconds, h264, Math.Max(S.BitrateMbps, 20), ClipLinks.MaxBytes, null, null, default, background: true);
+                var (w, h) = await ClipLibrary.VideoSize(file);
+                return await ClipLinks.Share(file, ClipLibrary.ThumbFor(clip), title, game, w, h, seconds, null, default, url => ready.TrySetResult(url), author, clip);
+            });
+            // The link is handed out before the upload finishes (it plays once it's done): answer the phone right away.
+            var first = await Task.WhenAny(ready.Task, upload);
+            if (first == upload)
+            {
+                var link = await upload;
+                ready.TrySetResult(link.Url);
+            }
+            _ = upload.ContinueWith(done =>
+            {
+                try
+                {
+                    if (done.Status != TaskStatus.RanToCompletion) return;
+                    var link = done.Result;
+                    link.MadeUtc = DateTime.UtcNow;
+                    System.Windows.Application.Current?.Dispatcher.Invoke(() => { S.Links[name] = link; TweakEngine.Save(); });
+                    TweakEngine.AddLog("clips", "Made a link from the phone for " + name);
+                }
+                finally { ClipLibrary.DropLinkFile(file); }
+            }, TaskScheduler.Default);
+            return await ready.Task;
+        }
+        catch
+        {
+            ClipLibrary.DropLinkFile(file);
+            throw;
+        }
+    }
+
     static void Clipboard(string text)
     {
         // The clipboard can be held for a moment by another app (a clipboard manager, Discord): try a few times.
