@@ -26,25 +26,13 @@ public class ClipSettings
     /// </summary>
     public string Capture { get; set; } = "game";
 
-    /// <summary>"pc" = record this PC (the game or the screen). "console" = record a capture card instead.</summary>
-    public string Source { get; set; } = "pc";
-    /// <summary>The capture card to record (its name in Windows), when <see cref="Source"/> is "console".</summary>
-    public string CaptureDevice { get; set; } = "";
-    /// <summary>The capture card's sound device; "" = found from the card's name; "none" = no console sound.</summary>
-    public string CaptureAudio { get; set; } = "";
-    /// <summary>How the card is read: "auto" or "1920x1080@60".</summary>
-    public string CaptureMode { get; set; } = "auto";
-    /// <summary>The console's name: clips are filed under it ("PlayStation 5").</summary>
-    public string ConsoleName { get; set; } = "PlayStation 5";
-    /// <summary>Keeps the PC awake while it records a console (the PC sleeping would stop the replay).</summary>
-    public bool ConsoleKeepAwake { get; set; } = true;
-    public bool RecordsConsole() => Source == "console";
-
-    /// <summary>The phone companion: clips and a Save button on your phone, over your own Wi-Fi. Off until turned on.</summary>
+    /// <summary>The phone companion: your clips and a remote for the replay on your phone, over your own Wi-Fi. Off until turned on.</summary>
     public bool PhoneEnabled { get; set; }
-    /// <summary>The secret in the pairing code. A new one unpairs every phone.</summary>
-    public string PhoneKey { get; set; } = "";
     public int PhonePort { get; set; } = 8787;
+    /// <summary>Phones that were paired (each has its own key; removing one signs only that phone out).</summary>
+    public List<Pulse.Core.Phone.PhoneDevice> PhoneDevices { get; set; } = new();
+    /// <summary>The address picked for the pairing code when the PC has more than one network ("" = the best one).</summary>
+    public string PhoneAddress { get; set; } = "";
 
     public bool GameAudio { get; set; } = true;
     public int GameVolume { get; set; } = 100;

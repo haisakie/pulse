@@ -8,62 +8,143 @@ using Pulse.Core.Phone;
 namespace Pulse.Ui;
 
 /// <summary>
-/// Runs the phone companion while it's turned on (Clips page → Phone): the server, the pairing code, and what the
-/// phone may do (see your clips, save the replay, take a screenshot, make a link).
+/// Runs the phone companion while it's turned on (Clips page → Phone): the server, the pairing code, the paired
+/// phones, Windows Firewall, and what a phone may do (see and manage your clips, and work as a remote for the replay).
 /// </summary>
 public static class PhoneService
 {
     static ClipSettings S => TweakEngine.State.Clips ??= new ClipSettings();
     static PhoneServer _server;
+    static bool _hooked;
 
     public static bool Running => _server?.Running == true;
     public static int Port => _server?.Port ?? 0;
-    /// <summary>Why it isn't running, when it was turned on.</summary>
+    /// <summary>Why it isn't working, when it was turned on.</summary>
     public static string Problem { get; private set; }
-    /// <summary>This PC's address on the home network, when it has one.</summary>
-    public static IPAddress Address { get; private set; }
+    /// <summary>This PC's addresses on home networks (best first).</summary>
+    public static List<PhoneServer.Lan> Lans { get; private set; } = new();
+    /// <summary>The address in the pairing code.</summary>
+    public static IPAddress Address =>
+        Lans.FirstOrDefault(l => l.Address.ToString() == S.PhoneAddress)?.Address ?? Lans.FirstOrDefault()?.Address;
+    public static string Code => _server?.CurrentCode();
+    public static DateTime CodeExpires => _server?.CodeExpires ?? default;
     /// <summary>The link in the pairing code, or null.</summary>
-    public static string PairUrl => Running && Address != null ? PhoneServer.PairUrl(Address, Port, S.PhoneKey) : null;
+    public static string PairUrl => Running && Address is { } a ? PhoneServer.PairUrl(a, Port, _server.CurrentCode()) : null;
+    /// <summary>The address to type, for a phone that can't scan ("192.168.1.23:8787").</summary>
+    public static string TypeAddress => Running && Address is { } a ? $"{a}:{Port}" : null;
+    /// <summary>Phones with the page open right now.</summary>
+    public static int Connected => _server?.Connected ?? 0;
+    public static IReadOnlyList<PhoneDevice> Devices => S.PhoneDevices;
+    /// <summary>Windows Firewall as last read.</summary>
+    public static PhoneFirewall.State Firewall { get; private set; }
 
+    /// <summary>Anything on the Phone card changed (raised on any thread).</summary>
     public static event Action Changed;
+    /// <summary>A phone starred or renamed a clip: the library shows it.</summary>
+    public static event Action LibraryChanged;
 
-    /// <summary>Starts or stops the server to match the setting. Call at start and when the setting changes.</summary>
+    static string Exe => Environment.ProcessPath;
+
+    static bool IsAdmin()
+    {
+        try
+        {
+            using var id = System.Security.Principal.WindowsIdentity.GetCurrent();
+            return new System.Security.Principal.WindowsPrincipal(id).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator);
+        }
+        catch { return false; }
+    }
+
+    /// <summary>Starts or stops everything to match the setting. Call at start and when the setting changes.</summary>
     public static void Sync()
     {
-        bool want = S.PhoneEnabled;
-        if (!want)
+        HookEvents();
+        if (!S.PhoneEnabled)
         {
+            bool was = _server != null;
             Stop();
             Problem = null;
+            if (was && IsAdmin()) _ = Task.Run(PhoneFirewall.Remove);   // nothing left open when it's off
             Changed?.Invoke();
             return;
         }
-        if (string.IsNullOrEmpty(S.PhoneKey)) { S.PhoneKey = PhoneServer.NewKey(); TweakEngine.Save(); }
-        Address = PhoneServer.LanAddress();
-        if (Running) { Changed?.Invoke(); return; }
+        Lans = PhoneServer.LanAddresses();
+        if (!Running)
+        {
+            try
+            {
+                var server = new PhoneServer(new Host());
+                int port = server.Start(S.PhonePort is > 1024 and < 65000 ? S.PhonePort : 8787);
+                server.Activity += () => Changed?.Invoke();
+                _server = server;
+                TweakEngine.AddLog("phone", $"Phone companion on port {port}");
+            }
+            catch (Exception ex)
+            {
+                Problem = ex.Message;
+                TweakEngine.AddLog("phone", "Phone companion couldn't start: " + ex.Message);
+                Changed?.Invoke();
+                return;
+            }
+        }
+        Problem = Lans.Count == 0 ? "This PC isn't on a home network right now (no Wi-Fi or cable to a router)." : null;
+        Changed?.Invoke();
+        _ = Task.Run(() => CheckFirewall(fix: true));
+    }
+
+    /// <summary>
+    /// Reads Windows Firewall, and (when asked) adds Vanta's rule. Vanta runs with admin rights, so this needs no
+    /// prompt. The blocking rules a cancelled Windows pop-up leaves behind are only removed when the user presses Fix.
+    /// </summary>
+    public static void CheckFirewall(bool fix)
+    {
         try
         {
-            var server = new PhoneServer(new Host(), S.PhoneKey);
-            int port = server.Start(S.PhonePort > 1024 ? S.PhonePort : 8787);
-            _server = server;
-            Problem = Address == null ? "This PC isn't on a home network right now (no Wi-Fi or cable with a router)." : null;
-            TweakEngine.AddLog("phone", $"Phone companion on port {port}");
+            var exe = Exe;
+            var st = PhoneFirewall.Check(exe);
+            if (fix && Running && !st.FirewallOff && !st.Allowed && IsAdmin() && PhoneFirewall.AllowIn(exe, S.PhonePort, S.PhonePort + 9))
+            {
+                TweakEngine.AddLog("phone", "Let paired phones through Windows Firewall (local network, private networks only)");
+                st = PhoneFirewall.Check(exe);
+            }
+            Firewall = st;
         }
-        catch (Exception ex)
-        {
-            Problem = ex.Message;
-            TweakEngine.AddLog("phone", "Phone companion couldn't start: " + ex.Message);
-        }
+        catch { }
         Changed?.Invoke();
     }
 
-    /// <summary>A new pairing code: phones paired before have to scan again.</summary>
-    public static void NewKey()
+    /// <summary>The Fix button: Vanta's rule, and no rule blocking Vanta. Returns a message, or null when all is well.</summary>
+    public static string FixFirewall()
     {
-        S.PhoneKey = PhoneServer.NewKey();
+        if (!IsAdmin()) return "Vanta needs to run as administrator to change Windows Firewall. Close it and open it again.";
+        var exe = Exe;
+        int removed = PhoneFirewall.RemoveBlocks(exe);
+        if (removed > 0) TweakEngine.AddLog("phone", $"Removed {removed} Windows Firewall rule(s) that blocked Vanta");
+        PhoneFirewall.AllowIn(exe, S.PhonePort, S.PhonePort + 9);
+        CheckFirewall(fix: false);
+        return Firewall is { Known: true, Open: false, PublicNetwork: false } ? "Windows Firewall still blocks it. Another firewall (from an antivirus) may be in the way." : null;
+    }
+
+    public static void SetAddress(string ip)
+    {
+        S.PhoneAddress = ip ?? "";
         TweakEngine.Save();
-        Stop();
-        Sync();
+        Changed?.Invoke();
+    }
+
+    /// <summary>A new pairing code now (the old one stops working).</summary>
+    public static void NewCode()
+    {
+        _server?.NewCode();
+        Changed?.Invoke();
+    }
+
+    /// <summary>Signs one phone out: it has to pair again.</summary>
+    public static void Remove(PhoneDevice d)
+    {
+        S.PhoneDevices.RemoveAll(x => x.Id == d.Id);
+        TweakEngine.Save();
+        Changed?.Invoke();
     }
 
     public static void Stop()
@@ -72,17 +153,29 @@ public static class PhoneService
         _server = null;
     }
 
+    /// <summary>What Clips does reaches open phone pages at once.</summary>
+    static void HookEvents()
+    {
+        if (_hooked) return;
+        _hooked = true;
+        ClipsService.Changed += () => _server?.Notify("status");
+        ClipsService.Saved += _ => { Host.Forget(); _server?.Notify("clips"); };
+    }
+
     sealed class Host : IPhoneHost
     {
         static T OnUi<T>(Func<T> f) => Application.Current?.Dispatcher is { } d && !d.CheckAccess() ? d.Invoke(f) : f();
+        static void OnUi(Action f) { if (Application.Current?.Dispatcher is { } d && !d.CheckAccess()) d.Invoke(f); else f(); }
 
         // Listing the folders for every picture the phone asks for would read the disk dozens of times a second.
         static List<ClipFile> _clips;
         static DateTime _listed;
+        public static void Forget() => _clips = null;
+
         public List<ClipFile> Clips()
         {
             var c = _clips;
-            if (c != null && DateTime.UtcNow - _listed < TimeSpan.FromSeconds(4)) return c;
+            if (c != null && DateTime.UtcNow - _listed < TimeSpan.FromSeconds(5)) return c;
             _clips = c = ClipLibrary.List(S);
             _listed = DateTime.UtcNow;
             return c;
@@ -111,14 +204,53 @@ public static class PhoneService
                 recording = state == ClipsState.Recording,
                 problem = state == ClipsState.Problem ? Loc.T(ClipsService.Problem) : null,
                 enabled = S.Enabled,
+                game = ClipsService.Game,
                 replay = S.ReplaySeconds,
+                lengths = PhoneLengths.For(S.ReplaySeconds),
                 hotkey = ClipsService.HotkeyText(S.HotkeyModifiers, S.HotkeyKey),
-                console = S.RecordsConsole(),
+                session = ClipsService.SessionActive,
+                sessionSeconds = (int)ClipsService.SessionSeconds,
             };
         });
 
-        public Task<string> SaveClip() => OnUi(() => ClipsService.SaveClip());
+        public Task<string> SaveClip(int seconds) => OnUi(() => seconds <= 0 ? ClipsService.SaveClip() : ClipsService.SaveClip(Math.Min(seconds, S.ReplaySeconds)));
         public Task<string> SaveScreenshot() => OnUi(() => ClipsService.SaveScreenshot());
+
+        public bool Bookmark() => OnUi(() =>
+        {
+            if (ClipsService.State != ClipsState.Recording) return false;
+            ClipsService.Bookmark();
+            return true;
+        });
+
+        public async Task<bool?> ToggleRecording()
+        {
+            var t = OnUi(() => ClipsService.State == ClipsState.Recording ? ClipsService.ToggleSession() : null);
+            if (t == null) return null;
+            await t;
+            return OnUi(() => ClipsService.SessionActive);
+        }
+
+        public void SetFavorite(ClipFile clip, bool on) => OnUi(() =>
+        {
+            var name = Path.GetFileName(clip.Path);
+            S.Favorites.RemoveAll(f => f.Equals(name, StringComparison.OrdinalIgnoreCase));
+            if (on) S.Favorites.Add(name);
+            TweakEngine.Save();
+            Forget();
+            LibraryChanged?.Invoke();
+        });
+
+        public void Rename(ClipFile clip, string name) => OnUi(() =>
+        {
+            var key = Path.GetFileNameWithoutExtension(clip.Path);
+            if (string.IsNullOrWhiteSpace(name)) S.Names.Remove(key);
+            else S.Names[key] = name.Trim();
+            TweakEngine.Save();
+            Forget();
+            LibraryChanged?.Invoke();
+        });
+
         public Task<string> Link(string clip) => QuickLink.LinkFor(clip);
 
         static byte[] _icon;
@@ -137,5 +269,30 @@ public static class PhoneService
             }
             catch { return null; }
         }
+
+        public IReadOnlyList<PhoneDevice> Devices() => OnUi(() => S.PhoneDevices.ToList());
+
+        public void Paired(PhoneDevice device) => OnUi(() =>
+        {
+            S.PhoneDevices.Add(device);
+            TweakEngine.Save();
+            TweakEngine.AddLog("phone", "Paired " + device.Name);
+            ClipToast.Show(Loc.T("Phone paired"), Loc.F("{0} can see your clips and save the replay now.", device.Name), true);
+            Changed?.Invoke();
+        });
+
+        public void Seen(PhoneDevice device) => OnUi(() =>
+        {
+            var d = S.PhoneDevices.FirstOrDefault(x => x.Id == device.Id);
+            if (d != null) { d.LastSeen = device.LastSeen; TweakEngine.Save(); }
+            Changed?.Invoke();
+        });
+
+        public void Forget(PhoneDevice device) => OnUi(() =>
+        {
+            S.PhoneDevices.RemoveAll(x => x.Id == device.Id);
+            TweakEngine.Save();
+            Changed?.Invoke();
+        });
     }
 }

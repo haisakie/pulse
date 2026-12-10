@@ -9,7 +9,7 @@ using Xunit;
 
 namespace PulseOptimizer.Tests;
 
-/// <summary>The phone companion: the pairing code, who may connect, and the little web server end to end.</summary>
+/// <summary>The phone companion: the pairing code, pairing, who may connect, the firewall rule, and the server end to end.</summary>
 public class PhoneTests
 {
     // ───────── QR code ─────────
@@ -32,10 +32,9 @@ public class PhoneTests
     public void QrCode_Sizes()
     {
         Assert.Equal(1, QrCode.VersionFor("hello"));
-        Assert.Equal(4, QrCode.VersionFor("http://192.168.1.23:8787/#k=" + PhoneServer.NewKey()));
+        Assert.Equal(3, QrCode.VersionFor("http://192.168.100.200:8796/#p=K7QM2XPA"));   // a pairing link: small and easy to scan
         Assert.Equal(0, QrCode.VersionFor(new string('x', 400)));
         Assert.Throws<ArgumentException>(() => QrCode.Encode(new string('x', 400)));
-        // The three finder patterns are where a scanner looks for them.
         var m = QrCode.Encode("hello");
         foreach (var (x, y) in new[] { (0, 0), (14, 0), (0, 14) })
         {
@@ -52,20 +51,11 @@ public class PhoneTests
             Assert.True(PhoneServer.IsLocal(IPAddress.Parse(ok)), ok);
         foreach (var no in new[] { "8.8.8.8", "172.32.0.1", "100.64.1.1", "2606:4700::1111", "::ffff:1.1.1.1" })
             Assert.False(PhoneServer.IsLocal(IPAddress.Parse(no)), no);
-    }
-
-    [Fact]
-    public void Keys()
-    {
-        var k = PhoneServer.NewKey();
-        Assert.Equal(22, k.Length);
-        Assert.Matches("^[A-Za-z0-9_-]+$", k);
-        Assert.NotEqual(k, PhoneServer.NewKey());
-        Assert.True(PhoneServer.KeyMatches(k, k));
-        Assert.False(PhoneServer.KeyMatches(k + "x", k));
-        Assert.False(PhoneServer.KeyMatches(null, k));
-        Assert.False(PhoneServer.KeyMatches("", ""));        // no key set: nobody gets in
-        Assert.Equal("http://192.168.1.5:8787/#k=abc", PhoneServer.PairUrl(IPAddress.Parse("192.168.1.5"), 8787, "abc"));
+        Assert.True(PhoneServer.Virtual("vEthernet (WSL)"));
+        Assert.True(PhoneServer.Virtual("Hyper-V Virtual Ethernet Adapter"));
+        Assert.True(PhoneServer.Virtual("Tailscale Tunnel"));
+        Assert.False(PhoneServer.Virtual("Intel(R) Wi-Fi 6E AX211 160MHz"));
+        Assert.False(PhoneServer.Virtual("Realtek PCIe 2.5GbE Family Controller"));
     }
 
     [Fact]
@@ -90,19 +80,143 @@ public class PhoneTests
         Assert.Equal(16, PhoneServer.IdOf("x").Length);
     }
 
-    // ───────── End to end ─────────
+    [Fact]
+    public void PhoneNames()
+    {
+        Assert.Equal("iPhone", PhoneServer.NameFrom("Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15"));
+        Assert.Equal("iPad", PhoneServer.NameFrom("Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)"));
+        Assert.Equal("Pixel 8", PhoneServer.NameFrom("Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/120 Mobile"));
+        Assert.Equal("SM-S918B", PhoneServer.NameFrom("Mozilla/5.0 (Linux; Android 13; SM-S918B Build/TP1A.220624.014) AppleWebKit/537.36"));
+        Assert.Equal("Android phone", PhoneServer.NameFrom("Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 Chrome/131 Mobile"));
+        Assert.Equal("Phone", PhoneServer.NameFrom(null));
+    }
+
+    [Fact]
+    public void ReplayLengths()
+    {
+        Assert.Equal(new[] { 15, 30, 60 }, PhoneLengths.For(60));
+        Assert.Equal(new[] { 30, 60, 120, 180 }, PhoneLengths.For(180));
+        Assert.Equal(new[] { 60, 120, 300, 600 }, PhoneLengths.For(600));
+        Assert.Equal(new[] { 15, 20 }, PhoneLengths.For(20));
+    }
+
+    // ───────── Firewall ─────────
+
+    [Fact]
+    public void FirewallRule_IsNarrow()
+    {
+        var a = PhoneFirewall.AddArgs(@"C:\Program Files\Vanta\Vanta.exe", 8787, 8796);
+        Assert.Contains("dir=in action=allow protocol=TCP localport=8787-8796", a);
+        Assert.Contains("remoteip=localsubnet", a);          // only the home network
+        Assert.Contains("profile=private,domain", a);        // never on public Wi-Fi
+        Assert.Contains("program=\"C:\\Program Files\\Vanta\\Vanta.exe\"", a);
+        Assert.Contains("name=\"Vanta phone companion\"", a);
+        Assert.Equal("advfirewall firewall delete rule name=\"Vanta phone companion\"", PhoneFirewall.DeleteArgs());
+        Assert.True(PhoneFirewall.SameExe(@"C:\Program Files\Vanta\vanta.EXE", @"C:\Program Files\Vanta\Vanta.exe"));
+        Assert.False(PhoneFirewall.SameExe(@"C:\Other\Vanta.exe", @"C:\Program Files\Vanta\Vanta.exe"));
+        Assert.True(new PhoneFirewall.State(true, true, false, false, false).Open);
+        Assert.False(new PhoneFirewall.State(true, true, true, false, false).Open);     // a block rule wins
+        Assert.False(new PhoneFirewall.State(true, true, false, true, false).Open);     // public network
+        Assert.True(new PhoneFirewall.State(true, false, false, false, true).Open);     // firewall off
+    }
+
+    /// <summary>On a real Windows PC with admin rights (the CI runner): add the rule, see it, remove it.</summary>
+    [Fact]
+    public void FirewallRule_OnARealPC()
+    {
+        if (Environment.GetEnvironmentVariable("PULSE_TASK_TEST") != "1" || !OperatingSystem.IsWindows()) return;
+        var exe = Path.Combine(Path.GetTempPath(), "vanta-fw-test", "Vanta.exe");
+        Assert.True(PhoneFirewall.Check(exe).Known);
+        try
+        {
+            Assert.True(PhoneFirewall.AllowIn(exe, 48787, 48796));
+            var st = PhoneFirewall.Check(exe);
+            Assert.True(st.Allowed || st.FirewallOff || st.PublicNetwork, $"allowed {st.Allowed}, off {st.FirewallOff}, public {st.PublicNetwork}");
+            Assert.Equal(0, PhoneFirewall.RemoveBlocks(exe));
+        }
+        finally { PhoneFirewall.Remove(); }
+        Assert.False(PhoneFirewall.Check(exe).Allowed);
+    }
+
+    // ───────── Pairing ─────────
 
     sealed class FakeHost : IPhoneHost
     {
         public string Clip;
-        public int Saves;
-        public List<ClipFile> Clips() => new() { new ClipFile { Path = Clip, Created = new DateTime(2026, 12, 7, 20, 14, 32), Size = new FileInfo(Clip).Length, Seconds = 12.3 } };
+        public int Saves, LastSeconds = -1, Marks;
+        public bool Session;
+        public readonly List<PhoneDevice> Phones = new();
+        public readonly Dictionary<string, string> Names = new();
+        public readonly HashSet<string> Favs = new();
+        public List<ClipFile> Clips() => new() { new ClipFile { Path = Clip, Created = new DateTime(2026, 12, 7, 20, 14, 32), Size = new FileInfo(Clip).Length, Seconds = 12.3, Favorite = Favs.Contains(Clip) } };
         public string Thumbnail(ClipFile clip) => null;
-        public object Status() => new { text = "Recording PlayStation 5", recording = true };
-        public Task<string> SaveClip() { Saves++; return Task.FromResult(Clip); }
+        public object Status() => new { text = "Recording VALORANT", recording = true, lengths = PhoneLengths.For(60), session = Session };
+        public Task<string> SaveClip(int seconds) { Saves++; LastSeconds = seconds; return Task.FromResult(Clip); }
         public Task<string> SaveScreenshot() => Task.FromResult<string>(null);
+        public bool Bookmark() { Marks++; return true; }
+        public Task<bool?> ToggleRecording() { Session = !Session; return Task.FromResult<bool?>(Session); }
+        public void SetFavorite(ClipFile clip, bool on) { if (on) Favs.Add(clip.Path); else Favs.Remove(clip.Path); }
+        public void Rename(ClipFile clip, string name) => Names[clip.Path] = name;
         public Task<string> Link(string clip) => Task.FromResult("https://example.test/c/1");
         public byte[] Icon => new byte[] { 0x89, 0x50, 0x4E, 0x47 };
+        public IReadOnlyList<PhoneDevice> Devices() => Phones.ToList();
+        public void Paired(PhoneDevice device) => Phones.Add(device);
+        public void Seen(PhoneDevice device) { }
+        public void Forget(PhoneDevice device) => Phones.RemoveAll(p => p.Id == device.Id);
+    }
+
+    [Fact]
+    public void Pairing_OneCodeOnePhone()
+    {
+        var host = new FakeHost();
+        var now = new DateTime(2026, 12, 9, 12, 0, 0, DateTimeKind.Utc);
+        using var server = new PhoneServer(host) { Clock = () => now };
+        var code = server.NewCode();
+        Assert.Matches("^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$", code);
+
+        Assert.Null(server.Pair("WRON-GCOD", "iPhone"));
+        var key = server.Pair(code.ToLowerInvariant().Replace("-", " "), "iPhone");   // typed loosely still works
+        Assert.NotNull(key);
+        Assert.Equal(43, key.Length);
+        var phone = Assert.Single(host.Phones);
+        Assert.Equal("iPhone", phone.Name);
+        Assert.NotEqual(key, phone.KeyHash);                    // only a hash is kept
+        Assert.Same(phone, server.DeviceFor(key));
+        Assert.Null(server.DeviceFor(key + "x"));
+        Assert.Null(server.DeviceFor(null));
+
+        // Each code pairs one phone; a new code shows after.
+        Assert.Null(server.Pair(code, "Second"));
+        Assert.NotEqual(code, server.Code);
+
+        // Codes run out after 10 minutes.
+        var fresh = server.Code;
+        now = now.AddMinutes(11);
+        Assert.Null(server.Pair(fresh, "Late"));
+        Assert.NotEqual(fresh, server.CurrentCode());
+
+        // Ten tries a minute from one address, then a wait.
+        for (int i = 0; i < 10; i++) Assert.False(server.TooManyTries("192.168.1.9"));
+        Assert.True(server.TooManyTries("192.168.1.9"));
+        Assert.False(server.TooManyTries("192.168.1.10"));
+        now = now.AddMinutes(2);
+        Assert.False(server.TooManyTries("192.168.1.9"));
+    }
+
+    [Fact]
+    public void PairLinks()
+    {
+        Assert.Equal("http://192.168.1.5:8787/#p=K7QM2XPA", PhoneServer.PairUrl(IPAddress.Parse("192.168.1.5"), 8787, "K7QM-2XPA"));
+        Assert.Equal("K7QM2XPA", PhoneServer.Normalize(" k7qm-2xpa "));
+    }
+
+    // ───────── End to end ─────────
+
+    static HttpRequestMessage Req(HttpMethod m, string path, string key)
+    {
+        var r = new HttpRequestMessage(m, path);
+        if (key != null) r.Headers.Add("X-Vanta-Key", key);
+        return r;
     }
 
     [Fact]
@@ -110,38 +224,43 @@ public class PhoneTests
     {
         var dir = Path.Combine(Path.GetTempPath(), "vanta-phone-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
-        var clip = Path.Combine(dir, "PlayStation 5 2026-12-07 20-14-32.mp4");
+        var clip = Path.Combine(dir, "VALORANT 2026-12-07 20-14-32.mp4");
         var bytes = Enumerable.Range(0, 1000).Select(i => (byte)i).ToArray();
         File.WriteAllBytes(clip, bytes);
         var host = new FakeHost { Clip = clip };
-        var key = PhoneServer.NewKey();
-        using var server = new PhoneServer(host, key);
+        using var server = new PhoneServer(host);
         int port = server.Start(48787, loopbackOnly: true);
-        using var http = new HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{port}") };
+        using var http = new HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{port}"), Timeout = TimeSpan.FromSeconds(20) };
         try
         {
-            // The page itself needs no key (it reads it from the pairing link).
+            // The page itself needs no key.
             var page = await http.GetAsync("/");
             Assert.Equal(HttpStatusCode.OK, page.StatusCode);
-            Assert.Contains("Save clip", await page.Content.ReadAsStringAsync());
+            Assert.Contains("Pair this phone", await page.Content.ReadAsStringAsync());
             Assert.Equal(HttpStatusCode.OK, (await http.GetAsync("/icon.png")).StatusCode);
 
-            // Everything else needs it.
+            // Nothing else without pairing.
             Assert.Equal(HttpStatusCode.Unauthorized, (await http.GetAsync("/api/clips")).StatusCode);
-            Assert.Equal(HttpStatusCode.Unauthorized, (await http.GetAsync("/api/clips?k=wrong")).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await http.SendAsync(Req(HttpMethod.Post, "/api/pair?code=AAAA-AAAA", null))).StatusCode);
 
-            var req = new HttpRequestMessage(HttpMethod.Get, "/api/clips");
-            req.Headers.Add("X-Vanta-Key", key);
-            var list = await http.SendAsync(req);
+            // Pair with the code (the phone's name comes from its browser).
+            var pairReq = Req(HttpMethod.Post, "/api/pair?code=" + server.Code, null);
+            pairReq.Headers.UserAgent.ParseAdd("Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36");
+            var paired = await http.SendAsync(pairReq);
+            Assert.Equal(HttpStatusCode.OK, paired.StatusCode);
+            using var pj = JsonDocument.Parse(await paired.Content.ReadAsStringAsync());
+            var key = pj.RootElement.GetProperty("key").GetString();
+            Assert.Equal("Pixel 8", Assert.Single(host.Phones).Name);
+
+            var list = await http.SendAsync(Req(HttpMethod.Get, "/api/clips", key));
             Assert.Equal(HttpStatusCode.OK, list.StatusCode);
             using var doc = JsonDocument.Parse(await list.Content.ReadAsStringAsync());
             var first = doc.RootElement[0];
-            Assert.Equal("PlayStation 5", first.GetProperty("game").GetString());
-            Assert.Equal(12.3, first.GetProperty("seconds").GetDouble());
+            Assert.Equal("VALORANT", first.GetProperty("game").GetString());
             var id = first.GetProperty("id").GetString();
-            Assert.DoesNotContain("vanta-phone-", doc.RootElement.GetRawText());        // never the PC's folders
+            Assert.DoesNotContain("vanta-phone-", doc.RootElement.GetRawText());   // never the PC's folders
 
-            // Video with a range (what phones ask for first).
+            // Video with a range (what phones ask for first), and the whole file as a download.
             var vr = new HttpRequestMessage(HttpMethod.Get, $"/api/video?id={id}&k={key}");
             vr.Headers.Range = new System.Net.Http.Headers.RangeHeaderValue(10, 19);
             var part = await http.SendAsync(vr);
@@ -151,18 +270,40 @@ public class PhoneTests
             var whole = await http.GetAsync($"/api/video?id={id}&k={key}&dl=1");
             Assert.Equal(bytes, await whole.Content.ReadAsByteArrayAsync());
             Assert.Equal("attachment", whole.Content.Headers.ContentDisposition!.DispositionType);
-            Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync($"/api/video?id=nope&k={key}")).StatusCode);
 
-            // Save from the phone.
-            var save = new HttpRequestMessage(HttpMethod.Post, "/api/save");
-            save.Headers.Add("X-Vanta-Key", key);
-            var saved = await http.SendAsync(save);
-            Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
-            Assert.Equal(1, host.Saves);
+            // The remote.
+            Assert.Equal(HttpStatusCode.OK, (await http.SendAsync(Req(HttpMethod.Post, "/api/save?s=30", key))).StatusCode);
+            Assert.Equal((1, 30), (host.Saves, host.LastSeconds));
+            await http.SendAsync(Req(HttpMethod.Post, "/api/save", key));
+            Assert.Equal(0, host.LastSeconds);                      // the usual length
+            await http.SendAsync(Req(HttpMethod.Post, "/api/mark", key));
+            Assert.Equal(1, host.Marks);
+            Assert.Contains("\"recording\":true", await (await http.SendAsync(Req(HttpMethod.Post, "/api/record", key))).Content.ReadAsStringAsync());
 
-            var link = new HttpRequestMessage(HttpMethod.Post, $"/api/link?id={id}");
-            link.Headers.Add("X-Vanta-Key", key);
-            Assert.Contains("example.test", await (await http.SendAsync(link)).Content.ReadAsStringAsync());
+            // Star and rename.
+            await http.SendAsync(Req(HttpMethod.Post, $"/api/fav?id={id}&on=1", key));
+            Assert.Contains(clip, host.Favs);
+            await http.SendAsync(Req(HttpMethod.Post, $"/api/rename?id={id}&name=Clutch%20on%20B", key));
+            Assert.Equal("Clutch on B", host.Names[clip]);
+            Assert.Contains("example.test", await (await http.SendAsync(Req(HttpMethod.Post, $"/api/link?id={id}", key))).Content.ReadAsStringAsync());
+
+            // Live events: the first one is the status; a saved clip is pushed the moment it happens.
+            var events = await http.GetAsync($"/api/events?k={key}", HttpCompletionOption.ResponseHeadersRead);
+            Assert.Equal("text/event-stream", events.Content.Headers.ContentType!.MediaType);
+            using var reader = new StreamReader(await events.Content.ReadAsStreamAsync());
+            Assert.Equal("retry: 3000", await reader.ReadLineAsync());
+            Assert.Equal("event: status", await reader.ReadLineAsync());
+            Assert.Contains("Recording VALORANT", await reader.ReadLineAsync());
+            for (int i = 0; i < 50 && server.Connected == 0; i++) await Task.Delay(20);
+            Assert.Equal(1, server.Connected);
+            server.Notify("clips");
+            await reader.ReadLineAsync();                            // the blank line after the first event
+            Assert.Equal("event: clips", await reader.ReadLineAsync());
+
+            // The phone signs itself out.
+            await http.SendAsync(Req(HttpMethod.Post, "/api/forget", key));
+            Assert.Empty(host.Phones);
+            Assert.Equal(HttpStatusCode.Unauthorized, (await http.SendAsync(Req(HttpMethod.Get, "/api/status", key))).StatusCode);
         }
         finally
         {

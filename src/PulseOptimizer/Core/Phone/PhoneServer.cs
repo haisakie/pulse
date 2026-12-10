@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Net;
 using System.Net.NetworkInformation;
@@ -5,9 +6,21 @@ using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Threading.Channels;
 using Pulse.Core.Clips;
 
 namespace Pulse.Core.Phone;
+
+/// <summary>A phone that was paired. Only a hash of its key is kept, so the settings file can't sign anyone in.</summary>
+public sealed class PhoneDevice
+{
+    public string Id { get; set; } = "";
+    /// <summary>"iPhone", "Pixel 8"… (what the phone says it is).</summary>
+    public string Name { get; set; } = "Phone";
+    public string KeyHash { get; set; } = "";
+    public DateTime Added { get; set; }
+    public DateTime LastSeen { get; set; }
+}
 
 /// <summary>What the phone companion needs from the rest of Vanta.</summary>
 public interface IPhoneHost
@@ -16,43 +29,153 @@ public interface IPhoneHost
     List<ClipFile> Clips();
     /// <summary>A clip's picture (a JPEG path), or null.</summary>
     string Thumbnail(ClipFile clip);
-    /// <summary>What Clips is doing, for the phone's top bar.</summary>
+    /// <summary>What Clips is doing, for the phone's top bar and remote.</summary>
     object Status();
-    /// <summary>Saves the instant replay. Returns the clip's path, or null.</summary>
-    Task<string> SaveClip();
+    /// <summary>Saves the last <paramref name="seconds"/> of the replay (0 = the usual length). Returns the clip's path, or null.</summary>
+    Task<string> SaveClip(int seconds);
     /// <summary>Saves a screenshot. Returns its path, or null.</summary>
     Task<string> SaveScreenshot();
+    /// <summary>Marks this moment in the replay. False when nothing is recording.</summary>
+    bool Bookmark();
+    /// <summary>Starts or stops a long recording. Returns whether one is running afterwards, or null when nothing can record.</summary>
+    Task<bool?> ToggleRecording();
+    void SetFavorite(ClipFile clip, bool on);
+    void Rename(ClipFile clip, string name);
     /// <summary>A share link for a clip (uploads it if needed).</summary>
     Task<string> Link(string clip);
     /// <summary>Vanta's icon (PNG), for the phone's home screen.</summary>
     byte[] Icon { get; }
+
+    IReadOnlyList<PhoneDevice> Devices();
+    /// <summary>A phone just paired: keep it.</summary>
+    void Paired(PhoneDevice device);
+    /// <summary>A paired phone asked for something (called at most once a minute per phone).</summary>
+    void Seen(PhoneDevice device);
+    /// <summary>A phone signed itself out.</summary>
+    void Forget(PhoneDevice device);
 }
 
 /// <summary>
-/// The phone companion: a tiny web server on your own network. Your phone opens Vanta's page (by scanning the
-/// pairing code), sees your clips, plays and downloads them, makes share links, and has a big Save button for the
-/// instant replay (handy with a controller in your hands). Nothing goes through the internet: it answers only devices
-/// on your own network, and only ones that have the pairing key. A plain TCP listener (not HttpListener), so it needs
-/// no administrator rights.
+/// The phone companion: a small web server on your own network. A phone pairs once by scanning the code in Vanta (or
+/// typing it), then gets its own key. It sees your clips, plays and downloads them, renames and stars them, makes share
+/// links, and works as a remote for the replay (save the last 15 s to 2 min, screenshot, bookmark, long recording),
+/// with what Clips is doing pushed to it live. It answers only devices on your own network, never the internet, and
+/// only phones that paired. A plain TCP listener (not HttpListener), so it needs no URL reservation.
 /// </summary>
 public sealed class PhoneServer : IDisposable
 {
     readonly IPhoneHost _host;
-    readonly string _key;
     TcpListener _listener;
     readonly CancellationTokenSource _stop = new();
+    readonly ConcurrentDictionary<Channel<string>, string> _streams = new();
+    readonly ConcurrentDictionary<string, (int Count, DateTime Since)> _tries = new();
 
     public int Port { get; private set; }
     public bool Running => _listener != null && !_stop.IsCancellationRequested;
 
-    public PhoneServer(IPhoneHost host, string key)
+    /// <summary>How long a pairing code works.</summary>
+    public static readonly TimeSpan CodeLife = TimeSpan.FromMinutes(10);
+    /// <summary>The pairing code shown in Vanta right now ("K7QM-2XPA"), and when it stops working.</summary>
+    public string Code { get; private set; }
+    public DateTime CodeExpires { get; private set; }
+    /// <summary>Phones with Vanta's page open right now (each keeps a live connection).</summary>
+    public int Connected => _streams.Count;
+    /// <summary>A phone paired, a phone opened or closed the page.</summary>
+    public event Action Activity;
+
+    /// <summary>For tests: what counts as "now".</summary>
+    internal Func<DateTime> Clock = () => DateTime.UtcNow;
+
+    public PhoneServer(IPhoneHost host)
     {
         _host = host;
-        _key = key ?? "";
+        NewCode();
     }
 
-    /// <summary>A new pairing key: 16 random bytes, as 22 URL-safe letters.</summary>
-    public static string NewKey() => Convert.ToBase64String(RandomNumberGenerator.GetBytes(16)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+    // ───────── Codes and keys ─────────
+
+    /// <summary>Letters that can't be mistaken for each other (no 0/O, 1/I/L).</summary>
+    const string Alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+
+    /// <summary>A fresh pairing code; the old one stops working.</summary>
+    public string NewCode()
+    {
+        var b = RandomNumberGenerator.GetBytes(8);
+        var sb = new StringBuilder(9);
+        for (int i = 0; i < 8; i++)
+        {
+            if (i == 4) sb.Append('-');
+            sb.Append(Alphabet[b[i] % Alphabet.Length]);
+        }
+        Code = sb.ToString();
+        CodeExpires = Clock().Add(CodeLife);
+        return Code;
+    }
+
+    /// <summary>The code, renewed first if it ran out.</summary>
+    public string CurrentCode() => Clock() >= CodeExpires ? NewCode() : Code;
+
+    /// <summary>"k7qm 2xpa", "K7QM2XPA" and "K7QM-2XPA" are the same code.</summary>
+    internal static string Normalize(string code) =>
+        new string((code ?? "").ToUpperInvariant().Where(char.IsLetterOrDigit).ToArray());
+
+    /// <summary>A phone's key: 32 random bytes as URL-safe letters.</summary>
+    internal static string NewKey() => Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+    internal static string Hash(string key) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key ?? ""))).ToLowerInvariant();
+
+    /// <summary>The paired phone a key belongs to, or null.</summary>
+    internal PhoneDevice DeviceFor(string key)
+    {
+        if (string.IsNullOrEmpty(key)) return null;
+        var h = Encoding.ASCII.GetBytes(Hash(key));
+        PhoneDevice found = null;
+        foreach (var d in _host.Devices())
+            if (CryptographicOperations.FixedTimeEquals(h, Encoding.ASCII.GetBytes(d.KeyHash ?? ""))) found = d;
+        return found;
+    }
+
+    /// <summary>A short name for the phone from its browser's description.</summary>
+    internal static string NameFrom(string userAgent)
+    {
+        var ua = userAgent ?? "";
+        if (ua.Contains("iPad", StringComparison.Ordinal)) return "iPad";
+        if (ua.Contains("iPhone", StringComparison.Ordinal)) return "iPhone";
+        var m = System.Text.RegularExpressions.Regex.Match(ua, @"Android [\d.]+; (?:[a-z]{2}-[a-z]{2}; )?([^;)]+?)(?: Build/[^;)]*)?\)");
+        if (m.Success)
+        {
+            var model = m.Groups[1].Value.Trim();
+            return model is "K" or "" ? "Android phone" : model;   // newer Chrome hides the model as "K"
+        }
+        if (ua.Contains("Android", StringComparison.Ordinal)) return "Android phone";
+        if (ua.Contains("Windows", StringComparison.Ordinal)) return "Windows PC";
+        if (ua.Contains("Macintosh", StringComparison.Ordinal)) return "Mac";
+        return "Phone";
+    }
+
+    /// <summary>At most 10 pairing tries a minute from one address: a code can't be guessed.</summary>
+    internal bool TooManyTries(string from)
+    {
+        var now = Clock();
+        var t = _tries.AddOrUpdate(from, _ => (1, now), (_, o) => now - o.Since > TimeSpan.FromMinutes(1) ? (1, now) : (o.Count + 1, o.Since));
+        return t.Count > 10;
+    }
+
+    /// <summary>Pairs a phone with the code. Returns its key, or null for a wrong or expired code.</summary>
+    internal string Pair(string code, string name)
+    {
+        if (Clock() >= CodeExpires || Normalize(code) != Normalize(Code)) return null;
+        var key = NewKey();
+        var now = Clock();
+        name = string.IsNullOrWhiteSpace(name) ? "Phone" : name.Trim();
+        var d = new PhoneDevice { Id = Guid.NewGuid().ToString("N")[..12], Name = name[..Math.Min(name.Length, 40)], KeyHash = Hash(key), Added = now, LastSeen = now };
+        _host.Paired(d);
+        NewCode();   // each code pairs one phone
+        Activity?.Invoke();
+        return key;
+    }
+
+    // ───────── Listening ─────────
 
     /// <summary>Starts listening on the port, or the next free one of the ten after it. Returns the port.</summary>
     public int Start(int port, bool loopbackOnly = false)
@@ -67,6 +190,7 @@ public sealed class PhoneServer : IDisposable
                 _listener = l;
                 Port = p;
                 _ = Task.Run(AcceptLoop);
+                _ = Task.Run(Heartbeat);
                 return p;
             }
             catch (SocketException ex) { last = ex; }
@@ -79,6 +203,7 @@ public sealed class PhoneServer : IDisposable
         _stop.Cancel();
         try { _listener?.Stop(); } catch { }
         _listener = null;
+        foreach (var c in _streams.Keys) c.Writer.TryComplete();
     }
 
     async Task AcceptLoop()
@@ -89,6 +214,25 @@ public sealed class PhoneServer : IDisposable
             try { c = await _listener.AcceptTcpClientAsync(_stop.Token); }
             catch { break; }
             _ = Task.Run(() => Serve(c));
+        }
+    }
+
+    /// <summary>Tells every open phone page something changed: "status" (what Clips is doing) or "clips" (the library).</summary>
+    public void Notify(string kind)
+    {
+        if (_streams.IsEmpty) return;
+        string data = kind == "status" ? JsonSerializer.Serialize(_host.Status(), Json) : "{}";
+        var msg = $"event: {kind}\ndata: {data}\n\n";
+        foreach (var c in _streams.Keys) c.Writer.TryWrite(msg);
+    }
+
+    /// <summary>A comment every 20 s keeps phones' connections (and the Wi-Fi's) from timing out.</summary>
+    async Task Heartbeat()
+    {
+        while (!_stop.IsCancellationRequested)
+        {
+            try { await Task.Delay(20_000, _stop.Token); } catch { return; }
+            foreach (var c in _streams.Keys) c.Writer.TryWrite(": ping\n\n");
         }
     }
 
@@ -112,30 +256,37 @@ public sealed class PhoneServer : IDisposable
             || (b[0] == 169 && b[1] == 254);
     }
 
-    internal static bool KeyMatches(string given, string key) =>
-        !string.IsNullOrEmpty(key) && given != null
-        && CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(given), Encoding.UTF8.GetBytes(key));
+    /// <summary>A network this PC is on: the adapter's name and this PC's address on it.</summary>
+    public sealed record Lan(string Adapter, IPAddress Address, bool Wired);
 
-    /// <summary>This PC's address on the home network (the one with a gateway, wired first), or null.</summary>
-    public static IPAddress LanAddress()
+    /// <summary>
+    /// This PC's addresses on home networks, best first: adapters with a router, wired before Wi-Fi, never VPNs or
+    /// virtual switches (Hyper-V, WSL, VirtualBox).
+    /// </summary>
+    public static List<Lan> LanAddresses()
     {
         try
         {
             return NetworkInterface.GetAllNetworkInterfaces()
-                .Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType is not (NetworkInterfaceType.Loopback or NetworkInterfaceType.Tunnel))
-                .Where(n => !n.Description.Contains("virtual", StringComparison.OrdinalIgnoreCase) && !n.Description.Contains("vpn", StringComparison.OrdinalIgnoreCase)
-                            && !n.Name.Contains("vEthernet", StringComparison.OrdinalIgnoreCase))
+                .Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType is not (NetworkInterfaceType.Loopback or NetworkInterfaceType.Tunnel or NetworkInterfaceType.Ppp))
+                .Where(n => !Virtual(n.Description) && !Virtual(n.Name))
                 .Select(n => (n, p: n.GetIPProperties()))
                 .Where(x => x.p.GatewayAddresses.Any(g => g.Address.AddressFamily == AddressFamily.InterNetwork && !g.Address.Equals(IPAddress.Any)))
-                .OrderBy(x => x.n.NetworkInterfaceType == NetworkInterfaceType.Ethernet ? 0 : 1)
-                .SelectMany(x => x.p.UnicastAddresses.Select(u => u.Address))
-                .FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork && IsLocal(a) && !IPAddress.IsLoopback(a));
+                .SelectMany(x => x.p.UnicastAddresses
+                    .Where(u => u.Address.AddressFamily == AddressFamily.InterNetwork && IsLocal(u.Address) && !IPAddress.IsLoopback(u.Address) && u.Address.GetAddressBytes()[0] != 169)
+                    .Select(u => new Lan(x.n.Name, u.Address, x.n.NetworkInterfaceType is NetworkInterfaceType.Ethernet or NetworkInterfaceType.GigabitEthernet)))
+                .OrderBy(l => l.Wired ? 0 : 1)
+                .ToList();
         }
-        catch { return null; }
+        catch { return new(); }
     }
 
-    /// <summary>The link the pairing code holds. The key is after the # so it never travels in a request line.</summary>
-    public static string PairUrl(IPAddress ip, int port, string key) => $"http://{ip}:{port}/#k={key}";
+    internal static bool Virtual(string s) =>
+        System.Text.RegularExpressions.Regex.IsMatch(s ?? "", @"virtual|vpn|vEthernet|hyper-v|wsl|vmware|virtualbox|tap-|wireguard|tailscale|zerotier|hamachi|loopback|bluetooth",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+    /// <summary>The link the pairing code holds. The code is after the # so it never travels in a request line.</summary>
+    public static string PairUrl(IPAddress ip, int port, string code) => $"http://{ip}:{port}/#p={Normalize(code)}";
 
     // ───────── HTTP ─────────
 
@@ -210,7 +361,7 @@ public sealed class PhoneServer : IDisposable
                 if (head == null) return;
                 var req = Parse(head);
                 if (req == null) { await Send(stream, 400, "text/plain", "Bad request"u8.ToArray()); return; }
-                await Route(stream, req);
+                await Route(stream, req, remote.Address);
                 await stream.FlushAsync();
                 client.Client.Shutdown(SocketShutdown.Send);   // the whole answer goes out before the connection closes
             }
@@ -227,36 +378,52 @@ public sealed class PhoneServer : IDisposable
             int r = await s.ReadAsync(buf.AsMemory(n), ct);
             if (r <= 0) return null;
             n += r;
-            int end = IndexOf(buf, n, "\r\n\r\n"u8);
-            if (end >= 0) return Encoding.ASCII.GetString(buf, 0, end);   // bodies aren't used: every POST here carries none
+            int end = buf.AsSpan(0, n).IndexOf("\r\n\r\n"u8);
+            if (end >= 0) return Encoding.ASCII.GetString(buf, 0, end);   // bodies aren't used: everything is in the address
         }
         return null;
     }
 
-    static int IndexOf(byte[] buf, int n, ReadOnlySpan<byte> pat) => buf.AsSpan(0, n).IndexOf(pat);
+    internal static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
-    static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
-
-    async Task Route(NetworkStream s, Request r)
+    async Task Route(NetworkStream s, Request r, IPAddress from)
     {
-        if (r.Path is "/" or "/index.html") { await Send(s, 200, "text/html; charset=utf-8", Encoding.UTF8.GetBytes(PhonePage.Html)); return; }
-        if (r.Path == "/manifest.json") { await Send(s, 200, "application/manifest+json", Encoding.UTF8.GetBytes(PhonePage.Manifest)); return; }
-        if (r.Path == "/icon.png") { await Send(s, _host.Icon != null ? 200 : 404, "image/png", _host.Icon ?? Array.Empty<byte>(), cache: true); return; }
+        switch (r.Path)
+        {
+            case "/" or "/index.html": await Send(s, 200, "text/html; charset=utf-8", Encoding.UTF8.GetBytes(PhonePage.Html)); return;
+            case "/manifest.json": await Send(s, 200, "application/manifest+json", Encoding.UTF8.GetBytes(PhonePage.Manifest)); return;
+            case "/icon.png": await Send(s, _host.Icon != null ? 200 : 404, "image/png", _host.Icon ?? Array.Empty<byte>(), cache: true); return;
+        }
+
+        if (r.Method == "POST" && r.Path == "/api/pair")
+        {
+            if (TooManyTries(from.ToString())) { await SendJson(s, 429, new { error = "wait" }); return; }
+            var name = r.Query.TryGetValue("name", out var n) && n.Length > 0 ? n : NameFrom(r.Headers.TryGetValue("User-Agent", out var ua) ? ua : null);
+            var key = Pair(r.Query.TryGetValue("code", out var c) ? c : null, name);
+            if (key == null) { await SendJson(s, 403, new { error = "code" }); return; }
+            await SendJson(s, 200, new { key, name });
+            return;
+        }
 
         string given = r.Headers.TryGetValue("X-Vanta-Key", out var hk) ? hk : r.Query.TryGetValue("k", out var qk) ? qk : null;
-        if (!KeyMatches(given, _key)) { await SendJson(s, 401, new { error = "pair" }); return; }
+        var device = DeviceFor(given);
+        if (device == null) { await SendJson(s, 401, new { error = "pair" }); return; }
+        if (Clock() - device.LastSeen > TimeSpan.FromMinutes(1)) { device.LastSeen = Clock(); _host.Seen(device); }
 
         switch (r.Method, r.Path)
         {
             case ("GET", "/api/status"):
                 await SendJson(s, 200, _host.Status());
                 return;
+            case ("GET", "/api/events"):
+                await Events(s);
+                return;
             case ("GET", "/api/clips"):
             {
-                var list = _host.Clips().Take(300).Select(c => new
+                var list = _host.Clips().Take(400).Select(c => new
                 {
                     id = IdOf(c.Path), title = c.Heading, game = c.Game, seconds = Math.Round(c.Seconds, 1), size = c.Size,
-                    made = c.Created.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture), fav = c.Favorite, saved = c.Saved,
+                    made = c.Created.ToUniversalTime().ToString("o", CultureInfo.InvariantCulture), fav = c.Favorite, saved = c.Saved, auto = c.Auto,
                 });
                 await SendJson(s, 200, list);
                 return;
@@ -279,14 +446,38 @@ public sealed class PhoneServer : IDisposable
             }
             case ("POST", "/api/save"):
             {
-                var path = await _host.SaveClip();
-                await SendJson(s, path != null ? 200 : 409, new { ok = path != null, id = path != null ? IdOf(path) : null });
+                int sec = r.Query.TryGetValue("s", out var sv) && int.TryParse(sv, NumberStyles.None, CultureInfo.InvariantCulture, out var x) ? Math.Clamp(x, 5, 1200) : 0;
+                var path = await _host.SaveClip(sec);
+                await SendJson(s, 200, new { ok = path != null, id = path != null ? IdOf(path) : null });
                 return;
             }
             case ("POST", "/api/shot"):
+                await SendJson(s, 200, new { ok = await _host.SaveScreenshot() != null });
+                return;
+            case ("POST", "/api/mark"):
+                await SendJson(s, 200, new { ok = _host.Bookmark() });
+                return;
+            case ("POST", "/api/record"):
             {
-                var path = await _host.SaveScreenshot();
-                await SendJson(s, path != null ? 200 : 409, new { ok = path != null });
+                var on = await _host.ToggleRecording();
+                await SendJson(s, 200, new { ok = on != null, recording = on == true });
+                return;
+            }
+            case ("POST", "/api/fav"):
+            {
+                var clip = Find(r);
+                if (clip == null) { await SendJson(s, 404, new { error = "gone" }); return; }
+                _host.SetFavorite(clip, r.Query.TryGetValue("on", out var on) && on == "1");
+                await SendJson(s, 200, new { ok = true });
+                return;
+            }
+            case ("POST", "/api/rename"):
+            {
+                var clip = Find(r);
+                if (clip == null) { await SendJson(s, 404, new { error = "gone" }); return; }
+                var name = (r.Query.TryGetValue("name", out var nm) ? nm : "").Trim();
+                _host.Rename(clip, name.Length > 80 ? name[..80] : name);
+                await SendJson(s, 200, new { ok = true });
                 return;
             }
             case ("POST", "/api/link"):
@@ -297,8 +488,42 @@ public sealed class PhoneServer : IDisposable
                 catch (Exception ex) { await SendJson(s, 500, new { error = ex.Message }); }
                 return;
             }
+            case ("POST", "/api/forget"):
+                _host.Forget(device);
+                Activity?.Invoke();
+                await SendJson(s, 200, new { ok = true });
+                return;
         }
         await Send(s, 404, "text/plain", "Not found"u8.ToArray());
+    }
+
+    /// <summary>
+    /// Server-sent events: the page stays connected and is told the moment something changes (a clip saved, the
+    /// replay starting or stopping), instead of asking every few seconds. Ends when the phone goes away.
+    /// </summary>
+    async Task Events(NetworkStream s)
+    {
+        var head = "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-store\r\nConnection: keep-alive\r\n\r\n";
+        await s.WriteAsync(Encoding.ASCII.GetBytes(head));
+        var ch = Channel.CreateBounded<string>(new BoundedChannelOptions(64) { FullMode = BoundedChannelFullMode.DropOldest });
+        _streams[ch] = "";
+        Activity?.Invoke();
+        try
+        {
+            var first = $"retry: 3000\nevent: status\ndata: {JsonSerializer.Serialize(_host.Status(), Json)}\n\n";
+            await s.WriteAsync(Encoding.UTF8.GetBytes(first), _stop.Token);
+            await foreach (var msg in ch.Reader.ReadAllAsync(_stop.Token))
+            {
+                await s.WriteAsync(Encoding.UTF8.GetBytes(msg), _stop.Token);
+                await s.FlushAsync(_stop.Token);
+            }
+        }
+        catch { }
+        finally
+        {
+            _streams.TryRemove(ch, out _);
+            Activity?.Invoke();
+        }
     }
 
     ClipFile Find(Request r) =>
@@ -314,8 +539,8 @@ public sealed class PhoneServer : IDisposable
 
     static string Reason(int code) => code switch
     {
-        200 => "OK", 206 => "Partial Content", 400 => "Bad Request", 401 => "Unauthorized", 404 => "Not Found",
-        409 => "Conflict", 416 => "Range Not Satisfiable", 500 => "Internal Server Error", _ => "OK",
+        200 => "OK", 206 => "Partial Content", 400 => "Bad Request", 401 => "Unauthorized", 403 => "Forbidden", 404 => "Not Found",
+        416 => "Range Not Satisfiable", 429 => "Too Many Requests", 500 => "Internal Server Error", _ => "OK",
     };
 
     static async Task Send(NetworkStream s, int code, string type, byte[] body, bool cache = false)

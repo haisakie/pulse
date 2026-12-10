@@ -35,7 +35,7 @@ jobs:
         if: always()
         env:
           PULSE_TASK_TEST: "1"
-        run: dotnet test tests/PulseOptimizer.Tests/PulseOptimizer.Tests.csproj -c Release --filter "FullyQualifiedName~StartupTaskTests|FullyQualifiedName~ClipHotkeyTests|FullyQualifiedName~GameBoostOnWindowsTests" --logger "console;verbosity=normal"
+        run: dotnet test tests/PulseOptimizer.Tests/PulseOptimizer.Tests.csproj -c Release --filter "FullyQualifiedName~StartupTaskTests|FullyQualifiedName~ClipHotkeyTests|FullyQualifiedName~GameBoostOnWindowsTests|FullyQualifiedName~PhoneTests.FirewallRule_OnARealPC" --logger "console;verbosity=normal"
       - name: Pulse's FFmpeg (for a library of test clips in the pictures)
         if: always()
         shell: pwsh
