@@ -22,8 +22,6 @@ public sealed class KeyboardPage : UserControl, IPage
     readonly TextBlock _status = new() { FontSize = 12.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
     readonly TextBlock _measure = new() { FontSize = 13, Margin = new Thickness(0, 8, 0, 0) };
     CheckBox _on;
-    Slider _delay, _repeat;
-    TextBlock _delayVal, _repeatVal;
     bool _loading;
     readonly Stopwatch _held = new();
     Key _heldKey;
@@ -88,10 +86,8 @@ public sealed class KeyboardPage : UserControl, IPage
         sp.Children.Add(presets);
 
         sp.Children.Add(Section("Your own"));
-        (_delay, _delayVal) = Slider(sp, "Delay before repeating", KeyRepeat.MinDelay, KeyRepeat.MaxDelay, 10, S.Delay, v => Loc.F("{0} ms", v));
-        (_repeat, _repeatVal) = Slider(sp, "Time between repeats", KeyRepeat.MinRepeat, 100, 1, Math.Min(S.Repeat, 100), v => Loc.F("{0} ms ({1}/s)", v, Math.Round(KeyRepeat.PerSecond(v))));
-        _delay.ValueChanged += (_, e) => { if (!_loading) { S.Delay = (int)e.NewValue; if (_on.IsChecked == true) Apply(S.Delay, S.Repeat, rebuild: false); else TweakEngine.Save(); } };
-        _repeat.ValueChanged += (_, e) => { if (!_loading) { S.Repeat = (int)e.NewValue; if (_on.IsChecked == true) Apply(S.Delay, S.Repeat, rebuild: false); else TweakEngine.Save(); } };
+        Number(sp, "Delay before repeating", KeyRepeat.MinDelay, KeyRepeat.MaxDelay, S.Delay, v => "", v => { S.Delay = v; Changed(); });
+        Number(sp, "Time between repeats", KeyRepeat.MinRepeat, KeyRepeat.MaxRepeat, S.Repeat, v => Loc.F("{0} a second", Math.Round(KeyRepeat.PerSecond(v), 1)), v => { S.Repeat = v; Changed(); });
 
         // ── try it ──
         sp.Children.Add(Section("Try it"));
@@ -130,7 +126,7 @@ public sealed class KeyboardPage : UserControl, IPage
         if (now is not { } n) { _status.Text = Loc.T("Windows didn't say how key repeat is set."); _status.Foreground = B("WarnBrush"); return; }
         if (KeyRepeat.IsVantaStyle(n))
         {
-            _status.Text = Loc.F("On: keys start repeating after {0} ms, then every {1} ms ({2} a second).", n.iDelayMSec, n.iRepeatMSec, Math.Round(KeyRepeat.PerSecond((int)n.iRepeatMSec)));
+            _status.Text = Loc.F("On: keys start repeating after {0} ms, then every {1} ms ({2} a second). Saved in Windows: it keeps working with Vanta closed and after a restart.", n.iDelayMSec, n.iRepeatMSec, Math.Round(KeyRepeat.PerSecond((int)n.iRepeatMSec)));
             _status.Foreground = B("GoodBrush");
         }
         else if ((n.dwFlags & KeyRepeat.On) != 0)
@@ -218,19 +214,43 @@ public sealed class KeyboardPage : UserControl, IPage
         Text = Loc.T(text).ToUpperInvariant(), FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = B("TextFaintBrush"), Margin = new Thickness(0, 20, 0, 8),
     };
 
-    (Slider, TextBlock) Slider(Panel into, string label, double min, double max, double step, double value, Func<int, string> fmt)
+    /// <summary>A typed value or its preset changed: on, it applies at once; off, it's kept for when it's turned on.</summary>
+    void Changed()
     {
-        var row = new Grid { Margin = new Thickness(0, 4, 0, 4), HorizontalAlignment = HorizontalAlignment.Left };
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(180) });
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(380) });
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(120) });
-        row.Children.Add(new TextBlock { Text = Loc.T(label), FontSize = 12.5, Foreground = B("TextBrush"), VerticalAlignment = VerticalAlignment.Center });
-        var val = new TextBlock { Text = fmt((int)value), FontSize = 12, Foreground = B("TextDimBrush"), Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-        var sl = new Slider { Style = Res<Style>("Seek"), Minimum = min, Maximum = max, TickFrequency = step, IsSnapToTickEnabled = true, Value = value, VerticalAlignment = VerticalAlignment.Center };
-        sl.ValueChanged += (_, e) => val.Text = fmt((int)e.NewValue);
-        Grid.SetColumn(sl, 1); Grid.SetColumn(val, 2);
-        row.Children.Add(sl); row.Children.Add(val);
+        if (_on.IsChecked == true) Apply(S.Delay, S.Repeat);
+        else { TweakEngine.Save(); Build(); }
+    }
+
+    /// <summary>
+    /// A box to type milliseconds into. It applies on Enter or when you click away; anything outside the range moves to
+    /// its nearest end, and anything that isn't a number puts the box back.
+    /// </summary>
+    void Number(Panel into, string label, int min, int max, int value, Func<int, string> extra, Action<int> set)
+    {
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 6) };
+        row.Children.Add(new TextBlock { Text = Loc.T(label), FontSize = 12.5, Foreground = B("TextBrush"), VerticalAlignment = VerticalAlignment.Center, Width = 180 });
+        var box = new TextBox { Style = Res<Style>("SearchBox"), Text = value.ToString(), Width = 90, MaxLength = 4, HorizontalContentAlignment = HorizontalAlignment.Right };
+        row.Children.Add(box);
+        row.Children.Add(new TextBlock { Text = "ms", FontSize = 12.5, Foreground = B("TextDimBrush"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) });
+        var note = new TextBlock { FontSize = 12, Foreground = B("TextDimBrush"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 0, 0), Text = extra(value) };
+        row.Children.Add(note);
+        row.Children.Add(new TextBlock { FontSize = 11.5, Foreground = B("TextFaintBrush"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 0, 0), Text = Loc.F("{0}–{1}", min, max) });
+        // Digits only.
+        box.PreviewTextInput += (_, e) => e.Handled = !e.Text.All(char.IsDigit);
+        DataObject.AddPastingHandler(box, (_, e) => { if (e.DataObject.GetData(typeof(string)) is not string t || !t.Trim().All(char.IsDigit)) e.CancelCommand(); });
+        box.TextChanged += (_, _) => { if (int.TryParse(box.Text, out var v)) note.Text = extra(Math.Clamp(v, min, max)); };
+        void Commit()
+        {
+            if (_loading) return;
+            if (!int.TryParse(box.Text.Trim(), out var v)) { box.Text = value.ToString(); return; }
+            v = Math.Clamp(v, min, max);
+            box.Text = v.ToString();
+            if (v == value) return;
+            value = v;
+            set(v);
+        }
+        box.KeyDown += (_, e) => { if (e.Key == Key.Enter) { Commit(); e.Handled = true; } };
+        box.LostKeyboardFocus += (_, _) => Commit();
         into.Children.Add(row);
-        return (sl, val);
     }
 }

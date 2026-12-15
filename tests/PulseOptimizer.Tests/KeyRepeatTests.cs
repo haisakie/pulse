@@ -68,3 +68,29 @@ public class KeyRepeatTests
         Assert.Equal(500u, back.iRepeatMSec);
     }
 }
+
+/// <summary>On a real Windows PC: the setting is saved by Windows itself, so it lasts without Vanta running.</summary>
+public class KeyRepeatOnWindowsTests
+{
+    [Fact]
+    public void Windows_saves_it_in_the_users_settings()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var before = KeyRepeat.Read();
+        try
+        {
+            KeyRepeat.Write(KeyRepeat.Build(before, 170, 17));
+            // Where Windows keeps Filter Keys between sign-ins and restarts (not Vanta's own settings).
+            using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Control Panel\Accessibility\Keyboard Response");
+            Assert.NotNull(key);
+            Assert.Equal("170", key.GetValue("AutoRepeatDelay")?.ToString());
+            Assert.Equal("17", key.GetValue("AutoRepeatRate")?.ToString());
+            Assert.Equal("0", key.GetValue("DelayBeforeAcceptance")?.ToString());
+            Assert.True((int.Parse(key.GetValue("Flags").ToString()) & 1) == 1);
+            var back = KeyRepeat.Read();
+            Assert.Equal(170u, back.iDelayMSec);
+            Assert.Equal(17u, back.iRepeatMSec);
+        }
+        finally { KeyRepeat.Write(before); }
+    }
+}
