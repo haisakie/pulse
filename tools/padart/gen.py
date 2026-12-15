@@ -58,7 +58,7 @@ def bumpers(lx, rx, y, w=86):
     }
 
 def body(shell, lower=None):
-    art = [{"d": shell, "f": "g:body", "fx": "drop"}]
+    art = [{"d": shell, "f": "#2b2b30"}]
     if lower: art.append({"d": lower, "f": "g:lower"})
     art.append({"d": shell, "st": "#ffffff12", "sw": 1.2})
     return art
@@ -86,10 +86,10 @@ def cross_dpad(cx, cy, r=48):
     return art, spots
 
 def stick(name, x, y, r=40):
-    """A stick: a ring round a dark, slightly dished top."""
-    return {name: {"d": circle_path(x, y, r), "f": "g:ring", "hv": "g:ringHi", "st": "#ffffff30", "lx": x, "ly": y, "size": 13.5,
-                   "extra": [{"d": circle_path(x, y, r - 12), "f": "#2a2a2f", "st": "#00000066", "sw": 2},
-                             {"d": circle_path(x, y, r - 13), "st": "#ffffff10", "sw": 1}]}}
+    """A stick: a lighter ring with a soft white halo round a dark top."""
+    return {name: {"d": circle_path(x, y, r), "f": "#3a3a40", "hv": "#46464d", "st": "#ffffff40", "lx": x, "ly": y, "size": 13.5,
+                   "extra": [{"d": circle_path(x, y, r + 1), "st": "#ffffff", "sw": 4, "fx": "glow", "o": .35},
+                             {"d": circle_path(x, y, r - 12), "f": "#28282d", "st": "#00000099", "sw": 2}]}}
 
 def mirror_shape(left, cx):
     """A closed outline from its left half (points and curves from top centre round to bottom centre, as
@@ -152,8 +152,8 @@ def ps5():
         art.append({"d": S(f"M {cx-37} 196 L {cx+37} 196 L {cx+38} 212 L {cx-38} 212 Z"), "f": "#1e1e22"})
     # The dark band behind the shoulders.
     art.append({"d": S("M 226 214 L 690 214 L 700 250 L 216 250 Z"), "f": "#1f1f23"})
-    art += [{"d": shell, "f": "#2b2b30", "fx": "drop"}, {"d": lower, "f": "#28282d"}, {"d": shell, "st": "#ffffff0e", "sw": 1}]
-    art += [{"d": outline, "st": "light", "sw": 7, "fx": "glow", "o": .7}, {"d": outline, "st": "lightCore", "sw": 3.2}]
+    art += [{"d": shell, "f": "#2b2b30"}, {"d": lower, "f": "#28282d"}, {"d": shell, "st": "#ffffff0e", "sw": 1}]
+    art += [{"d": outline, "st": "#ffffff", "sw": 8, "fx": "glow", "o": .55}, {"d": outline, "st": "#f2f2f6", "sw": 3.4}]
     for i in range(6): x, y = P(436 + i * 9, 377); art.append({"d": circle_path(x, y, 2.4), "f": "#4a4a52"})
     for i in range(5): x, y = P(440 + i * 9, 387); art.append({"d": circle_path(x, y, 2.4), "f": "#4a4a52"})
     def C(name, x, y, r, **kw):
@@ -169,11 +169,11 @@ def ps5():
         spots[n] = {"d": poly(rot(KEY, deg, dx, dy)), "f": "#3b3b41", "hv": "#4b4b53", "lx": ix, "ly": iy, "size": 12, "extra": [tri(ix, iy, deg)]}
     for name, (x, y) in (("L3", (358, 418)), ("R3", (558, 418))):
         cx, cy = P(x, y)
-        spots[name] = {"d": circle_path(cx, cy, 39), "f": "#26262b", "hv": "#303036", "st": "#ffffff38", "lx": cx, "ly": cy, "size": 13,
-                       "extra": [{"d": circle_path(cx, cy, 39), "st": "#ffffff30", "sw": 5, "fx": "glow", "o": .5},
-                                 {"d": circle_path(cx, cy, 27), "f": "#2c2c31", "st": "#00000080", "sw": 2}]}
+        spots[name] = {"d": circle_path(cx, cy, 39), "f": "#3a3a40", "hv": "#46464d", "st": "#ffffff40", "lx": cx, "ly": cy, "size": 13,
+                       "extra": [{"d": circle_path(cx, cy, 40), "st": "#ffffff", "sw": 4, "fx": "glow", "o": .35},
+                                 {"d": circle_path(cx, cy, 27), "f": "#28282d", "st": "#00000099", "sw": 2}]}
     px, py = P(458, 418)
-    spots["PS"] = {"d": circle_path(px, py, 12), "f": "#26262b", "hv": "#34343a", "st": "#cfcfd8", "lx": px, "ly": py, "size": 10}
+    spots["PS"] = {"d": circle_path(px, py, 12), "f": "#26262b", "hv": "#34343a", "st": "#8e8e98", "lx": px, "ly": py, "size": 10}
     mx, my = P(458, 449)
     spots["Mute"] = {"d": pill_path(mx, my, 26, 6), "f": "#3b3b41", "hv": "#4b4b53", "lx": mx + 26, "ly": my, "size": 11, "out": True}
     sx, sy = P(312, 270); ox_, oy_ = P(604, 270)
@@ -200,10 +200,10 @@ def xbox():
         art.append({"d": S(f"M {cx-38} 164 C {cx-38} 118 {cx-28} 84 {cx-2} 80 C {cx+26} 82 {cx+36} 116 {cx+38} 164 Z"), "f": "#2e2e33", "st": "#ffffff10", "tip": "Triggers stay triggers"})
         art.append({"d": S(f"M {cx-40} 152 L {cx+40} 152 L {cx+41} 166 L {cx-41} 166 Z"), "f": "#1e1e22"})
     art.append({"d": S("M 150 168 L 566 168 L 576 200 L 140 200 Z"), "f": "#1f1f23"})
-    art += [{"d": shell, "f": "#2b2b30", "fx": "drop"}, {"d": shell, "st": "#ffffff0e", "sw": 1}]
+    art += [{"d": shell, "f": "#2b2b30"}, {"d": shell, "st": "#ffffff0e", "sw": 1}]
     def C(name, x, y, r, **kw):
         cx, cy = P(x, y)
-        d = {"d": circle_path(cx, cy, r * K), "f": "#3b3b41", "hv": "#4b4b53", "lx": cx, "ly": cy, "size": 13}
+        d = {"d": circle_path(cx, cy, r * K), "f": "#45454c", "hv": "#53535b", "st": "#ffffff40", "lx": cx, "ly": cy, "size": 13}
         d.update(kw); return name, d
     spots = dict([C("Triangle", 515, 248, 20), C("Cross", 515, 332, 20), C("Square", 473, 290, 20), C("Circle", 557, 290, 20)])
     # D-pad: a cross in its round dish.
@@ -218,11 +218,12 @@ def xbox():
         spots[n] = {"d": d, "f": "#38383e", "hv": "#48484f", "lx": dcx + ux * 26, "ly": dcy + uy * 26, "size": 12, "edge": "none"}
     for name, (x, y) in (("L3", (200, 296)), ("R3", (438, 390))):
         cx, cy = P(x, y)
-        spots[name] = {"d": circle_path(cx, cy, 39), "f": "#26262b", "hv": "#303036", "st": "#ffffff38", "lx": cx, "ly": cy, "size": 13,
-                       "extra": [{"d": circle_path(cx, cy, 27), "f": "#2c2c31", "st": "#00000080", "sw": 2}]}
+        spots[name] = {"d": circle_path(cx, cy, 39), "f": "#3a3a40", "hv": "#46464d", "st": "#ffffff40", "lx": cx, "ly": cy, "size": 13,
+                       "extra": [{"d": circle_path(cx, cy, 40), "st": "#ffffff", "sw": 4, "fx": "glow", "o": .35},
+                                 {"d": circle_path(cx, cy, 27), "f": "#28282d", "st": "#00000099", "sw": 2}]}
     gx, gy = P(357, 226)
     spots["PS"] = {"d": circle_path(gx, gy, 22), "f": "#26262b", "hv": "#34343a", "st": "#ffffff30", "lx": gx, "ly": gy, "size": 11,
-                   "extra": [{"d": circle_path(gx, gy, 13), "st": "#d0d0d8", "sw": 3}]}
+                   "extra": [{"d": circle_path(gx, gy, 13), "st": "#8e8e98", "sw": 3}]}
     vx, vy = P(313, 294); mx, my = P(403, 296); shx, shy = P(357, 328)
     spots["Share"] = {"d": circle_path(vx, vy, 13), "f": "#2f2f35", "hv": "#3d3d44", "lx": vx, "ly": vy, "size": 11,
                       "extra": [{"d": f"M {vx-5} {vy-2} L {vx+1} {vy-2} L {vx+1} {vy+4} L {vx-5} {vy+4} Z M {vx-2} {vy-5} L {vx+5} {vy-5} L {vx+5} {vy+1}", "st": "#c4c4cc", "sw": 1.3}]}
@@ -239,14 +240,14 @@ def ps4():
     touch = "M 200 104 L 400 104 C 406 104 410 108 409 114 L 399 196 C 398 204 393 208 385 208 L 215 208 C 207 208 202 204 201 196 L 191 114 C 190 108 194 104 200 104 Z"
     art = triggers(128, 472) + body(shell)
     # The lightbar along the top edge, in the lightbar's colour.
-    art += [{"line": [206, 99, 394, 99], "f": "light", "sw": 6, "fx": "glow", "o": .85}, {"line": [206, 99, 394, 99], "f": "lightCore", "sw": 2.6}]
+    art += [{"line": [206, 99, 394, 99], "f": "#ffffff", "sw": 7, "fx": "glow", "o": .55}, {"line": [206, 99, 394, 99], "f": "#f2f2f6", "sw": 3}]
     art += [{"d": circle_path(116, 200, 62), "f": "#222227", "st": "#ffffff10"}, {"d": circle_path(484, 200, 66), "f": "#222227", "st": "#ffffff10"}]
     art += [{"d": f"M {288+i*6} 300 L {288+i*6} 316", "st": "#45454d", "sw": 2.2} for i in range(5)]
     spots = {**bumpers(128, 472, 92), **face(484, 200, 42, 19), **dpad(116, 200), **stick("L3", 222, 278, 38), **stick("R3", 378, 278, 38),
              "Touchpad": {"d": touch, "f": "g:tpad", "hv": "g:tpadHi", "lx": 300, "ly": 156, "size": 13, "touch": True, "edge": "none"},
              "Share": {"d": pill_path(176, 124, 10, 24, -12), "f": "g:btn", "hv": "g:btnHi", "lx": 168, "ly": 152, "size": 11, "out": True},
              "Options": {"d": pill_path(424, 124, 10, 24, 12), "f": "g:btn", "hv": "g:btnHi", "lx": 432, "ly": 152, "size": 11, "out": True},
-             "PS": {"d": circle_path(300, 250, 13), "f": "#2a2a2f", "hv": "g:btnHi", "st": "#d8d6e4", "lx": 300, "ly": 250, "size": 10.5}}
+             "PS": {"d": circle_path(300, 250, 13), "f": "#2a2a2f", "hv": "g:btnHi", "st": "#8e8e98", "lx": 300, "ly": 250, "size": 10.5}}
     return {"key": "ps4", "name": "PS4", "art": art, "spots": spots, "edge": False}
 
 doc = {"w": 600, "h": 520, "labels": "changed", "ink": INK, "edge": EDGE, "g": G, "layouts": [ps5(), ps4(), xbox()]}
