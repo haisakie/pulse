@@ -252,6 +252,8 @@ public sealed partial class ControllerPage
 
         // What games get: on the button, or beside it for the small ones. Mute says nothing while it does nothing.
         if (s.TryGetProperty("quiet", out var q) && q.GetBoolean() && target == "None") return;
+        // A plain drawing: a button says what it does only once it's changed, or while it's picked.
+        if (Str(_art.RootElement, "labels") == "changed" && !changed && !picked) return;
         double lx = Num(s, "lx", 0), ly = Num(s, "ly", 0);
         string text = s.TryGetProperty("touch", out _) ? Loc.T("Touchpad") + "  →  " + ShortTarget(target) : ShortTarget(target);
         Brush color = XboxColor(target) is { } col ? new SolidColorBrush(col)

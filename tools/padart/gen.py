@@ -49,7 +49,6 @@ def triggers(lx, rx, w=62, top=10, bottom=84, xbox=False):
     for x, lab in ((lx, "LT" if xbox else "L2 → LT"), (rx, "RT" if xbox else "R2 → RT")):
         out.append({"d": tab(x, w, top, bottom), "f": "g:trig", "st": "#ffffff14", "tip": "Triggers stay triggers"})
         out.append({"d": f"M {x-w/2-1} {bottom-14} L {x+w/2+1} {bottom-14} L {x+w/2+2} {bottom} L {x-w/2-2} {bottom} Z", "f": "#1d1d21"})
-        out.append({"t": lab, "x": x, "y": top + 34, "size": 10, "ink": "#8e8c9c"})
     return out
 
 def bumpers(lx, rx, y, w=86):
@@ -92,22 +91,148 @@ def stick(name, x, y, r=40):
                    "extra": [{"d": circle_path(x, y, r - 12), "f": "#2a2a2f", "st": "#00000066", "sw": 2},
                              {"d": circle_path(x, y, r - 13), "st": "#ffffff10", "sw": 1}]}}
 
+def mirror_shape(left, cx):
+    """A closed outline from its left half (points and curves from top centre round to bottom centre, as
+    [("M"|"L"|"C", [x, y, ...])]), mirrored round x = cx."""
+    def flip(nums): return [2 * cx - v if i % 2 == 0 else v for i, v in enumerate(nums)]
+    out = [f"{op} " + " ".join(f"{v:.1f}" for v in nums) for op, nums in left]
+    # Back up the right side: walk the left half backwards, mirrored.
+    rev = []
+    pts = [nums[-2:] for _, nums in left]
+    for i in range(len(left) - 1, 0, -1):
+        op, nums = left[i]
+        if op == "C":
+            c1, c2 = nums[0:2], nums[2:4]
+            rev.append("C " + " ".join(f"{v:.1f}" for v in flip(c2 + c1 + pts[i - 1])))
+        else:
+            rev.append("L " + " ".join(f"{v:.1f}" for v in flip(pts[i - 1])))
+    return " ".join(out + rev) + " Z"
+
+def scaled(path, ox, oy, k, cx=300):
+    """Moves a path drawn in the screenshot's pixels into the drawing's space."""
+    import re
+    nums = [float(v) for v in re.findall(r"-?\d+(?:\.\d+)?", path)]
+    ops = re.findall(r"[MLCZ]", path)
+    it = iter(nums); out = []
+    for tok in re.findall(r"[MLCZ]|-?\d+(?:\.\d+)?", path):
+        if tok in "MLCZ": out.append(tok); continue
+    # Pairs in order.
+    xy = [((nums[i] - ox) * k + cx, (nums[i + 1] - oy) * k) for i in range(0, len(nums), 2)]
+    res, j = [], 0
+    for tok in re.findall(r"[MLCZ]|-?\d+(?:\.\d+)?", path):
+        if tok in "MLCZ": res.append(tok); continue
+        if j % 2 == 0: res.append(f"{xy[j // 2][0]:.1f} {xy[j // 2][1]:.1f}")
+        j += 1
+    return " ".join(res)
+
+def tri(cx, cy, deg, size=5):
+    """A small arrow-head icon."""
+    return {"d": poly(rot([(0, -size), (size * 0.95, size * 0.7), (-size * 0.95, size * 0.7)], deg, cx, cy)), "f": "#9a9aa4"}
+
 def ps5():
-    shell = "M 70 104 C 120 92 200 90 240 92 L 360 92 C 400 90 480 92 530 104 C 562 112 574 142 582 192 C 594 272 600 382 596 440 C 592 480 568 496 540 488 C 520 482 500 450 478 412 C 450 372 420 352 380 350 L 220 350 C 180 352 150 372 122 412 C 100 450 80 482 60 488 C 32 496 8 480 4 440 C 0 382 6 272 18 192 C 26 142 38 112 70 104 Z"
-    lower = "M 150 318 C 210 300 390 300 450 318 C 470 340 476 360 478 412 C 450 372 420 352 380 350 L 220 350 C 180 352 150 372 122 412 C 124 360 130 340 150 318 Z"
-    touch = "M 178 96 L 422 96 L 408 196 C 404 220 390 228 366 228 L 234 228 C 210 228 196 220 192 196 Z"
-    art = triggers(126, 474) + body(shell, lower)
-    art += [{"d": "M 178 96 L 192 196 C 196 220 210 228 234 228 L 366 228 C 390 228 404 220 408 196 L 422 96", "st": "light", "sw": 5, "fx": "glow", "o": .85},
-            {"d": "M 178 96 L 192 196 C 196 220 210 228 234 228 L 366 228 C 390 228 404 220 408 196 L 422 96", "st": "lightCore", "sw": 2.6}]
-    art += [{"d": circle_path(285 + i * 6, 244, 2.2), "f": "#45454d"} for i in range(6)]
-    art += [{"d": circle_path(288 + i * 6, 254, 2.2), "f": "#45454d"} for i in range(5)]
-    spots = {**bumpers(126, 474, 86), **face(484, 196, 44), **dpad(116, 196), **stick("L3", 214, 290), **stick("R3", 386, 290),
-             "Touchpad": {"d": touch, "f": "g:tpad", "hv": "g:tpadHi", "lx": 300, "ly": 156, "size": 13, "touch": True, "edge": "none"},
-             "Share": {"d": pill_path(158, 132, 11, 26, -12), "f": "g:btn", "hv": "g:btnHi", "lx": 158, "ly": 108, "size": 11, "out": True},
-             "Options": {"d": pill_path(442, 132, 11, 26, 12), "f": "g:btn", "hv": "g:btnHi", "lx": 442, "ly": 108, "size": 11, "out": True},
-             "PS": {"d": circle_path(300, 290, 12), "f": "#2a2a2f", "hv": "g:btnHi", "st": "#d8d6e4", "lx": 300, "ly": 290, "size": 10.5},
-             "Mute": {"d": pill_path(300, 318, 26, 7), "f": "g:btn", "hv": "g:btnHi", "lx": 328, "ly": 318, "size": 11, "out": True, "quiet": True}}
+    # Measured off a front view of a DualSense: x round its middle (458), y from the top of the triggers.
+    K, OX, OY = 0.95, 458, 135
+    S = lambda path: scaled(path, OX, OY, K)
+    P = lambda x, y: ((x - OX) * K + 300, (y - OY) * K)
+    left = [("M", [458, 228]), ("L", [345, 228]), ("C", [298, 228, 250, 231, 222, 245]), ("C", [196, 260, 184, 290, 175, 330]),
+            ("C", [162, 392, 152, 470, 150, 540]), ("C", [148, 592, 153, 624, 180, 631]), ("C", [204, 637, 222, 627, 238, 602]),
+            ("C", [254, 576, 270, 540, 290, 512]), ("C", [306, 493, 324, 486, 346, 486]), ("L", [458, 486])]
+    shell = S(mirror_shape(left, 458))
+    # The grips' lower, darker half.
+    lower_left = [("M", [458, 470]), ("L", [340, 470]), ("C", [300, 470, 272, 480, 250, 500]), ("C", [222, 528, 200, 560, 186, 600]),
+                  ("C", [190, 620, 206, 632, 222, 626]), ("C", [236, 618, 250, 590, 268, 556]), ("C", [286, 522, 312, 488, 346, 486]), ("L", [458, 486])]
+    lower = S(mirror_shape(lower_left, 458))
+    touch_l = [("M", [458, 238]), ("L", [330, 238]), ("L", [352, 336]), ("C", [356, 352, 366, 360, 384, 360]), ("L", [458, 360])]
+    touch = S(mirror_shape(touch_l, 458))
+    outline = S("M 330 238 L 352 336 C 356 352 366 360 384 360 L 532 360 C 550 360 560 352 564 336 L 586 238")
+    art = []
+    # Triggers, each with its dark band where it meets the shoulder.
+    for cx in (262, 654):
+        art.append({"d": S(f"M {cx-34} 208 C {cx-34} 172 {cx-24} 146 {cx} 142 C {cx+24} 146 {cx+34} 172 {cx+34} 208 Z"), "f": "#2e2e33", "st": "#ffffff10", "tip": "Triggers stay triggers"})
+        art.append({"d": S(f"M {cx-37} 196 L {cx+37} 196 L {cx+38} 212 L {cx-38} 212 Z"), "f": "#1e1e22"})
+    # The dark band behind the shoulders.
+    art.append({"d": S("M 226 214 L 690 214 L 700 250 L 216 250 Z"), "f": "#1f1f23"})
+    art += [{"d": shell, "f": "#2b2b30", "fx": "drop"}, {"d": lower, "f": "#28282d"}, {"d": shell, "st": "#ffffff0e", "sw": 1}]
+    art += [{"d": outline, "st": "light", "sw": 7, "fx": "glow", "o": .7}, {"d": outline, "st": "lightCore", "sw": 3.2}]
+    for i in range(6): x, y = P(436 + i * 9, 377); art.append({"d": circle_path(x, y, 2.4), "f": "#4a4a52"})
+    for i in range(5): x, y = P(440 + i * 9, 387); art.append({"d": circle_path(x, y, 2.4), "f": "#4a4a52"})
+    def C(name, x, y, r, **kw):
+        cx, cy = P(x, y)
+        d = {"d": circle_path(cx, cy, r * K), "f": "#3b3b41", "hv": "#4b4b53", "lx": cx, "ly": cy, "size": 13}
+        d.update(kw); return name, d
+    spots = dict([C("Triangle", 652, 294, 22), C("Cross", 652, 384, 22), C("Square", 607, 339, 22), C("Circle", 697, 339, 22)])
+    # D-pad: four keys, each pointing at the middle, with a small arrow on it.
+    dx, dy = P(265, 338)
+    KEY = [(-17, -50), (17, -50), (20, -47), (20, -25), (0, -12), (-20, -25), (-20, -47)]
+    for n, deg in (("Up", 0), ("Right", 90), ("Down", 180), ("Left", 270)):
+        ix, iy = rot([(0, -34)], deg, dx, dy)[0]
+        spots[n] = {"d": poly(rot(KEY, deg, dx, dy)), "f": "#3b3b41", "hv": "#4b4b53", "lx": ix, "ly": iy, "size": 12, "extra": [tri(ix, iy, deg)]}
+    for name, (x, y) in (("L3", (358, 418)), ("R3", (558, 418))):
+        cx, cy = P(x, y)
+        spots[name] = {"d": circle_path(cx, cy, 39), "f": "#26262b", "hv": "#303036", "st": "#ffffff38", "lx": cx, "ly": cy, "size": 13,
+                       "extra": [{"d": circle_path(cx, cy, 39), "st": "#ffffff30", "sw": 5, "fx": "glow", "o": .5},
+                                 {"d": circle_path(cx, cy, 27), "f": "#2c2c31", "st": "#00000080", "sw": 2}]}
+    px, py = P(458, 418)
+    spots["PS"] = {"d": circle_path(px, py, 12), "f": "#26262b", "hv": "#34343a", "st": "#cfcfd8", "lx": px, "ly": py, "size": 10}
+    mx, my = P(458, 449)
+    spots["Mute"] = {"d": pill_path(mx, my, 26, 6), "f": "#3b3b41", "hv": "#4b4b53", "lx": mx + 26, "ly": my, "size": 11, "out": True}
+    sx, sy = P(312, 270); ox_, oy_ = P(604, 270)
+    spots["Share"] = {"d": pill_path(sx, sy, 11, 28, -14), "f": "#3b3b41", "hv": "#4b4b53", "lx": sx, "ly": sy - 26, "size": 11, "out": True}
+    spots["Options"] = {"d": pill_path(ox_, oy_, 11, 28, 14), "f": "#3b3b41", "hv": "#4b4b53", "lx": ox_, "ly": oy_ - 26, "size": 11, "out": True}
+    tx, ty = P(458, 298)
+    spots["Touchpad"] = {"d": touch, "f": "#27272c", "hv": "#2f2f35", "lx": tx, "ly": ty, "size": 13, "touch": True, "edge": "none"}
+    # Bumpers: the dark strips just under the triggers.
+    spots["L1"] = {"d": S("M 224 214 L 300 214 C 318 216 330 224 332 232 L 300 236 C 270 236 244 240 222 248 C 220 236 220 224 224 214 Z"), "f": "#26262b", "hv": "#34343a", "lx": P(266, 228)[0], "ly": P(266, 228)[1], "size": 10.5}
+    spots["R1"] = {"d": S("M 692 214 L 616 214 C 598 216 586 224 584 232 L 616 236 C 646 236 672 240 694 248 C 696 236 696 224 692 214 Z"), "f": "#26262b", "hv": "#34343a", "lx": P(650, 228)[0], "ly": P(650, 228)[1], "size": 10.5}
     return {"key": "ps5", "name": "PS5", "art": art, "spots": spots, "edge": True}
+
+def xbox():
+    # Measured off a front view of an Xbox Series controller: x round its middle (358).
+    K, OX, OY = 0.95, 358, 70
+    S = lambda path: scaled(path, OX, OY, K)
+    P = lambda x, y: ((x - OX) * K + 300, (y - OY) * K)
+    left = [("M", [358, 186]), ("L", [262, 186]), ("C", [236, 180, 200, 176, 172, 182]), ("C", [140, 190, 112, 214, 96, 256]),
+            ("C", [76, 310, 60, 400, 52, 480]), ("C", [46, 548, 54, 596, 84, 606]), ("C", [110, 614, 132, 598, 152, 568]),
+            ("C", [176, 534, 200, 494, 234, 484]), ("C", [262, 478, 300, 480, 358, 480])]
+    shell = S(mirror_shape(left, 358))
+    art = []
+    for cx in (210, 506):
+        art.append({"d": S(f"M {cx-38} 164 C {cx-38} 118 {cx-28} 84 {cx-2} 80 C {cx+26} 82 {cx+36} 116 {cx+38} 164 Z"), "f": "#2e2e33", "st": "#ffffff10", "tip": "Triggers stay triggers"})
+        art.append({"d": S(f"M {cx-40} 152 L {cx+40} 152 L {cx+41} 166 L {cx-41} 166 Z"), "f": "#1e1e22"})
+    art.append({"d": S("M 150 168 L 566 168 L 576 200 L 140 200 Z"), "f": "#1f1f23"})
+    art += [{"d": shell, "f": "#2b2b30", "fx": "drop"}, {"d": shell, "st": "#ffffff0e", "sw": 1}]
+    def C(name, x, y, r, **kw):
+        cx, cy = P(x, y)
+        d = {"d": circle_path(cx, cy, r * K), "f": "#3b3b41", "hv": "#4b4b53", "lx": cx, "ly": cy, "size": 13}
+        d.update(kw); return name, d
+    spots = dict([C("Triangle", 515, 248, 20), C("Cross", 515, 332, 20), C("Square", 473, 290, 20), C("Circle", 557, 290, 20)])
+    # D-pad: a cross in its round dish.
+    dcx, dcy = P(277, 394)
+    art.append({"d": circle_path(dcx, dcy, 46), "f": "#2c2c31", "st": "#ffffff3a", "sw": 1.6})
+    a, t = 12, 40
+    arms = {"Up": (0, -1), "Down": (0, 1), "Left": (-1, 0), "Right": (1, 0)}
+    art.append({"d": f"M {dcx-a} {dcy-a} L {dcx+a} {dcy-a} L {dcx+a} {dcy+a} L {dcx-a} {dcy+a} Z", "f": "#38383e"})
+    for n, (ux, uy) in arms.items():
+        if ux == 0: d = f"M {dcx-a} {dcy+uy*a} L {dcx-a} {dcy+uy*t} L {dcx+a} {dcy+uy*t} L {dcx+a} {dcy+uy*a} Z"
+        else: d = f"M {dcx+ux*a} {dcy-a} L {dcx+ux*t} {dcy-a} L {dcx+ux*t} {dcy+a} L {dcx+ux*a} {dcy+a} Z"
+        spots[n] = {"d": d, "f": "#38383e", "hv": "#48484f", "lx": dcx + ux * 26, "ly": dcy + uy * 26, "size": 12, "edge": "none"}
+    for name, (x, y) in (("L3", (200, 296)), ("R3", (438, 390))):
+        cx, cy = P(x, y)
+        spots[name] = {"d": circle_path(cx, cy, 39), "f": "#26262b", "hv": "#303036", "st": "#ffffff38", "lx": cx, "ly": cy, "size": 13,
+                       "extra": [{"d": circle_path(cx, cy, 27), "f": "#2c2c31", "st": "#00000080", "sw": 2}]}
+    gx, gy = P(357, 226)
+    spots["PS"] = {"d": circle_path(gx, gy, 22), "f": "#26262b", "hv": "#34343a", "st": "#ffffff30", "lx": gx, "ly": gy, "size": 11,
+                   "extra": [{"d": circle_path(gx, gy, 13), "st": "#d0d0d8", "sw": 3}]}
+    vx, vy = P(313, 294); mx, my = P(403, 296); shx, shy = P(357, 328)
+    spots["Share"] = {"d": circle_path(vx, vy, 13), "f": "#2f2f35", "hv": "#3d3d44", "lx": vx, "ly": vy, "size": 11,
+                      "extra": [{"d": f"M {vx-5} {vy-2} L {vx+1} {vy-2} L {vx+1} {vy+4} L {vx-5} {vy+4} Z M {vx-2} {vy-5} L {vx+5} {vy-5} L {vx+5} {vy+1}", "st": "#c4c4cc", "sw": 1.3}]}
+    spots["Options"] = {"d": circle_path(mx, my, 13), "f": "#2f2f35", "hv": "#3d3d44", "lx": mx, "ly": my, "size": 11,
+                        "extra": [{"d": f"M {mx-6} {my-4} L {mx+6} {my-4} M {mx-6} {my} L {mx+6} {my} M {mx-6} {my+4} L {mx+6} {my+4}", "st": "#c4c4cc", "sw": 1.3}]}
+    spots["Touchpad"] = {"d": pill_path(shx, shy, 32, 20), "f": "#2f2f35", "hv": "#3d3d44", "lx": shx, "ly": shy, "size": 11,
+                         "extra": [{"d": f"M {shx} {shy+2} L {shx} {shy-5} M {shx-3} {shy-2} L {shx} {shy-5} L {shx+3} {shy-2} M {shx-6} {shy+1} L {shx-6} {shy+4} L {shx+6} {shy+4} L {shx+6} {shy+1}", "st": "#c4c4cc", "sw": 1.3}]}
+    spots["L1"] = {"d": S("M 152 168 L 262 168 L 262 186 C 236 180 200 176 172 182 C 160 184 150 188 144 192 Z"), "f": "#26262b", "hv": "#34343a", "lx": P(205, 176)[0], "ly": P(205, 176)[1], "size": 10.5}
+    spots["R1"] = {"d": S("M 564 168 L 454 168 L 454 186 C 480 180 516 176 544 182 C 556 184 566 188 572 192 Z"), "f": "#26262b", "hv": "#34343a", "lx": P(511, 176)[0], "ly": P(511, 176)[1], "size": 10.5}
+    return {"key": "xbox", "name": "Xbox", "art": art, "spots": spots, "edge": False, "xbox": True}
 
 def ps4():
     shell = "M 74 112 C 120 98 196 96 230 98 L 370 98 C 404 96 480 98 526 112 C 560 122 574 150 582 196 C 594 266 598 360 590 420 C 584 462 556 478 528 466 C 506 456 486 424 464 392 C 440 360 416 346 384 344 L 216 344 C 184 346 160 360 136 392 C 114 424 94 456 72 466 C 44 478 16 462 10 420 C 2 360 6 266 18 196 C 26 150 40 122 74 112 Z"
@@ -124,20 +249,7 @@ def ps4():
              "PS": {"d": circle_path(300, 250, 13), "f": "#2a2a2f", "hv": "g:btnHi", "st": "#d8d6e4", "lx": 300, "ly": 250, "size": 10.5}}
     return {"key": "ps4", "name": "PS4", "art": art, "spots": spots, "edge": False}
 
-def xbox():
-    shell = "M 110 140 C 160 120 210 124 232 130 L 368 130 C 390 124 440 120 490 140 C 530 152 548 190 558 240 C 570 320 582 420 576 470 C 570 510 532 520 506 500 C 482 480 462 442 442 422 C 422 402 402 394 372 394 L 228 394 C 198 394 178 402 158 422 C 138 442 118 480 94 500 C 68 520 30 510 24 470 C 18 420 30 320 42 240 C 52 190 70 152 110 140 Z"
-    art = triggers(162, 438, 70, 18, 126, xbox=True) + body(shell)
-    art += [{"d": circle_path(300, 172, 24), "f": "#222227", "st": "#ffffff1a"}]
-    da, ds = cross_dpad(230, 328)
-    art += da
-    spots = {**bumpers(162, 438, 118, 96), **face(470, 230, 42, 20), **ds, **stick("L3", 154, 232), **stick("R3", 384, 328),
-             "PS": {"d": circle_path(300, 172, 17), "f": "#2a2a2f", "hv": "g:btnHi", "st": "#e8e6f2", "lx": 300, "ly": 172, "size": 11},
-             "Share": {"d": circle_path(258, 232, 13), "f": "g:btn", "hv": "g:btnHi", "lx": 258, "ly": 232, "size": 11},
-             "Options": {"d": circle_path(344, 232, 13), "f": "g:btn", "hv": "g:btnHi", "lx": 344, "ly": 232, "size": 11},
-             "Touchpad": {"d": pill_path(301, 266, 34, 18), "f": "g:btn", "hv": "g:btnHi", "lx": 301, "ly": 266, "size": 11}}
-    return {"key": "xbox", "name": "Xbox", "art": art, "spots": spots, "edge": False, "xbox": True}
-
-doc = {"w": 600, "h": 520, "ink": INK, "edge": EDGE, "g": G, "layouts": [ps5(), ps4(), xbox()]}
+doc = {"w": 600, "h": 520, "labels": "changed", "ink": INK, "edge": EDGE, "g": G, "layouts": [ps5(), ps4(), xbox()]}
 if __name__ == "__main__":
     # Writes the C# file Vanta draws from (run from the repo root: python tools/padart/gen.py).
     import os, sys
