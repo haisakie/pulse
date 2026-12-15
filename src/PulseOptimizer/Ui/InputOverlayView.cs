@@ -35,7 +35,7 @@ public sealed class InputOverlayView : FrameworkElement
 
     public static Size BaseSize(string kind)
     {
-        if (kind != "kbm") return new Size(330, 240);
+        if (kind != "kbm") return new Size(330, 286);
         var (w, h) = KeyboardSize(RowsFor(Layout));
         return new Size(Pad + w + Gap + MouseW + Pad, Pad + Math.Max(h, MouseH) + Pad);
     }
@@ -209,274 +209,102 @@ public sealed class InputOverlayView : FrameworkElement
 
     // ───────── controller ─────────
 
-    // Each controller drawn after its real shape (no logos), in the style of gamepadviewer: an Xbox One-style pad and
-    // a DualShock-style pad.
-    static readonly Geometry XboxBody = Shape("M165 54 C120 54 92 44 66 52 C44 59 38 82 34 110 C29 146 14 184 16 210 C18 232 36 240 54 232 C70 225 78 206 98 192 C116 180 140 182 165 182 C190 182 214 180 232 192 C252 206 260 225 276 232 C294 240 312 232 314 210 C316 184 301 146 296 110 C292 82 286 59 264 52 C238 44 210 54 165 54 Z"), XboxBand = Shape("M120 52 L210 52 L222 88 C222 92 218 94 214 94 L116 94 C112 94 108 92 108 88 Z");
-    static readonly Geometry[] XboxShoulders = { Shape("M58 56 C64 48 80 44 104 44 L124 44 L120 54 C96 54 78 56 62 62 Z"), Shape("M272 56 C266 48 250 44 226 44 L206 44 L210 54 C234 54 252 56 268 62 Z"), Shape("M80 48 C78 26 82 8 94 3 C104 -1 112 3 113 10 L114 48 Z"), Shape("M250 48 C252 26 248 8 236 3 C226 -1 218 3 217 10 L216 48 Z") };
-    static readonly Geometry PsBody = Shape("M165 46 C120 46 76 42 52 48 C30 54 22 74 20 98 C18 130 4 170 6 204 C8 228 26 240 46 236 C62 232 72 220 82 204 C96 182 126 174 165 174 C204 174 234 182 248 204 C258 220 268 232 284 236 C304 240 322 228 324 204 C326 170 312 130 310 98 C308 74 300 54 278 48 C254 42 210 46 165 46 Z"), PsTouchpad = Shape("M112 48 L218 48 L218 104 C218 110 214 113 208 113 L122 113 C116 113 112 110 112 104 Z");
-    static readonly Geometry[] PsShoulders = { Shape("M40 50 C42 44 48 40 56 40 L92 40 C96 40 98 44 98 48 L98 52 L40 54 Z"), Shape("M290 50 C288 44 282 40 274 40 L238 40 C234 40 232 44 232 48 L232 52 L290 54 Z"), Shape("M46 42 L46 16 C46 5 56 0 66 0 C76 0 86 5 86 16 L86 42 Z"), Shape("M284 42 L284 16 C284 5 274 0 264 0 C254 0 244 5 244 16 L244 42 Z") };
-    static readonly Brush Well = B(0xFF0E1016);
+    // The controllers are the Controller page's own drawings (PadArt): a DualSense and an Xbox controller, no logos.
+    // Pressed buttons light up in the overlay look's colour; the sticks move; the triggers fill as they're pulled.
 
-    /// <summary>The colours a controller is drawn in. The Dark look uses the real controllers' colours; other looks use theirs.</summary>
-    sealed record PadPaint(Brush Body, Brush Accent, Brush Ring, Brush Well, Brush Key, Brush Button, Pen Edge, Brush Lit, Pen LitEdge, Brush LitText,
-        Brush Cap, bool Real = false);
-
-    /// <summary>Top-to-bottom shading, for moulded plastic.</summary>
-    static Brush V(uint top, uint bottom) => Frozen(new LinearGradientBrush(C(top), C(bottom), 90));
-    /// <summary>Round shading lit from the top left, for buttons, caps and wells.</summary>
-    static Brush R(uint inner, uint outer)
+    /// <summary>The clips' button bits → the drawing's button names.</summary>
+    static readonly (PadButton Bit, string Spot)[] SpotOf =
     {
-        var b = new RadialGradientBrush(C(inner), C(outer)) { GradientOrigin = new Point(0.38, 0.3), Center = new Point(0.45, 0.4), RadiusX = 0.65, RadiusY = 0.65 };
-        return Frozen(b);
-    }
+        (PadButton.South, "Cross"), (PadButton.East, "Circle"), (PadButton.West, "Square"), (PadButton.North, "Triangle"),
+        (PadButton.LeftBumper, "L1"), (PadButton.RightBumper, "R1"), (PadButton.Back, "Share"), (PadButton.Start, "Options"),
+        (PadButton.Home, "PS"), (PadButton.Touchpad, "Touchpad"), (PadButton.Up, "Up"), (PadButton.Down, "Down"),
+        (PadButton.Left, "Left"), (PadButton.Right, "Right"),
+    };
 
-    static readonly PadPaint RealPs = new(V(0xFFFBFBFC, 0xFFD6D7DB), V(0xFFE8434F, 0xFFAE2532), V(0xFFE6E7EA, 0xFFBCBEC3), R(0xFF2C2D33, 0xFF0B0C0E),
-        V(0xFFE8434F, 0xFFAE2532), R(0xFF3A3B42, 0xFF15161A), null, B(0xFF5B8CFF), P(0xFF9DB8FF, 1.2), B(0xFFFFFFFF), R(0xFFF25563, 0xFFA92331), true);
-    static readonly PadPaint RealXbox = new(V(0xFF26272B, 0xFF0C0D0F), V(0xFF323338, 0xFF17181B), R(0xFF404147, 0xFF1A1B1F), R(0xFF17181B, 0xFF040405),
-        V(0xFF3C3D43, 0xFF1E1F23), R(0xFF2E2F35, 0xFF08080A), P(0x2EFFFFFF, 0.8), B(0xFFF2F4F8), P(0xFFFFFFFF), B(0xFF0B0C10), R(0xFF4C4D53, 0xFF222327), true);
-
-    PadPaint Paint(bool ps)
-    {
-        if (_theme.Id == "dark") return ps ? RealPs : RealXbox;
-        return new PadPaint(KeyFill, KeyFill, KeyFill, _theme.Plate == Brushes.Transparent && _theme.KeyFill == Brushes.Transparent ? Brushes.Transparent : Well,
-            KeyFill, _theme.KeyFill == Brushes.Transparent ? Brushes.Transparent : Well, KeyEdge, Lit, LitEdge, LitText, KeyFill);
-    }
-
-    static readonly Brush Shadow = B(0x47000000);
-    static readonly Pen Sheen = P(0x40FFFFFF, 1.2), Knurl = P(0x38FFFFFF, 0.7), GripDark = P(0x30000000, 0.7), IconPen = P(0xB3FFFFFF, 1);
-    static readonly Brush TriggerLabel = B(0x8CFFFFFF), SmallLabel = B(0xFF2A2B30), HomeGlow = Frozen(new RadialGradientBrush(C(0x99FFFFFF), C(0x00FFFFFF)));
-
-    void Label(DrawingContext dc, string text, Point center, double size, Brush ink, double dip)
-    {
-        var ft = new FormattedText(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, size, ink, dip);
-        dc.DrawText(ft, new Point(center.X - ft.Width / 2, center.Y - ft.Height / 2));
-    }
-
-    /// <summary>A soft shadow under the controller and a light catching its top edge, so it sits on the game instead of looking cut out.</summary>
-    static void Depth(DrawingContext dc, Geometry body, bool under)
-    {
-        if (under)
-        {
-            dc.PushTransform(new TranslateTransform(0, 3.5));
-            dc.DrawGeometry(Shadow, null, body);
-            dc.Pop();
-            return;
-        }
-        dc.PushClip(new RectangleGeometry(new Rect(0, 0, 330, 78)));
-        dc.DrawGeometry(null, Sheen, body);
-        dc.Pop();
-    }
+    static readonly Brush Shadow = B(0x52000000);
 
     void DrawController(DrawingContext dc, bool ps)
     {
+        var art = PadArtModel.Get(ps ? "ps5" : "xbox");
         var p = (PadButton)(_frame?.Pad ?? 0);
         var st = _frame?.Sticks ?? new int[4];
         var tr = _frame?.Triggers ?? new int[2];
         double dip = VisualTreeHelper.GetDpi(this).PixelsPerDip;
-        bool On(PadButton b) => (p & b) != 0;
-        var c = Paint(ps);
-        Brush Fill(PadButton b, Brush rest) => On(b) ? c.Lit : rest;
-        Pen Edge(PadButton b) => On(b) ? c.LitEdge : c.Edge;
+        var size = BaseSize(_kind);
+        double k = size.Width / art.Width;
+        if (Plate != Brushes.Transparent) dc.DrawRoundedRectangle(Plate, PlateEdge, new Rect(0, 0, size.Width, size.Height), 14, 14);
+        dc.PushTransform(new ScaleTransform(k, k));
 
-        void Trig(Geometry g, int percent, Brush rest)
-        {
-            dc.DrawGeometry(rest, c.Edge, g);
-            if (percent <= 3) return;
-            var r = g.Bounds;
-            double h = r.Height * Math.Min(100, percent) / 100.0;
-            dc.PushClip(g);
-            dc.DrawRectangle(c.Lit, null, new Rect(r.X - 1, r.Bottom - h, r.Width + 2, h + 1));
-            dc.Pop();
-        }
+        // Lit buttons: the look's pressed colour (on the Dark look, a clean white).
+        Brush lit = Lit; Pen litEdge = LitEdge; Brush litInk = LitText;
 
-        if (ps)
+        void Piece(PadArtModel.Item a, bool on = false)
         {
-            var sh = PsShoulders;
-            Trig(sh[2], tr[0], c.Accent);
-            Trig(sh[3], tr[1], c.Accent);
-            if (c.Real)
+            if (a.Glow) return;   // soft glows don't survive being shrunk onto a game; the bright line itself stays
+            if (a.Text != null)
             {
-                Label(dc, "L2", new Point(66, 18), 9, tr[0] > 50 ? c.LitText : TriggerLabel, dip);
-                Label(dc, "R2", new Point(264, 18), 9, tr[1] > 50 ? c.LitText : TriggerLabel, dip);
-                Depth(dc, PsBody, true);
+                var ft = new FormattedText(a.Text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, a.Size, on ? litInk : a.Ink, dip);
+                dc.DrawText(ft, new Point(a.At.X - ft.Width / 2, a.At.Y - ft.Height / 2));
+                return;
             }
-            dc.DrawGeometry(Fill(PadButton.LeftBumper, c.Ring), Edge(PadButton.LeftBumper), sh[0]);
-            dc.DrawGeometry(Fill(PadButton.RightBumper, c.Ring), Edge(PadButton.RightBumper), sh[1]);
-            dc.DrawGeometry(c.Body, c.Edge, PsBody);
-            // Coloured grip ends.
-            dc.PushClip(PsBody);
-            dc.DrawRectangle(c.Accent, null, new Rect(0, 200, 330, 40));
-            dc.Pop();
-            if (c.Edge != null) dc.DrawGeometry(null, c.Edge, PsBody);
-            if (c.Real) Depth(dc, PsBody, false);
-            dc.DrawGeometry(Fill(PadButton.Touchpad, c.Accent), Edge(PadButton.Touchpad), PsTouchpad);
-            dc.DrawEllipse(c.Well, c.Edge, new Point(62, 98), 40, 40);
-            dc.DrawEllipse(c.Well, c.Edge, new Point(268, 98), 40, 40);
-            if (c.Real)
+            if (a.Opacity < 1) dc.PushOpacity(a.Opacity);
+            var stroke = on && a.Icon && a.Stroke != null ? FrozenPen(litInk, a.Stroke.Thickness) : a.Stroke;
+            var fill = on && a.Icon && a.Fill != null ? litInk : a.Fill;
+            dc.DrawGeometry(fill, stroke, a.Geo);
+            if (a.Opacity < 1) dc.Pop();
+        }
+
+        // A soft shadow under it, so it sits on the game.
+        dc.PushTransform(new TranslateTransform(0, 6));
+        foreach (var a in art.Art.Take(3)) if (a.Fill != null && a.Trig == null) dc.DrawGeometry(Shadow, null, a.Geo);
+        dc.Pop();
+
+        foreach (var a in art.Art)
+        {
+            Piece(a);
+            // Triggers fill from the bottom as they're pulled.
+            if (a.Trig != null)
             {
-                Label(dc, "SHARE", new Point(98.5, 50), 5.5, SmallLabel, dip);
-                Label(dc, "OPTIONS", new Point(231.5, 50), 5.5, SmallLabel, dip);
-            }
-            dc.DrawRoundedRectangle(Fill(PadButton.Back, c.Accent), Edge(PadButton.Back), new Rect(94, 56, 9, 17), 4.5, 4.5);
-            dc.DrawRoundedRectangle(Fill(PadButton.Start, c.Accent), Edge(PadButton.Start), new Rect(227, 56, 9, 17), 4.5, 4.5);
-            // Speaker grille.
-            for (int row = 0; row < 3; row++)
-                for (int i = -(3 - row); i <= 3 - row; i++) dc.DrawEllipse(c.Well, null, new Point(165 + i * 5, 120 + row * 4.5), 1.5, 1.5);
-            dc.DrawEllipse(Fill(PadButton.Home, c.Well), Edge(PadButton.Home), new Point(165, 148), 9, 9);
-            dc.DrawRoundedRectangle(c.Well, null, new Rect(152, 164, 26, 4), 2, 2);
-            PadStick(dc, c, new Point(113, 146), st[0], st[1], On(PadButton.LeftStick), 31, 23, 19, true);
-            PadStick(dc, c, new Point(217, 146), st[2], st[3], On(PadButton.RightStick), 31, 23, 19, true);
-            if (c.Real) Arrows(dc, c, new Point(62, 98), p); else Cross(dc, c, new Point(62, 98), p, 16, 3);
-        }
-        else
-        {
-            var sh = XboxShoulders;
-            Trig(sh[2], tr[0], c.Key);
-            Trig(sh[3], tr[1], c.Key);
-            if (c.Real) Depth(dc, XboxBody, true);
-            dc.DrawGeometry(c.Body, c.Edge, XboxBody);
-            if (c.Real) Depth(dc, XboxBody, false);
-            dc.DrawGeometry(Fill(PadButton.LeftBumper, c.Key), Edge(PadButton.LeftBumper), sh[0]);
-            dc.DrawGeometry(Fill(PadButton.RightBumper, c.Key), Edge(PadButton.RightBumper), sh[1]);
-            dc.DrawGeometry(c.Accent, c.Edge, XboxBand);
-            if (c.Real)
-            {
-                // The home button glows, brighter while it's held.
-                dc.DrawEllipse(HomeGlow, null, new Point(164, 72), On(PadButton.Home) ? 22 : 18, On(PadButton.Home) ? 22 : 18);
-                dc.DrawEllipse(On(PadButton.Home) ? c.Lit : V(0xFFF4F5F7, 0xFFC9CBD0), null, new Point(164, 72), 12.5, 12.5);
-            }
-            else dc.DrawEllipse(Fill(PadButton.Home, c.Key), Edge(PadButton.Home), new Point(164, 72), 13, 13);
-            dc.DrawEllipse(Fill(PadButton.Back, c.Key), Edge(PadButton.Back), new Point(144, 110), 7, 7);
-            dc.DrawEllipse(Fill(PadButton.Start, c.Key), Edge(PadButton.Start), new Point(185, 110), 7, 7);
-            if (c.Real)
-            {
-                // View (two windows) and menu (three lines) marks.
-                var view = On(PadButton.Back) ? P(0xFF0B0C10, 1) : IconPen;
-                dc.DrawRectangle(null, view, new Rect(140.5, 106.5, 4.5, 4));
-                dc.DrawRectangle(null, view, new Rect(142.5, 108.5, 4.5, 4));
-                var menu = On(PadButton.Start) ? P(0xFF0B0C10, 1) : IconPen;
-                for (int i = -1; i <= 1; i++) dc.DrawLine(menu, new Point(182, 110 + i * 2.2), new Point(188, 110 + i * 2.2));
-            }
-            dc.DrawRoundedRectangle(c.Key, c.Edge, new Rect(160, 106, 9, 9), 2, 2);
-            PadStick(dc, c, new Point(90, 108), st[0], st[1], On(PadButton.LeftStick), 27, 19, 14, false);
-            PadStick(dc, c, new Point(202, 152), st[2], st[3], On(PadButton.RightStick), 27, 19, 14, false);
-            Cross(dc, c, new Point(126, 156), p, 14.5, 2);
-        }
-
-        // Face buttons: Xbox letters in their colours, PlayStation shapes.
-        var face = ps ? new Point(268, 98) : new Point(238, 106);
-        (PadButton B, double Dx, double Dy, string Xbox, Color C)[] faces =
-        {
-            (PadButton.South, 0, 20, "A", Color.FromRgb(0x6C, 0xC0, 0x4A)),
-            (PadButton.East, 20, 0, "B", Color.FromRgb(0xE2, 0x4B, 0x4B)),
-            (PadButton.West, -20, 0, "X", Color.FromRgb(0x3B, 0x82, 0xF6)),
-            (PadButton.North, 0, -20, "Y", Color.FromRgb(0xF5, 0xC2, 0x3C)),
-        };
-        foreach (var (b, dx, dy, letter, col) in faces)
-        {
-            var center = new Point(face.X + dx, face.Y + dy);
-            bool on = On(b);
-            dc.DrawEllipse(on ? c.Lit : c.Button, on ? c.LitEdge : c.Edge, center, ps ? 12 : 11, ps ? 12 : 11);
-            var ink = on ? c.LitText : new SolidColorBrush(ps ? PsColor(b) : col);
-            if (ps) PsShape(dc, b, center, new Pen(ink, 2));
-            else
-            {
-                var ft = new FormattedText(letter, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, 13, ink, dip);
-                dc.DrawText(ft, new Point(center.X - ft.Width / 2, center.Y - ft.Height / 2));
-            }
-        }
-    }
-
-    /// <summary>A thumbstick: the ring it sits in (outside the well on PlayStation, inside on Xbox), the well, and the cap moved by the stick (lit when moved or clicked).</summary>
-    static void PadStick(DrawingContext dc, PadPaint c, Point at, int x, int y, bool clicked, double ring, double well, double cap, bool ps)
-    {
-        dc.DrawEllipse(ps ? c.Ring : c.Well, c.Edge, at, ring, ring);
-        dc.DrawEllipse(ps ? c.Well : c.Ring, c.Edge, at, well, well);
-        double travel = ring - cap - 2;
-        var knob = new Point(at.X + x / 100.0 * travel, at.Y - y / 100.0 * travel);
-        bool moved = Math.Abs(x) > 15 || Math.Abs(y) > 15;
-        bool lit = clicked || moved;
-        dc.DrawEllipse(lit ? c.Lit : c.Cap, clicked ? c.LitEdge : c.Edge, knob, cap, cap);
-        if (!c.Real) return;
-        if (ps)
-        {
-            // The dished middle of the cap.
-            dc.DrawEllipse(null, lit ? P(0x40000000, 1) : P(0x4D000000, 1), knob, cap * 0.62, cap * 0.62);
-            return;
-        }
-        // Grippy rim on the cap.
-        var pen = lit ? GripDark : Knurl;
-        for (int i = 0; i < 40; i++)
-        {
-            double a = i * Math.PI * 2 / 40, cos = Math.Cos(a), sin = Math.Sin(a);
-            dc.DrawLine(pen, new Point(knob.X + cos * (cap - 3.5), knob.Y + sin * (cap - 3.5)), new Point(knob.X + cos * (cap - 0.8), knob.Y + sin * (cap - 0.8)));
-        }
-    }
-
-    static readonly Geometry ArrowHint = Shape("M0 -37 L3.5 -32.5 L-3.5 -32.5 Z");
-    static readonly Brush Hint = B(0x40FFFFFF);
-    static readonly Geometry ArrowUp = Shape("M-7.5 -25 C-7.5 -27 -6 -28 -4 -28 L4 -28 C6 -28 7.5 -27 7.5 -25 L7.5 -11 L0 -4 L-7.5 -11 Z");
-
-    /// <summary>The PlayStation d-pad: four separate arrow buttons pointing at the middle.</summary>
-    static void Arrows(DrawingContext dc, PadPaint c, Point at, PadButton p)
-    {
-        foreach (var (b, angle) in new[] { (PadButton.Up, 0.0), (PadButton.Right, 90.0), (PadButton.Down, 180.0), (PadButton.Left, 270.0) })
-        {
-            dc.PushTransform(new TranslateTransform(at.X, at.Y));
-            dc.PushTransform(new RotateTransform(angle));
-            bool on = (p & b) != 0;
-            dc.DrawGeometry(on ? c.Lit : c.Key, on ? c.LitEdge : null, ArrowUp);
-            dc.DrawGeometry(Hint, null, ArrowHint);
-            dc.Pop();
-            dc.Pop();
-        }
-    }
-
-    /// <summary>A plus-shaped d-pad: the whole cross, then any held direction lit on top.</summary>
-    static void Cross(DrawingContext dc, PadPaint c, Point at, PadButton p, double arm, double radius)
-    {
-        double h = arm / 2;
-        var cross = new GeometryGroup { FillRule = FillRule.Nonzero };
-        cross.Children.Add(new RectangleGeometry(new Rect(at.X - h, at.Y - arm * 1.5, arm, arm * 3), radius, radius));
-        cross.Children.Add(new RectangleGeometry(new Rect(at.X - arm * 1.5, at.Y - h, arm * 3, arm), radius, radius));
-        dc.DrawGeometry(c.Key, c.Edge ?? P(0x40000000), cross);
-        void Arm(PadButton b, Rect r) { if ((p & b) != 0) dc.DrawRoundedRectangle(c.Lit, c.LitEdge, r, radius, radius); }
-        Arm(PadButton.Up, new Rect(at.X - h, at.Y - arm * 1.5, arm, arm * 1.1));
-        Arm(PadButton.Down, new Rect(at.X - h, at.Y + arm * 0.4, arm, arm * 1.1));
-        Arm(PadButton.Left, new Rect(at.X - arm * 1.5, at.Y - h, arm * 1.1, arm));
-        Arm(PadButton.Right, new Rect(at.X + arm * 0.4, at.Y - h, arm * 1.1, arm));
-    }
-
-    static Color PsColor(PadButton b) => b switch
-    {
-        PadButton.South => Color.FromRgb(0x7D, 0xA6, 0xF0),
-        PadButton.East => Color.FromRgb(0xF0, 0x6A, 0x7A),
-        PadButton.West => Color.FromRgb(0xE3, 0x8F, 0xD3),
-        _ => Color.FromRgb(0x5E, 0xD1, 0xB2),
-    };
-
-    static void PsShape(DrawingContext dc, PadButton b, Point c, Pen pen)
-    {
-        const double r = 5.5;
-        switch (b)
-        {
-            case PadButton.South:
-                dc.DrawLine(pen, new Point(c.X - r, c.Y - r), new Point(c.X + r, c.Y + r));
-                dc.DrawLine(pen, new Point(c.X - r, c.Y + r), new Point(c.X + r, c.Y - r));
-                break;
-            case PadButton.East: dc.DrawEllipse(null, pen, c, r, r); break;
-            case PadButton.West: dc.DrawRectangle(null, pen, new Rect(c.X - r, c.Y - r, 2 * r, 2 * r)); break;
-            default:
-                var g = new StreamGeometry();
-                using (var ctx = g.Open())
+                int pct = a.Trig == "L" ? tr[0] : tr[1];
+                if (pct > 3)
                 {
-                    ctx.BeginFigure(new Point(c.X, c.Y - r - 1), false, true);
-                    ctx.LineTo(new Point(c.X + r + 1, c.Y + r - 1), true, false);
-                    ctx.LineTo(new Point(c.X - r - 1, c.Y + r - 1), true, false);
+                    var r = a.Geo.Bounds;
+                    double h = r.Height * Math.Min(100, pct) / 100.0;
+                    dc.PushClip(a.Geo);
+                    dc.DrawRectangle(lit, null, new Rect(r.X - 1, r.Bottom - h, r.Width + 2, h + 1));
+                    dc.Pop();
                 }
-                dc.DrawGeometry(null, pen, g);
-                break;
+            }
         }
+
+        foreach (var (name, spot) in art.Spots)
+        {
+            if (name is "L3" or "R3")
+            {
+                // The stick moves inside its ring and lights up when it's pushed or clicked.
+                bool left = name == "L3";
+                int x = left ? st[0] : st[2], y = left ? st[1] : st[3];
+                bool clicked = (p & (left ? PadButton.LeftStick : PadButton.RightStick)) != 0;
+                bool moved = Math.Abs(x) > 15 || Math.Abs(y) > 15;
+                dc.DrawGeometry(spot.Fill, spot.Stroke, spot.Geo);
+                const double travel = 9;
+                dc.PushTransform(new TranslateTransform(x / 100.0 * travel, -y / 100.0 * travel));
+                for (int i = 0; i < spot.Extra.Count; i++)
+                {
+                    var a = spot.Extra[i];
+                    if (a.Glow) continue;
+                    bool top = i == spot.Extra.Count - 1;   // the stick's dished top is drawn last
+                    dc.DrawGeometry(top && (moved || clicked) ? lit : a.Fill, top && clicked ? litEdge : a.Stroke, a.Geo);
+                }
+                dc.Pop();
+                continue;
+            }
+            var bit = SpotOf.FirstOrDefault(s => s.Spot == name).Bit;
+            bool on = bit != PadButton.None && (p & bit) != 0;
+            dc.DrawGeometry(on ? lit : spot.Fill, on ? litEdge : spot.Stroke, spot.Geo);
+            foreach (var a in spot.Extra) Piece(a, on);
+        }
+        dc.Pop();
     }
 
     // ───────── export ─────────

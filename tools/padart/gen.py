@@ -146,7 +146,9 @@ def ps5():
     def P(x, y): return (round((x - cxp) * K + 300, 1), round((y - Y0 - by0) * K + 6, 1))
     DARK, SHELL, BTN, RING, TOP, BAND = "#151518", "#27282c", "#393a3f", "#3f4045", "#232327", "#18181b"
     art = [{"d": d, "f": DARK} for d in t["dark"]]
-    art += [{"d": p["d"], "f": SHELL} for p in t["shell"]]
+    # Shell pieces high up are the triggers ("trig": which side), so the clips overlay can fill them as they're pulled.
+    mid = (bx0 + bx1) / 2
+    art += [dict({"d": p["d"], "f": SHELL}, **({"trig": "L" if p["x"] < mid else "R"} if p["top"] < 60 else {})) for p in t["shell"]]
     # The touchpad's glowing edge goes on top of the touchpad itself (see the Touchpad spot).
     glow = [{"d": d, "f": "#ffffff", "fx": "glow", "o": .7} for d in t["glow"]] + [{"d": d, "f": "#f4f4f8"} for d in t["glow"]]
     for row, (y, xs, col) in enumerate(((376, [435, 446.5, 458, 469.5, 481], "#37373c"), (386, [441, 452.5, 464, 475.5], "#303035"))):
@@ -263,7 +265,9 @@ def xbox():
     def P(x, y): return (round((x - cxp) * K + 300, 1), round((y - Y0 - by0) * K + 6, 1))
     DARK, SHELL, BTN, RING, TOP, BAND = "#151518", "#27272b", "#3a3a3f", "#2a2a2e", "#232327", "#18181b"
     art = [{"d": d, "f": DARK} for d in t["dark"]]
-    art += [{"d": p["d"], "f": SHELL} for p in t["shell"]]
+    # Shell pieces high up are the triggers ("trig": which side), so the clips overlay can fill them as they're pulled.
+    mid = (bx0 + bx1) / 2
+    art += [dict({"d": p["d"], "f": SHELL}, **({"trig": "L" if p["x"] < mid else "R"} if p["top"] < 60 else {})) for p in t["shell"]]
     def near(x, y):
         return min(t["buttons"], key=lambda b: (b["raw"][0] + X0 - x) ** 2 + (b["raw"][1] + Y0 - y) ** 2)
     spots = {}
