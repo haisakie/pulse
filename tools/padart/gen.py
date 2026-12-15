@@ -156,6 +156,7 @@ def ps5():
         if name in ("Up", "Down", "Left", "Right"): continue     # the d-pad is built below, as one piece
         r = (b["w"] / 2) * K
         spots[name] = {"d": b["d"], "f": "#1d1d21", "hv": "#2a2a2f", "st": "#ffffff26", "lx": b["c"][0], "ly": b["c"][1], "size": 13,
+                       "bx": round(b["c"][0] + r * 0.85, 1), "by": round(b["c"][1] - r * 0.85, 1),
                        "extra": [ps_symbol(name, b["c"][0], b["c"][1], r)]}
     dcx = (near(232, 338)["c"][0] + near(296, 338)["c"][0]) / 2; dcy = (near(264, 306)["c"][1] + near(264, 370)["c"][1]) / 2
     dspots, dmid = plus_dpad(dcx, dcy, 15, 47, "#1d1d21", "#2a2a2f", "#ffffff22", grooves=True)
@@ -260,7 +261,9 @@ def xbox():
     spots = {}
     for name, (x, y) in {"Triangle": (515, 248), "Square": (473, 290), "Circle": (557, 290), "Cross": (515, 331)}.items():
         b = near(x, y)
+        r = (b["w"] / 2) * K
         spots[name] = {"d": b["d"], "f": "#1c1c20", "hv": "#29292e", "st": "#ffffff2e", "lx": b["c"][0], "ly": b["c"][1], "size": 13,
+                       "bx": round(b["c"][0] + r * 0.85, 1), "by": round(b["c"][1] - r * 0.85, 1),
                        "extra": [xbox_letter(name, b["c"][0], b["c"][1])]}
     # D-pad: a plain plus; each arm is a button.
     dx, dy = P(277, 395)
