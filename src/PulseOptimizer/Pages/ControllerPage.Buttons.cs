@@ -204,7 +204,7 @@ public sealed partial class ControllerPage
     FrameworkElement Drawing(PadProfile p, Layout l)
     {
         double w = _art.RootElement.GetProperty("w").GetDouble(), h = _art.RootElement.GetProperty("h").GetDouble();
-        var c = new Canvas { Width = w, Height = h, Margin = new Thickness(0, -6, 0, 0) };
+        var c = new Canvas { Width = w, Height = h };
         // The light strips and lightbar take this profile's lightbar colour (purple when it's off).
         var light = PadProfile.Color(p.Light) is { } lc && (lc.R | lc.G | lc.B) != 0 ? Color.FromRgb(lc.R, lc.G, lc.B) : Color.FromRgb(0x8b, 0x6c, 0xff);
         foreach (var a in l.Art.EnumerateArray()) c.Children.Add(Piece(a, light));
@@ -234,11 +234,13 @@ public sealed partial class ControllerPage
         bool changed = p.Remap.ContainsKey(name), picked = _pick == name;
         var fill = Paint(Str(s, "f"), light);
         var hover = Paint(Str(s, "hv"), light) ?? fill;
+        // Its own edge: the button's ("st"), none ("edge": "none"), or the drawing's usual fine edge.
+        Brush plain = Str(s, "edge") == "none" ? Brushes.Transparent : Paint(Str(s, "st") ?? Str(_art.RootElement, "edge"), light) ?? Edge;
         var shape = new System.Windows.Shapes.Path
         {
             Data = Geometry.Parse(Str(s, "d")), Fill = fill, Cursor = Cursors.Hand,
-            Stroke = picked ? PickedEdge : changed ? ChangedEdge : Edge, StrokeThickness = picked ? 2.6 : changed ? 1.8 : 1,
-            Effect = picked ? new System.Windows.Media.Effects.DropShadowEffect { ShadowDepth = 0, BlurRadius = 16, Color = Color.FromRgb(0x8b, 0x6c, 0xff), Opacity = 1 } : Fx("lift"),
+            Stroke = picked ? PickedEdge : changed ? ChangedEdge : plain, StrokeThickness = picked ? 2.6 : changed ? 1.8 : 1.2,
+            Effect = picked ? new System.Windows.Media.Effects.DropShadowEffect { ShadowDepth = 0, BlurRadius = 16, Color = Color.FromRgb(0x8b, 0x6c, 0xff), Opacity = 1 } : null,
         };
         string shown = l.Xbox && XboxNames.TryGetValue(name, out var xn) ? xn : name;
         shape.ToolTip = Loc.F("{0}: games get {1}", Loc.T(shown), Loc.T(target));
@@ -254,7 +256,7 @@ public sealed partial class ControllerPage
         string text = s.TryGetProperty("touch", out _) ? Loc.T("Touchpad") + "  →  " + ShortTarget(target) : ShortTarget(target);
         Brush color = XboxColor(target) is { } col ? new SolidColorBrush(col)
             : target == "None" ? new SolidColorBrush(Color.FromRgb(0x8d, 0x87, 0xab))
-            : Str(s, "ink") is { } ink ? new SolidColorBrush(Hex(ink)) : new SolidColorBrush(Color.FromRgb(0xf1, 0xee, 0xfc));
+            : new SolidColorBrush(Hex(Str(s, "ink") ?? Str(_art.RootElement, "ink") ?? "#f1eefc"));
         c.Children.Add(Label(text, lx, ly, Num(s, "size", 12.5), color));
         if (s.TryGetProperty("out", out var o) && o.GetBoolean())
         {
