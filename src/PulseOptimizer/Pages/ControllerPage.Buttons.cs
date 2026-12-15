@@ -254,10 +254,29 @@ public sealed partial class ControllerPage
         // Mute says nothing while it does nothing. The button's own marking (a symbol, a letter) steps aside for it.
         bool quiet = s.TryGetProperty("quiet", out var q) && q.GetBoolean() && target == "None";
         bool label = !quiet && !(Str(_art.RootElement, "labels") == "changed" && !changed && !picked);
+        // Buttons with their own marking (a PlayStation symbol, an Xbox letter) keep it; once remapped, a small badge at
+        // their corner says what games get instead.
+        bool badge = s.TryGetProperty("bx", out _);
+        if (badge) label = changed;
         if (s.TryGetProperty("extra", out var extra))
             foreach (var a in extra.EnumerateArray())
-                if (!(label && a.TryGetProperty("icon", out var ic) && ic.GetBoolean())) c.Children.Add(Piece(a, light));
+                if (badge || !(label && a.TryGetProperty("icon", out var ic) && ic.GetBoolean())) c.Children.Add(Piece(a, light));
         if (!label) return;
+        if (badge)
+        {
+            var ink = XboxColor(target) is { } bc ? new SolidColorBrush(bc) : target == "None" ? new SolidColorBrush(Color.FromRgb(0x8d, 0x87, 0xab)) : new SolidColorBrush(Color.FromRgb(0xf1, 0xee, 0xfc));
+            var pill = new Border
+            {
+                Background = new SolidColorBrush(Color.FromRgb(0x0d, 0x0d, 0x10)), BorderBrush = ChangedEdge, BorderThickness = new Thickness(1.2),
+                CornerRadius = new CornerRadius(8), Padding = new Thickness(5, 0, 5, 1), IsHitTestVisible = false,
+                Child = new TextBlock { Text = "→ " + ShortTarget(target), FontSize = 10, FontWeight = FontWeights.Bold, Foreground = ink },
+            };
+            pill.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            Canvas.SetLeft(pill, Num(s, "bx", 0) - pill.DesiredSize.Width / 2);
+            Canvas.SetTop(pill, Num(s, "by", 0) - pill.DesiredSize.Height / 2);
+            c.Children.Add(pill);
+            return;
+        }
         double lx = Num(s, "lx", 0), ly = Num(s, "ly", 0);
         string text = s.TryGetProperty("touch", out _) ? Loc.T("Touchpad") + "  →  " + ShortTarget(target) : ShortTarget(target);
         Brush color = XboxColor(target) is { } col ? new SolidColorBrush(col)
