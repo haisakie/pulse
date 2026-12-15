@@ -153,10 +153,14 @@ def ps5():
     for name, (x, y) in {"Triangle": (652, 293), "Cross": (652, 384), "Square": (606, 338), "Circle": (697, 338),
                          "Up": (264, 306), "Down": (264, 370), "Left": (232, 338), "Right": (296, 338)}.items():
         b = near(x, y)
-        spot = {"d": b["d"], "f": BTN, "hv": "#4a4b51", "edge": "none", "lx": b["c"][0], "ly": b["c"][1], "size": 13}
-        if name in ("Up", "Down", "Left", "Right"):
-            spot["extra"] = [tri(b["c"][0], b["c"][1], {"Up": 0, "Right": 90, "Down": 180, "Left": 270}[name], 3.6)]
-        spots[name] = spot
+        if name in ("Up", "Down", "Left", "Right"): continue     # the d-pad is built below, as one piece
+        r = (b["w"] / 2) * K
+        spots[name] = {"d": b["d"], "f": "#1d1d21", "hv": "#2a2a2f", "st": "#ffffff26", "lx": b["c"][0], "ly": b["c"][1], "size": 13,
+                       "extra": [ps_symbol(name, b["c"][0], b["c"][1], r)]}
+    dcx = (near(232, 338)["c"][0] + near(296, 338)["c"][0]) / 2; dcy = (near(264, 306)["c"][1] + near(264, 370)["c"][1]) / 2
+    dspots, dmid = plus_dpad(dcx, dcy, 15, 47, "#1d1d21", "#2a2a2f", "#ffffff22", grooves=True)
+    spots.update(dspots)
+    spots["Left"]["extra"] = dmid
     for name, (x, y) in {"Share": (313, 270), "Options": (602, 270)}.items():
         b = near(x, y)
         spots[name] = {"d": b["d"], "f": BTN, "hv": "#4a4b51", "edge": "none", "lx": b["c"][0], "ly": b["c"][1] - 24, "size": 11, "out": True}
@@ -192,6 +196,37 @@ def ps4():
     return {"key": "ps4", "name": "PS4", "art": art, "spots": spots, "edge": False}
 
 
+# The buttons' own markings. "icon" ones hide while the button shows what it's been changed to.
+PS_SYMBOL = {"Triangle": "#3fc1b0", "Circle": "#e5574d", "Cross": "#8e96ee", "Square": "#e07fc0"}
+def ps_symbol(name, cx, cy, r):
+    s = r * 0.5; col = PS_SYMBOL[name]
+    if name == "Triangle": d = poly([(cx, cy - s * 1.05), (cx + s * 1.05, cy + s * 0.75), (cx - s * 1.05, cy + s * 0.75)])
+    elif name == "Square": d = poly([(cx - s * .8, cy - s * .8), (cx + s * .8, cy - s * .8), (cx + s * .8, cy + s * .8), (cx - s * .8, cy + s * .8)])
+    elif name == "Circle": d = circle_path(cx, cy, s * .9)
+    else: d = f"M {cx - s*.85:.1f} {cy - s*.85:.1f} L {cx + s*.85:.1f} {cy + s*.85:.1f} M {cx + s*.85:.1f} {cy - s*.85:.1f} L {cx - s*.85:.1f} {cy + s*.85:.1f}"
+    return {"d": d, "st": col, "sw": 2.2, "icon": True}
+
+XBOX_LETTER = {"Triangle": ("Y", "#f2c230"), "Circle": ("B", "#e5483a"), "Square": ("X", "#2f90e6"), "Cross": ("A", "#5bbb47")}
+def xbox_letter(name, cx, cy):
+    t, col = XBOX_LETTER[name]
+    return {"t": t, "x": cx, "y": cy, "size": 15, "ink": col, "icon": True}
+
+def plus_dpad(cx, cy, half, reach, fill, hv, edge, grooves=False):
+    """A one-piece d-pad: four arms meeting in the middle (each arm its own button)."""
+    art, spots = [], {}
+    r = half * 0.45
+    for n, deg in (("Up", 0), ("Right", 90), ("Down", 180), ("Left", 270)):
+        arm = [(-half, -half), (-half, -reach + r), (-half + r * .3, -reach + r * .3), (-half + r, -reach), (half - r, -reach), (half - r * .3, -reach + r * .3), (half, -reach + r), (half, -half)]
+        lx, ly = rot([(0, -(half + reach) / 2)], deg, cx, cy)[0]
+        spots[n] = {"d": poly(rot(arm, deg, cx, cy)), "f": fill, "hv": hv, "st": edge, "lx": round(lx, 1), "ly": round(ly, 1), "size": 12}
+    middle = {"d": poly([(cx - half, cy - half), (cx + half, cy - half), (cx + half, cy + half), (cx - half, cy + half)]), "f": fill}
+    after = [middle]
+    if grooves:
+        g = half * 1.15
+        after += [{"d": f"M {cx-g:.1f} {cy-g:.1f} L {cx+g:.1f} {cy+g:.1f} M {cx+g:.1f} {cy-g:.1f} L {cx-g:.1f} {cy+g:.1f}", "st": "#0c0c0e", "sw": 2.4},
+                  {"d": circle_path(cx, cy, 2.6), "f": "#0a0a0c"}]
+    return spots, after
+
 def clip_half(d, left, cx=300):
     """The part of a closed polygon path on one side of x = cx (to split one dark band into LB and RB)."""
     import re
@@ -225,16 +260,14 @@ def xbox():
     spots = {}
     for name, (x, y) in {"Triangle": (515, 248), "Square": (473, 290), "Circle": (557, 290), "Cross": (515, 331)}.items():
         b = near(x, y)
-        spots[name] = {"d": b["d"], "f": BTN, "hv": "#4a4a50", "st": "#ffffff3a", "lx": b["c"][0], "ly": b["c"][1], "size": 13}
-    # D-pad: a cross on its round disc; each arm is a button.
-    dx, dy = P(277, 395); R = 46 * K
-    art += [{"d": circle_path(dx, dy, R + 1.5), "f": "#121215"}, {"d": circle_path(dx, dy, R), "f": "#35353a"}]
-    a_, t_ = 11 * K, 38 * K
-    for n, (ux, uy) in {"Up": (0, -1), "Down": (0, 1), "Left": (-1, 0), "Right": (1, 0)}.items():
-        if ux == 0: d = poly([(dx - a_, dy + uy * a_), (dx - a_, dy + uy * t_), (dx + a_, dy + uy * t_), (dx + a_, dy + uy * a_)])
-        else: d = poly([(dx + ux * a_, dy - a_), (dx + ux * t_, dy - a_), (dx + ux * t_, dy + a_), (dx + ux * a_, dy + a_)])
-        spots[n] = {"d": d, "f": "#404046", "hv": "#4c4c53", "edge": "none", "lx": dx + ux * 25 * K, "ly": dy + uy * 25 * K, "size": 12}
-    art.append({"d": poly([(dx - a_, dy - a_), (dx + a_, dy - a_), (dx + a_, dy + a_), (dx - a_, dy + a_)]), "f": "#404046"})
+        spots[name] = {"d": b["d"], "f": "#1c1c20", "hv": "#29292e", "st": "#ffffff2e", "lx": b["c"][0], "ly": b["c"][1], "size": 13,
+                       "extra": [xbox_letter(name, b["c"][0], b["c"][1])]}
+    # D-pad: a plain plus; each arm is a button.
+    dx, dy = P(277, 395)
+    xspots, xmid = plus_dpad(dx, dy, 14.5, 44, "#1c1c20", "#29292e", "#ffffff22")
+    art += [{"d": circle_path(dx, dy, 44 * K), "f": "#222226"}]      # the shallow dip it sits in
+    spots.update(xspots)
+    spots["Left"]["extra"] = xmid
     for name, (x, y) in (("L3", (199, 296)), ("R3", (438, 390))):
         cx, cy = P(x, y)
         spots[name] = {"d": circle_path(cx, cy, 41 * K), "f": "#3f3f44", "hv": "#4b4b51", "edge": "none", "lx": cx, "ly": cy, "size": 13,
