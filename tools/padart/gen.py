@@ -300,7 +300,7 @@ def xbox():
     spots["Touchpad"] = {"d": pill_path(shx, shy, 32 * K, 19 * K), "f": SHELL, "hv": "#33333a", "st": "#ffffff26", "lx": shx, "ly": shy, "size": 11,
                          "extra": [{"d": f"M {shx} {shy+2} L {shx} {shy-5} M {shx-3} {shy-2} L {shx} {shy-5} L {shx+3} {shy-2} M {shx-6} {shy+1} L {shx-6} {shy+4} L {shx+6} {shy+4} L {shx+6} {shy+1}", "st": icon, "sw": 1.3}]}
     # Bumpers: dark bands along the top of each shoulder, under the triggers.
-    l1 = "M 82 128 C 102 110 138 100 198 100 L 199 111 C 144 111 110 120 92 136 Z"
+    l1 = "M 98 125 C 114 110 144 102 198 101 L 199 111 C 148 112 118 120 104 132 Z"
     r1 = " ".join(str(round(600 - float(v), 1)) if i % 2 == 0 else v for i, v in enumerate(l1.replace("M ", "").replace("C ", "").replace("L ", "").replace(" Z", "").split()))
     nums = r1.split()
     r1 = f"M {nums[0]} {nums[1]} C {' '.join(nums[2:8])} L {nums[8]} {nums[9]} C {' '.join(nums[10:16])} Z"

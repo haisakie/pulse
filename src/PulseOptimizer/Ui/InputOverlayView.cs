@@ -223,6 +223,63 @@ public sealed class InputOverlayView : FrameworkElement
 
     static readonly Brush Shadow = B(0x52000000);
 
+    /// <summary>
+    /// A thumbstick pushed to (x, y) (each −100…100): the ring under the cap shifts a little and the cap a lot, so it
+    /// reads as a tilt; a lit arc on the rim points the way it's pushed and grows with how far; the cap lights only when
+    /// the stick is clicked.
+    /// </summary>
+    static void Stick(DrawingContext dc, PadArtModel.Spot spot, int x, int y, bool clicked, Brush lit, Pen litEdge)
+    {
+        var mid = spot.Middle;
+        double rim = spot.Geo.Bounds.Width / 2;
+        double dx = Math.Clamp(x / 100.0, -1, 1), dy = Math.Clamp(-y / 100.0, -1, 1);
+        double mag = Math.Min(1, Math.Sqrt(dx * dx + dy * dy));
+        dc.DrawGeometry(spot.Fill, spot.Stroke, spot.Geo);
+        var pieces = spot.Extra.Where(a => !a.Glow).ToList();
+        // The dish under the cap, then the cap: they travel 35% and 100% of the way.
+        const double travel = 13;
+        for (int i = 0; i < pieces.Count; i++)
+        {
+            var a = pieces[i];
+            bool cap = i == pieces.Count - 1;
+            double k = cap ? 1 : 0.35;
+            dc.PushTransform(new TranslateTransform(dx * travel * k, dy * travel * k));
+            if (cap)
+            {
+                dc.DrawGeometry(clicked ? lit : a.Fill, clicked ? litEdge : a.Stroke, a.Geo);
+                if (!clicked && mag > 0.15)
+                {
+                    // The cap's edge catches the light on the side it leans to.
+                    var edge = new Pen(lit, 2.2) { DashCap = PenLineCap.Round };
+                    dc.PushOpacity(0.35 + 0.65 * mag);
+                    dc.DrawGeometry(null, edge, Arc(mid, a.Geo.Bounds.Width / 2 - 1, Math.Atan2(dy, dx), 0.9 + 0.6 * mag));
+                    dc.Pop();
+                }
+            }
+            else dc.DrawGeometry(a.Fill, a.Stroke, a.Geo);
+            dc.Pop();
+        }
+        if (mag > 0.15)
+        {
+            // Where it's pushed: an arc on the rim, longer the further it goes.
+            var pen = new Pen(lit, 4) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
+            dc.PushOpacity(0.45 + 0.55 * mag);
+            dc.DrawGeometry(null, pen, Arc(mid, rim - 3, Math.Atan2(dy, dx), 0.5 + 1.1 * mag));
+            dc.Pop();
+        }
+    }
+
+    /// <summary>An arc round <paramref name="c"/>, centred on <paramref name="angle"/> (radians), <paramref name="sweep"/> wide.</summary>
+    static Geometry Arc(Point c, double r, double angle, double sweep)
+    {
+        Point At(double a) => new(c.X + r * Math.Cos(a), c.Y + r * Math.Sin(a));
+        var fig = new PathFigure { StartPoint = At(angle - sweep / 2), IsClosed = false };
+        fig.Segments.Add(new ArcSegment(At(angle + sweep / 2), new Size(r, r), 0, sweep > Math.PI, SweepDirection.Clockwise, true));
+        var g = new PathGeometry(new[] { fig });
+        g.Freeze();
+        return g;
+    }
+
     void DrawController(DrawingContext dc, bool ps)
     {
         var art = PadArtModel.Get(ps ? "ps5" : "xbox");
@@ -281,22 +338,10 @@ public sealed class InputOverlayView : FrameworkElement
         {
             if (name is "L3" or "R3")
             {
-                // The stick moves inside its ring and lights up when it's pushed or clicked.
                 bool left = name == "L3";
                 int x = left ? st[0] : st[2], y = left ? st[1] : st[3];
                 bool clicked = (p & (left ? PadButton.LeftStick : PadButton.RightStick)) != 0;
-                bool moved = Math.Abs(x) > 15 || Math.Abs(y) > 15;
-                dc.DrawGeometry(spot.Fill, spot.Stroke, spot.Geo);
-                const double travel = 9;
-                dc.PushTransform(new TranslateTransform(x / 100.0 * travel, -y / 100.0 * travel));
-                for (int i = 0; i < spot.Extra.Count; i++)
-                {
-                    var a = spot.Extra[i];
-                    if (a.Glow) continue;
-                    bool top = i == spot.Extra.Count - 1;   // the stick's dished top is drawn last
-                    dc.DrawGeometry(top && (moved || clicked) ? lit : a.Fill, top && clicked ? litEdge : a.Stroke, a.Geo);
-                }
-                dc.Pop();
+                Stick(dc, spot, x, y, clicked, lit, litEdge);
                 continue;
             }
             var bit = SpotOf.FirstOrDefault(s => s.Spot == name).Bit;
