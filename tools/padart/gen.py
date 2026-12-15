@@ -299,10 +299,13 @@ def xbox():
                         "extra": [{"d": f"M {mx-6} {my-4} L {mx+6} {my-4} M {mx-6} {my} L {mx+6} {my} M {mx-6} {my+4} L {mx+6} {my+4}", "st": icon, "sw": 1.3}]}
     spots["Touchpad"] = {"d": pill_path(shx, shy, 32 * K, 19 * K), "f": SHELL, "hv": "#33333a", "st": "#ffffff26", "lx": shx, "ly": shy, "size": 11,
                          "extra": [{"d": f"M {shx} {shy+2} L {shx} {shy-5} M {shx-3} {shy-2} L {shx} {shy-5} L {shx+3} {shy-2} M {shx-6} {shy+1} L {shx-6} {shy+4} L {shx+6} {shy+4} L {shx+6} {shy+1}", "st": icon, "sw": 1.3}]}
-    band = t["bumpers"][0]["d"]
-    (l1, lc), (r1, rc) = clip_half(band, True), clip_half(band, False)
-    spots["L1"] = {"d": l1, "f": BAND, "hv": "#26262b", "edge": "none", "lx": lc[0] - 60, "ly": lc[1], "size": 10}
-    spots["R1"] = {"d": r1, "f": BAND, "hv": "#26262b", "edge": "none", "lx": rc[0] + 60, "ly": rc[1], "size": 10}
+    # Bumpers: dark bands along the top of each shoulder, under the triggers.
+    l1 = "M 82 128 C 102 110 138 100 198 100 L 199 111 C 144 111 110 120 92 136 Z"
+    r1 = " ".join(str(round(600 - float(v), 1)) if i % 2 == 0 else v for i, v in enumerate(l1.replace("M ", "").replace("C ", "").replace("L ", "").replace(" Z", "").split()))
+    nums = r1.split()
+    r1 = f"M {nums[0]} {nums[1]} C {' '.join(nums[2:8])} L {nums[8]} {nums[9]} C {' '.join(nums[10:16])} Z"
+    spots["L1"] = {"d": l1, "f": BAND, "hv": "#26262b", "st": "#ffffff1c", "lx": 132, "ly": 110, "size": 10}
+    spots["R1"] = {"d": r1, "f": BAND, "hv": "#26262b", "st": "#ffffff1c", "lx": 468, "ly": 110, "size": 10}
     return {"key": "xbox", "name": "Xbox", "art": art, "spots": spots, "edge": False, "xbox": True}
 
 doc = {"w": 600, "h": 520, "bg": "#111114", "labels": "changed", "ink": INK, "edge": EDGE, "g": G, "layouts": [ps5(), xbox()]}
