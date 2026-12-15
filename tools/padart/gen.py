@@ -151,9 +151,15 @@ def ps5():
         art.append({"d": S(f"M {cx-34} 208 C {cx-34} 172 {cx-24} 146 {cx} 142 C {cx+24} 146 {cx+34} 172 {cx+34} 208 Z"), "f": "#2e2e33", "st": "#ffffff10", "tip": "Triggers stay triggers"})
         art.append({"d": S(f"M {cx-37} 196 L {cx+37} 196 L {cx+38} 212 L {cx-38} 212 Z"), "f": "#1e1e22"})
     # The dark band behind the shoulders.
-    art.append({"d": S("M 226 214 L 690 214 L 700 250 L 216 250 Z"), "f": "#1f1f23"})
-    art += [{"d": shell, "f": "#2b2b30"}, {"d": lower, "f": "#28282d"}, {"d": shell, "st": "#ffffff0e", "sw": 1}]
-    art += [{"d": outline, "st": "#ffffff", "sw": 8, "fx": "glow", "o": .55}, {"d": outline, "st": "#f2f2f6", "sw": 3.4}]
+    art.append({"d": S("M 326 216 L 590 216 L 590 236 L 326 236 Z"), "f": "#1b1b1f"})
+    core_l = [("M", [458, 470]), ("L", [346, 470]), ("C", [322, 472, 304, 488, 288, 512]), ("C", [268, 542, 252, 576, 236, 604]),
+              ("C", [230, 616, 226, 626, 222, 634]), ("L", [458, 640])]
+    core = S(mirror_shape(core_l, 458))
+    art += [{"d": core, "f": "#19191c"}, {"d": shell, "f": "#2b2b30"}, {"d": shell, "st": "#ffffff0e", "sw": 1}]
+    # The seam down each grip, just inside its inner edge.
+    art += [{"d": S("M 296 504 C 278 528 262 562 246 596 C 240 608 234 618 228 626"), "st": "#ffffff1c", "sw": 1.6},
+            {"d": S("M 620 504 C 638 528 654 562 670 596 C 676 608 682 618 688 626"), "st": "#ffffff1c", "sw": 1.6}]
+    art += [{"d": outline, "st": "#ffffff", "sw": 10, "fx": "glow", "o": .75}, {"d": outline, "st": "#f6f6fa", "sw": 4.4}]
     for i in range(6): x, y = P(436 + i * 9, 377); art.append({"d": circle_path(x, y, 2.4), "f": "#4a4a52"})
     for i in range(5): x, y = P(440 + i * 9, 387); art.append({"d": circle_path(x, y, 2.4), "f": "#4a4a52"})
     def C(name, x, y, r, **kw):
@@ -182,8 +188,13 @@ def ps5():
     tx, ty = P(458, 298)
     spots["Touchpad"] = {"d": touch, "f": "#27272c", "hv": "#2f2f35", "lx": tx, "ly": ty, "size": 13, "touch": True, "edge": "none"}
     # Bumpers: the dark strips just under the triggers.
-    spots["L1"] = {"d": S("M 224 214 L 300 214 C 318 216 330 224 332 232 L 300 236 C 270 236 244 240 222 248 C 220 236 220 224 224 214 Z"), "f": "#26262b", "hv": "#34343a", "lx": P(266, 228)[0], "ly": P(266, 228)[1], "size": 10.5}
-    spots["R1"] = {"d": S("M 692 214 L 616 214 C 598 216 586 224 584 232 L 616 236 C 646 236 672 240 694 248 C 696 236 696 224 692 214 Z"), "f": "#26262b", "hv": "#34343a", "lx": P(650, 228)[0], "ly": P(650, 228)[1], "size": 10.5}
+    # Bumpers: dark bands riding the top of the shell, from its outer corner in to the touchpad, lit along the top.
+    l1 = "M 328 216 C 296 216 250 218 218 232 C 204 238 194 246 186 256 L 196 266 C 204 258 212 250 222 245 C 250 231 298 228 330 228 Z"
+    r1 = "M 588 216 C 620 216 666 218 698 232 C 712 238 722 246 730 256 L 720 266 C 712 258 704 250 694 245 C 666 231 618 228 586 228 Z"
+    spots["L1"] = {"d": S(l1), "f": "#1d1d21", "hv": "#2a2a2f", "st": "#ffffff1a", "lx": P(262, 226)[0], "ly": P(262, 226)[1] - 1, "size": 10,
+                   "extra": [{"d": S("M 328 217 C 296 217 250 219 219 233 C 205 239 195 247 187 257"), "st": "#ffffff26", "sw": 1.2}]}
+    spots["R1"] = {"d": S(r1), "f": "#1d1d21", "hv": "#2a2a2f", "st": "#ffffff1a", "lx": P(654, 226)[0], "ly": P(654, 226)[1] - 1, "size": 10,
+                   "extra": [{"d": S("M 588 217 C 620 217 666 219 697 233 C 711 239 721 247 729 257"), "st": "#ffffff26", "sw": 1.2}]}
     return {"key": "ps5", "name": "PS5", "art": art, "spots": spots, "edge": True}
 
 def xbox():
