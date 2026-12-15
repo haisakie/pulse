@@ -250,12 +250,14 @@ public sealed partial class ControllerPage
         shape.MouseLeave += (_, _) => shape.Fill = fill;
         shape.MouseLeftButtonUp += (_, _) => { _pick = _pick == name ? null : name; BuildButtons(p); };
         c.Children.Add(shape);
-        if (s.TryGetProperty("extra", out var extra)) foreach (var a in extra.EnumerateArray()) c.Children.Add(Piece(a, light));
-
-        // What games get: on the button, or beside it for the small ones. Mute says nothing while it does nothing.
-        if (s.TryGetProperty("quiet", out var q) && q.GetBoolean() && target == "None") return;
-        // A plain drawing: a button says what it does only once it's changed, or while it's picked.
-        if (Str(_art.RootElement, "labels") == "changed" && !changed && !picked) return;
+        // What games get shows on the button (or beside it for the small ones) once it's changed, or while it's picked;
+        // Mute says nothing while it does nothing. The button's own marking (a symbol, a letter) steps aside for it.
+        bool quiet = s.TryGetProperty("quiet", out var q) && q.GetBoolean() && target == "None";
+        bool label = !quiet && !(Str(_art.RootElement, "labels") == "changed" && !changed && !picked);
+        if (s.TryGetProperty("extra", out var extra))
+            foreach (var a in extra.EnumerateArray())
+                if (!(label && a.TryGetProperty("icon", out var ic) && ic.GetBoolean())) c.Children.Add(Piece(a, light));
+        if (!label) return;
         double lx = Num(s, "lx", 0), ly = Num(s, "ly", 0);
         string text = s.TryGetProperty("touch", out _) ? Loc.T("Touchpad") + "  →  " + ShortTarget(target) : ShortTarget(target);
         Brush color = XboxColor(target) is { } col ? new SolidColorBrush(col)
