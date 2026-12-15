@@ -27,6 +27,12 @@ def pill_path(cx, cy, w, h, deg=0):
 
 # Flat, dark, quiet: one grey body, slightly lighter buttons with a fine edge, rings round the sticks.
 G = {
+    # Face buttons: a dark dome, lit a little from the top left.
+    "face":   {"k": "r", "cx": .42, "cy": .3, "r": .85, "s": [[0, "#3a3a42"], [.55, "#222227"], [1, "#151518"]]},
+    "faceHi": {"k": "r", "cx": .42, "cy": .3, "r": .85, "s": [[0, "#4a4a54"], [.55, "#2c2c33"], [1, "#1b1b1f"]]},
+    # D-pad keys: soft grey, a touch lighter at the top.
+    "key":    {"k": "l", "s": [[0, "#46464d"], [1, "#38383e"]]},
+    "keyHi":  {"k": "l", "s": [[0, "#55555d"], [1, "#46464d"]]},
     "body":   {"k": "l", "s": [[0, "#303036"], [1, "#26262b"]]},
     "lower":  {"k": "l", "s": [[0, "#222227"], [1, "#1b1b1f"]]},
     "trig":   {"k": "l", "s": [[0, "#36363c"], [1, "#2a2a30"]]},
@@ -153,15 +159,17 @@ def ps5():
     for name, (x, y) in {"Triangle": (652, 293), "Cross": (652, 384), "Square": (606, 338), "Circle": (697, 338),
                          "Up": (264, 306), "Down": (264, 370), "Left": (232, 338), "Right": (296, 338)}.items():
         b = near(x, y)
-        if name in ("Up", "Down", "Left", "Right"): continue     # the d-pad is built below, as one piece
+        if name in ("Up", "Down", "Left", "Right"):
+            deg = {"Up": 0, "Right": 90, "Down": 180, "Left": 270}[name]
+            ax, ay = b["c"]
+            spots[name] = {"d": b["d"], "f": "g:key", "hv": "g:keyHi", "st": "#ffffff24", "lx": ax, "ly": ay, "size": 12,
+                           "bx": round(ax + 14, 1), "by": round(ay - 14, 1), "extra": [dict(tri(ax, ay, deg, 3.8), f="#b4b4bd", icon=True)]}
+            continue
         r = (b["w"] / 2) * K
-        spots[name] = {"d": b["d"], "f": "#1d1d21", "hv": "#2a2a2f", "st": "#ffffff26", "lx": b["c"][0], "ly": b["c"][1], "size": 13,
+        spots[name] = {"d": b["d"], "f": "g:face", "hv": "g:faceHi", "st": "#ffffff33", "lx": b["c"][0], "ly": b["c"][1], "size": 13,
                        "bx": round(b["c"][0] + r * 0.85, 1), "by": round(b["c"][1] - r * 0.85, 1),
                        "extra": [ps_symbol(name, b["c"][0], b["c"][1], r)]}
-    dcx = (near(232, 338)["c"][0] + near(296, 338)["c"][0]) / 2; dcy = (near(264, 306)["c"][1] + near(264, 370)["c"][1]) / 2
-    dspots, dmid = plus_dpad(dcx, dcy, 15, 47, "#1d1d21", "#2a2a2f", "#ffffff22", grooves=True)
-    spots.update(dspots)
-    spots["Left"]["extra"] = dmid
+
     for name, (x, y) in {"Share": (313, 270), "Options": (602, 270)}.items():
         b = near(x, y)
         spots[name] = {"d": b["d"], "f": BTN, "hv": "#4a4b51", "edge": "none", "lx": b["c"][0], "ly": b["c"][1] - 24, "size": 11, "out": True}
@@ -205,7 +213,7 @@ def ps_symbol(name, cx, cy, r):
     elif name == "Square": d = poly([(cx - s * .8, cy - s * .8), (cx + s * .8, cy - s * .8), (cx + s * .8, cy + s * .8), (cx - s * .8, cy + s * .8)])
     elif name == "Circle": d = circle_path(cx, cy, s * .9)
     else: d = f"M {cx - s*.85:.1f} {cy - s*.85:.1f} L {cx + s*.85:.1f} {cy + s*.85:.1f} M {cx + s*.85:.1f} {cy - s*.85:.1f} L {cx - s*.85:.1f} {cy + s*.85:.1f}"
-    return {"d": d, "st": col, "sw": 2.2, "icon": True}
+    return {"d": d, "st": col, "sw": 2.5, "icon": True}
 
 XBOX_LETTER = {"Triangle": ("Y", "#f2c230"), "Circle": ("B", "#e5483a"), "Square": ("X", "#2f90e6"), "Cross": ("A", "#5bbb47")}
 def xbox_letter(name, cx, cy):
@@ -262,7 +270,7 @@ def xbox():
     for name, (x, y) in {"Triangle": (515, 248), "Square": (473, 290), "Circle": (557, 290), "Cross": (515, 331)}.items():
         b = near(x, y)
         r = (b["w"] / 2) * K
-        spots[name] = {"d": b["d"], "f": "#1c1c20", "hv": "#29292e", "st": "#ffffff2e", "lx": b["c"][0], "ly": b["c"][1], "size": 13,
+        spots[name] = {"d": b["d"], "f": "g:face", "hv": "g:faceHi", "st": "#ffffff33", "lx": b["c"][0], "ly": b["c"][1], "size": 13,
                        "bx": round(b["c"][0] + r * 0.85, 1), "by": round(b["c"][1] - r * 0.85, 1),
                        "extra": [xbox_letter(name, b["c"][0], b["c"][1])]}
     # D-pad: a plain plus; each arm is a button.
