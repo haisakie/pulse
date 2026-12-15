@@ -257,7 +257,7 @@ def xbox():
     spots["R1"] = {"d": r1, "f": BAND, "hv": "#26262b", "edge": "none", "lx": rc[0] + 60, "ly": rc[1], "size": 10}
     return {"key": "xbox", "name": "Xbox", "art": art, "spots": spots, "edge": False, "xbox": True}
 
-doc = {"w": 600, "h": 520, "bg": "#111114", "labels": "changed", "ink": INK, "edge": EDGE, "g": G, "layouts": [ps5(), ps4(), xbox()]}
+doc = {"w": 600, "h": 520, "bg": "#111114", "labels": "changed", "ink": INK, "edge": EDGE, "g": G, "layouts": [ps5(), xbox()]}
 if __name__ == "__main__":
     # Writes the C# file Vanta draws from (run from the repo root: python tools/padart/gen.py).
     import os, sys
