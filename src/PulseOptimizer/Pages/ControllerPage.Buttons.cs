@@ -209,7 +209,10 @@ public sealed partial class ControllerPage
         var light = PadProfile.Color(p.Light) is { } lc && (lc.R | lc.G | lc.B) != 0 ? Color.FromRgb(lc.R, lc.G, lc.B) : Color.FromRgb(0x8b, 0x6c, 0xff);
         foreach (var a in l.Art.EnumerateArray()) c.Children.Add(Piece(a, light));
         foreach (var spot in l.Spots.EnumerateObject()) Spot(c, p, l, spot.Name, spot.Value, light);
-        return c;
+        // On its own near-black panel, as the drawings were made against.
+        return Str(_art.RootElement, "bg") is { } bg
+            ? new Border { Background = new SolidColorBrush(Hex(bg)), CornerRadius = new CornerRadius(16), Child = c, HorizontalAlignment = HorizontalAlignment.Left }
+            : c;
     }
 
     static void Put(Canvas c, FrameworkElement e, double cx, double cy)
@@ -239,7 +242,7 @@ public sealed partial class ControllerPage
         var shape = new System.Windows.Shapes.Path
         {
             Data = Geometry.Parse(Str(s, "d")), Fill = fill, Cursor = Cursors.Hand,
-            Stroke = picked ? PickedEdge : changed ? ChangedEdge : plain, StrokeThickness = picked ? 2.6 : changed ? 1.8 : 1.2,
+            Stroke = picked ? PickedEdge : changed ? ChangedEdge : plain, StrokeThickness = picked ? 2.6 : changed ? 1.8 : Num(s, "sw", 1.2),
             Effect = picked ? new System.Windows.Media.Effects.DropShadowEffect { ShadowDepth = 0, BlurRadius = 16, Color = Color.FromRgb(0x8b, 0x6c, 0xff), Opacity = 1 } : null,
         };
         string shown = l.Xbox && XboxNames.TryGetValue(name, out var xn) ? xn : name;
