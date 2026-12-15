@@ -27,6 +27,12 @@ def pill_path(cx, cy, w, h, deg=0):
 
 # Flat, dark, quiet: one grey body, slightly lighter buttons with a fine edge, rings round the sticks.
 G = {
+    # Face buttons: a dark dome, lit a little from the top left.
+    "face":   {"k": "r", "cx": .42, "cy": .3, "r": .85, "s": [[0, "#3a3a42"], [.55, "#222227"], [1, "#151518"]]},
+    "faceHi": {"k": "r", "cx": .42, "cy": .3, "r": .85, "s": [[0, "#4a4a54"], [.55, "#2c2c33"], [1, "#1b1b1f"]]},
+    # D-pad keys: soft grey, a touch lighter at the top.
+    "key":    {"k": "l", "s": [[0, "#46464d"], [1, "#38383e"]]},
+    "keyHi":  {"k": "l", "s": [[0, "#55555d"], [1, "#46464d"]]},
     "body":   {"k": "l", "s": [[0, "#303036"], [1, "#26262b"]]},
     "lower":  {"k": "l", "s": [[0, "#222227"], [1, "#1b1b1f"]]},
     "trig":   {"k": "l", "s": [[0, "#36363c"], [1, "#2a2a30"]]},
@@ -140,7 +146,9 @@ def ps5():
     def P(x, y): return (round((x - cxp) * K + 300, 1), round((y - Y0 - by0) * K + 6, 1))
     DARK, SHELL, BTN, RING, TOP, BAND = "#151518", "#27282c", "#393a3f", "#3f4045", "#232327", "#18181b"
     art = [{"d": d, "f": DARK} for d in t["dark"]]
-    art += [{"d": p["d"], "f": SHELL} for p in t["shell"]]
+    # Shell pieces high up are the triggers ("trig": which side), so the clips overlay can fill them as they're pulled.
+    mid = (bx0 + bx1) / 2
+    art += [dict({"d": p["d"], "f": SHELL}, **({"trig": "L" if p["x"] < mid else "R"} if p["top"] < 60 else {})) for p in t["shell"]]
     # The touchpad's glowing edge goes on top of the touchpad itself (see the Touchpad spot).
     glow = [{"d": d, "f": "#ffffff", "fx": "glow", "o": .7} for d in t["glow"]] + [{"d": d, "f": "#f4f4f8"} for d in t["glow"]]
     for row, (y, xs, col) in enumerate(((376, [435, 446.5, 458, 469.5, 481], "#37373c"), (386, [441, 452.5, 464, 475.5], "#303035"))):
@@ -153,15 +161,17 @@ def ps5():
     for name, (x, y) in {"Triangle": (652, 293), "Cross": (652, 384), "Square": (606, 338), "Circle": (697, 338),
                          "Up": (264, 306), "Down": (264, 370), "Left": (232, 338), "Right": (296, 338)}.items():
         b = near(x, y)
-        if name in ("Up", "Down", "Left", "Right"): continue     # the d-pad is built below, as one piece
+        if name in ("Up", "Down", "Left", "Right"):
+            deg = {"Up": 0, "Right": 90, "Down": 180, "Left": 270}[name]
+            ax, ay = b["c"]
+            spots[name] = {"d": b["d"], "f": "g:key", "hv": "g:keyHi", "st": "#ffffff24", "lx": ax, "ly": ay, "size": 12,
+                           "bx": round(ax + 14, 1), "by": round(ay - 14, 1), "extra": [dict(tri(ax, ay, deg, 3.8), f="#b4b4bd", icon=True)]}
+            continue
         r = (b["w"] / 2) * K
-        spots[name] = {"d": b["d"], "f": "#1d1d21", "hv": "#2a2a2f", "st": "#ffffff26", "lx": b["c"][0], "ly": b["c"][1], "size": 13,
+        spots[name] = {"d": b["d"], "f": "g:face", "hv": "g:faceHi", "st": "#ffffff33", "lx": b["c"][0], "ly": b["c"][1], "size": 13,
                        "bx": round(b["c"][0] + r * 0.85, 1), "by": round(b["c"][1] - r * 0.85, 1),
                        "extra": [ps_symbol(name, b["c"][0], b["c"][1], r)]}
-    dcx = (near(232, 338)["c"][0] + near(296, 338)["c"][0]) / 2; dcy = (near(264, 306)["c"][1] + near(264, 370)["c"][1]) / 2
-    dspots, dmid = plus_dpad(dcx, dcy, 15, 47, "#1d1d21", "#2a2a2f", "#ffffff22", grooves=True)
-    spots.update(dspots)
-    spots["Left"]["extra"] = dmid
+
     for name, (x, y) in {"Share": (313, 270), "Options": (602, 270)}.items():
         b = near(x, y)
         spots[name] = {"d": b["d"], "f": BTN, "hv": "#4a4b51", "edge": "none", "lx": b["c"][0], "ly": b["c"][1] - 24, "size": 11, "out": True}
@@ -205,7 +215,7 @@ def ps_symbol(name, cx, cy, r):
     elif name == "Square": d = poly([(cx - s * .8, cy - s * .8), (cx + s * .8, cy - s * .8), (cx + s * .8, cy + s * .8), (cx - s * .8, cy + s * .8)])
     elif name == "Circle": d = circle_path(cx, cy, s * .9)
     else: d = f"M {cx - s*.85:.1f} {cy - s*.85:.1f} L {cx + s*.85:.1f} {cy + s*.85:.1f} M {cx + s*.85:.1f} {cy - s*.85:.1f} L {cx - s*.85:.1f} {cy + s*.85:.1f}"
-    return {"d": d, "st": col, "sw": 2.2, "icon": True}
+    return {"d": d, "st": col, "sw": 2.5, "icon": True}
 
 XBOX_LETTER = {"Triangle": ("Y", "#f2c230"), "Circle": ("B", "#e5483a"), "Square": ("X", "#2f90e6"), "Cross": ("A", "#5bbb47")}
 def xbox_letter(name, cx, cy):
@@ -255,14 +265,16 @@ def xbox():
     def P(x, y): return (round((x - cxp) * K + 300, 1), round((y - Y0 - by0) * K + 6, 1))
     DARK, SHELL, BTN, RING, TOP, BAND = "#151518", "#27272b", "#3a3a3f", "#2a2a2e", "#232327", "#18181b"
     art = [{"d": d, "f": DARK} for d in t["dark"]]
-    art += [{"d": p["d"], "f": SHELL} for p in t["shell"]]
+    # Shell pieces high up are the triggers ("trig": which side), so the clips overlay can fill them as they're pulled.
+    mid = (bx0 + bx1) / 2
+    art += [dict({"d": p["d"], "f": SHELL}, **({"trig": "L" if p["x"] < mid else "R"} if p["top"] < 60 else {})) for p in t["shell"]]
     def near(x, y):
         return min(t["buttons"], key=lambda b: (b["raw"][0] + X0 - x) ** 2 + (b["raw"][1] + Y0 - y) ** 2)
     spots = {}
     for name, (x, y) in {"Triangle": (515, 248), "Square": (473, 290), "Circle": (557, 290), "Cross": (515, 331)}.items():
         b = near(x, y)
         r = (b["w"] / 2) * K
-        spots[name] = {"d": b["d"], "f": "#1c1c20", "hv": "#29292e", "st": "#ffffff2e", "lx": b["c"][0], "ly": b["c"][1], "size": 13,
+        spots[name] = {"d": b["d"], "f": "g:face", "hv": "g:faceHi", "st": "#ffffff33", "lx": b["c"][0], "ly": b["c"][1], "size": 13,
                        "bx": round(b["c"][0] + r * 0.85, 1), "by": round(b["c"][1] - r * 0.85, 1),
                        "extra": [xbox_letter(name, b["c"][0], b["c"][1])]}
     # D-pad: a plain plus; each arm is a button.
@@ -287,10 +299,13 @@ def xbox():
                         "extra": [{"d": f"M {mx-6} {my-4} L {mx+6} {my-4} M {mx-6} {my} L {mx+6} {my} M {mx-6} {my+4} L {mx+6} {my+4}", "st": icon, "sw": 1.3}]}
     spots["Touchpad"] = {"d": pill_path(shx, shy, 32 * K, 19 * K), "f": SHELL, "hv": "#33333a", "st": "#ffffff26", "lx": shx, "ly": shy, "size": 11,
                          "extra": [{"d": f"M {shx} {shy+2} L {shx} {shy-5} M {shx-3} {shy-2} L {shx} {shy-5} L {shx+3} {shy-2} M {shx-6} {shy+1} L {shx-6} {shy+4} L {shx+6} {shy+4} L {shx+6} {shy+1}", "st": icon, "sw": 1.3}]}
-    band = t["bumpers"][0]["d"]
-    (l1, lc), (r1, rc) = clip_half(band, True), clip_half(band, False)
-    spots["L1"] = {"d": l1, "f": BAND, "hv": "#26262b", "edge": "none", "lx": lc[0] - 60, "ly": lc[1], "size": 10}
-    spots["R1"] = {"d": r1, "f": BAND, "hv": "#26262b", "edge": "none", "lx": rc[0] + 60, "ly": rc[1], "size": 10}
+    # Bumpers: dark bands along the top of each shoulder, under the triggers.
+    l1 = "M 98 125 C 114 110 144 102 198 101 L 199 111 C 148 112 118 120 104 132 Z"
+    r1 = " ".join(str(round(600 - float(v), 1)) if i % 2 == 0 else v for i, v in enumerate(l1.replace("M ", "").replace("C ", "").replace("L ", "").replace(" Z", "").split()))
+    nums = r1.split()
+    r1 = f"M {nums[0]} {nums[1]} C {' '.join(nums[2:8])} L {nums[8]} {nums[9]} C {' '.join(nums[10:16])} Z"
+    spots["L1"] = {"d": l1, "f": BAND, "hv": "#26262b", "st": "#ffffff1c", "lx": 132, "ly": 110, "size": 10}
+    spots["R1"] = {"d": r1, "f": BAND, "hv": "#26262b", "st": "#ffffff1c", "lx": 468, "ly": 110, "size": 10}
     return {"key": "xbox", "name": "Xbox", "art": art, "spots": spots, "edge": False, "xbox": True}
 
 doc = {"w": 600, "h": 520, "bg": "#111114", "labels": "changed", "ink": INK, "edge": EDGE, "g": G, "layouts": [ps5(), xbox()]}
