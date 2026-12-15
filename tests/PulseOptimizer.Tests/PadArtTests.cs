@@ -13,7 +13,6 @@ public class PadArtTests
 
     [Theory]
     [InlineData("ps5")]
-    [InlineData("ps4")]
     [InlineData("xbox")]
     public void Every_button_is_on_the_drawing(string key)
     {

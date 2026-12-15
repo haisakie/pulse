@@ -20,10 +20,10 @@ public sealed partial class ControllerPage
     string _pick;
 
     /// <summary>Where each button sits on the drawing: centre, size, round or not.</summary>
-    /// <summary>The drawing being shown: "ps5", "ps4" or "xbox" (null: the connected controller's, else PS5).</summary>
+    /// <summary>The drawing being shown: "ps5" or "xbox" (null: PS5).</summary>
     string _layout;
 
-    /// <summary>One drawing from <see cref="PadArt"/>: a PS5, PS4 or Xbox controller.</summary>
+    /// <summary>One drawing from <see cref="PadArt"/>: a PS5 or Xbox controller.</summary>
     sealed record Layout(string Key, string Name, bool Edge, bool Xbox, bool HasMute, JsonElement Art, JsonElement Spots);
 
     static JsonDocument _art;
@@ -56,9 +56,8 @@ public sealed partial class ControllerPage
     {
         if (_layout == null)
         {
-            // Start on the controller that's plugged in.
-            var pad = PadService.Snapshot().FirstOrDefault();
-            _layout = pad?.Info.Kind == PadKind.DualShock4 ? "ps4" : "ps5";
+            // PlayStation controllers (a DualShock 4 too: same buttons) start on the PS5 drawing.
+            _layout = "ps5";
         }
         return Layouts.FirstOrDefault(l => l.Key == _layout) ?? Layouts[0];
     }
@@ -182,7 +181,7 @@ public sealed partial class ControllerPage
         var l = Current();
         if (_pick == "Mute" && !l.HasMute || EdgeOnly.Contains(_pick) && !l.Edge) _pick = null;
         var left = new StackPanel();
-        // Which controller to draw: PS5, PS4 or Xbox (the same buttons, drawn where they are on each).
+        // Which controller to draw: PS5 or Xbox (the same buttons, drawn where they are on each).
         var switcher = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
         foreach (var each in Layouts)
         {
