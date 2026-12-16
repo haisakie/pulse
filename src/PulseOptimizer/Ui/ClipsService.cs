@@ -53,8 +53,11 @@ public static class ClipsService
         }
     }
     public static bool OnDisk => _rec?.OnDisk == true;
-    // How far Pulse stepped down the video path after one gave no picture (see ReplayRecorder.VideoLevel).
-    static int _videoLevel;
+    // How far Vanta stepped down the video path after one gave no picture (see ReplayRecorder.VideoLevel), and when it
+    // tries the best one again.
+    static readonly Core.Clips.QualityLadder Ladder = new();
+    // A clip was just saved while recording below the best way: the replay is safe in it, so restarting costs nothing.
+    static volatile bool _stepUpNow;
     static int _giveUps;
     public static double BufferSeconds => _rec?.BufferSeconds ?? 0;
     /// <summary>FFmpeg's share of all CPU time since the last call (0..100).</summary>
@@ -151,7 +154,8 @@ public static class ClipsService
         _failures = 0;
         _stalls = 0;
         _screenOnly = IntPtr.Zero;
-        _videoLevel = 0;
+        Ladder.Reset();
+        _stepUpNow = false;
         _levelHadPicture = false;
         _noPicture = 0;
         _giveUps = 0;
@@ -274,7 +278,12 @@ public static class ClipsService
         }
 
         // A new game starts at the fastest way of recording again (what failed for one game may work for the next).
-        if (game != _levelGame) { _levelGame = game; _videoLevel = 0; _momentary = 0; _levelHadPicture = false; _noPicture = 0; }
+        if (game != _levelGame) { _levelGame = game; Ladder.Reset(); _stepUpNow = false; _momentary = 0; _levelHadPicture = false; _noPicture = 0; }
+        // Just saved a clip while recording below the best way: restart now (nothing to lose) and try the best way.
+        if (_stepUpNow && _rec != null && _rec.Running && !_rec.Stalled) { _stepUpNow = false; StopRecorder(); }
+        // A try at the best way gave a picture: it works again.
+        if (_rec != null && _rec.HadVideo && Ladder.Trying && Ladder.Worked())
+            TweakEngine.AddLog("clips", "Back to the best recording quality");
         // Remember that this way of recording gave a picture for this game: a later stall is the game changing display
         // mode (loading a match, switching to a stretched resolution), never a reason to record worse.
         if (_rec != null && _rec.HadVideo) _levelHadPicture = true;
@@ -288,26 +297,31 @@ public static class ClipsService
             _retryAfter = DateTime.Now.AddSeconds(5);
             return;
         }
-        if (_rec != null && (_rec.Stalled || !_rec.Running) && !_rec.HadVideo && _videoLevel < _rec.MaxLevel
+        // (A try at the best way gets one chance: if it gives no picture, it goes straight back below.)
+        if (_rec != null && (_rec.Stalled || !_rec.Running) && !_rec.HadVideo && Ladder.Level < _rec.MaxLevel && !Ladder.Trying
             && (_levelHadPicture ? _stalls < 5 : ++_noPicture < 3))
         {
             if (_levelHadPicture) _stalls++;
             // No picture yet, but this way worked before for this game (or it's only the first tries): the game is
             // probably switching display mode. Same quality again shortly. (Before, one miss here dropped the
             // recording to a slower, lower-quality path for the rest of the game: clips "randomly" got worse.)
-            TweakEngine.AddLog("clips", $"No picture for a moment at video level {_videoLevel}; trying again the same way");
+            TweakEngine.AddLog("clips", $"No picture for a moment at video level {Ladder.Level}; trying again the same way");
             StopRecorder();
             _retryAfter = DateTime.Now.AddSeconds(3);
             return;
         }
-        if (_rec != null && (_rec.Stalled || !_rec.Running) && !_rec.HadVideo && _videoLevel < _rec.MaxLevel)
+        if (_rec != null && (_rec.Stalled || !_rec.Running) && !_rec.HadVideo && (Ladder.Level < _rec.MaxLevel || Ladder.Trying))
         {
             _noPicture = 0;
             // No picture at all at this quality (some drivers or window sizes don't take the fastest path, which
-            // used to leave Balanced and High recording nothing): try the next, more compatible way.
-            TweakEngine.AddLog("clips", $"No picture at video level {_videoLevel}: {_rec.LastError}");
+            // used to leave Balanced and High recording nothing): try the next, more compatible way. If this was a try
+            // at the best way again, go straight back to the way that was working, and try again later.
+            int was = Ladder.Level;
+            var step = Ladder.NoPicture(DateTime.Now, _rec.MaxLevel);
+            TweakEngine.AddLog("clips", step == "back"
+                ? $"The best quality still gives no picture; back to step {Ladder.Level}, trying again in {QualityLadder.Backoff.TotalMinutes:0} minutes"
+                : $"No picture at video level {was}: {_rec.LastError}");
             StopRecorder();
-            _videoLevel++;
         }
         else if (_rec != null && (_rec.Stalled || !_rec.Running) && _rec.Window != IntPtr.Zero)
         {
@@ -357,6 +371,13 @@ public static class ClipsService
             if (_failures >= 4) { Set(ClipsState.Problem, Explain(why)); return; }
         }
         if (DateTime.Now < _retryAfter) return;
+        // Recording is starting again anyway (a new window, a resolution change, a hiccup, a clip just saved): if it
+        // stepped down a while ago, try the best way first. It goes straight back if that still gives no picture.
+        if (Ladder.ShouldTryUp(DateTime.Now))
+        {
+            TweakEngine.AddLog("clips", $"Trying the best recording quality again (was step {Ladder.Level})");
+            Ladder.TryUp();
+        }
 
         try
         {
@@ -364,13 +385,13 @@ public static class ClipsService
             var enc = Encoders.Pick(encoders, S.Codec);
             if (enc == null) { Set(ClipsState.Problem, "FFmpeg didn't find a video encoder that works on this PC."); return; }
             int gen = _generation;
-            var rec = new ReplayRecorder(S, enc, window, game != null ? GameDetector.GamePid : 0) { ScreenAspect = ClipLibrary.FillAspect, VideoLevel = _videoLevel };
+            var rec = new ReplayRecorder(S, enc, window, game != null ? GameDetector.GamePid : 0) { ScreenAspect = ClipLibrary.FillAspect, VideoLevel = Ladder.Level };
             // Opening the sound devices and starting FFmpeg takes a moment: done on a worker so the app stays smooth.
             try { await Task.Run(rec.Start); }
             catch { _ = Task.Run(rec.Dispose); throw; }
             if (gen != _generation || _rec != null) { _ = Task.Run(rec.Dispose); return; } // settings changed or Vanta is closing
             _rec = rec;
-            TweakEngine.AddLog("clips", $"Recording with {enc.Name}, picture {ReplayRecorder.VideoPath(enc, _videoLevel)} (step {_videoLevel})");
+            TweakEngine.AddLog("clips", $"Recording with {enc.Name}, picture {ReplayRecorder.VideoPath(enc, Ladder.Level)} (step {Ladder.Level})");
             Set(ClipsState.Recording);
         }
         catch (Exception ex)
@@ -611,6 +632,8 @@ public static class ClipsService
                 Application.Current?.Dispatcher.Invoke(() => Saved?.Invoke(path));
             });
             TweakEngine.AddLog("clips", $"Saved a clip: {Path.GetFileName(path)}");
+            // Recording below the best way for a while: the replay is safe in this clip, so try the best way now.
+            if (Ladder.ShouldTryUp(DateTime.Now)) _stepUpNow = true;
             { var g = _game; int pid = GameDetector.GamePid; _ = Task.Run(() => Pulse.Core.Games.GameIcons.SaveFrom(g, pid)); } // the library shows the game's own icon
             return path;
         }
