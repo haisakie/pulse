@@ -171,6 +171,21 @@ public class UiShots
                         Save(root, Path.Combine(dir, $"{n++:00}-{key}.png"), W, H);
                         // Home is long: also the whole page, as if the window were tall enough.
                         if (key == "home") { Save(root, Path.Combine(dir, "02b-home-full.png"), W, 1500); Save(root, Path.Combine(dir, "02-home.png"), W, H); }
+                        // The Keyboard page builds itself again on every visit and after every change: do both, twice.
+                        if (key == "keyboard")
+                        {
+                            try
+                            {
+                                var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+                                var cache = (System.Collections.IDictionary)typeof(Pulse.MainWindow).GetField("_pages", flags).GetValue(win);
+                                var kp = (Pulse.Pages.KeyboardPage)cache["keyboard"];
+                                kp.OnShown(null); Pump(300); kp.OnShown(null); Pump(300);
+                                typeof(Pulse.Pages.KeyboardPage).GetMethod("BuildPage", flags).Invoke(kp, null);
+                                Pump(300);
+                                Save(root, Path.Combine(dir, "22b-keyboard-again.png"), W, 1200);
+                            }
+                            catch (Exception ex) { log.Add("FAIL keyboard rebuild: " + (ex.InnerException?.Message ?? ex.Message)); throw; }
+                        }
                         // The Controller page in full, then with Xbox controller mode on (no driver on the test PC: the "get ViGEmBus" box).
                         if (key == "controller")
                         {
