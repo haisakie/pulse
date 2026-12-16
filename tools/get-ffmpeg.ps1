@@ -11,14 +11,26 @@ $ErrorActionPreference = 'Stop'
 # release instead: it's the same kind of file, already published and checked, and Pulse verifies it by hash either way.
 function Use-PreviousRelease([string]$why) {
     $repo = if ($env:GITHUB_REPOSITORY) { $env:GITHUB_REPOSITORY } else { 'haisakie/pulse' }
-    Write-Host "::warning::FFmpeg source unavailable ($why). Reusing ffmpeg-win64.zip from $repo's latest release."
+    Write-Host "::warning::FFmpeg source unavailable ($why). Reusing ffmpeg-win64.zip from $repo's newest release that has it."
     New-Item -ItemType Directory -Force (Split-Path $Zip), (Split-Path $HashOut) | Out-Null
+    $h = @{ 'User-Agent' = 'PulseOptimizer-build' }
+    if ($env:GH_TOKEN) { $h['Authorization'] = "Bearer $env:GH_TOKEN" }
     for ($try = 1; ; $try++) {
-        try { Invoke-WebRequest -Uri "https://github.com/$repo/releases/latest/download/ffmpeg-win64.zip" -OutFile $Zip -UseBasicParsing; break }
+        try {
+            # Not "latest": while a release is being built, the latest release is this one, with nothing attached yet.
+            $from = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases?per_page=20" -Headers $h |
+                Where-Object { -not $_.draft -and ($_.assets | Where-Object { $_.name -eq 'ffmpeg-win64.zip' -and $_.state -eq 'uploaded' }) } |
+                Select-Object -First 1
+            if (-not $from) { throw "no earlier release has ffmpeg-win64.zip" }
+            $url = ($from.assets | Where-Object { $_.name -eq 'ffmpeg-win64.zip' } | Select-Object -First 1).browser_download_url
+            Invoke-WebRequest -Uri $url -OutFile $Zip -UseBasicParsing
+            Write-Host "Reused ffmpeg-win64.zip from $($from.tag_name)"
+            break
+        }
         catch { if ($try -ge 5) { throw "Neither FFmpeg's source nor Pulse's previous release could be downloaded: $why / $($_.Exception.Message)" }; Start-Sleep -Seconds (15 * $try) }
     }
     $hash = (Get-FileHash $Zip -Algorithm SHA256).Hash.ToLower()
-    "$hash ffmpeg-win64.zip (reused from the previous Pulse release)" | Set-Content $HashOut -Encoding ascii
+    "$hash ffmpeg-win64.zip (reused from $($from.tag_name))" | Set-Content $HashOut -Encoding ascii
     Write-Host "ffmpeg-win64.zip (reused): $hash"
     exit 0
 }
@@ -26,18 +38,27 @@ function Use-PreviousRelease([string]$why) {
 $headers = @{ 'User-Agent' = 'PulseOptimizer-build' }
 if ($env:GH_TOKEN) { $headers['Authorization'] = "Bearer $env:GH_TOKEN" }
 if ($env:PULSE_TEST_FALLBACK -eq '1') { Use-PreviousRelease 'test' }   # lets CI check the fallback path
+# BtbN replaces its "latest" release every day; for a few minutes in between it doesn't exist (a 404 broke a release).
+# Then the newest dated build ("autobuild-…") is the same thing under another name.
 $release = $null
 for ($try = 1; -not $release; $try++) {
     try { $release = Invoke-RestMethod -Uri 'https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/tags/latest' -Headers $headers }
     catch {
+        try {
+            $release = Invoke-RestMethod -Uri 'https://api.github.com/repos/BtbN/FFmpeg-Builds/releases?per_page=5' -Headers $headers |
+                Where-Object { -not $_.draft -and $_.tag_name -like 'autobuild-*' -and ($_.assets | Where-Object { $_.name -match '-win64-gpl-\d+\.\d+\.zip$' }) } |
+                Select-Object -First 1
+            if ($release) { Write-Host "BtbN's 'latest' release is missing for now; using $($release.tag_name)"; break }
+        } catch { }
         if ($try -ge 6) { Use-PreviousRelease $_.Exception.Message }
         Write-Host "GitHub API busy ($($_.Exception.Message)), retrying in $(20 * $try)s"
         if ($try -eq 3) { $headers.Remove('Authorization') }   # try the other rate-limit pool
         Start-Sleep -Seconds (20 * $try)
     }
 }
+# Stable builds only (n<major>.<minor>…-win64-gpl-<major>.<minor>.zip): "latest" names them -latest-, dated builds by commit.
 $asset = $release.assets |
-    Where-Object { $_.name -match '^ffmpeg-n(\d+)\.(\d+)-latest-win64-gpl-\d+\.\d+\.zip$' } |
+    Where-Object { $_.name -match '^ffmpeg-n(\d+)\.(\d+)[-.][^/]*-win64-gpl-\d+\.\d+\.zip$' } |
     Sort-Object { [int]($_.name -replace '^ffmpeg-n(\d+)\.(\d+).*', '$1') }, { [int]($_.name -replace '^ffmpeg-n(\d+)\.(\d+).*', '$2') } |
     Select-Object -Last 1
 if (-not $asset) { Use-PreviousRelease "no stable win64 GPL build listed" }
