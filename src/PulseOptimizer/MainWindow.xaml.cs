@@ -248,6 +248,7 @@ public partial class MainWindow : Window
                 "reaction" => new ReactionPage(),
                 "aim" => new AimPage(),
                 "mouse" => new MousePage(),
+                "controller" => new ControllerPage(),
                 "macros" => new MacrosPage(),
                 "guide" => new GuidePage(),
                 "gpu" => new GpuPage(),
