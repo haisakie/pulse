@@ -19,8 +19,8 @@ public sealed class KeyboardPage : UserControl, IPage
 
     readonly StackPanel _root = new() { Margin = new Thickness(0, 6, 0, 40) };
     readonly StackPanel _body = new();
-    readonly TextBlock _status = new() { FontSize = 12.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
-    readonly TextBlock _measure = new() { FontSize = 13, Margin = new Thickness(0, 8, 0, 0) };
+    // Made fresh on every Build: a TextBlock can only sit in one panel, and Build throws the old panels away.
+    TextBlock _status, _measure;
     CheckBox _on;
     bool _loading;
     readonly Stopwatch _held = new();
@@ -45,15 +45,35 @@ public sealed class KeyboardPage : UserControl, IPage
 
     public void OnShown(object parameter) => Build();
 
+    /// <summary>Builds the page; if that ever fails, the page says so (with a way to retry) rather than going blank.</summary>
+    void Build()
+    {
+        try { BuildPage(); }
+        catch (Exception ex)
+        {
+            _loading = false;
+            App.CrashLog("keyboard page", ex);
+            _body.Children.Clear();
+            var retry = new Button { Style = Res<Style>("GhostButton"), Content = Loc.T("Try again"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 10, 0, 0) };
+            retry.Click += (_, _) => Build();
+            var sp = new StackPanel();
+            sp.Children.Add(new TextBlock { Text = Loc.T("This page didn't load. Your key repeat setting is still saved in Windows."), Foreground = B("WarnBrush"), TextWrapping = TextWrapping.Wrap });
+            sp.Children.Add(retry);
+            _body.Children.Add(new Border { Style = Res<Style>("Card"), Margin = new Thickness(0, 16, 0, 0), Child = sp });
+        }
+    }
+
     KeyRepeat.FILTERKEYS? Now()
     {
         try { return KeyRepeat.Read(); } catch { return null; }
     }
 
-    void Build()
+    void BuildPage()
     {
         _loading = true;
         _body.Children.Clear();
+        _status = new TextBlock { FontSize = 12.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) };
+        _measure = new TextBlock { FontSize = 13, Margin = new Thickness(0, 8, 0, 0) };
         var now = Now();
         bool on = now is { } n && KeyRepeat.IsVantaStyle(n);
         if (on) { S.Delay = (int)now.Value.iDelayMSec; S.Repeat = (int)now.Value.iRepeatMSec; }
