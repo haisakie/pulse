@@ -229,24 +229,22 @@ public sealed class HomePage : UserControl, IPage
             var t = tiles[i];
             var card = new Border { Style = Res<Style>("Card"), Padding = new Thickness(20, 18, 20, 18), Margin = new Thickness(i == 0 ? 0 : 7, 0, i == 3 ? 0 : 7, 0) };
             var sp = new StackPanel();
+            // Label on top, the number under it, the change as plain text: no coloured icon squares or badges.
             var top = new Grid();
-            top.Children.Add(IconTile(t.Icon, i));
+            top.Children.Add(new TextBlock { Text = t.Label, FontSize = 12.5, Foreground = B("TextDimBrush"), TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 0, 60, 0) });
             if (t.Chip != null)
             {
                 var good = t.ChipGood;
-                var col = t.Chip.StartsWith("-", StringComparison.Ordinal) ? "WarnBrush" : good ? "GoodBrush" : "TextDimBrush";
-                var chip = new Border { CornerRadius = new CornerRadius(11), Padding = new Thickness(9, 3, 9, 4), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Background = new SolidColorBrush(Color.FromArgb(0x1C, 0xFF, 0xFF, 0xFF)) };
-                chip.Child = new TextBlock { Text = t.Chip, FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = B(col) };
-                top.Children.Add(chip);
+                var col = t.Chip.StartsWith("-", StringComparison.Ordinal) ? "WarnBrush" : good ? "GoodBrush" : "TextFaintBrush";
+                top.Children.Add(new TextBlock { Text = t.Chip, FontSize = 12, FontWeight = FontWeights.Medium, Foreground = B(col), HorizontalAlignment = HorizontalAlignment.Right });
             }
             sp.Children.Add(top);
-            var num = new TextBlock { Margin = new Thickness(0, 14, 0, 0), FontSize = 30, FontWeight = FontWeights.Bold, Foreground = B("TextBrush"), TextTrimming = TextTrimming.CharacterEllipsis };
+            var num = new TextBlock { Margin = new Thickness(0, 10, 0, 0), FontSize = 30, FontWeight = FontWeights.Bold, Foreground = B("TextBrush"), TextTrimming = TextTrimming.CharacterEllipsis };
             var numRun = new System.Windows.Documents.Run(t.Num);
             num.Inlines.Add(numRun);
             if (double.TryParse(t.Num, NumberStyles.Number, C, out var nv) && t.Num.All(ch => char.IsDigit(ch) || ch == ',' || ch == '.')) CountUp(numRun, nv, "N0", 150 + i * 60);
             if (t.Unit.Length > 0) num.Inlines.Add(new System.Windows.Documents.Run(" " + t.Unit) { FontSize = 15, FontWeight = FontWeights.Medium, Foreground = B("TextDimBrush") });
             sp.Children.Add(num);
-            sp.Children.Add(new TextBlock { Text = t.Label, FontSize = 13, Foreground = B("TextDimBrush"), Margin = new Thickness(0, 4, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis });
             card.Child = sp;
             Grid.SetColumn(card, i);
             Rise(card, i * 50);
@@ -255,13 +253,13 @@ public sealed class HomePage : UserControl, IPage
         }
     }
 
-    static readonly Color[] Tints = { Color.FromRgb(0x6C, 0x7B, 0xFF), Color.FromRgb(0xB0, 0x6B, 0xFF), Color.FromRgb(0x3D, 0xC8, 0xE6), Color.FromRgb(0xFF, 0x8A, 0x65) };
 
     FrameworkElement IconTile(string kind, int tint)
     {
-        var c = Tints[tint % Tints.Length];
+        // One quiet neutral for every icon (it was four bright colours, which looked like a template).
+        var c = Color.FromRgb(0xB8, 0xBC, 0xD8);
         var g = new Grid { Width = 36, Height = 36, HorizontalAlignment = HorizontalAlignment.Left };
-        g.Children.Add(new Border { CornerRadius = new CornerRadius(12), Background = new SolidColorBrush(Color.FromArgb(0x30, c.R, c.G, c.B)) });
+        g.Children.Add(new Border { CornerRadius = new CornerRadius(10), Background = new SolidColorBrush(Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF)) });
         var path = kind switch
         {
             "trend" => "M3 17 L9 11 L13 15 L21 7 M15 7 H21 V13",
