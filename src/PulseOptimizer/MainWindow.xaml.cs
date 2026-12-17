@@ -837,10 +837,11 @@ public partial class MainWindow : Window
             g.GradientStops[1].Color = Color.FromArgb(a1, c.R, c.G, c.B);
             if (g.GradientStops.Count > 2) g.GradientStops[2].Color = Color.FromArgb(0, c.R, c.G, c.B);
         }
-        Set(Glow1, t.Glow1, 0x70, 0x28);
-        Set(Glow2, t.Glow2, 0x70, 0x30);
-        Set(Glow3, t.Glow3, 0x28, 0x00);
-        Set(Glow4, t.B, 0x30, 0x10);
+        // About a third softer than before: colour behind the glass, not a spotlight.
+        Set(Glow1, t.Glow1, 0x48, 0x1A);
+        Set(Glow2, t.Glow2, 0x46, 0x1E);
+        Set(Glow3, t.Glow3, 0x18, 0x00);
+        Set(Glow4, t.B, 0x1E, 0x0A);
     }
 
     /// <summary>
@@ -849,6 +850,9 @@ public partial class MainWindow : Window
     /// </summary>
     void Drift(bool on)
     {
+        // The light stays still now. Even at 10 frames a second its drift redrew the whole window (every card, shadow
+        // and the video in the clip player) ten times a second on every page, which made scrolling and playback hitch.
+        on = false;
         var glows = new[] { (Glow1, 140.0, 90.0, 47), (Glow2, -160.0, -110.0, 61), (Glow3, 120.0, -90.0, 53), (Glow4, -120.0, 80.0, 71) };
         foreach (var (e, dx, dy, secs) in glows)
         {
