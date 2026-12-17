@@ -1097,6 +1097,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         Timeline.Position = 0;
         PlayerLayer.Visibility = Visibility.Visible;
         PlayerLayer.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(180)));
+        LibraryBehind(false);
         // A fresh clip starts with its own sound on (the last clip's muted parts don't carry over).
         _trackOn = new List<bool>();
         _lastPos = -1;
@@ -1738,6 +1739,28 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         return start + ClipLibrary.ThumbMoment(end - start, inside);
     }
 
+    /// <summary>
+    /// The library under the player is hidden while a clip is open (after the player has faded in). It sat under the
+    /// see-through player background, and Windows redrew every card and thumbnail there along with each video frame,
+    /// which made playback laggy.
+    /// </summary>
+    void LibraryBehind(bool show)
+    {
+        if (show) { ClipNav.Visibility = Visibility.Visible; Scroll.Visibility = Visibility.Visible; PlayerLayer.Background = _playerBg; return; }
+        _playerBg ??= PlayerLayer.Background;
+        var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(220) }; // once the fade-in is done
+        t.Tick += (_, _) =>
+        {
+            t.Stop();
+            if (PlayerLayer.Visibility != Visibility.Visible) return;
+            ClipNav.Visibility = Visibility.Hidden; Scroll.Visibility = Visibility.Hidden;
+            PlayerLayer.Background = new SolidColorBrush(Color.FromRgb(0x08, 0x0A, 0x0F)); // solid: nothing to blend with
+        };
+        t.Start();
+    }
+
+    Brush _playerBg;
+
     void ClosePlayer()
     {
         // Trimmed in the editor: the card shows the part you kept, not the start of the recording.
@@ -1768,6 +1791,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         _playing = false;
         _scrubbing = false;
         PlayerLayer.Visibility = Visibility.Collapsed;
+        LibraryBehind(true);
     }
 
     Core.Clips.Encoder BestEncoder() => Encoders.Pick(_encoders, S.Codec) ?? Encoders.Pick(_encoders, "h264");
