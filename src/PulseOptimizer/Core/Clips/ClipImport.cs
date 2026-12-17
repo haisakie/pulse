@@ -30,8 +30,9 @@ public static class ClipImport
         found.Add(("Outplayed", System.IO.Path.Combine(videos, "Overwolf", "Outplayed")));
         found.Add(("SteelSeries Moments", System.IO.Path.Combine(videos, "SteelSeries Moments")));
         found.Add(("AMD", System.IO.Path.Combine(videos, "Radeon ReLive")));
-        // NVIDIA's instant replay saves into Videos\<game>\ (or Videos\NVIDIA\<game>\).
-        found.Add(("NVIDIA", System.IO.Path.Combine(videos, "NVIDIA")));
+        // NVIDIA (the NVIDIA App and GeForce Experience) saves into Videos\<game>\ by default, or a folder chosen in
+        // its settings; only its own files are picked up there (see IsNvidiaClip).
+        foreach (var f in NvidiaFolders()) found.Add(("NVIDIA", f));
         var list = new List<ImportSource>();
         foreach (var (app, folder) in found.DistinctBy(x => x.Folder.ToLowerInvariant()))
         {
@@ -70,6 +71,36 @@ public static class ClipImport
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
     }
 
+    /// <summary>
+    /// Where NVIDIA saves clips: the folder set in its settings (kept in the registry as text), Videos\NVIDIA, and
+    /// Videos itself (its default is Videos\&lt;game&gt;\).
+    /// </summary>
+    public static List<string> NvidiaFolders()
+    {
+        var videos = Environment.GetFolderPath(Environment.SpecialFolder.MyVideos);
+        var c = new List<string>();
+        try
+        {
+            using var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\NVIDIA Corporation\Global\ShadowPlay\NVSPCAPS");
+            if (k?.GetValue("DefaultPathW") is byte[] raw)
+            {
+                var p = System.Text.Encoding.Unicode.GetString(raw).TrimEnd('\0').Trim();
+                if (p.Length > 2) c.Add(p);
+            }
+        }
+        catch { }
+        c.Add(System.IO.Path.Combine(videos, "NVIDIA"));
+        c.Add(videos);
+        return c.Where(Directory.Exists).Select(p => p.TrimEnd('\\')).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    /// <summary>
+    /// A file NVIDIA saved: "Game 2026.11.04 - 20.11.03.02.DVR.mp4" (instant replay) or "... .02.mp4" (recording).
+    /// In a shared folder like Videos only these are taken, never other videos.
+    /// </summary>
+    internal static bool IsNvidiaClip(string fileName) =>
+        Regex.IsMatch(fileName, @"\d{4}\.\d{2}\.\d{2} - \d{2}\.\d{2}\.\d{2}\.\d{2,3}(\.DVR)?\.mp4$", RegexOptions.IgnoreCase);
+
     /// <summary>Clips under <paramref name="folder"/> that aren't in Pulse yet. The game is the folder the clip sits in.</summary>
     public static List<ImportCandidate> Scan(string folder, string app, ClipSettings s)
     {
@@ -82,6 +113,7 @@ public static class ClipImport
             foreach (var path in Directory.EnumerateFiles(folder, "*.*", opts))
             {
                 if (!VideoExt.Contains(System.IO.Path.GetExtension(path), StringComparer.OrdinalIgnoreCase)) continue;
+                if (app == "NVIDIA" && !IsNvidiaClip(System.IO.Path.GetFileName(path))) continue;
                 var dir = System.IO.Path.GetDirectoryName(path)!;
                 if (dir.StartsWith(own, StringComparison.OrdinalIgnoreCase)) continue; // Pulse's own clips
                 if (dir.Split('\\').Any(p => SkipFolders.Contains(p))) continue;

@@ -80,6 +80,19 @@ public class ClipsTests
     }
 
     [Fact]
+    public void A_clip_starts_on_its_first_picture()
+    {
+        // Sound written before the keyframe would open the clip with no picture: the save skips it.
+        var ring = new TsRing { KeepSeconds = 60 };
+        ring.Write(Pat(), 1.0);
+        ring.Write(Timed(TsRing.VideoPid, 1.00, keyframe: true), 1.05);
+        ring.Write(Timed(0x101, 0.75), 1.06);   // a quarter second of sound before the picture
+        ring.Write(Timed(TsRing.VideoPid, 1.0167), 1.07);
+        Assert.InRange(ring.PictureLeadFor(10, 1.1), 0.249, 0.251);
+        Assert.Equal(0, new TsRing().PictureLeadFor(10, 1));
+    }
+
+    [Fact]
     public void A_replay_on_disk_writes_through_and_cleans_up_after_itself()
     {
         var dir = Path.Combine(Path.GetTempPath(), "vanta-test-" + Guid.NewGuid().ToString("N"));
@@ -299,6 +312,7 @@ public class ClipsTests
     {
         Assert.Contains("-preset p5", Encoders.Options(Nvenc, 40, 60));
         Assert.Contains("-spatial-aq 1", Encoders.Options(Nvenc, 40, 60));
+        Assert.DoesNotContain("-spatial-aq", Encoders.Options(Nvenc, 120, 60));   // high bitrates: no blocks in busy scenes
         Assert.Contains("-preset p4", Encoders.Options(Nvenc, 80, 144, 3840L * 2160 * 144));
         var amf = new Encoder("h264_amf", "h264", "AMD", true);
         Assert.Contains("-quality balanced", Encoders.Options(amf, 40, 60));
@@ -787,7 +801,7 @@ public class ClipLinkUploadTests
     public void Link_copies_use_the_quickest_encoder_preset()
     {
         var nv = new Encoder("h264_nvenc", "h264", "NVIDIA", true);
-        Assert.Contains("-preset p2", Encoders.Options(nv, 20, 60, fast: true));
+        Assert.Contains("-preset p4", Encoders.Options(nv, 20, 60, fast: true));
         Assert.Contains("-preset p4", Encoders.Options(nv, 20, 60, light: true));
         Assert.Contains("-preset p5", Encoders.Options(nv, 20, 60));
     }

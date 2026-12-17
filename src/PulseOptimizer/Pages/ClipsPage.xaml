@@ -70,14 +70,22 @@
                             ToolTip="Bring in clips from Medal, NVIDIA, Xbox Game Bar, Outplayed or any folder">
                         <StackPanel Orientation="Horizontal">
                             <ui:LineIcon Kind="folder" Width="15" Height="15"/>
-                            <TextBlock Text="Import from Medal" Margin="8,0,0,0"/>
+                            <TextBlock Text="Import clips" Margin="8,0,0,0"/>
                         </StackPanel>
                     </Button>
                     <Border Height="1" Background="{StaticResource BorderBrush}" Margin="-8,0,-8,12"/>
                     <Grid>
-                        <TextBlock Text="Storage" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextFaintBrush}"/>
-                        <Button Style="{StaticResource LinkButton}" Content="Open folder" FontSize="11.5" HorizontalAlignment="Right" Click="OpenFolder_Click"/>
+                        <TextBlock Text="Clips folder" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextFaintBrush}"/>
+                        <Button Style="{StaticResource LinkButton}" Content="Change" FontSize="11.5" HorizontalAlignment="Right" Click="Folder_Click"/>
                     </Grid>
+                    <!-- Where your clips are, always in view: click to open it. -->
+                    <Button x:Name="FolderPathBtn" Style="{StaticResource GhostButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                            Margin="-4,8,-4,0" Padding="10,7" Click="OpenFolder_Click" ToolTip="Open your clips folder">
+                        <StackPanel Orientation="Horizontal">
+                            <ui:LineIcon Kind="folder" Width="14" Height="14"/>
+                            <TextBlock x:Name="FolderPathText" Margin="8,0,0,0" FontSize="12" FontWeight="Medium" TextTrimming="CharacterEllipsis" MaxWidth="170"/>
+                        </StackPanel>
+                    </Button>
                     <Grid Margin="0,8,0,0">
                         <Border Style="{StaticResource BarTrack}" Height="5"/>
                         <Border x:Name="StorageBar" Style="{StaticResource BarFill}" Height="5" HorizontalAlignment="Left" Width="0"/>

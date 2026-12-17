@@ -105,6 +105,7 @@ public sealed class TsRing : IDisposable
     {
         public double Time;                    // seconds on the ring's clock when the keyframe arrived
         public double MinPts = double.NaN;     // earliest timestamp (s) of any stream in the group: where a clip from here starts
+        public double MinVideoPts = double.NaN; // earliest picture timestamp (s) in the group
         public readonly List<(int Id, int Length)> Chunks = new();
         public long Length;
     }
@@ -240,6 +241,29 @@ public sealed class TsRing : IDisposable
             return double.IsNaN(c) ? fallback : c;
         }
     }
+    /// <summary>
+    /// Seconds from the start of that clip to its first picture. Sound sent before the keyframe the clip starts on is
+    /// written with it, so a clip could open with up to a quarter second of sound and no picture; players handle that
+    /// differently, which moved the picture against the keys overlay. 0 when not known.
+    /// </summary>
+    public double PictureLeadFor(double seconds, double now)
+    {
+        lock (_gate)
+        {
+            if (_groups.Count == 0) return 0;
+            var start = _groups.First;
+            for (var g = _groups.First; g != null; g = g.Next)
+                if (now - g.Value.Time >= seconds) start = g;
+            double min = double.NaN, video = double.NaN;
+            for (var g = start; g != null; g = g.Next)
+            {
+                if (!double.IsNaN(g.Value.MinPts) && !(g.Value.MinPts >= min)) min = g.Value.MinPts;
+                if (!double.IsNaN(g.Value.MinVideoPts) && !(g.Value.MinVideoPts >= video)) video = g.Value.MinVideoPts;
+            }
+            double lead = video - min;
+            return double.IsNaN(lead) || lead <= 0 || lead > 5 ? 0 : lead;
+        }
+    }
     readonly List<Tap> _taps = new();
 
     /// <summary>
@@ -372,6 +396,7 @@ public sealed class TsRing : IDisposable
             if (IsKeyframeStart(p)) { key = true; _lastKeyframe = now; Flush(); _groups.AddLast(_current = new Group { Time = now }); }
         }
         if (!double.IsNaN(pts) && _current != null && !(pts >= _current.MinPts)) _current.MinPts = pts;
+        if (pid == VideoPid && !double.IsNaN(pts) && _current != null && !(pts >= _current.MinVideoPts)) _current.MinVideoPts = pts;
         for (int t = _taps.Count - 1; t >= 0; t--)
         {
             var tap = _taps[t];

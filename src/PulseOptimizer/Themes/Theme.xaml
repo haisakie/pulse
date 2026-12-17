@@ -95,52 +95,24 @@
          surface has a brighter top edge, the way light catches it. -->
     <!-- Frosted glass, built in layers like iOS: a translucent body that lets the light behind show through, a soft
          sheen across the top third where light lands on the glass, and a faint lift at the bottom edge. -->
-    <DrawingBrush x:Key="CardFill" Stretch="Fill" ViewportUnits="RelativeToBoundingBox">
-        <DrawingBrush.Drawing>
-            <DrawingGroup>
-                <GeometryDrawing Geometry="M0,0 H1 V1 H0 Z">
-                    <GeometryDrawing.Brush>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="0.35,1">
-                            <GradientStop Color="#1DFFFFFF" Offset="0"/>
-                            <GradientStop Color="#0FFFFFFF" Offset="0.45"/>
-                            <GradientStop Color="#09FFFFFF" Offset="1"/>
-                        </LinearGradientBrush>
-                    </GeometryDrawing.Brush>
-                </GeometryDrawing>
-                <GeometryDrawing Geometry="M0,0 H1 V0.34 H0 Z">
-                    <GeometryDrawing.Brush>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                            <GradientStop Color="#10FFFFFF" Offset="0"/>
-                            <GradientStop Color="#00FFFFFF" Offset="1"/>
-                        </LinearGradientBrush>
-                    </GeometryDrawing.Brush>
-                </GeometryDrawing>
-                <GeometryDrawing Geometry="M0,0.86 H1 V1 H0 Z">
-                    <GeometryDrawing.Brush>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                            <GradientStop Color="#00FFFFFF" Offset="0"/>
-                            <GradientStop Color="#07FFFFFF" Offset="1"/>
-                        </LinearGradientBrush>
-                    </GeometryDrawing.Brush>
-                </GeometryDrawing>
-            </DrawingGroup>
-        </DrawingBrush.Drawing>
-    </DrawingBrush>
+    <!-- Cards: one quiet translucent layer, a touch lighter at the top. (It was three layers with a sheen band and a lit
+         rim, which made every card shout; calmer surfaces let the content lead.) -->
+    <LinearGradientBrush x:Key="CardFill" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#12FFFFFF" Offset="0"/>
+        <GradientStop Color="#0AFFFFFF" Offset="1"/>
+    </LinearGradientBrush>
     <!-- The glass rim: bright where light hits the top-left edge, nearly gone down the sides, and a faint reflected
          line along the bottom, the way a pane of glass catches light. -->
-    <LinearGradientBrush x:Key="EdgeBrush" StartPoint="0.1,0" EndPoint="0.4,1">
-        <GradientStop Color="#5CFFFFFF" Offset="0"/>
-        <GradientStop Color="#24FFFFFF" Offset="0.08"/>
-        <GradientStop Color="#0DFFFFFF" Offset="0.4"/>
-        <GradientStop Color="#0AFFFFFF" Offset="0.85"/>
-        <GradientStop Color="#1FFFFFFF" Offset="1"/>
+    <!-- A fine, even edge: just enough to separate a card from the page. -->
+    <LinearGradientBrush x:Key="EdgeBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#1FFFFFFF" Offset="0"/>
+        <GradientStop Color="#0FFFFFFF" Offset="0.3"/>
+        <GradientStop Color="#0CFFFFFF" Offset="1"/>
     </LinearGradientBrush>
-    <LinearGradientBrush x:Key="EdgeHoverBrush" StartPoint="0.1,0" EndPoint="0.4,1">
-        <GradientStop Color="#80FFFFFF" Offset="0"/>
-        <GradientStop Color="#38FFFFFF" Offset="0.08"/>
-        <GradientStop Color="#18FFFFFF" Offset="0.4"/>
-        <GradientStop Color="#14FFFFFF" Offset="0.85"/>
-        <GradientStop Color="#30FFFFFF" Offset="1"/>
+    <LinearGradientBrush x:Key="EdgeHoverBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#33FFFFFF" Offset="0"/>
+        <GradientStop Color="#1CFFFFFF" Offset="0.3"/>
+        <GradientStop Color="#17FFFFFF" Offset="1"/>
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="DockFill" StartPoint="0,0" EndPoint="0,1">
         <GradientStop Color="#E61A1D38" Offset="0"/>
@@ -159,12 +131,12 @@
         <GradientStop Color="#12FFFFFF" Offset="1"/>
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="PrimaryFill" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#7C6CFF" Offset="0"/>
-        <GradientStop Color="#A35BFF" Offset="1"/>
+        <GradientStop Color="#8070FF" Offset="0"/>
+        <GradientStop Color="#8C5CF8" Offset="1"/>
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="PrimaryEdge" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#66FFFFFF" Offset="0"/>
-        <GradientStop Color="#14FFFFFF" Offset="0.25"/>
+        <GradientStop Color="#33FFFFFF" Offset="0"/>
+        <GradientStop Color="#0AFFFFFF" Offset="0.25"/>
         <GradientStop Color="#00FFFFFF" Offset="0.7"/>
         <GradientStop Color="#26000000" Offset="1"/>
     </LinearGradientBrush>
@@ -245,17 +217,17 @@
     <!-- ═════════ Card ═════════ -->
     <!-- The one card per page that matters most: Pulse's gradient, so it's the first thing you see -->
     <LinearGradientBrush x:Key="HeroFill" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#337C6CFF" Offset="0"/>
-        <GradientStop Color="#14FFFFFF" Offset="0.55"/>
-        <GradientStop Color="#0BFFFFFF" Offset="1"/>
+        <GradientStop Color="#1F7C6CFF" Offset="0"/>
+        <GradientStop Color="#10FFFFFF" Offset="0.55"/>
+        <GradientStop Color="#0AFFFFFF" Offset="1"/>
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="HeroEdge" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#AA9B8CFF" Offset="0"/>
-        <GradientStop Color="#30FFFFFF" Offset="0.4"/>
+        <GradientStop Color="#4D9B8CFF" Offset="0"/>
+        <GradientStop Color="#1AFFFFFF" Offset="0.4"/>
         <GradientStop Color="#12FFFFFF" Offset="1"/>
     </LinearGradientBrush>
     <Style x:Key="HeroCard" TargetType="Border">
-        <Setter Property="CornerRadius" Value="24"/>
+        <Setter Property="CornerRadius" Value="18"/>
         <Setter Property="Padding" Value="28,24"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="Background" Value="{StaticResource HeroFill}"/>
@@ -266,8 +238,8 @@
         <Setter Property="Background" Value="{StaticResource CardFill}"/>
         <Setter Property="BorderBrush" Value="{StaticResource EdgeBrush}"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="22"/>
-        <Setter Property="Padding" Value="26,22"/>
+        <Setter Property="CornerRadius" Value="16"/>
+        <Setter Property="Padding" Value="24,20"/>
     </Style>
     <Style x:Key="HoverCard" TargetType="Border" BasedOn="{StaticResource Card}">
         <Style.Triggers>
@@ -313,8 +285,8 @@
                                 </RadialGradientBrush>
                             </Border.Background>
                         </Border>
-                        <Border CornerRadius="12" Background="{StaticResource PrimaryFill}" BorderBrush="{StaticResource PrimaryEdge}" BorderThickness="1"/>
-                        <Border x:Name="Shine" CornerRadius="12" Opacity="0">
+                        <Border CornerRadius="10" Background="{StaticResource PrimaryFill}" BorderBrush="{StaticResource PrimaryEdge}" BorderThickness="1"/>
+                        <Border x:Name="Shine" CornerRadius="10" Opacity="0">
                             <Border.Background>
                                 <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
                                     <GradientStop Color="#40FFFFFF" Offset="0"/>
@@ -327,25 +299,25 @@
                     <ControlTemplate.Triggers>
                         <EventTrigger RoutedEvent="PreviewMouseLeftButtonDown">
                             <BeginStoryboard><Storyboard>
-                                <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleX" To="0.955" Duration="0:0:0.12"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
-                                <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleY" To="0.955" Duration="0:0:0.12"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                                <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleX" To="0.975" Duration="0:0:0.12"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                                <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleY" To="0.975" Duration="0:0:0.12"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
                             </Storyboard></BeginStoryboard>
                         </EventTrigger>
                         <EventTrigger RoutedEvent="PreviewMouseLeftButtonUp">
                             <BeginStoryboard><Storyboard>
-                                <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.55"><DoubleAnimation.EasingFunction><ui:SpringEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
-                                <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.55"><DoubleAnimation.EasingFunction><ui:SpringEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                                <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.2"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                                <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.2"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
                             </Storyboard></BeginStoryboard>
                         </EventTrigger>
                         <EventTrigger RoutedEvent="MouseLeave">
                             <BeginStoryboard><Storyboard>
-                                <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.55"><DoubleAnimation.EasingFunction><ui:SpringEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
-                                <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.55"><DoubleAnimation.EasingFunction><ui:SpringEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                                <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.2"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                                <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.2"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
                             </Storyboard></BeginStoryboard>
                         </EventTrigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Trigger.EnterActions><BeginStoryboard><Storyboard>
-                                <DoubleAnimation Storyboard.TargetName="Shine" Storyboard.TargetProperty="Opacity" To="0.45" Duration="0:0:0.15"/>
+                                <DoubleAnimation Storyboard.TargetName="Shine" Storyboard.TargetProperty="Opacity" To="0.3" Duration="0:0:0.15"/>
                                 <DoubleAnimation Storyboard.TargetName="Glow" Storyboard.TargetProperty="Opacity" To="0.6" Duration="0:0:0.3"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
                             </Storyboard></BeginStoryboard></Trigger.EnterActions>
                             <Trigger.ExitActions><BeginStoryboard><Storyboard>
@@ -708,23 +680,22 @@
         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="FontSize" Value="13"/>
         <Setter Property="FontWeight" Value="Medium"/>
-        <Setter Property="Margin" Value="0,0,6,6"/>
+        <Setter Property="Margin" Value="0,0,2,4"/>
         <Setter Property="Foreground" Value="{StaticResource TextDimBrush}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <Border x:Name="Bd" CornerRadius="15" Padding="14,6,14,7" Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
+                    <Border x:Name="Bd" CornerRadius="9" Padding="12,6,12,7" Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
                         <ContentPresenter x:Name="Label" VerticalAlignment="Center" HorizontalAlignment="Center" RecognizesAccessKey="False"/>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
-                            <Setter TargetName="Bd" Property="Background" Value="#10FFFFFF"/>
+                            <Setter TargetName="Bd" Property="Background" Value="#0CFFFFFF"/>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
-                            <Setter TargetName="Bd" Property="Background" Value="#1FFFFFFF"/>
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource EdgeBrush}"/>
+                            <Setter TargetName="Bd" Property="Background" Value="#17FFFFFF"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

@@ -111,6 +111,52 @@ public sealed class InputTimeline
         return new InputFrame { T = t, Keys = keys.OrderBy(k => k).ToArray(), Mouse = mouse, Pad = pad, Sticks = now.Sticks, Triggers = now.Triggers };
     }
 
+    /// <summary>
+    /// The overlay pictures to burn into a video: one per change, each shown until the next. A change shorter than
+    /// <paramref name="shortest"/> seconds would fall between two video frames, so everything pressed in that short
+    /// time shares one picture, shown for exactly <paramref name="shortest"/>; from then on the pictures follow what
+    /// was really held again, at the real times. (Before, each quick change pushed the next one later and added its
+    /// keys to it, so a fast run of presses, like a macro, left keys lit after they were let go and the overlay fell
+    /// behind the picture.)
+    /// </summary>
+    public List<InputFrame> ForPictures(double shortest)
+    {
+        var src = Frames;
+        var r = new List<InputFrame>();
+        int i = 0;
+        while (i < src.Count)
+        {
+            var f = src[i];
+            double t = r.Count > 0 ? Math.Max(f.T, r[^1].T) : f.T; // the times only ever go forward
+            double end = t + shortest;
+            int j = i;
+            while (j + 1 < src.Count && src[j + 1].T < end) j++;
+            if (j == i)
+            {
+                var c = f.Copy(); c.T = t; r.Add(c);
+                i++;
+                continue;
+            }
+            // Everything pressed from t until end, in one picture.
+            var merged = f.Copy(); merged.T = t;
+            var keys = new HashSet<int>(f.Keys);
+            for (int k = i + 1; k <= j; k++) { keys.UnionWith(src[k].Keys); merged.Mouse |= src[k].Mouse; merged.Pad |= src[k].Pad; }
+            merged.Keys = keys.OrderBy(k => k).ToArray();
+            merged.Sticks = src[j].Sticks.ToArray(); merged.Triggers = src[j].Triggers.ToArray();
+            r.Add(merged);
+            // Then what was really held at end, until the next change.
+            var after = src[j].Copy(); after.T = end;
+            if (!after.SameAs(merged)) r.Add(after);
+            i = j + 1;
+            // A change right at end was already covered by "after"; later ones start from their real time.
+            while (i < src.Count && src[i].T <= end && src[i].SameAs(r[^1])) i++;
+        }
+        // Merge neighbours that look the same (no picture change).
+        var tidy = new List<InputFrame>();
+        foreach (var f in r) if (tidy.Count == 0 || !f.SameAs(tidy[^1])) tidy.Add(f);
+        return tidy;
+    }
+
     /// <summary>"kbm" or the controller kind, whichever was used more in this clip.</summary>
     public string MostUsed()
     {

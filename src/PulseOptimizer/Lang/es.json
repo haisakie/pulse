@@ -6977,5 +6977,7 @@
  "Adds a Vanta shortcut to your Start menu, so searching Windows for Vanta finds it as an app, like Discord. Vanta keeps it pointing at wherever Pulse.exe is.": "Añade un acceso directo de Vanta a tu menú Inicio, para que al buscar Vanta en Windows aparezca como una app, como Discord. Vanta lo mantiene apuntando a donde esté Pulse.exe.",
  "Agent not known yet: saved by an older Pulse. Open VALORANT and Vanta fills it in.": "Agente aún desconocido: guardado por un Vanta anterior. Abre VALORANT y Vanta lo completará.",
  "Mouse support isn't included in this build of Pulse.": "Esta versión de Vanta no incluye la compatibilidad con ratones.",
- "One click to open Pulse. It's also in the Start menu and Windows search either way.": "Un clic para abrir Pulse. También está en el menú Inicio y en la búsqueda de Windows."
+ "One click to open Pulse. It's also in the Start menu and Windows search either way.": "Un clic para abrir Pulse. También está en el menú Inicio y en la búsqueda de Windows.",
+ "Import clips": "Importar clips",
+ "Open your clips folder": "Abrir tu carpeta de clips"
 }

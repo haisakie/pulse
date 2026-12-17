@@ -327,7 +327,7 @@ public sealed class ReplayRecorder : IDisposable
         a.AddRange(maps);
         // Pixel rate decides how hard the encoder can work: native is assumed 1440p when not known.
         int outH = h > 0 ? h : 1440;
-        a.Add(Encoders.Options(e, Math.Clamp(s.BitrateMbps, 2, 150), fps, (long)outH * outH * 16 / 9 * fps, light: window == IntPtr.Zero));
+        a.Add(Encoders.Options(e, Math.Clamp(s.BitrateMbps, 2, 150), fps, (long)outH * outH * 16 / 9 * fps, light: window == IntPtr.Zero, record: true));
         // 256 kb/s per track: clean at any volume. Each extra app track is a copy of part of the sound.
         if (gameIn >= 0 || micIn >= 0) a.Add("-c:a aac -b:a 256k");
         a.Add("-f mpegts -mpegts_start_pid 0x100 -mpegts_flags +initial_discontinuity pipe:1");
@@ -432,7 +432,7 @@ public sealed class ReplayRecorder : IDisposable
         {
             double now = Now, clipStart = _ring.StartTimeFor(seconds, now);
             // Writing the replay out (tens of MB) happens on a worker: pressing the key never hitches the app.
-            double capStart = clipStart, capEnd = now, len = seconds + 1.5;
+            double capStart = clipStart, capEnd = now, len = seconds + 1.5, lead = 0;
             DateTime startWall = DateTime.Now;
             long n = await Task.Run(() =>
             {
@@ -442,6 +442,10 @@ public sealed class ReplayRecorder : IDisposable
                 // here), so the keys and clicks overlay, bookmarks and kills line up with the picture exactly.
                 double at = Now;
                 capStart = _ring.CaptureStartFor(seconds, now, clipStart);
+                // The clip starts on its first picture (sound from before it is left out), and the inputs with it.
+                // A few ms short, rounded down: the keyframe the clip opens on must never be cut.
+                lead = Math.Max(0, Math.Floor((_ring.PictureLeadFor(seconds, now) - 0.005) * 1000) / 1000);
+                capStart += lead;
                 capEnd = Math.Min(_ring.LastCapture(at), capStart + len); // -t below caps the length
                 startWall = DateTime.Now - TimeSpan.FromSeconds(Math.Max(0, at - capStart));
                 return written;
@@ -450,7 +454,8 @@ public sealed class ReplayRecorder : IDisposable
             var mp4 = UniquePath(folder, name);
             // -t caps the length even if keyframes were far apart (the clip starts at a keyframe, so it's never shorter).
             var stretch = await StretchFor(ts);
-            var (code, err) = await CopyOut(ts, mp4, a => $"-hide_banner -loglevel error -y {Probe} -i \"{ts}\" {a}{stretch} -t {len.ToString("0.###", CultureInfo.InvariantCulture)}", ct, 120_000);
+            string skip = lead > 0 ? $" -ss {lead.ToString("0.###", CultureInfo.InvariantCulture)}" : "";
+            var (code, err) = await CopyOut(ts, mp4, a => $"-hide_banner -loglevel error -y {Probe} -i \"{ts}\" {a}{stretch}{skip} -t {len.ToString("0.###", CultureInfo.InvariantCulture)}", ct, 120_000);
             if (code != 0 || !File.Exists(mp4)) throw new InvalidOperationException("FFmpeg couldn't save the clip: " + err.Trim());
             ClipLibrary.SaveMarks(mp4, MarksBetween(capStart, capEnd));
             LastRange = (_startAbs + capStart, _startAbs + capEnd);

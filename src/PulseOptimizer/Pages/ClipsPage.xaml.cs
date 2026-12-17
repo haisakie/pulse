@@ -642,6 +642,16 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         LoadLibrary();
     }
 
+    /// <summary>"Videos › Pulse Clips" for a folder in Videos, else the last two parts of the path.</summary>
+    internal static string ShortFolder(string path)
+    {
+        var videos = Environment.GetFolderPath(Environment.SpecialFolder.MyVideos).TrimEnd('\\');
+        var p = path.TrimEnd('\\');
+        if (p.StartsWith(videos + "\\", StringComparison.OrdinalIgnoreCase)) return "Videos › " + p[(videos.Length + 1)..].Replace("\\", " › ");
+        var parts = p.Split('\\');
+        return parts.Length <= 2 ? p : parts[0] + " › … › " + parts[^1];
+    }
+
     void OpenFolder_Click(object sender, RoutedEventArgs e)
     {
         Directory.CreateDirectory(S.ClipsFolder);
@@ -1178,9 +1188,11 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
     void UpdateInputOverlay()
     {
         if (_inputs == null || _inputMode == "off" || PlayerLayer.Visibility != Visibility.Visible) return;
-        double now = _pendingSeek >= 0 ? _pendingSeek : Player.Position.TotalSeconds;
+        double now = _pendingSeek >= 0 ? _pendingSeek : PlayerClock();
         if (Math.Abs(now - _inputShownAt) < 0.0005 && _playing) return; // the picture hasn't moved since the last frame
-        double window = _playing && now > _inputShownAt && now - _inputShownAt < 0.25 ? now - _inputShownAt : 0;
+        // Anything pressed since the last picture is shown, so a tap shorter than a frame still appears, but never more
+        // than one video frame's worth: a longer window (it was up to a quarter second) kept keys lit after they were let go.
+        double window = _playing && now > _inputShownAt ? Math.Min(now - _inputShownAt, 1 / 30.0) : 0;
         var frame = _inputs.Held(now, window);
         if (!ReferenceEquals(frame, InputView.Frame) && !(frame != null && frame.SameAs(InputView.Frame))) InputView.Frame = frame;
         if (UseViewer && InputView.Frame != null && !InputView.Frame.SameAs(_viewerWant)) ShowViewer(InputView.Frame);
@@ -1188,6 +1200,22 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
     }
 
     void OverlayFrame(object sender, EventArgs e) => UpdateInputOverlay();
+
+    double _clockPos = -1;
+    readonly System.Diagnostics.Stopwatch _clockAt = new();
+
+    /// <summary>
+    /// Where playback is, for the overlay. The player's position can stay the same for a few screen refreshes and then
+    /// jump; between its updates the time is carried forward on a stopwatch (at the playback speed, never more than a
+    /// tenth of a second), so the keys move with the picture instead of in steps.
+    /// </summary>
+    double PlayerClock()
+    {
+        double p = Player.Position.TotalSeconds;
+        if (!_playing || p != _clockPos) { _clockPos = p; _clockAt.Restart(); return p; }
+        double speed = Player.SpeedRatio > 0 ? Player.SpeedRatio : 1;
+        return p + Math.Min(_clockAt.Elapsed.TotalSeconds * speed, 0.1);
+    }
 
     /// <summary>The keys layout changed: both overlays measure again (their size depends on it) and redraw.</summary>
     void RedrawOverlays()
@@ -2265,24 +2293,9 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         if (height <= 0) height = 1080;
         var part = _inputs.Slice(from, to);
         if (part.Frames.Count == 0) return null;
-        // Changes closer than 1/30 s apart share one picture, which shows everything held in that time: a quick tap
-        // is still drawn for a frame instead of being replaced by its own release.
-        var frames = new List<InputFrame>();
-        foreach (var f in part.Frames)
-        {
-            if (frames.Count > 0 && f.T - frames[^1].T < 1 / 30.0)
-            {
-                var prev = frames[^1];
-                var c = f.Copy();
-                c.T = prev.T;
-                c.Mouse |= prev.Mouse; c.Pad |= prev.Pad;
-                c.Keys = prev.Keys.Union(f.Keys).OrderBy(k => k).ToArray();
-                frames[^1] = c;
-                // What's actually held afterwards gets its own picture right after, so released keys don't linger.
-                if (!f.SameAs(c)) { var after = f.Copy(); after.T = prev.T + 1 / 30.0; frames.Add(after); }
-            }
-            else frames.Add(f);
-        }
+        // Changes closer than 1/30 s apart share one picture (a quick tap still shows for a frame), then the pictures
+        // go back to the real times.
+        var frames = part.ForPictures(1 / 30.0);
         double scale = height * InputOverlayView.Share / InputOverlayView.BaseSize(_inputMode).Height;
         var dir = Path.Combine(Path.GetTempPath(), "pulse-input-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
@@ -2902,6 +2915,8 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
     {
         long used = _allClips.Sum(v => v.Clip.Size);
         double limit = Math.Max(1, S.StorageLimitGb) * 1024d * 1024 * 1024;
+        FolderPathText.Text = ShortFolder(S.ClipsFolder);
+        FolderPathBtn.ToolTip = S.ClipsFolder;
         StorageText.Text = S.StorageLimitGb > 0 ? Loc.F("{0} of {1}", Format.Bytes(used), Format.Bytes((long)limit)) : Format.Bytes(used);
         void Size() => StorageBar.Width = Math.Max(0, ((FrameworkElement)StorageBar.Parent).ActualWidth * Math.Min(1, used / limit));
         if (((FrameworkElement)StorageBar.Parent).ActualWidth > 0) Size();
@@ -3048,7 +3063,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         if (Math.Abs(width - _fitW) < 1) return; // nothing changed: don't touch the layout
         _fitW = width;
         // width already includes one trailing gap (the grid sticks out 14 px so every card can keep its right margin)
-        const double gap = 16, min = 330; // big cards, as many a row as fit
+        const double gap = 16, min = 250; // as many a row as fit (one huge card a row looked empty)
         int cols = Math.Max(1, (int)(width / (min + gap)));
         double w = Math.Floor(width / cols - gap) - 0.5;
         Resources["ClipCardW"] = w;

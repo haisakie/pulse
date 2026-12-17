@@ -80,7 +80,7 @@ public class ClipLinkTests
     {
         Assert.Equal(5, ClipLinks.EmbedMbps(20L * 1024 * 1024, 30));    // small clips get one too: it carries the card design
         Assert.Equal(5, ClipLinks.EmbedMbps(110L * 1024 * 1024, 31));   // a 1440p link copy: about 5 Mb/s at 1280 wide
-        Assert.Equal(6, ClipLinks.EmbedMbps(60L * 1024 * 1024, 10));    // never more than 6 Mb/s
+        Assert.Equal(12, ClipLinks.EmbedMbps(60L * 1024 * 1024, 10));   // short clips: 1080p at up to 12 Mb/s
         Assert.Equal(0, ClipLinks.EmbedMbps(190L * 1024 * 1024, 300));  // too long to look good that small: full copy
         long bytes = (long)(ClipLinks.EmbedMbps(110L * 1024 * 1024, 31) + 0.13) * 1_000_000 / 8 * 31;
         Assert.True(bytes < ClipLinks.EmbedMaxBytes);

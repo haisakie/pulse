@@ -60,16 +60,26 @@ public static class Encoders
     /// <param name="fast">For copies made to upload (links): the quickest preset, which looks the same at link bitrates.</param>
     /// <param name="light">For recording the desktop (no game): one preset lighter. Desktops (text, windows, video) are
     /// easy to encode, so at recording bitrates it looks the same and keeps the card's video engine less busy.</param>
-    public static string Options(Encoder e, int mbps, int fps, long pixelsPerSecond = 1920L * 1080 * 60, bool fast = false, bool light = false)
+    /// <param name="record">For the recording itself: frames leave the encoder the moment they're done (see below).</param>
+    public static string Options(Encoder e, int mbps, int fps, long pixelsPerSecond = 1920L * 1080 * 60, bool fast = false, bool light = false, bool record = false)
     {
+        // NVIDIA's encoder normally holds finished frames until three are queued, so each one reached Vanta 2-3 frames
+        // (about 50 ms at 60 FPS) after it was captured. Vanta dates the picture by when it arrives, so the keys and
+        // clicks overlay ran that far ahead of the picture. "-delay 0" sends every frame out as soon as it's encoded.
+        // Above 144 FPS the queue is kept: there it's needed to keep up.
+        string handOut = record && fps <= 144 ? " -delay 0" : "";
         // -g alone isn't honoured the same way by every driver, so keyframes are also forced every second.
         string rate = $"-b:v {mbps}M -maxrate {mbps * 3 / 2}M -bufsize {mbps * 2}M -g {fps} -bf 0 -force_key_frames \"expr:gte(t,n_forced*1)\"";
         // Above 1440p at 120 FPS the slower presets can fall behind real time on mid-range cards: step down one.
         bool heavy = fast || light || pixelsPerSecond > 2560L * 1440 * 120;
+        // Spatial AQ moves bits from busy parts of the picture to flat ones. At low bitrates that hides blocking in skies
+        // and dark corners; at high ones it starved the busy parts (spell effects, textured floors), which broke into
+        // blocks even at 120 Mb/s. Above 50 Mb/s there are bits for everything, so it's left off.
+        string aq = mbps < 50 ? " -spatial-aq 1 -aq-strength 8" : "";
         return e.Vendor switch
         {
             // Spatial AQ spends bits where the eye notices (flat skies, dark corners): far less blocking at the same size.
-            "NVIDIA" => $"-c:v {e.Name} -preset {(fast ? "p2" : heavy ? "p4" : "p5")} -tune hq -rc vbr -spatial-aq 1 -aq-strength 8 -forced-idr 1 {rate}",
+            "NVIDIA" => $"-c:v {e.Name} -preset {(fast || heavy ? "p4" : "p5")} -tune hq -rc vbr{aq} -forced-idr 1{handOut} {rate}",
             "AMD" => $"-c:v {e.Name} -usage transcoding -quality {(heavy ? "speed" : "balanced")} -rc vbr_peak {rate}",
             "Intel" => $"-c:v {e.Name} -preset {(heavy ? "veryfast" : "faster")} {rate}",
             _ => $"-c:v {e.Name} -preset {(fast ? "superfast" : "veryfast")} -tune zerolatency {rate}",
