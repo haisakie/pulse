@@ -399,6 +399,10 @@ public class UiShots
                         Pump(5000);
                         if (win.FindName("UpdateBar") is UIElement ub2) ub2.Visibility = Visibility.Collapsed;
                         Save(root, Path.Combine(dir, "92-clip-editor.png"), W, H);
+                        // Narrower windows: the share buttons must wrap, never draw over the icons on the left.
+                        Save(root, Path.Combine(dir, "92b-clip-editor-1100.png"), 1100, H);
+                        Save(root, Path.Combine(dir, "92c-clip-editor-900.png"), 900, H);
+                        Save(root, Path.Combine(dir, "92-clip-editor.png"), W, H);
                         log.Add("ok clip editor");
                     }
                     catch (Exception ex) { log.Add("FAIL clip editor: " + ex.Message); }
