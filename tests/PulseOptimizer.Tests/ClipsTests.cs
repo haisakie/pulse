@@ -312,6 +312,7 @@ public class ClipsTests
     {
         Assert.Contains("-preset p5", Encoders.Options(Nvenc, 40, 60));
         Assert.Contains("-spatial-aq 1", Encoders.Options(Nvenc, 40, 60));
+        Assert.DoesNotContain("-spatial-aq", Encoders.Options(Nvenc, 120, 60));   // high bitrates: no blocks in busy scenes
         Assert.Contains("-preset p4", Encoders.Options(Nvenc, 80, 144, 3840L * 2160 * 144));
         var amf = new Encoder("h264_amf", "h264", "AMD", true);
         Assert.Contains("-quality balanced", Encoders.Options(amf, 40, 60));
@@ -800,7 +801,7 @@ public class ClipLinkUploadTests
     public void Link_copies_use_the_quickest_encoder_preset()
     {
         var nv = new Encoder("h264_nvenc", "h264", "NVIDIA", true);
-        Assert.Contains("-preset p2", Encoders.Options(nv, 20, 60, fast: true));
+        Assert.Contains("-preset p4", Encoders.Options(nv, 20, 60, fast: true));
         Assert.Contains("-preset p4", Encoders.Options(nv, 20, 60, light: true));
         Assert.Contains("-preset p5", Encoders.Options(nv, 20, 60));
     }

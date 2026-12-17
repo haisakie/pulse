@@ -188,11 +188,15 @@ public static class ClipLinks
     internal static int EmbedMbps(long uploadBytes, double seconds)
     {
         double fits = EmbedMaxBytes * 0.9 * 8 / Math.Max(seconds, 1) / 1e6 - 0.13;   // 128 kb/s of sound
-        int mbps = (int)Math.Floor(Math.Min(fits, 6));
+        int mbps = (int)Math.Floor(Math.Min(fits, 12));
         return mbps >= 2 ? mbps : 0;
     }
 
-    /// <summary>Like Medal's "social" video: the clip at 1280 wide, up to 60 FPS, a few Mb/s.</summary>
+    /// <summary>
+    /// The video Discord plays in the chat: 1080p (1920 wide) at up to 12 Mb/s, up to 60 FPS. It was 1280 wide at
+    /// 6 Mb/s on the fastest encoder setting, so every shared clip looked 720p in Discord. Long clips that only fit a
+    /// low bitrate stay at 1280 wide so they're clean instead of blocky.
+    /// </summary>
     static async Task<(string File, int Width, int Height)> EmbedCopy(string file, long size, double seconds, string author, string title, string game, CancellationToken ct)
     {
         string dest = null, full = null, mark = null;
@@ -206,7 +210,8 @@ public static class ClipLinks
             dest = stem + ".embed.mp4";
             // 1280 wide, the clip's shape, even sizes.
             var (sw, sh) = await ClipLibrary.VideoSize(file);
-            int ow = 1280, oh = sw > 0 && sh > 0 ? Math.Max(2, (int)Math.Round(1280.0 * sh / sw / 2) * 2) : 720;
+            int ow = mbps >= 6 && sw >= 1920 ? 1920 : Math.Min(1280, sw > 0 ? sw / 2 * 2 : 1280);
+            int oh = sw > 0 && sh > 0 ? Math.Max(2, (int)Math.Round((double)ow * sh / sw / 2) * 2) : ow * 9 / 16;
             // Discord's card shows the video's first frame: the design is drawn over the first seconds, then only the
             // small mark stays (like Medal's).
             full = stem + ".full.png"; mark = stem + ".mark.png";
@@ -220,7 +225,7 @@ public static class ClipLinks
                 vf += $";[b][1:v]overlay=0:0:shortest=1:enable='lt(t,{t})'[c];[c][2:v]overlay=0:0:shortest=1:enable='gte(t,{t})',format=nv12[v]";
             }
             else vf += ";[b]format=nv12[v]";
-            var (code, _) = await Ffmpeg.Run($"-hide_banner -loglevel error -y {inputs} -filter_complex \"{vf}\" -map [v] -map 0:a:0? -fpsmax 60 {Encoders.Options(e, mbps, 60, 1280L * 720 * 60, fast: true)} -c:a aac -b:a 128k -movflags +faststart \"{dest}\"", ct, timeoutMs: 180_000, background: true);
+            var (code, _) = await Ffmpeg.Run($"-hide_banner -loglevel error -y {inputs} -filter_complex \"{vf}\" -map [v] -map 0:a:0? -fpsmax 60 {Encoders.Options(e, mbps, 60, (long)ow * oh * 60)} -c:a aac -b:a 128k -movflags +faststart \"{dest}\"", ct, timeoutMs: 180_000, background: true);
             if (code != 0 || !File.Exists(dest) || new FileInfo(dest).Length > EmbedMaxBytes * 3 / 2) { try { File.Delete(dest); } catch { } return default; }
             var (w, h) = await ClipLibrary.VideoSize(dest);
             return (dest, w, h);
