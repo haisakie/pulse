@@ -449,7 +449,8 @@ public sealed class ReplayRecorder : IDisposable
             if (n == 0) throw new InvalidOperationException("There's nothing in the replay yet. It fills up a few seconds after a game starts.");
             var mp4 = UniquePath(folder, name);
             // -t caps the length even if keyframes were far apart (the clip starts at a keyframe, so it's never shorter).
-            var (code, err) = await Ffmpeg.Run($"-hide_banner -loglevel error -y -i \"{ts}\" -map 0 -c copy{await StretchFor(ts)} -t {len.ToString("0.###", CultureInfo.InvariantCulture)}{TitleArgs(TrackTitles)} -movflags +faststart \"{mp4}\"", ct, 120_000);
+            var stretch = await StretchFor(ts);
+            var (code, err) = await CopyOut(ts, mp4, a => $"-hide_banner -loglevel error -y {Probe} -i \"{ts}\" {a}{stretch} -t {len.ToString("0.###", CultureInfo.InvariantCulture)}", ct, 120_000);
             if (code != 0 || !File.Exists(mp4)) throw new InvalidOperationException("FFmpeg couldn't save the clip: " + err.Trim());
             ClipLibrary.SaveMarks(mp4, MarksBetween(capStart, capEnd));
             LastRange = (_startAbs + capStart, _startAbs + capEnd);
@@ -530,7 +531,8 @@ public sealed class ReplayRecorder : IDisposable
         try
         {
             var mp4 = UniquePath(folder, _sessionName + " session");
-            var (code, err) = await Ffmpeg.Run($"-hide_banner -loglevel error -y -i \"{_sessionTs}\" -map 0 -c copy{await StretchFor(_sessionTs)}{TitleArgs(TrackTitles)} -movflags +faststart \"{mp4}\"", default, 30 * 60_000);
+            var stretch = await StretchFor(_sessionTs);
+            var (code, err) = await CopyOut(_sessionTs, mp4, a => $"-hide_banner -loglevel error -y {Probe} -i \"{_sessionTs}\" {a}{stretch}", default, 30 * 60_000);
             if (code != 0 || !File.Exists(mp4)) throw new InvalidOperationException("FFmpeg couldn't finish the recording: " + err.Trim());
             ClipLibrary.SaveMarks(mp4, marks);
             ClipLibrary.SaveAspect(mp4, _stretchAspect);
@@ -602,13 +604,55 @@ public sealed class ReplayRecorder : IDisposable
         Directory.CreateDirectory(folder);
         var mp4 = UniquePath(folder, name);
         string ss = Math.Max(0, from).ToString("0.###", CultureInfo.InvariantCulture), len = seconds.ToString("0.###", CultureInfo.InvariantCulture);
-        var (code, err) = await Ffmpeg.Run($"-hide_banner -loglevel error -y -ss {ss} -i \"{tape}\" -map 0 -c copy{await StretchFor(tape)} -t {len}{TitleArgs(TrackTitles)} -movflags +faststart \"{mp4}\"", ct, 300_000);
+        var stretch = await StretchFor(tape);
+        var (code, err) = await CopyOut(tape, mp4, a => $"-hide_banner -loglevel error -y {Probe} -ss {ss} -i \"{tape}\" {a}{stretch} -t {len}", ct, 300_000);
         if (code != 0 || !File.Exists(mp4)) throw new InvalidOperationException("FFmpeg couldn't cut the highlight: " + err.Trim());
         ClipLibrary.SaveAspect(mp4, _stretchAspect);
         return mp4;
     }
 
     /// <summary>Names each sound track in the MP4 so the trimmer can show them (MPEG-TS can't carry names).</summary>
+    /// <summary>
+    /// How far FFmpeg reads into a recording to learn each track's format. Its default (5 MB) is a third of a second
+    /// at 120 Mb/s, and the recording's sound arrives in bursts up to 0.7 s apart: a sound track that had nothing in
+    /// that window had "sample rate not set", and the whole clip failed to save.
+    /// </summary>
+    internal const string Probe = "-probesize 64M -analyzeduration 10M";
+
+    /// <summary>
+    /// Copies a recording into an MP4 with every track. If a sound track still can't be read (an app that made no sound
+    /// at all), saves the clip without that track instead of failing: the picture and the other tracks matter more.
+    /// <paramref name="args"/> gets the -map options and returns the rest of FFmpeg's input options.
+    /// </summary>
+    async Task<(int Code, string Err)> CopyOut(string input, string mp4, Func<string, string> args, CancellationToken ct, int timeoutMs)
+    {
+        string Tail(IReadOnlyList<string> titles) => $"{TitleArgs(titles)} -movflags +faststart \"{mp4}\"";
+        var r = await Ffmpeg.Run(args("-map 0 -c copy") + Tail(TrackTitles), ct, timeoutMs);
+        if (r.Code == 0 && File.Exists(mp4)) return r;
+        if (!r.Err.Contains("sample rate not set") && !r.Err.Contains("Could not write header")) return r;
+        var (_, info) = await Ffmpeg.Run($"-hide_banner {Probe} -i \"{input}\"", ct, 60_000); // no output: lists the tracks
+        var bad = UnreadableAudio(info);
+        if (bad.Count == 0) return r;
+        var keep = TrackTitles.Where((_, i) => !bad.Contains(i)).ToList();
+        var map = "-map 0 " + string.Join(" ", bad.Select(i => $"-map -0:a:{i}")) + " -c copy";
+        try { File.Delete(mp4); } catch { }
+        return await Ffmpeg.Run(args(map) + Tail(keep), ct, timeoutMs);
+    }
+
+    /// <summary>The sound tracks (0 = the first sound track) that FFmpeg lists with no sample rate.</summary>
+    internal static List<int> UnreadableAudio(string ffmpegInfo)
+    {
+        var bad = new List<int>();
+        int a = 0;
+        foreach (var line in ffmpegInfo.Split('\n'))
+        {
+            if (!System.Text.RegularExpressions.Regex.IsMatch(line, @"^\s*Stream #\d+:\d+.*?: Audio:")) continue;
+            if (!System.Text.RegularExpressions.Regex.IsMatch(line, @"\b[1-9]\d* Hz\b")) bad.Add(a);
+            a++;
+        }
+        return bad;
+    }
+
     internal static string TitleArgs(IReadOnlyList<string> titles)
     {
         var sb = new System.Text.StringBuilder();

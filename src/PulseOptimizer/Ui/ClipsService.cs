@@ -574,7 +574,7 @@ public static class ClipsService
     {
         var mp4 = ReplayRecorder.UniquePath(S.RecordFolder, name);
         string ss = from.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture), len = seconds.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
-        var (code, err) = await Ffmpeg.Run($"-hide_banner -loglevel error -y -ss {ss} -i \"{tape}\" -map 0 -c copy -t {len} -movflags +faststart \"{mp4}\"", default, 300_000);
+        var (code, err) = await Ffmpeg.Run($"-hide_banner -loglevel error -y {ReplayRecorder.Probe} -ss {ss} -i \"{tape}\" -map 0 -c copy -t {len} -movflags +faststart \"{mp4}\"", default, 300_000);
         if (code != 0 || !File.Exists(mp4)) throw new InvalidOperationException(err.Trim());
         return mp4;
     }
