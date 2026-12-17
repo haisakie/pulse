@@ -780,15 +780,11 @@ public sealed class HomePage : UserControl, IPage
     }
 
     /// <summary>Cards rise a touch and their edge brightens under the mouse.</summary>
-    void Lift(FrameworkElement el)
-    {
-        var s = new ScaleTransform(1, 1);
-        el.RenderTransformOrigin = new Point(0.5, 0.5);
-        var group = el.RenderTransform is TranslateTransform tt ? new TransformGroup { Children = { s, tt } } : new TransformGroup { Children = { s } };
-        el.RenderTransform = group;
-        el.MouseEnter += (_, _) => { s.BeginAnimation(ScaleTransform.ScaleXProperty, Motion.To(1.012, 260, Motion.Out)); s.BeginAnimation(ScaleTransform.ScaleYProperty, Motion.To(1.012, 260, Motion.Out)); };
-        el.MouseLeave += (_, _) => { s.BeginAnimation(ScaleTransform.ScaleXProperty, Motion.To(1, 320, Motion.Out)); s.BeginAnimation(ScaleTransform.ScaleYProperty, Motion.To(1, 320, Motion.Out)); };
-    }
+    /// <summary>
+    /// Cards no longer grow under the mouse: scaling a card makes Windows redraw it (text, picture and all) on every frame
+    /// of the animation, which made the page stutter as the mouse crossed it. The edge brightening on hover stays.
+    /// </summary>
+    static void Lift(FrameworkElement el) { }
 
     // ───────── Helpers ─────────
 
