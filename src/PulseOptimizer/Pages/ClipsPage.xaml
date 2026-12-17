@@ -872,10 +872,14 @@
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
-                        <TextBlock Grid.Row="1" HorizontalAlignment="Right" TextAlignment="Right" TextWrapping="Wrap" MaxWidth="560" Margin="0,10,0,0" FontSize="11.5"
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Row="1" Grid.ColumnSpan="2" HorizontalAlignment="Right" TextAlignment="Right" TextWrapping="Wrap" MaxWidth="560" Margin="0,10,0,0" FontSize="11.5"
                                    Foreground="{StaticResource TextDimBrush}"
                                    Text="Discord copies and links are compressed to share, so they look slightly below the original clip. For full quality, post the clip file itself."/>
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Top" Margin="0,0,16,0">
                             <Button x:Name="FavBtn" Style="{StaticResource GhostButton}" Width="42" Padding="0,9" Margin="0,0,6,0" Click="Fav_Click" ToolTip="Favorite (kept when the storage limit is reached)">
                                 <TextBlock x:Name="FavBtnGlyph" Text="&#xE734;" Style="{StaticResource IconText}" FontSize="14"/>
                             </Button>
@@ -893,42 +897,44 @@
                                 <TextBlock Text="?" FontWeight="SemiBold" Foreground="{StaticResource TextDimBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                         </StackPanel>
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                            <Button x:Name="ExportMoreBtn" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Click="ExportMore_Click" ToolTip="Vertical, slow motion, GIF, picture">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE8B9;" Style="{StaticResource IconText}" FontSize="13"/>
-                                    <TextBlock Text="More ways to save" Margin="8,0,0,0"/>
-                                </StackPanel>
-                            </Button>
-                            <Button x:Name="SaveCopyBtn" Style="{StaticResource GhostButton}" Content="Save trimmed copy" Click="Trim_Click" Margin="0,0,8,0"/>
-                            <Button x:Name="SaveBtn" Style="{StaticResource GhostButton}" Click="Save_Click" Margin="0,0,8,0"
-                                    ToolTip="Put the whole clip in your clips folder, in a folder for the game, at full quality">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock x:Name="SaveBtnIcon" Text="&#xE74E;" Style="{StaticResource IconText}" FontSize="13"/>
-                                    <TextBlock x:Name="SaveBtnText" Text="Save" Margin="8,0,0,0"/>
-                                </StackPanel>
-                            </Button>
-                            <Button x:Name="CopyFileBtn" Style="{StaticResource GhostButton}" Click="CopyFile_Click" Margin="0,0,8,0"
-                                    ToolTip="The full-quality file on your clipboard: paste it in Discord or any chat with Ctrl+V (saves it first if it isn't yet)">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE8C8;" Style="{StaticResource IconText}" FontSize="13"/>
-                                    <TextBlock Text="Copy file" Margin="8,0,0,0"/>
-                                </StackPanel>
-                            </Button>
-                            <Button x:Name="DiscordBtn" Style="{StaticResource GhostButton}" Click="Discord_Click" Margin="0,0,8,0" ToolTip="Shrunk to fit Discord's free 10 MB limit: a little below the original clip's quality.">
-                                <StackPanel Orientation="Horizontal">
-                                    <ui:LineIcon Kind="share" Width="14.9" Height="14.9"/>
-                                    <TextBlock Text="Discord copy (under 10 MB)" Margin="8,0,0,0"/>
-                                </StackPanel>
-                            </Button>
-                            <Button x:Name="LinkBtn" Style="{StaticResource PrimaryButton}" Click="Link_Click"
+                        <!-- Right to left: the buttons fill from the right, and when the window is too narrow the leftmost ones
+                             wrap onto a second row instead of drawing over the icons. Each button is set back to left to right. -->
+                        <WrapPanel Grid.Column="1" FlowDirection="RightToLeft" Margin="0,0,0,-8">
+                            <Button FlowDirection="LeftToRight" Margin="0,0,8,8" x:Name="LinkBtn" Style="{StaticResource PrimaryButton}" Click="Link_Click"
                                     ToolTip="High quality, no 10 MB limit, slightly below the original clip. Plays right inside Discord, no Nitro needed. Anyone with the link can watch it for 7 days.">
                                 <StackPanel Orientation="Horizontal">
                                     <ui:LineIcon Kind="link" Width="14.9" Height="14.9"/>
                                     <TextBlock Text="Share link" Margin="8,0,0,0"/>
                                 </StackPanel>
                             </Button>
-                        </StackPanel>
+                            <Button FlowDirection="LeftToRight" Margin="0,0,8,8" x:Name="DiscordBtn" Style="{StaticResource GhostButton}" Click="Discord_Click" ToolTip="Shrunk to fit Discord's free 10 MB limit: a little below the original clip's quality.">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:LineIcon Kind="share" Width="14.9" Height="14.9"/>
+                                    <TextBlock Text="Discord copy (under 10 MB)" Margin="8,0,0,0"/>
+                                </StackPanel>
+                            </Button>
+                            <Button FlowDirection="LeftToRight" Margin="0,0,8,8" x:Name="CopyFileBtn" Style="{StaticResource GhostButton}" Click="CopyFile_Click"
+                                    ToolTip="The full-quality file on your clipboard: paste it in Discord or any chat with Ctrl+V (saves it first if it isn't yet)">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE8C8;" Style="{StaticResource IconText}" FontSize="13"/>
+                                    <TextBlock Text="Copy file" Margin="8,0,0,0"/>
+                                </StackPanel>
+                            </Button>
+                            <Button FlowDirection="LeftToRight" Margin="0,0,8,8" x:Name="SaveBtn" Style="{StaticResource GhostButton}" Click="Save_Click"
+                                    ToolTip="Put the whole clip in your clips folder, in a folder for the game, at full quality">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock x:Name="SaveBtnIcon" Text="&#xE74E;" Style="{StaticResource IconText}" FontSize="13"/>
+                                    <TextBlock x:Name="SaveBtnText" Text="Save" Margin="8,0,0,0"/>
+                                </StackPanel>
+                            </Button>
+                            <Button FlowDirection="LeftToRight" Margin="0,0,8,8" x:Name="SaveCopyBtn" Style="{StaticResource GhostButton}" Content="Save trimmed copy" Click="Trim_Click"/>
+                            <Button FlowDirection="LeftToRight" Margin="0,0,8,8" x:Name="ExportMoreBtn" Style="{StaticResource GhostButton}" Click="ExportMore_Click" ToolTip="Vertical, slow motion, GIF, picture">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE8B9;" Style="{StaticResource IconText}" FontSize="13"/>
+                                    <TextBlock Text="More ways to save" Margin="8,0,0,0"/>
+                                </StackPanel>
+                            </Button>
+                        </WrapPanel>
                     </Grid>
                 </Grid>
             </Border>
