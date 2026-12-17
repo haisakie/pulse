@@ -82,17 +82,16 @@ public static class ClipImport
         try
         {
             using var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\NVIDIA Corporation\Global\ShadowPlay\NVSPCAPS");
-            foreach (var name in new[] { "DefaultPathW", "TempFilePath" })
-                if (k?.GetValue(name) is byte[] raw)
-                {
-                    var p = System.Text.Encoding.Unicode.GetString(raw).TrimEnd('\0').Trim();
-                    if (name == "DefaultPathW" && p.Length > 2) c.Add(p);
-                }
+            if (k?.GetValue("DefaultPathW") is byte[] raw)
+            {
+                var p = System.Text.Encoding.Unicode.GetString(raw).TrimEnd('\0').Trim();
+                if (p.Length > 2) c.Add(p);
+            }
         }
         catch { }
         c.Add(System.IO.Path.Combine(videos, "NVIDIA"));
         c.Add(videos);
-        return c.Where(Directory.Exists).Select(p => p.TrimEnd('\')).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        return c.Where(Directory.Exists).Select(p => p.TrimEnd('\\')).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
     }
 
     /// <summary>
