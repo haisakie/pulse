@@ -59,3 +59,14 @@ public class OverlaySyncTests
         Assert.DoesNotContain("-delay", Encoders.Options(nvenc, 120, 240, record: true)); // needed to keep up at 240
     }
 }
+
+public class NvidiaImportTests
+{
+    [Theory]
+    [InlineData("Path of Exile 2 2026.12.17 - 13.42.05.02.DVR.mp4", true)]   // instant replay
+    [InlineData("VALORANT 2026.11.04 - 20.11.03.112.mp4", true)]            // a recording
+    [InlineData("holiday video.mp4", false)]                                // anything else in Videos stays put
+    [InlineData("VALORANT 2026-11-04 20-11-03.mp4", false)]                 // Game Bar / Vanta naming
+    public void Only_NVIDIAs_own_files_are_picked_up(string name, bool nvidia) =>
+        Assert.Equal(nvidia, Pulse.Core.Clips.ClipImport.IsNvidiaClip(name));
+}

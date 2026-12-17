@@ -141,7 +141,7 @@ public sealed class LagPage : UserControl, IPage
         g.Children.Add(text);
         if ((f.State == LagState.Fix || f.Action.Length > 0) && f.FixText.Length > 0)
         {
-            var btn = new Button { Style = Res<Style>("PrimaryButton"), Content = Loc.T(f.FixText), Margin = new Thickness(16, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            var btn = new Button { Style = Res<Style>("GhostButton"), Content = Loc.T(f.FixText), Margin = new Thickness(16, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
             if (f.Action.Length > 0) { btn.Style = Res<Style>("GhostButton"); btn.Click += (_, _) => W.RunAction(f.Action); }
             else btn.Click += async (_, _) => { btn.IsEnabled = false; await Fix(f); await Check(); };
             Grid.SetColumn(btn, 2);

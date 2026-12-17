@@ -73,10 +73,10 @@ public static class Themes
             Solid(r, "AccentLineBrush", Alpha(t.A, 0x66));
             Stops(r, "AccentGradient", t.A, Mix(t.A, t.B), t.B);
             Stops(r, "AccentGradientV", t.A, t.B);
-            Stops(r, "PrimaryFill", t.A, t.B);
+            Stops(r, "PrimaryFill", t.A, Mix(t.A, t.B));   // a quiet top-to-bottom shade, not a two-colour gradient
             Stops(r, "NavSelectedFill", Alpha(t.A, 0x40), Alpha(t.B, 0x26));
-            Stops(r, "HeroFill", Alpha(t.A, 0x33), Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF), Color.FromArgb(0x0B, 0xFF, 0xFF, 0xFF));
-            Stops(r, "HeroEdge", Alpha(Lighter(t.A), 0xAA), Color.FromArgb(0x30, 0xFF, 0xFF, 0xFF), Color.FromArgb(0x12, 0xFF, 0xFF, 0xFF));
+            Stops(r, "HeroFill", Alpha(t.A, 0x1F), Color.FromArgb(0x10, 0xFF, 0xFF, 0xFF), Color.FromArgb(0x0A, 0xFF, 0xFF, 0xFF));
+            Stops(r, "HeroEdge", Alpha(Lighter(t.A), 0x4D), Color.FromArgb(0x1A, 0xFF, 0xFF, 0xFF), Color.FromArgb(0x12, 0xFF, 0xFF, 0xFF));
         }
         catch { }
         Changed?.Invoke();

@@ -642,6 +642,16 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         LoadLibrary();
     }
 
+    /// <summary>"Videos › Pulse Clips" for a folder in Videos, else the last two parts of the path.</summary>
+    internal static string ShortFolder(string path)
+    {
+        var videos = Environment.GetFolderPath(Environment.SpecialFolder.MyVideos).TrimEnd('\\');
+        var p = path.TrimEnd('\\');
+        if (p.StartsWith(videos + "\\", StringComparison.OrdinalIgnoreCase)) return "Videos › " + p[(videos.Length + 1)..].Replace("\\", " › ");
+        var parts = p.Split('\\');
+        return parts.Length <= 2 ? p : parts[0] + " › … › " + parts[^1];
+    }
+
     void OpenFolder_Click(object sender, RoutedEventArgs e)
     {
         Directory.CreateDirectory(S.ClipsFolder);
@@ -2905,6 +2915,8 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
     {
         long used = _allClips.Sum(v => v.Clip.Size);
         double limit = Math.Max(1, S.StorageLimitGb) * 1024d * 1024 * 1024;
+        FolderPathText.Text = ShortFolder(S.ClipsFolder);
+        FolderPathBtn.ToolTip = S.ClipsFolder;
         StorageText.Text = S.StorageLimitGb > 0 ? Loc.F("{0} of {1}", Format.Bytes(used), Format.Bytes((long)limit)) : Format.Bytes(used);
         void Size() => StorageBar.Width = Math.Max(0, ((FrameworkElement)StorageBar.Parent).ActualWidth * Math.Min(1, used / limit));
         if (((FrameworkElement)StorageBar.Parent).ActualWidth > 0) Size();
@@ -3051,7 +3063,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         if (Math.Abs(width - _fitW) < 1) return; // nothing changed: don't touch the layout
         _fitW = width;
         // width already includes one trailing gap (the grid sticks out 14 px so every card can keep its right margin)
-        const double gap = 16, min = 330; // big cards, as many a row as fit
+        const double gap = 16, min = 250; // as many a row as fit (one huge card a row looked empty)
         int cols = Math.Max(1, (int)(width / (min + gap)));
         double w = Math.Floor(width / cols - gap) - 0.5;
         Resources["ClipCardW"] = w;

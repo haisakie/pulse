@@ -28,19 +28,19 @@
         <Grid x:Name="Backdrop" Grid.RowSpan="3" Grid.ColumnSpan="2" IsHitTestVisible="False" ClipToBounds="True">
             <Ellipse x:Name="Glow2" Width="1400" Height="1400" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-520,-760">
                 <Ellipse.RenderTransform><TranslateTransform/></Ellipse.RenderTransform>
-                <Ellipse.Fill><RadialGradientBrush><GradientStop Color="#702E3BFF" Offset="0"/><GradientStop Color="#302E3BFF" Offset="0.45"/><GradientStop Color="#002E3BFF" Offset="1"/></RadialGradientBrush></Ellipse.Fill>
+                <Ellipse.Fill><RadialGradientBrush><GradientStop Color="#462E3BFF" Offset="0"/><GradientStop Color="#1E2E3BFF" Offset="0.45"/><GradientStop Color="#002E3BFF" Offset="1"/></RadialGradientBrush></Ellipse.Fill>
             </Ellipse>
             <Ellipse x:Name="Glow1" Width="1100" Height="1100" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-420,-520,0,0">
                 <Ellipse.RenderTransform><TranslateTransform/></Ellipse.RenderTransform>
-                <Ellipse.Fill><RadialGradientBrush><GradientStop Color="#707B3CFF" Offset="0"/><GradientStop Color="#287B3CFF" Offset="0.5"/><GradientStop Color="#007B3CFF" Offset="1"/></RadialGradientBrush></Ellipse.Fill>
+                <Ellipse.Fill><RadialGradientBrush><GradientStop Color="#487B3CFF" Offset="0"/><GradientStop Color="#1A7B3CFF" Offset="0.5"/><GradientStop Color="#007B3CFF" Offset="1"/></RadialGradientBrush></Ellipse.Fill>
             </Ellipse>
             <Ellipse x:Name="Glow3" Width="900" Height="900" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="300,260,0,0">
                 <Ellipse.RenderTransform><TranslateTransform/></Ellipse.RenderTransform>
-                <Ellipse.Fill><RadialGradientBrush><GradientStop Color="#2800B8D4" Offset="0"/><GradientStop Color="#0000B8D4" Offset="1"/></RadialGradientBrush></Ellipse.Fill>
+                <Ellipse.Fill><RadialGradientBrush><GradientStop Color="#1800B8D4" Offset="0"/><GradientStop Color="#0000B8D4" Offset="1"/></RadialGradientBrush></Ellipse.Fill>
             </Ellipse>
             <Ellipse x:Name="Glow4" Width="760" Height="760" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-300,-160,0">
                 <Ellipse.RenderTransform><TranslateTransform/></Ellipse.RenderTransform>
-                <Ellipse.Fill><RadialGradientBrush><GradientStop Color="#30A35BFF" Offset="0"/><GradientStop Color="#10A35BFF" Offset="0.5"/><GradientStop Color="#00A35BFF" Offset="1"/></RadialGradientBrush></Ellipse.Fill>
+                <Ellipse.Fill><RadialGradientBrush><GradientStop Color="#1EA35BFF" Offset="0"/><GradientStop Color="#0AA35BFF" Offset="0.5"/><GradientStop Color="#00A35BFF" Offset="1"/></RadialGradientBrush></Ellipse.Fill>
             </Ellipse>
             <!-- Depth: the edges of the window fall a little darker, so the glass in the middle reads as lit. -->
             <Rectangle>
