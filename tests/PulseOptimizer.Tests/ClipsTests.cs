@@ -80,6 +80,19 @@ public class ClipsTests
     }
 
     [Fact]
+    public void A_clip_starts_on_its_first_picture()
+    {
+        // Sound written before the keyframe would open the clip with no picture: the save skips it.
+        var ring = new TsRing { KeepSeconds = 60 };
+        ring.Write(Pat(), 1.0);
+        ring.Write(Timed(TsRing.VideoPid, 1.00, keyframe: true), 1.05);
+        ring.Write(Timed(0x101, 0.75), 1.06);   // a quarter second of sound before the picture
+        ring.Write(Timed(TsRing.VideoPid, 1.0167), 1.07);
+        Assert.InRange(ring.PictureLeadFor(10, 1.1), 0.249, 0.251);
+        Assert.Equal(0, new TsRing().PictureLeadFor(10, 1));
+    }
+
+    [Fact]
     public void A_replay_on_disk_writes_through_and_cleans_up_after_itself()
     {
         var dir = Path.Combine(Path.GetTempPath(), "vanta-test-" + Guid.NewGuid().ToString("N"));
