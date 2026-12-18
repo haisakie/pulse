@@ -30,7 +30,7 @@ public static class Poe2Overlay
 
     // The look: Vanta's dark glass, quiet text, the theme's accent for what matters now.
     // The game's look: bronze, parchment and gold (see Poe2Look).
-    static readonly Brush Ink = Poe2Look.Ink, Dim = Poe2Look.Dim, Faint = Poe2Look.Faint, Chip = Poe2Look.Chip, Line = Poe2Look.GoldSoft;
+    static readonly Brush Ink = Poe2Look.Ink, Dim = Poe2Look.Dim, Faint = Poe2Look.Faint, Chip = Poe2Look.Chip, Line = Poe2Look.Line;
     static readonly Brush UniqueInk = Poe2Look.Unique, Warn = Poe2Look.Warn, Accent = Poe2Look.Gold;
 
     public static void Hide() { _w?.Hide(); }
@@ -56,9 +56,9 @@ public static class Poe2Overlay
         _body = new StackPanel();
         var card = new Border
         {
-            Width = 300, CornerRadius = new CornerRadius(6), Padding = new Thickness(14, 12, 14, 14),
+            Width = 290, CornerRadius = new CornerRadius(4), Padding = new Thickness(14, 12, 14, 14),
             Background = Poe2Look.PanelFill, BorderBrush = Poe2Look.PanelEdge, BorderThickness = new Thickness(1),
-            Effect = new DropShadowEffect { BlurRadius = 22, ShadowDepth = 3, Opacity = 0.45, Color = Colors.Black },
+            Effect = new DropShadowEffect { BlurRadius = 14, ShadowDepth = 2, Opacity = 0.4, Color = Colors.Black },
             Child = _body, Margin = new Thickness(12),
         };
         _w = new Window
@@ -85,7 +85,7 @@ public static class Poe2Overlay
         Margin = m ?? new Thickness(0),
     };
 
-    static UIElement Label(string text) => T(text, 11, Poe2Look.Gold, null, new Thickness(0, 12, 0, 6)).Also(x => { x.FontFamily = Poe2Look.Serif; Typography.SetCapitals(x, FontCapitals.SmallCaps); });
+    static UIElement Label(string text) => T(text, 11, Faint, null, new Thickness(0, 12, 0, 5));
 
     static void Fill(PobBuild build)
     {
@@ -101,11 +101,8 @@ public static class Poe2Overlay
         head.ColumnDefinitions.Add(new ColumnDefinition());
         head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var gem = Poe2Look.Diamond(10, Accent);
-        gem.Margin = new Thickness(0, 0, 9, 0);
-        head.Children.Add(gem);
-        var name = T(string.IsNullOrEmpty(build.MainSkill) ? build.Title : build.Title + " · " + build.MainSkill, 15, Poe2Look.GoldBright);
-        name.FontFamily = Poe2Look.Serif;
+
+        var name = T(string.IsNullOrEmpty(build.MainSkill) ? build.Title : build.Title + " · " + build.MainSkill, 13.5, Ink, FontWeights.SemiBold);
         name.VerticalAlignment = VerticalAlignment.Center;
         Grid.SetColumn(name, 1); head.Children.Add(name);
         if (level > 0)
@@ -124,7 +121,7 @@ public static class Poe2Overlay
 
         // The stage, and how far into it you are.
         var st = new Grid { Margin = new Thickness(0, 10, 0, 0) };
-        st.Children.Add(T(stage.Title, 13.5, Ink).Also(x => x.FontFamily = Poe2Look.Serif));
+        st.Children.Add(T(stage.Title, 12.5, Poe2Look.Gold));
         var range = T(stage.To >= 100 ? Loc.F("Level {0}+", stage.From) : Loc.F("Levels {0}–{1}", stage.From, stage.To), 11.5, Dim);
         range.HorizontalAlignment = HorizontalAlignment.Right;
         st.Children.Add(range);
@@ -144,18 +141,11 @@ public static class Poe2Overlay
             foreach (var sk in skills)
             {
                 var row = new StackPanel { Margin = new Thickness(0, 0, 0, 7) };
-                var skillName = new StackPanel { Orientation = Orientation.Horizontal };
-                skillName.Children.Add(Poe2Look.GemSocket(11, true));
-                skillName.Children.Add(T(sk.Main.Name, 13.5, Ink, null, new Thickness(7, 0, 0, 0)).Also(x => { x.FontFamily = Poe2Look.Serif; x.VerticalAlignment = VerticalAlignment.Center; }));
-                row.Children.Add(skillName);
+                row.Children.Add(T(sk.Main.Name, 13, Ink, FontWeights.SemiBold));
                 var sup = sk.Supports.Where(g => g.Support).Select(g => g.Name).ToList();
                 if (sup.Count > 0)
                 {
-                    var wrap = new WrapPanel { Margin = new Thickness(18, 3, 0, 0) };
-                    foreach (var s in sup)
-                        wrap.Children.Add(new Border { CornerRadius = new CornerRadius(3), Background = Chip, BorderBrush = Poe2Look.ChipLine, BorderThickness = new Thickness(1), Padding = new Thickness(6, 0, 6, 1), Margin = new Thickness(0, 0, 4, 4),
-                            Child = T(s.Replace(" Support", ""), 10.5, Dim) });
-                    row.Children.Add(wrap);
+                    row.Children.Add(new TextBlock { Text = string.Join(", ", sup.Select(s => s.Replace(" Support", ""))), FontSize = 11.5, Foreground = Dim, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) });
                 }
                 _body.Children.Add(row);
             }
@@ -176,7 +166,7 @@ public static class Poe2Overlay
 
         // Where you are, and what's next.
         var foot = new StackPanel { Margin = new Thickness(0, 10, 0, 0) };
-        foot.Children.Add(new Border { Height = 1, Background = Poe2Look.Fade(Color.FromArgb(0x77, 0xC9, 0xA4, 0x6A)), Margin = new Thickness(0, 0, 0, 9) });
+        foot.Children.Add(new Border { Height = 1, Background = Line, Margin = new Thickness(0, 0, 0, 9) });
         if (!string.IsNullOrEmpty(Poe2Service.Area))
         {
             var area = T(Poe2Service.AreaLevel > 0 ? Loc.F("{0} · area level {1}", Poe2Service.Area, Poe2Service.AreaLevel) : Poe2Service.Area, 11.5,
