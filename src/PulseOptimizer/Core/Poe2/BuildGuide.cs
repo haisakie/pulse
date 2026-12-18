@@ -179,7 +179,7 @@ public static class BuildGuide
                 if (p == null) { unmapped++; continue; }
                 var first = stages.FirstOrDefault(s => s.Tree != null && s.Tree.Nodes.Contains(node)) ?? stages[^1];
                 bool set = ws.TryGetValue(node, out var w);
-                if (first.From <= 1 && !set) { passives.Add(p.Id); continue; }
+                if (first.From <= 1 && !set) { passives.Add((JsonNode)p.Id); continue; }
                 var po = new JsonObject { ["id"] = p.Id };
                 if (first.From > 1) po["level_interval"] = new JsonArray(first.From, 100);
                 if (set) po["weapon_set"] = w;
@@ -231,7 +231,12 @@ public static class BuildGuide
         if (gear.Count > 0)
             o["inventory_slots"] = new JsonArray(gear.Select(x => { x.Node["level_interval"] = new JsonArray(x.From, x.To); return (JsonNode)x.Node; }).ToArray());
 
-        var json = o.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) + "\n";
+        string json;
+        using (var ms = new MemoryStream())
+        {
+            using (var w = new Utf8JsonWriter(ms, new JsonWriterOptions { Indented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping })) o.WriteTo(w);
+            json = System.Text.Encoding.UTF8.GetString(ms.ToArray()) + "\n";
+        }
         return new Export(SafeFileName(name) + ".build", json, passives.Count, unmapped);
     }
 

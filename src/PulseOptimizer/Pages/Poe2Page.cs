@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Net.Http;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -21,7 +20,6 @@ namespace Pulse.Pages;
 public sealed class Poe2Page : UserControl, IPage
 {
     static Poe2Settings S => TweakEngine.State.Poe2 ??= new Poe2Settings();
-    static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(15) };
 
     readonly StackPanel _root = new() { Margin = new Thickness(0, 6, 0, 40) };
     int _stage = -1;
@@ -228,7 +226,7 @@ public sealed class Poe2Page : UserControl, IPage
             go.IsEnabled = false; _status = Loc.T("Reading the build…"); _statusKind = "";
             try
             {
-                var code = await PobBuild.CodeFrom(text, Http);
+                var code = await PobBuild.CodeFrom(text);
                 var b = PobBuild.FromCode(code);
                 S.Code = code; S.Source = Uri.TryCreate(text, UriKind.Absolute, out _) ? text : ""; S.Imported = DateTime.Now;
                 TweakEngine.Save();

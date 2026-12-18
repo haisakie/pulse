@@ -116,6 +116,14 @@ public class Poe2Tests
     }
 
     [Fact]
+    public async Task Other_links_are_never_fetched()
+    {
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => PobBuild.CodeFrom("https://example.com/build/abc"));
+        Assert.Contains("pobb.in", ex.Message);
+        Assert.Equal("abc", await PobBuild.CodeFrom("  abc "));   // not a link: the code itself
+    }
+
+    [Fact]
     public void Links_and_codes()
     {
         Assert.True(PobBuild.LooksLikeCode(Fixture("pob-90pcuxN4XtJG.b64").Trim()));

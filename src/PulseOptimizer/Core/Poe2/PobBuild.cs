@@ -243,26 +243,30 @@ public sealed class PobBuild
     /// Reads what the player pasted: a code, or a link to one on pobb.in, poe.ninja, poe2db or Maxroll (fetched as the
     /// site's raw code). Returns the code.
     /// </summary>
-    public static async Task<string> CodeFrom(string pasted, HttpClient http, CancellationToken ct = default)
+    public static async Task<string> CodeFrom(string pasted, CancellationToken ct = default)
     {
         var t = pasted.Trim();
         if (!Uri.TryCreate(t, UriKind.Absolute, out var u) || (u.Scheme != "https" && u.Scheme != "http")) return t;
+        // Only the build sites guides use; any other link is never fetched.
+        var host = u.Host.ToLowerInvariant().Replace("www.", "");
+        if (!BuildSites.Contains(host))
+            throw new InvalidOperationException("Vanta reads links from pobb.in, poe.ninja, poe2db, Maxroll and Mobalytics. For other sites, copy the Path of Building code and paste that.");
         var candidates = new List<string>();
         var path = u.AbsolutePath.TrimEnd('/');
         var id = path.Split('/').LastOrDefault() ?? "";
-        switch (u.Host.ToLowerInvariant())
+        switch (host)
         {
-            case "pobb.in": case "www.pobb.in": candidates.Add($"https://pobb.in/{id}/raw"); break;
-            case "poe2db.tw": case "www.poe2db.tw": candidates.Add($"https://poe2db.tw/pob/{id}/raw"); break;
-            case "poe.ninja": candidates.Add($"https://poe.ninja/poe2/pob/raw/{id}"); candidates.Add(t + "/raw"); break;
-            default: candidates.Add(t.TrimEnd('/') + "/raw"); break;
+            case "pobb.in": candidates.Add($"https://pobb.in/{Uri.EscapeDataString(id)}/raw"); break;
+            case "poe2db.tw": candidates.Add($"https://poe2db.tw/pob/{Uri.EscapeDataString(id)}/raw"); break;
+            case "poe.ninja": candidates.Add($"https://poe.ninja/poe2/pob/raw/{Uri.EscapeDataString(id)}"); break;
         }
+        candidates.Add(t.TrimEnd('/') + "/raw");
         candidates.Add(t);
         foreach (var c in candidates.Distinct())
         {
             try
             {
-                var body = (await http.GetStringAsync(c, ct)).Trim();
+                var body = (await Http.GetStringAsync(c, ct)).Trim();
                 if (LooksLikeCode(body)) return body;
             }
             catch (HttpRequestException) { }
@@ -270,6 +274,11 @@ public sealed class PobBuild
         }
         throw new InvalidOperationException("That page didn't give a Path of Building code. Copy the code from the page (its \"Copy\" or \"Export PoB\" button) and paste that instead.");
     }
+
+    /// <summary>The sites build guides share Path of Building codes on: the only ones a pasted link is read from.</summary>
+    internal static readonly HashSet<string> BuildSites = new() { "pobb.in", "poe.ninja", "poe2db.tw", "maxroll.gg", "mobalytics.gg" };
+
+    static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(15) };
 
     internal static bool LooksLikeCode(string s) => s.Length > 100 && Regex.IsMatch(s, @"^[A-Za-z0-9+/=_\-\s]+$");
 }
