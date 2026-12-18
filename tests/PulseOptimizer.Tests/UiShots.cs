@@ -527,10 +527,17 @@ public class UiShots
                         Pump(5000);
                         if (win.FindName("UpdateBar") is UIElement ub2) ub2.Visibility = Visibility.Collapsed;
                         Save(root, Path.Combine(dir, "92-clip-editor.png"), W, H);
-                        // Narrower windows: the share buttons must wrap, never draw over the icons on the left.
+                        // The clip screen at the three sizes the redesign is checked at, then narrow windows.
+                        foreach (var (sw, sh) in new[] { (1280, 720), (1920, 1080), (2560, 1440) })
+                            log.Add(SaveSized(win, root, Path.Combine(dir, $"04-clips-{sw}.png"), sw, sh, "clips"));
                         Save(root, Path.Combine(dir, "92b-clip-editor-1100.png"), 1100, H);
                         Save(root, Path.Combine(dir, "92c-clip-editor-900.png"), 900, H);
-                        Save(root, Path.Combine(dir, "92-clip-editor.png"), W, H);
+                        // All clips (the library), from the shelf's last tile.
+                        var flags3 = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+                        var cp = (Pulse.Pages.ClipsPage)((System.Collections.IDictionary)typeof(Pulse.MainWindow).GetField("_pages", flags3).GetValue(win))["clips"];
+                        typeof(Pulse.Pages.ClipsPage).GetMethod("ClosePlayer", flags3).Invoke(cp, null);
+                        Pump(800);
+                        log.Add(SaveSized(win, root, Path.Combine(dir, "04b-all-clips-1920.png"), 1920, 1080, "clips"));
                         log.Add("ok clip editor");
                     }
                     catch (Exception ex) { log.Add("FAIL clip editor: " + ex.Message); }

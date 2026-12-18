@@ -136,6 +136,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         Timeline.SelectionChanged += () => { if (Timeline.Start > 0.05 || Timeline.End < Timeline.Duration - 0.05) _thumbDirty = true; };
         Timeline.PreviewMouseLeftButtonUp += Timeline_MouseUp;
         PlayerLayer.PreviewKeyDown += Player_KeyDown;
+        InitClipScreen();
     }
 
     /// <summary>Leaving the page stops the player too (it used to keep ticking, and playing, in the background).</summary>
@@ -178,6 +179,12 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         {
             _view = "all"; _settingsOpen = false;
             _openWhenLoaded = open[5..];
+            if (OpenWaiting()) _openWhenLoaded = null;
+        }
+        // Clips from the sidebar: the clip screen with your newest clip (paused), when there is one and nothing is open.
+        if (parameter == null && PlayerLayer.Visibility != Visibility.Visible && !_settingsOpen && S.Enabled)
+        {
+            _openWhenLoaded = Newest; _startPaused = true;
             if (OpenWaiting()) _openWhenLoaded = null;
         }
         UpdateStatus();
@@ -752,6 +759,8 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         bool selecting = SelectToggle.IsChecked == true;
         foreach (var v in vms) v.Selecting = selecting;
         _allClips = vms;
+        _libraryLoadedOnce = true;
+        ShowShelf();
         ShowMatches();
         LibraryTools.Visibility = clips.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
         BuildLibraryFilters();
@@ -1215,7 +1224,9 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
     /// <summary>Opens the clip the popup was clicked for, if the library has loaded it. True when opened.</summary>
     bool OpenWaiting()
     {
-        var vm = _allClips.FirstOrDefault(v => string.Equals(v.Clip.Path, _openWhenLoaded, StringComparison.OrdinalIgnoreCase));
+        var vm = _openWhenLoaded == Newest ? _allClips.OrderByDescending(v => v.Clip.Created).FirstOrDefault()
+            : _allClips.FirstOrDefault(v => string.Equals(v.Clip.Path, _openWhenLoaded, StringComparison.OrdinalIgnoreCase));
+        if (vm == null && _openWhenLoaded == Newest && _libraryLoadedOnce) { _openWhenLoaded = null; _startPaused = false; }
         if (vm == null) return false;
         if (SelectToggle.IsChecked == true) SelectToggle.IsChecked = false;
         Clip_Click(new FrameworkElement { Tag = vm }, null);
@@ -1251,6 +1262,9 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         Player.Play();
         _playing = true;
         PlayGlyph.Text = "";
+        if (_startPaused) { _startPaused = false; Player.Pause(); _playing = false; PlayGlyph.Text = "\uE768"; }
+        ShowShelf();
+        ShowMeta();
         _playerTimer.Start();
         OverlayEveryFrame(true);
         PlayerLayer.Focusable = true;
@@ -1426,6 +1440,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
     {
         TimeText.Text = $"{Clock(Timeline.Position)} / {Clock(Timeline.Duration)}";
         SelText.Text = Loc.F("Keeping {0} ({1} to {2})", Clock(Timeline.End - Timeline.Start), Clock(Timeline.Start), Clock(Timeline.End));
+        ShowMeta();
         UpdateSaveLabel();
     }
 
@@ -2422,7 +2437,10 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         if (_displayAspect <= 0) { Player.Stretch = Stretch.Uniform; Player.Width = Player.Height = double.NaN; return; }
         double w = VideoGrid.ActualWidth, h = VideoGrid.ActualHeight;
         if (w <= 0 || h <= 0) return;
-        if (w / h > _displayAspect) w = h * _displayAspect; else h = w / _displayAspect;
+        // On the clip screen the clip fills the window (cut at the edges by a few per cent at most); a clip of another
+        // shape, and full screen, show whole.
+        bool cover = _fs == null && Math.Abs(w / h / _displayAspect - 1) < 0.15;
+        if ((w / h > _displayAspect) != cover) w = h * _displayAspect; else h = w / _displayAspect;
         Player.Stretch = Stretch.Fill;
         Player.Width = w;
         Player.Height = h;
