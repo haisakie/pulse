@@ -202,7 +202,7 @@ public class UiShots
                     setupField.SetValue(win, null);
                 }
                 var want = Environment.GetEnvironmentVariable("PULSE_UI_PAGES");
-                var pages = (string.IsNullOrWhiteSpace(want) ? "home,lag,monitor,games,valorant,clips,crosshair,roblox,poe2,diagnose,tweaks,measure,speed,report,gpu,cleanup,startup,fresh,macros,reaction,mouse,keyboard,controller,guide,security,safety,settings" : want)
+                var pages = (string.IsNullOrWhiteSpace(want) ? "home,pc,lag,monitor,games,valorant,clips,crosshair,roblox,poe2,diagnose,tweaks,measure,speed,report,gpu,cleanup,startup,fresh,macros,reaction,mouse,keyboard,controller,guide,security,safety,settings" : want)
                     .Split(',', StringSplitOptions.RemoveEmptyEntries);
                 // A few Deadlock games for its page's frame rate card (like the ones on a real PC).
                 var playLog = rep;
@@ -286,6 +286,9 @@ public class UiShots
                             pads.XboxMode = false;
                             Pulse.Ui.PadService.Sync();
                         }
+                        if (key == "pc")
+                            foreach (var (sw, sh) in new[] { (1280, 720), (1920, 1080), (2560, 1440) })
+                                log.Add(SaveSized(win, root, Path.Combine(dir, $"05-pc-{sw}.png"), sw, sh, "pc"));
                         if (key == "games")
                         {
                             foreach (var (sw, sh) in new[] { (1280, 720), (1920, 1080), (2560, 1440) })

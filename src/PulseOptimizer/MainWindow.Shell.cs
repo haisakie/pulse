@@ -98,7 +98,7 @@ public partial class MainWindow
     {
         ["PC"] = new[]
         {
-            ("Overview", new[] { "diagnose", "monitor", "report" }),
+            ("Overview", new[] { "pc", "diagnose", "monitor", "report" }),
             ("Boost", new[] { "tweaks", "lag", "gpu" }),
             ("Test", new[] { "measure", "speed" }),
             ("Clean up", new[] { "cleanup", "slate", "startup", "fresh" }),
@@ -129,7 +129,7 @@ public partial class MainWindow
         string group = grouped && key != null ? GroupOf(sec.Name, key) : null;
         // Games' own screen is the game panels, full window: no tabs over it. Its game pages (VALORANT, Roblox,
         // Path of Exile 2) keep the tabs, and are also in the panels and All games.
-        bool hideRows = sec.Name == "Games" && (key ?? "games") == "games";
+        bool hideRows = (sec.Name == "Games" && (key ?? "games") == "games") || (sec.Name == "PC" && (key ?? "pc") == "pc");
         if (sec == _shownSection && hideRows == _rowsHidden && (!grouped || group == null || group == _shownGroup)) return;
         _rowsHidden = hideRows;
         int dir = _shownSection == null ? 0 : Math.Sign(_sections.IndexOf(sec) - _sections.IndexOf(_shownSection));
@@ -243,6 +243,7 @@ public partial class MainWindow
         ["roblox"] = "FPS unlock and graphics fixes",
         ["poe2"] = "Build guide and in-game planner",
         ["valorant"] = "Tracker and store",
+        ["pc"] = "Your hardware, live, and what to fix",
         ["diagnose"] = "Find what's holding your PC back",
         ["tweaks"] = "Documented, undoable Windows settings",
         ["measure"] = "Test whether a change really helps",
@@ -419,6 +420,7 @@ public partial class MainWindow
         ["valorant"] = "tracker rank stats store shop skins val",
         ["poe2"] = "path of exile poe poe2 build guide pob path of building planner passive tree leveling death",
         ["crosshair"] = "overlay aim reticle",
+        ["pc"] = "pc computer hardware processor cpu graphics gpu memory ram drive specs overview",
         ["diagnose"] = "checkup problems health scan fix",
         ["tweaks"] = "optimize settings registry boost",
         ["measure"] = "fps benchmark before after test",
