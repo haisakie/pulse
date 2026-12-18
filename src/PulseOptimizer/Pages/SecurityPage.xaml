@@ -4,7 +4,7 @@
              xmlns:ui="clr-namespace:Pulse.Ui">
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="0,6,0,40">
-            <TextBlock Style="{StaticResource H1}" Text="Security"/>
+            <TextBlock Style="{StaticResource H2}" Text="Security"/>
             <TextBlock Style="{StaticResource Sub}" Margin="0,6,0,0" MaxWidth="760" HorizontalAlignment="Left"
                        Text="Vanta uses Microsoft Defender's engine to scan (it's updated several times a day and already on your PC) and adds a check of every place malware hides to start with Windows. No scanner catches 100% of malware, so the startup check also flags anything unusual for you to review."/>
 
@@ -18,7 +18,7 @@
                         <ui:Spinner x:Name="StatusSpinner" Width="64" Height="64" Brush="{StaticResource AccentGradient}"/>
                     </Grid>
                     <StackPanel Grid.Column="1">
-                        <TextBlock x:Name="StatusTitle" Style="{StaticResource H2}" Text="Checking protection…"/>
+                        <TextBlock x:Name="StatusTitle" Style="{StaticResource H1}" Text="Checking protection…"/>
                         <TextBlock x:Name="StatusDetail" Style="{StaticResource Body}" Margin="0,6,0,0"/>
                     </StackPanel>
                     <Button Grid.Column="2" Style="{StaticResource GhostButton}" VerticalAlignment="Top" Content="Refresh" Click="Refresh_Click"/>

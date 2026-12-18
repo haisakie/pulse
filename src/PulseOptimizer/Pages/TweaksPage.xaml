@@ -12,7 +12,7 @@
         <Grid>
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
             <StackPanel>
-                <TextBlock Style="{StaticResource H1}" Text="Tweaks"/>
+                <TextBlock x:Name="Headline" Style="{StaticResource H1}" Text="Tweaks"/>
                 <TextBlock Style="{StaticResource Sub}" Margin="0,6,0,0" MaxWidth="760" HorizontalAlignment="Left"
                            Text="Every tweak is backed up before it's applied and can be undone. Each one says what it changes, where the evidence comes from, and whether it actually helps this PC. No placebo."/>
                 <StackPanel Orientation="Horizontal" Margin="0,22,0,0">
@@ -57,7 +57,7 @@
                 <ItemsControl x:Name="TweakList" Margin="0,0,0,32">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Style="{StaticResource HoverCard}" Margin="0,0,0,10" ui:Anim.Reveal="True">
+                            <Border Style="{StaticResource HoverCard}" ui:Anim.Reveal="True">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <!-- Green edge while the tweak is on -->

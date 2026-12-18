@@ -167,10 +167,12 @@
         <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
         <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
     </Style>
+    <!-- A page's title: the target's large sentence ("6 safe tweaks ready"), wide and heavy. -->
     <Style x:Key="H1" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource DisplayFont}"/>
-        <Setter Property="FontSize" Value="32"/>
-        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="FontSize" Value="44"/>
+        <Setter Property="FontWeight" Value="ExtraBold"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
         <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
     </Style>
     <Style x:Key="H2" TargetType="TextBlock">
@@ -236,30 +238,43 @@
         <GradientStop Color="#12FFFFFF" Offset="0.4"/>
         <GradientStop Color="#12FFFFFF" Offset="1"/>
     </LinearGradientBrush>
+    <!-- A page's main part (its big number and main buttons): boxless like Card, so the page has one hero, not a box. -->
     <Style x:Key="HeroCard" TargetType="Border">
-        <Setter Property="CornerRadius" Value="20"/>
-        <Setter Property="Padding" Value="28,24"/>
-        <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="Background" Value="{StaticResource HeroFill}"/>
-        <Setter Property="BorderBrush" Value="{StaticResource HeroEdge}"/>
+        <Setter Property="CornerRadius" Value="0"/>
+        <Setter Property="Padding" Value="0,8,0,24"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Background" Value="Transparent"/>
     </Style>
 
-    <Style x:Key="Card" TargetType="Border">
+    <!-- A box, for what floats over the page: dialogs, popups, notices. -->
+    <Style x:Key="Panel" TargetType="Border">
         <Setter Property="Background" Value="{StaticResource CardFill}"/>
         <Setter Property="BorderBrush" Value="{StaticResource EdgeBrush}"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="CornerRadius" Value="20"/>
         <Setter Property="Padding" Value="24,24"/>
     </Style>
-    <!-- A small card (tiles, list rows): the same card, 14 px corners. -->
-    <Style x:Key="SmallCard" TargetType="Border" BasedOn="{StaticResource Card}">
+    <!-- A part of a page (the target design: no stacks of boxes). Space and one hairline on top group it; it has no
+         fill and no corners. Pages that still say "Card" get this. -->
+    <Style x:Key="Card" TargetType="Border">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="#24FFFFFF"/>
+        <Setter Property="BorderThickness" Value="0,1,0,0"/>
+        <Setter Property="CornerRadius" Value="0"/>
+        <Setter Property="Padding" Value="0,24,0,24"/>
+    </Style>
+    <!-- A small card (tiles, list rows that are clicked or compared): a real box, 14 px corners. -->
+    <Style x:Key="SmallCard" TargetType="Border" BasedOn="{StaticResource Panel}">
         <Setter Property="CornerRadius" Value="14"/>
         <Setter Property="Padding" Value="16,16"/>
     </Style>
+    <!-- A row you can click (a tweak, a finding): boxless, a faint fill on hover. -->
     <Style x:Key="HoverCard" TargetType="Border" BasedOn="{StaticResource Card}">
+        <Setter Property="Padding" Value="12,20,12,20"/>
+        <Setter Property="Margin" Value="-12,0,-12,0"/>
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="BorderBrush" Value="{StaticResource EdgeHoverBrush}"/>
+                <Setter Property="Background" Value="#0AFFFFFF"/>
             </Trigger>
         </Style.Triggers>
     </Style>

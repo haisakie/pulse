@@ -309,7 +309,7 @@
 
         <!-- ═════════ New version ═════════ -->
         <Border x:Name="UpdateBar" Grid.Row="2" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,28,24"
-                Style="{StaticResource HeroCard}" Background="{StaticResource Surface2Brush}" Padding="18,14" MaxWidth="440" Visibility="Collapsed">
+                Style="{StaticResource Panel}" Background="{StaticResource Surface2Brush}" Padding="18,14" MaxWidth="440" Visibility="Collapsed">
             <Border.Effect><DropShadowEffect BlurRadius="28" ShadowDepth="4" Opacity="0.5" Color="Black"/></Border.Effect>
             <StackPanel>
                 <TextBlock x:Name="UpdateTitle" Style="{StaticResource CardTitle}"/>
@@ -330,7 +330,7 @@
 
         <!-- ═════════ Notices: a new graphics driver, the weekly report ═════════ -->
         <Border x:Name="NoticeBar" Grid.Row="2" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,28,24"
-                Style="{StaticResource HeroCard}" Background="{StaticResource Surface2Brush}" Padding="18,14" MaxWidth="440" Visibility="Collapsed">
+                Style="{StaticResource Panel}" Background="{StaticResource Surface2Brush}" Padding="18,14" MaxWidth="440" Visibility="Collapsed">
             <Border.Effect><DropShadowEffect BlurRadius="28" ShadowDepth="4" Opacity="0.5" Color="Black"/></Border.Effect>
             <StackPanel>
                 <TextBlock x:Name="NoticeTitle" Style="{StaticResource CardTitle}"/>
@@ -345,7 +345,7 @@
 
         <!-- ═════════ Dialog overlay ═════════ -->
         <Grid x:Name="Overlay" Grid.RowSpan="3" Grid.ColumnSpan="4" Visibility="Collapsed" Background="#B3060716">
-            <Border x:Name="DialogCard" Width="480" Style="{StaticResource Card}" Padding="28,24" Background="{StaticResource Surface2Brush}"
+            <Border x:Name="DialogCard" Width="480" Style="{StaticResource Panel}" Padding="28,24" Background="{StaticResource Surface2Brush}"
                     HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
                 <Border.RenderTransform><ScaleTransform x:Name="DialogScale" ScaleX="1" ScaleY="1"/></Border.RenderTransform>
                 <Border.Effect><DropShadowEffect BlurRadius="40" ShadowDepth="8" Opacity="0.5" Color="Black"/></Border.Effect>

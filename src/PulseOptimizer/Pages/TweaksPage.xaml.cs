@@ -75,6 +75,8 @@ public partial class TweaksPage : UserControl, IPage
             ? $"All {recTotal} recommended tweaks for this PC are on · {on} on in total"
             : $"{recOn} of {recTotal} recommended tweaks on · {rec} to go";
         Pulse.Ui.Anim.Bar(RecBar, recTotal == 0 ? 1 : (double)recOn / recTotal);
+        // The page's one large sentence: how many safe tweaks this PC still has to go.
+        Headline.Text = rec == 0 ? Pulse.Ui.Loc.T("All safe tweaks are on") : rec == 1 ? Pulse.Ui.Loc.T("1 safe tweak ready") : Pulse.Ui.Loc.F("{0} safe tweaks ready", rec);
         foreach (var t in all) t.RefreshStatus();
     }
 

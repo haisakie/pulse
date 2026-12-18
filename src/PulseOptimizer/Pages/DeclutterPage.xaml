@@ -22,7 +22,7 @@
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="0,6,0,40">
-            <TextBlock Style="{StaticResource H1}" Text="Debloat"/>
+            <TextBlock Style="{StaticResource H2}" Text="Debloat"/>
             <TextBlock Style="{StaticResource Sub}" Margin="0,6,0,0" MaxWidth="760" HorizontalAlignment="Left"
                        Text="See where your space went and get it back. Your own files only ever go to the Recycle Bin, Windows' update files are cleaned with Microsoft's own tool, and you see everything before it goes."/>
 
@@ -34,8 +34,8 @@
                         <StackPanel>
                             <TextBlock x:Name="DriveLabel" Style="{StaticResource Label}" Text="Your C: drive"/>
                             <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                <TextBlock x:Name="FreeableBig" Text="—" FontFamily="{StaticResource DisplayFont}" FontSize="34" FontWeight="Bold" VerticalAlignment="Bottom"/>
-                                <TextBlock x:Name="FreeableSmall" Text="  scanning…" FontSize="15" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Bottom" Margin="0,0,0,6"/>
+                                <TextBlock x:Name="FreeableBig" Text="—" FontFamily="{StaticResource DisplayFont}" FontSize="76" FontWeight="ExtraBold" VerticalAlignment="Bottom"/>
+                                <TextBlock x:Name="FreeableSmall" Text="  scanning…" FontSize="18" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Bottom" Margin="0,0,0,14"/>
                             </StackPanel>
                             <TextBlock x:Name="DriveText" Style="{StaticResource Body}" Margin="0,2,0,0"/>
                         </StackPanel>

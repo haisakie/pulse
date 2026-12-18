@@ -104,6 +104,7 @@ public partial class MainWindow : Window
             if (running) Ui.GameAura.ShowGame(GameSessionService.CurrentGame);   // the aura follows the game you start
         });
         Ui.Press.Install();
+        Ui.Sections.Install();
         SourceInitialized += (_, _) => Native.StyleWindow(new WindowInteropHelper(this).Handle);
         StateChanged += (_, _) =>
         {

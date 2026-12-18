@@ -37,7 +37,7 @@ public static class Poe2Look
     public static Border Panel(UIElement child, Thickness? padding = null, Thickness? margin = null)
     {
         var b = new Border { Child = child };
-        if (Application.Current?.TryFindResource("Card") is Style st) b.Style = st;
+        if (Application.Current?.TryFindResource("Panel") is Style st) b.Style = st;
         b.Padding = padding ?? new Thickness(22, 18, 22, 20);
         b.Margin = margin ?? new Thickness(0, 0, 0, 14);
         return b;

@@ -49,6 +49,25 @@ public partial class ReportPage : UserControl, IPage
         Root.Children.Add(SettingsCard());
     }
 
+    /// <summary>The week's most played game, in its own art, softly behind the big number (real art only; none: nothing).</summary>
+    async Task ArtBehind(StackPanel week, string game)
+    {
+        System.Windows.Media.ImageSource art = null;
+        try { art = Core.Games.GameArt.HeroByName(game) ?? await Pulse.Ui.GameAura.ArtFor(game); } catch { }
+        if (art == null || week.Parent is not Border card) return;
+        var layer = new Border
+        {
+            Background = new ImageBrush(art) { Stretch = Stretch.UniformToFill, AlignmentX = AlignmentX.Right, Opacity = 0.45 },
+            OpacityMask = new LinearGradientBrush(Color.FromArgb(0, 0, 0, 0), Color.FromArgb(0xFF, 0, 0, 0), 0),
+            Height = 260, VerticalAlignment = VerticalAlignment.Top, IsHitTestVisible = false, Margin = new Thickness(0, -24, 0, 0),
+        };
+        card.Child = null;
+        var host = new Grid();
+        host.Children.Add(layer);
+        host.Children.Add(week);
+        card.Child = host;
+    }
+
     // ───────── the week ─────────
 
     FrameworkElement WeekCard()
@@ -74,6 +93,8 @@ public partial class ReportPage : UserControl, IPage
         sp.Children.Add(head);
 
         var games = PlayLog.Week(R.Sessions, _week);
+        Headline.Text = games.Count == 0 ? Loc.T("Weekly report")
+            : Loc.F(thisWeek ? "{0} played this week" : "{0} played that week", Hours(games.Sum(x => x.Hours)));
         if (games.Count == 0)
         {
             sp.Children.Add(Dim(R.TrackPlay
@@ -85,17 +106,21 @@ public partial class ReportPage : UserControl, IPage
         var prevWeek = PlayLog.Week(R.Sessions, _week.AddDays(-7));
         double prevHours = prevWeek.Sum(g => g.Hours);
         var big = new WrapPanel { Margin = new Thickness(0, 14, 0, 4) };
+        bool first = true;
         void Stat(string value, string label)
         {
-            var s = new StackPanel { Margin = new Thickness(0, 0, 36, 0) };
-            s.Children.Add(new TextBlock { Text = value, FontSize = 26, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush"), FontFamily = (FontFamily)FindResource("DisplayFont") });
-            s.Children.Add(new TextBlock { Text = label, FontSize = 11.5, Foreground = Res("TextFaintBrush") });
+            // One large number (the time played), the rest small beside it.
+            var s = new StackPanel { Margin = new Thickness(0, 0, 36, 0), VerticalAlignment = VerticalAlignment.Bottom };
+            s.Children.Add(new TextBlock { Text = value, FontSize = first ? 76 : 26, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush"), FontFamily = (FontFamily)FindResource("DisplayFont") });
+            s.Children.Add(new TextBlock { Text = label, FontSize = first ? 15 : 12.5, Foreground = Res("TextDimBrush") });
             big.Children.Add(s);
+            first = false;
         }
         Stat(Hours(hours), prevHours > 0 ? Loc.F("played ({0} the week before)", Hours(prevHours)) : Loc.T("played"));
         Stat(games.Sum(g => g.Sessions).ToString(CultureInfo.CurrentCulture), Loc.T("sessions"));
         Stat(games[0].Game, Loc.T("most played"));
         sp.Children.Add(big);
+        _ = ArtBehind(sp, games[0].Game);
 
         var g = new Grid { Margin = new Thickness(0, 14, 0, 0) };
         string[] heads = { "Game", "Played", "Average FPS", "1% low", "vs the week before" };
