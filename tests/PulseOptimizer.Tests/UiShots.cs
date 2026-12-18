@@ -398,8 +398,8 @@ public class UiShots
                     Pulse.Core.Games.MatchStore.Add(new Pulse.Core.Games.MatchRecord { Game = "Fortnite", Character = "Fortnite", Mode = "Session", Session = true, Start = now.AddHours(-22.4), End = now.AddHours(-21.6), Highlights = new() { "Clutch 1v3", "Sniper no-scope" } });
                     Pulse.Core.Games.MatchStore.Add(new Pulse.Core.Games.MatchRecord { Game = "Roblox", Character = "Roblox", Mode = "Session", Session = true, Start = now.AddHours(-15.5), End = now.AddHours(-14.6) });
                     Pulse.Core.Games.MatchStore.Add(new Pulse.Core.Games.MatchRecord { Game = "Path of Exile 2", Character = "Path of Exile 2", Mode = "Session", Session = true, Start = now.AddMinutes(-80), End = now.AddMinutes(-59) });
-                    var rep = Pulse.Core.TweakEngine.State.Report ??= new();
-                    rep.Sessions.Add(new Pulse.Core.Reports.PlaySession { Game = "Roblox", Start = now.AddHours(-15.5), End = now.AddHours(-14.6), Frames = 400_000, FrameSeconds = 3200, AvgFps = 231, Low1 = 142, Stutters = 3, HitchesCounted = true });
+                    var playLog = Pulse.Core.TweakEngine.State.Report ??= new();
+                    playLog.Sessions.Add(new Pulse.Core.Reports.PlaySession { Game = "Roblox", Start = now.AddHours(-15.5), End = now.AddHours(-14.6), Frames = 400_000, FrameSeconds = 3200, AvgFps = 231, Low1 = 142, Stutters = 3, HitchesCounted = true });
                     win.Navigate("clips", "matches");
                     Pump(3000);
                     if (win.FindName("UpdateBar") is UIElement ub4) ub4.Visibility = Visibility.Collapsed;
