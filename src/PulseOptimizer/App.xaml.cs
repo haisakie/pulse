@@ -126,6 +126,7 @@ public partial class App : Application
             Ui.ClipsService.Init();
             Ui.MacroService.Init();
             Ui.MatchService.Init();
+            Ui.Poe2Service.Init();
             Core.Audio.OldBoostCleanup.Start(); // Sound boost was removed: put any app it rerouted back
             Ui.GameSessionService.Init();
             Ui.MouseService.Init();

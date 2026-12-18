@@ -5058,7 +5058,7 @@
  "Peak rank": "Elo máximo",
  "Now {0}": "Agora {0}",
  "Ended {0}": "Terminou em {0}",
- "Ended": "Final",
+ "Ended": "Terminou",
  "Peak rank that act": "Elo máximo naquele ato",
  "Peak · ended {0}": "Máximo · terminou em {0}",
  "About the same as when you started. Most of the gain comes after 2–4 weeks of daily training.": "Mais ou menos igual ao início. A maior parte do ganho vem após 2–4 semanas de treino diário.",
@@ -6979,5 +6979,10 @@
  "Mouse support isn't included in this build of Pulse.": "Esta versão do Vanta não inclui o suporte a mouses.",
  "One click to open Pulse. It's also in the Start menu and Windows search either way.": "Um clique para abrir o Pulse. Ele também fica no menu Iniciar e na pesquisa do Windows.",
  "Import clips": "Importar clipes",
- "Open your clips folder": "Abrir sua pasta de clipes"
+ "Open your clips folder": "Abrir sua pasta de clipes",
+ "Avg FPS": "FPS médio",
+ "{0} hitches": "{0} travadas",
+ "{0} hitch": "{0} travada",
+ "+{0} more": "+{0} mais",
+ "No clips saved this session": "Nenhum clipe nesta sessão"
 }

@@ -805,6 +805,8 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
     {
         var matchClips = _allClips.Where(v => v.Clip.Created >= m.Start.AddMinutes(-1) && v.Clip.Created <= m.End.AddMinutes(2))
             .OrderBy(v => v.Clip.Created).ToList();
+        // A session's clips are that game's (a clip of another game saved meanwhile isn't part of it).
+        if (m.Session) return SessionCard(m, matchClips.Where(v => string.Equals(v.Clip.Game, m.Game, StringComparison.OrdinalIgnoreCase)).ToList());
         bool selected = _matchFilter?.Id == m.Id;
         Brush Res(string k) => (Brush)FindResource(k);
         TextBlock Text(string t, double size, FontWeight w, Brush fg = null, HorizontalAlignment h = HorizontalAlignment.Left) =>
@@ -812,7 +814,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
 
         var card = new Border
         {
-            Width = 280, Margin = new Thickness(0, 0, 12, 0), CornerRadius = new CornerRadius(12), Cursor = Cursors.Hand,
+            Width = 280, Margin = new Thickness(0, 0, 12, 0), CornerRadius = new CornerRadius(14), Cursor = Cursors.Hand, VerticalAlignment = VerticalAlignment.Top,
             Background = Res("SurfaceBrush"), BorderThickness = new Thickness(selected ? 2 : 1),
             BorderBrush = selected ? Res("AccentGradient") : Res("BorderBrush"), ClipToBounds = true,
         };
@@ -847,7 +849,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         var who = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 6, 0) };
         who.Children.Add(Text(string.IsNullOrEmpty(m.Character) ? m.Game : m.Character.ToUpperInvariant(), 16, FontWeights.Bold));
         string resultKey = m.Result switch { "Win" => "GoodBrush", "Loss" => "BadBrush", _ => "TextDimBrush" };
-        who.Children.Add(Text(Loc.T(m.Session ? "Session" : string.IsNullOrEmpty(m.Result) ? "Finished" : m.Result).ToUpperInvariant(), 12, FontWeights.Bold, Res(resultKey)));
+        who.Children.Add(Text(Loc.T(string.IsNullOrEmpty(m.Result) ? "Finished" : m.Result), 12.5, FontWeights.SemiBold, Res(resultKey)));
         Grid.SetColumn(who, 1);
         hg.Children.Add(who);
         FrameworkElement rankEl = null;
@@ -897,9 +899,9 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         }
         else
         {
-        Stat(0, (string.IsNullOrEmpty(m.Map) ? Loc.T("Score") : m.Map).ToUpperInvariant(), score, HorizontalAlignment.Left);
+        Stat(0, string.IsNullOrEmpty(m.Map) ? Loc.T("Score") : m.Map, score, HorizontalAlignment.Left);
         Stat(1, "KDA", Text(m.Kda, 18, FontWeights.Bold, null, HorizontalAlignment.Center), HorizontalAlignment.Center);
-        Stat(2, m.HeadshotPercent >= 0 ? "HS%" : Loc.T("Mode").ToUpperInvariant(),
+        Stat(2, m.HeadshotPercent >= 0 ? "HS%" : Loc.T("Mode"),
             m.HeadshotPercent >= 0 ? Text(m.HeadshotPercent + "%", 18, FontWeights.Bold, null, HorizontalAlignment.Right) : Text(m.Mode, 13, FontWeights.Bold, null, HorizontalAlignment.Right),
             HorizontalAlignment.Right);
         }
@@ -934,7 +936,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
             sp.Children.Add(shot);
         }
 
-        sp.Children.Add(Row(Loc.T("TOTAL CLIPS"), matchClips.Count.ToString(CultureInfo.InvariantCulture)));
+        sp.Children.Add(Row(Loc.T("Clips"), matchClips.Count.ToString(CultureInfo.InvariantCulture)));
         var when = Text(Format.Ago(m.End), 11.5, FontWeights.Normal, Res("TextFaintBrush"), HorizontalAlignment.Right);
         when.Margin = new Thickness(0, 8, 2, 0);
         sp.Children.Add(when);
@@ -942,6 +944,149 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         layers.Children.Add(sp);
         card.Child = layers;
         card.ToolTip = string.Join(" · ", new[] { m.Game, m.Mode }.Concat(m.Extras).Where(x => !string.IsNullOrEmpty(x)));
+        card.MouseLeftButtonUp += (_, e) =>
+        {
+            if (e.Handled) return;
+            _matchFilter = selected ? null : m;
+            ShowMatches();
+            ApplyLibraryFilter();
+        };
+        return card;
+    }
+
+    /// <summary>
+    /// A play session (games that don't share match data): the game's icon, when you played, how long, your clips with
+    /// a picture of the first, their names, and FPS / 1% low / hitches when they were counted. Sized to what it holds:
+    /// no all-caps labels, no repeated clip count, no empty space under it.
+    /// </summary>
+    UIElement SessionCard(Core.Games.MatchRecord m, List<ClipVm> clips)
+    {
+        bool selected = _matchFilter?.Id == m.Id;
+        Brush Res(string k) => (Brush)FindResource(k);
+        TextBlock Text(string t, double size, FontWeight w, string brush = "TextBrush") =>
+            new() { Text = t, FontSize = size, FontWeight = w, Foreground = Res(brush), TextTrimming = TextTrimming.CharacterEllipsis };
+
+        var card = new Border
+        {
+            Width = 264, Margin = new Thickness(0, 0, 12, 0), CornerRadius = new CornerRadius(14), Cursor = Cursors.Hand,
+            VerticalAlignment = VerticalAlignment.Top, Padding = new Thickness(16, 14, 16, 16),
+            Background = Res("CardFill"), BorderThickness = new Thickness(selected ? 1.5 : 1),
+            BorderBrush = selected ? Res("AccentBrush") : Res("EdgeBrush"),
+        };
+        var sp = new StackPanel();
+
+        // The game and when.
+        var head = new Grid();
+        head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        var icon = Core.Games.GameIcons.For(m.Game);
+        head.Children.Add(new Border
+        {
+            Width = 34, Height = 34, CornerRadius = new CornerRadius(9), ClipToBounds = true, VerticalAlignment = VerticalAlignment.Center,
+            Background = new SolidColorBrush(Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF)),
+            Child = icon != null ? new Image { Source = icon, Stretch = Stretch.UniformToFill }
+                : new TextBlock { Text = string.IsNullOrEmpty(m.Game) ? "?" : m.Game[..1].ToUpperInvariant(), FontWeight = FontWeights.SemiBold, FontSize = 15, Foreground = Res("TextDimBrush"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+        });
+        var who = new StackPanel { Margin = new Thickness(11, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+        who.Children.Add(Text(m.Game, 14.5, FontWeights.SemiBold));
+        string day = m.Start.Date == DateTime.Today ? Loc.T("Today") : m.Start.Date == DateTime.Today.AddDays(-1) ? Loc.T("Yesterday") : m.Start.ToString("ddd, MMM d", CultureInfo.CurrentCulture);
+        var when = Text($"{day} · {m.Start.ToString("t", CultureInfo.CurrentCulture)} – {m.End.ToString("t", CultureInfo.CurrentCulture)}", 12, FontWeights.Normal, "TextDimBrush");
+        when.Margin = new Thickness(0, 2, 0, 0);
+        who.Children.Add(when);
+        Grid.SetColumn(who, 1);
+        head.Children.Add(who);
+        sp.Children.Add(head);
+
+        // The first clip, to play; or a quiet line when none was saved.
+        var first = clips.FirstOrDefault(v => !string.IsNullOrEmpty(v.Clip.Thumbnail)) ?? clips.FirstOrDefault();
+        if (first != null && (first.Image ?? Core.Games.MatchArt.Thumb(first.Clip.Thumbnail)) is ImageSource pic)
+        {
+            var shot = new Border { CornerRadius = new CornerRadius(10), ClipToBounds = true, Margin = new Thickness(0, 14, 0, 0), Height = 128, Tag = first, ToolTip = Loc.T("Play") };
+            var sg = new Grid();
+            sg.Children.Add(new Image { Source = pic, Stretch = Stretch.UniformToFill });
+            sg.Children.Add(new Border
+            {
+                Width = 38, Height = 38, CornerRadius = new CornerRadius(19), Background = new SolidColorBrush(Color.FromArgb(0x99, 0, 0, 0)),
+                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+                Child = new TextBlock { Text = "\uE768", FontFamily = (FontFamily)FindResource("IconFont"), FontSize = 15, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0, 0, 0) },
+            });
+            if (clips.Count > 1)
+                sg.Children.Add(new Border
+                {
+                    CornerRadius = new CornerRadius(7), Background = new SolidColorBrush(Color.FromArgb(0xB0, 0, 0, 0)), Padding = new Thickness(8, 3, 8, 4),
+                    HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(8),
+                    Child = new TextBlock { Text = string.Format(CultureInfo.CurrentCulture, Loc.T("+{0} more"), clips.Count - 1), FontSize = 11.5, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White },
+                });
+            shot.Child = sg;
+            shot.MouseLeftButtonUp += (s, e) => { e.Handled = true; Clip_Click(s, e); };
+            sp.Children.Add(shot);
+        }
+
+        // Played · Clips · FPS (or when it ended)
+        var play = TweakEngine.State.Report?.Sessions?
+            .Where(p => p.Game == m.Game && p.Start <= m.End && p.End >= m.Start)
+            .OrderByDescending(p => (Min(p.End, m.End) - Max(p.Start, m.Start)).TotalSeconds).FirstOrDefault();
+        static DateTime Min(DateTime a, DateTime b) => a < b ? a : b;
+        static DateTime Max(DateTime a, DateTime b) => a > b ? a : b;
+        var stats = new Grid { Margin = new Thickness(0, 14, 0, 0) };
+        for (int i = 0; i < 3; i++) stats.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        void Stat(int col, string label, string value, string tip = null)
+        {
+            var s = new StackPanel { ToolTip = tip };
+            s.Children.Add(Text(label, 11.5, FontWeights.Normal, "TextFaintBrush"));
+            var v = Text(value, 17, FontWeights.SemiBold);
+            v.Margin = new Thickness(0, 2, 0, 0);
+            s.Children.Add(v);
+            Grid.SetColumn(s, col);
+            stats.Children.Add(s);
+        }
+        Stat(0, Loc.T("Played"), m.Played);
+        Stat(1, Loc.T("Clips"), clips.Count.ToString(CultureInfo.CurrentCulture));
+        // The time is in the header already; the third column is for FPS when it was counted.
+        if (play is { HasFps: true })
+            Stat(2, Loc.T("Avg FPS"), Math.Round(play.AvgFps).ToString(CultureInfo.CurrentCulture));
+        sp.Children.Add(stats);
+        if (play is { HasFps: true })
+        {
+            var more = Loc.T("1% low") + " " + Math.Round(play.Low1).ToString(CultureInfo.CurrentCulture)
+                + (play.HitchesCounted ? " · " + string.Format(CultureInfo.CurrentCulture, Loc.T(play.Stutters == 1 ? "{0} hitch" : "{0} hitches"), play.Stutters) : "");
+            var line = Text(more, 12, FontWeights.Normal, "TextDimBrush");
+            line.Margin = new Thickness(0, 8, 0, 0);
+            sp.Children.Add(line);
+        }
+
+        // What else the game told Vanta ("Level 12 → 23 · 3 deaths · 14 areas").
+        if (m.Extras.Count > 0)
+        {
+            var line = Text(string.Join("  ·  ", m.Extras), 12, FontWeights.Normal, "TextDimBrush");
+            line.Margin = new Thickness(0, 8, 0, 0);
+            sp.Children.Add(line);
+        }
+
+        // What the clips are called (the moments you named or Vanta caught).
+        var names = m.Highlights.Where(h => !string.IsNullOrWhiteSpace(h)).Distinct().Take(3).ToList();
+        if (names.Count > 0)
+        {
+            var wrap = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
+            foreach (var n in names)
+                wrap.Children.Add(new Border
+                {
+                    CornerRadius = new CornerRadius(7), Background = new SolidColorBrush(Color.FromArgb(0x12, 0xFF, 0xFF, 0xFF)),
+                    Padding = new Thickness(8, 3, 8, 4), Margin = new Thickness(0, 6, 6, 0), MaxWidth = 220,
+                    Child = Text(n, 11.5, FontWeights.Medium, "TextDimBrush"),
+                });
+            sp.Children.Add(wrap);
+        }
+        else if (clips.Count == 0)
+        {
+            var none = Text(Loc.T("No clips saved this session"), 12, FontWeights.Normal, "TextFaintBrush");
+            none.Margin = new Thickness(0, 10, 0, 0);
+            sp.Children.Add(none);
+        }
+
+        card.Child = sp;
+        card.MouseEnter += (_, _) => { if (!selected) card.BorderBrush = Res("EdgeHoverBrush"); };
+        card.MouseLeave += (_, _) => { if (!selected) card.BorderBrush = Res("EdgeBrush"); };
         card.MouseLeftButtonUp += (_, e) =>
         {
             if (e.Handled) return;

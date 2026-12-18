@@ -190,6 +190,8 @@ public static class MatchService
         _sessionGame = null;
         if ((_sessionSeen - _sessionStart).TotalMinutes < 5) return;
         var m = new MatchRecord { Game = game, Character = game, Mode = "Session", Session = true, Start = _sessionStart, End = _sessionSeen };
+        // Path of Exile 2: levels, deaths and areas from its log.
+        if (game.StartsWith("Path of Exile 2", StringComparison.OrdinalIgnoreCase)) try { m.Extras = Poe2Service.SessionExtras(); } catch { }
         try
         {
             m.Highlights = Core.Clips.ClipLibrary.List(S)
