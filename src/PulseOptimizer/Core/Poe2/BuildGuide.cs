@@ -71,6 +71,9 @@ public static class BuildGuide
         return Regex.Replace(tail, @"(?<=[a-z])(?=[A-Z])", " ");
     }
 
+    /// <summary>The ascendancies in the game's files (the ones that are out).</summary>
+    public static HashSet<string> AscendancyNames() => new(D.Ascendancies.Values, StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Every gem in the game's gem list: its id, name and kind ("active", "support", "spirit").</summary>
     public static IEnumerable<(string Id, string Name, string Type)> AllGems() => D.Gems.Select(g => (g.Key, g.Value.Name, g.Value.Type));
 

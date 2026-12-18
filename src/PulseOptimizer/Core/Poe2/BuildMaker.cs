@@ -121,9 +121,14 @@ public static class BuildMaker
     public static string Source => T.Source;
 
     /// <summary>Path of Exile 2's classes (the ones the tree has a start for), with their ascendancies.</summary>
-    public static List<(string Class, List<string> Ascendancies)> Classes() =>
-        T.Classes.Where(c => Start(c.Class) != null)
-            .Select(c => (c.Class, c.Ascendancies.Select(a => a.Name).ToList())).ToList();
+    public static List<(string Class, List<string> Ascendancies)> Classes()
+    {
+        // Only what's in the game: the tree also has classes and ascendancies that aren't out yet.
+        var released = BuildGuide.AscendancyNames();
+        return T.Classes.Where(c => Start(c.Class) != null)
+            .Select(c => (c.Class, c.Ascendancies.Select(a => a.Name).Where(released.Contains).ToList()))
+            .Where(c => c.Item2.Count > 0).ToList();
+    }
 
     public static TreeNode Node(int id) => T.Nodes.TryGetValue(id, out var n) ? n : null;
 

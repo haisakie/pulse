@@ -112,7 +112,7 @@ public sealed partial class Poe2Page
         return b;
     }
 
-    TextBox Search(string hint, string value, Action<string> changed)
+    UIElement Search(string hint, string value, Action<string> changed)
     {
         var box = new TextBox { Text = value, Height = 38, VerticalContentAlignment = VerticalAlignment.Center, Padding = new Thickness(10, 0, 10, 0), FontSize = 13.5, Background = L.Raised, Foreground = L.Ink, CaretBrush = L.Ink, BorderBrush = L.Line, BorderThickness = new Thickness(1), MaxWidth = 520, HorizontalAlignment = HorizontalAlignment.Left, Width = 520 };
         System.Windows.Automation.AutomationProperties.SetName(box, hint);
@@ -121,7 +121,14 @@ public sealed partial class Poe2Page
         t.Tick += (_, _) => { t.Stop(); changed(box.Text); };
         box.TextChanged += (_, _) => { t.Stop(); t.Start(); };
         box.Loaded += (_, _) => { if (box.Text.Length > 0) { box.Focus(); box.CaretIndex = box.Text.Length; } };
-        return box;
+        // The hint shows in the empty box.
+        var tip = L.Text(hint, 13.5, L.Faint);
+        tip.IsHitTestVisible = false; tip.VerticalAlignment = VerticalAlignment.Center; tip.Margin = new Thickness(13, 0, 0, 0);
+        tip.Visibility = box.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        box.TextChanged += (_, _) => tip.Visibility = box.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        var g = new Grid { HorizontalAlignment = HorizontalAlignment.Left, Width = 520 };
+        g.Children.Add(box); g.Children.Add(tip);
+        return g;
     }
 
     // 1. Class

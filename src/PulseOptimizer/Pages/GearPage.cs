@@ -28,7 +28,7 @@ public sealed class GearPage : UserControl, IPage
     readonly Grid _root = new();
     readonly Grid _mouse = new(), _keys = new(), _cross = new();
     readonly StackPanel _seg = new() { Orientation = Orientation.Horizontal };
-    readonly StackPanel _links = new() { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Left };
+    readonly StackPanel _links = new() { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top, HorizontalAlignment = HorizontalAlignment.Right };
     readonly List<FrameworkElement> _lefts = new();
     readonly List<TextBlock> _titles = new(), _numbers = new();
     string _view = "mouse";
@@ -48,8 +48,8 @@ public sealed class GearPage : UserControl, IPage
         var track = new Border { Style = (Style)FindResource("SegTrack"), Child = _seg, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 34) };
         foreach (var (key, name) in new[] { ("mouse", "Mouse"), ("keys", "Keyboard"), ("cross", "Crosshair") })
         {
-            var rb = new RadioButton { Style = (Style)FindResource("SegButton"), Content = Loc.T(name), GroupName = "GearView", IsChecked = key == _view, MinWidth = 104 };
-            rb.Checked += (_, _) => Show(key);
+            var rb = new RadioButton { Style = (Style)FindResource("SegButton"), Content = Loc.T(name), GroupName = "GearView", IsChecked = key == _view, MinWidth = 104, Tag = key };
+            rb.Checked += (_, _) => { if (_view != key) Show(key); };
             _seg.Children.Add(rb);
         }
         _root.Children.Add(track);
@@ -72,7 +72,7 @@ public sealed class GearPage : UserControl, IPage
 
     public void OnShown(object parameter)
     {
-        if (parameter is string v && v is "mouse" or "keys" or "cross") { _view = v; foreach (RadioButton rb in _seg.Children) rb.IsChecked = (string)rb.Content == Loc.T(v == "keys" ? "Keyboard" : v == "cross" ? "Crosshair" : "Mouse"); }
+        if (parameter is string v && v is "mouse" or "keys" or "cross") _view = v;
         ShowDevice();
         ShowRepeat();
         _ = CrossArt();
@@ -83,6 +83,7 @@ public sealed class GearPage : UserControl, IPage
     void Show(string view)
     {
         _view = view;
+        foreach (RadioButton rb in _seg.Children) rb.IsChecked = (string)rb.Tag == view;
         _mouse.Visibility = view == "mouse" ? Visibility.Visible : Visibility.Collapsed;
         _keys.Visibility = view == "keys" ? Visibility.Visible : Visibility.Collapsed;
         _cross.Visibility = view == "cross" ? Visibility.Visible : Visibility.Collapsed;
@@ -382,7 +383,7 @@ public sealed class GearPage : UserControl, IPage
         _cross.Children.Add(_art);
         var bg = Color.FromRgb(0x0B, 0x0B, 0x0D);
         _cross.Children.Add(new Border { IsHitTestVisible = false, Background = new LinearGradientBrush(new GradientStopCollection { new(Color.FromArgb(0xE6, bg.R, bg.G, bg.B), 0), new(Color.FromArgb(0x40, bg.R, bg.G, bg.B), 0.55), new(Color.FromArgb(0, bg.R, bg.G, bg.B), 1) }, 0) });
-        _preview = new CrosshairVisual { Zoom = 3, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Width = 300, Height = 300, IsHitTestVisible = false };
+        _preview = new CrosshairVisual { Zoom = 5, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Width = 300, Height = 300, IsHitTestVisible = false };
         _cross.Children.Add(_preview);
 
         var left = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left };
@@ -497,7 +498,7 @@ public sealed class GearPage : UserControl, IPage
         double title = Math.Clamp(WinW * 0.05, 52, 110), number = Math.Clamp(WinW * 0.06, 64, 140);
         foreach (var t in _titles) t.FontSize = title;
         foreach (var n in _numbers) n.FontSize = number;
-        _links.Margin = new Thickness(l, 0, 0, 44);
+        _links.Margin = new Thickness(0, 12, r - 22, 0);
         _say.Margin = new Thickness(0, 0, r, 120);
         _preview.Margin = new Thickness(0, 0, Math.Max(r, WinW * 0.2), 60);
         // Keys: sized so the map takes about the right half.
