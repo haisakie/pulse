@@ -296,7 +296,6 @@ public partial class GamesPage : UserControl, IPage
             : $"Start {g.Name}, press Check delay, then play normally for 30 seconds. Do it before and after the checklist to see the difference.";
 
         ShowLastCheck();
-        BuildDetailHero(g);
         UpdateBar();
         ShowAuto();
         LibraryView.Visibility = Visibility.Collapsed;
@@ -306,32 +305,23 @@ public partial class GamesPage : UserControl, IPage
         Anim.Play(PlanPanel);
     }
 
-    GameBanner _banner;
 
     /// <summary>Pages with more for one game, by catalog id.</summary>
     static readonly Dictionary<string, string> GamePages = new() { ["valorant"] = "valorant", ["roblox"] = "roblox" };
 
     void ShowBanner(GameItem g)
     {
-        if (_banner == null)
-        {
-            _banner = new GameBanner(330) { Margin = new Thickness(0, 0, 0, 18) };
-            PlanPanel.Children.Insert(PlanPanel.Children.IndexOf(Banner), _banner);
-            Banner.Visibility = Visibility.Collapsed;
-        }
+        Banner.Visibility = Visibility.Collapsed;
         var sessions = g.Game.Id == "other" ? new List<Core.Reports.PlaySession>() : GameBanner.SessionsOf(g.Game, g.Name);
         // Played with Vanta in the last month means it's on this PC, even if the install scan missed it.
         bool playedLately = sessions.Any(x => x.End >= DateTime.Now.AddDays(-30));
         var status = !g.Installed && playedLately && !g.Running ? "Installed" : g.StatusText;
-        var kicker = g.Game.Id == "other" ? Loc.T("General steps that work in most games")
-            : g.Game.IsCustom ? Loc.T("Added by you")
-            : Loc.T(status) + (g.HasReflex ? ", " + Loc.T("NVIDIA Reflex") : "") + (g.HasAntiLag2 ? ", " + Loc.T("AMD Anti-Lag 2") : "");
-        _banner.Show(g, g.Name, kicker, sessions);
-        _banner.ClearButtons();
-        if (GamePages.TryGetValue(g.Game.Id, out var page))
-            _banner.AddButton(Loc.F("Open the {0} page", g.Name), true, () => MainWindow.Instance.Navigate(page));
-        if (TweakEngine.State.Report?.Sessions?.Any(x => g.Game.IsNamed(x.Game) && x.HasFps) == true)
-            _banner.AddButton(Loc.T("Weekly report"), !GamePages.ContainsKey(g.Game.Id), () => MainWindow.Instance.Navigate("report"));
+        var kicker = g.Game.Id == "other" ? "" : g.Game.IsCustom ? Loc.T("Added by you")
+            : Loc.T(status) + (g.HasReflex ? " · " + Loc.T("NVIDIA Reflex") : "") + (g.HasAntiLag2 ? " · " + Loc.T("AMD Anti-Lag 2") : "");
+        var extra = new List<(string, Action)>();
+        if (GamePages.TryGetValue(g.Game.Id, out var page)) extra.Add((Loc.F("Open the {0} page", g.Name), () => MainWindow.Instance.Navigate(page)));
+        if (TweakEngine.State.Report?.Sessions?.Any(x => g.Game.IsNamed(x.Game) && x.HasFps) == true) extra.Add((Loc.T("Weekly report"), () => MainWindow.Instance.Navigate("report")));
+        BuildDetailHero(g, sessions, kicker, extra);
     }
 
     void UpdateBar()

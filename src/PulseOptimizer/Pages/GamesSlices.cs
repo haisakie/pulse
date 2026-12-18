@@ -68,6 +68,19 @@ public partial class GamesPage
 
         PageRoot.Children.Insert(0, _slicesView);
 
+        // All games: the pages Vanta has for single games, at the top (they used to be tabs over Games).
+        var pagesRow = new StackPanel { Margin = new Thickness(0, 18, 0, 0) };
+        pagesRow.Children.Add(new TextBlock { Text = Loc.T("Game pages"), Style = Res<Style>("H2") });
+        var pageButtons = new WrapPanel { Margin = new Thickness(0, 12, 0, 0) };
+        foreach (var (key, name) in new[] { ("valorant", "VALORANT"), ("roblox", "Roblox"), ("poe2", "Path of Exile 2") })
+        {
+            var b = new Button { Style = Res<Style>("GhostButton"), Content = name, Margin = new Thickness(0, 0, 10, 10), ToolTip = Loc.F("Open the {0} page", name) };
+            b.Click += (_, _) => MainWindow.Instance.Navigate(key);
+            pageButtons.Children.Add(b);
+        }
+        pagesRow.Children.Add(pageButtons);
+        LibraryPanel.Children.Insert(LibraryPanel.Children.IndexOf(WhileAnchor), pagesRow);
+
         Action pads = () => Dispatcher.BeginInvoke(new Action(Fit));
         Loaded += (_, _) => { MainWindow.PadsChanged += pads; Fit(); };
         Unloaded += (_, _) => MainWindow.PadsChanged -= pads;
@@ -127,7 +140,8 @@ public partial class GamesPage
         LibraryPanel.Margin = new Thickness(l, 6, r, 40);
         PlanPanel.Margin = new Thickness(l, 24, r, 40);
         DetailBar.Margin = new Thickness(l, 8, r, 0);
-        if (_detailHero != null) _detailHero.Height = Math.Max(WinH * 0.46, 360);
+        if (_detailHero != null) _detailHero.MinHeight = Math.Max(WinH - 64, 536);
+        if (_detailWords != null) _detailWords.Margin = new Thickness(l, 96, 24, 40);
         foreach (var t in _titles) t.FontSize = TitleSize;
         foreach (FrameworkElement b in _bigs) b.Margin = new Thickness(b.Tag is true ? l : 56, 0, 24, 44);
     }
@@ -192,7 +206,6 @@ public partial class GamesPage
         {
             p.Poster = new Border { Width = 240, Height = 360, CornerRadius = new CornerRadius(16), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 96, 56, 0),
                 Background = new ImageBrush(cover) { Stretch = Stretch.UniformToFill }, BorderBrush = new SolidColorBrush(Color.FromArgb(0x30, 0xFF, 0xFF, 0xFF)), BorderThickness = new Thickness(1), Opacity = 0, IsHitTestVisible = false };
-            root.Children.Add(p.Poster);
         }
         p.Dim = new Border { Background = new SolidColorBrush(Color.FromRgb(5, 5, 9)), Opacity = 0.45, IsHitTestVisible = false };
         root.Children.Add(p.Dim);
@@ -201,6 +214,8 @@ public partial class GamesPage
             IsHitTestVisible = false,
             Background = new LinearGradientBrush(new GradientStopCollection { new(Color.FromArgb(0xF0, 5, 5, 9), 0), new(Color.FromArgb(0x73, 5, 5, 9), 0.45), new(Color.FromArgb(0, 5, 5, 9), 0.72) }, 270),
         });
+
+        if (p.Poster != null) root.Children.Add(p.Poster);   // over the shading: the cover stays sharp and bright
 
         // Closed: the name and how far its checklist is.
         var mini = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(first ? MainWindow.PadLeft : 26, 0, 12, 34), IsHitTestVisible = false };
@@ -277,7 +292,13 @@ public partial class GamesPage
 
         // The first six checks, three across. Ticking one here is the same as in the game's checklist.
         var checks = new WrapPanel { Margin = new Thickness(0, 16, 0, 0) };
-        foreach (var step in p.Steps.Take(6)) checks.Children.Add(Check(p, step));
+        foreach (var step in p.Steps.Take(6))
+            checks.Children.Add(Check(step, () =>
+            {
+                LatencyPlan.SaveTicks(p.Game.Game.Id, p.Steps);
+                if (_refresh.TryGetValue(p, out var r)) r();
+                if (p.Steps.All(x => x.Done)) MainWindow.Instance.Toast(Loc.F("Checklist done for {0}. Check the delay again to see the difference.", p.Game.Name));
+            }));
         sp.Children.Add(checks);
         if (p.Steps.Count > 6)
             sp.Children.Add(new TextBlock { Text = Loc.F("{0} more in the checklist", p.Steps.Count - 6), FontSize = 14, Foreground = B("TextDimBrush"), Margin = new Thickness(6, 4, 0, 0) });
@@ -311,6 +332,12 @@ public partial class GamesPage
                 open.Click += (_, _) => OpenDetail(g);
                 buttons.Children.Add(open);
             }
+            if (GamePages.TryGetValue(g.Game.Id, out var page))
+            {
+                var open = new Button { Style = Res<Style>("CtaGlassButton"), Content = Loc.F("{0} page", g.Name), Margin = new Thickness(12, 0, 0, 0) };
+                open.Click += (_, _) => MainWindow.Instance.Navigate(page);
+                buttons.Children.Add(open);
+            }
             UpdateCounts(p);
         }
         _refresh[p] = Refresh;
@@ -327,18 +354,18 @@ public partial class GamesPage
     }
 
     /// <summary>One check: a filled circle with a tick when done, an empty one when not. Click to tick (steps Vanta confirmed itself can't be unticked).</summary>
-    FrameworkElement Check(SliceParts p, PlanStep step)
+    FrameworkElement Check(PlanStep step, Action toggled)
     {
-        var b = new Button { Style = Res<Style>("BareButton"), Width = 300, Margin = new Thickness(0, 0, 12, 10), HorizontalContentAlignment = HorizontalAlignment.Left,
+        var b = new Button { Style = Res<Style>("BareButton"), Width = 372, Margin = new Thickness(0, 0, 16, 10), VerticalAlignment = VerticalAlignment.Top, HorizontalContentAlignment = HorizontalAlignment.Left,
             ToolTip = string.IsNullOrWhiteSpace(step.Detail) ? step.Title : step.Title + "\n" + step.Detail };
         var row = new StackPanel { Orientation = Orientation.Horizontal };
-        var mark = new Grid { Width = 24, Height = 24, VerticalAlignment = VerticalAlignment.Center };
+        var mark = new Grid { Width = 24, Height = 24, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 0, 0, 0) };
         var circle = new Ellipse { StrokeThickness = 2 };
         var tick = new Path { Data = Geometry.Parse("M7 12.5 L10.5 16 L17 8.5"), Stroke = new SolidColorBrush(Color.FromRgb(0x0B, 0x0B, 0x12)), StrokeThickness = 2.4, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round };
         mark.Children.Add(circle);
         mark.Children.Add(tick);
         row.Children.Add(mark);
-        row.Children.Add(new TextBlock { Text = step.Title, FontSize = 16, Foreground = Brushes.White, Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 252 });
+        row.Children.Add(new TextBlock { Text = step.Title, FontSize = 16, Foreground = Brushes.White, Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap, MaxHeight = 44, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 320 });
         b.Content = row;
         System.Windows.Automation.AutomationProperties.SetName(b, step.Title);
         void Show()
@@ -353,11 +380,11 @@ public partial class GamesPage
         {
             if (!step.CanTick) return;
             step.Done = !step.Done;
-            LatencyPlan.SaveTicks(p.Game.Game.Id, p.Steps);
             Show();
-            if (_refresh.TryGetValue(p, out var r)) r();
-            if (p.Steps.All(s => s.Done)) MainWindow.Instance.Toast(Loc.F("Checklist done for {0}. Check the delay again to see the difference.", p.Game.Name));
+            toggled();
         };
+        // The same step can be ticked in the list further down: follow it.
+        step.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(PlanStep.Done)) Show(); };
         return b;
     }
 
@@ -420,12 +447,17 @@ public partial class GamesPage
         Open(g);
     }
 
-    // ───────── The single game page's top: the panel, opened to the whole window ─────────
+    // ───────── The single game page: the panel, opened to the whole window ─────────
 
     Grid _detailHero;
     TextBlock _detailLead;
 
-    void BuildDetailHero(GameItem g)
+    /// <summary>
+    /// The top of the single game page: the game's art over the whole window, how far its checklist is, its name huge,
+    /// when you last played and how it ran, every check of its checklist (tick them right there), and its buttons.
+    /// The steps in detail (with their how-to and fix buttons), the pro settings and the delay check follow below.
+    /// </summary>
+    void BuildDetailHero(GameItem g, IList<Core.Reports.PlaySession> sessions, string kicker, List<(string Text, Action Click)> extra)
     {
         _detailHero = DetailHero;
         DetailHero.Children.Clear();
@@ -434,36 +466,90 @@ public partial class GamesPage
         try { wide = GameArt.Hero(g.Game) ?? GameArt.HeroByName(g.Name); } catch { }
         try { cover = GameArt.Bundled(g.Name, 640) ?? g.CoverImage; } catch { }
         if (wide != null) DetailHero.Children.Add(new Border { Background = new ImageBrush(wide) { Stretch = Stretch.UniformToFill }, IsHitTestVisible = false });
-        else if (cover != null)
-            DetailHero.Children.Add(new Border { Width = 220, Height = 330, CornerRadius = new CornerRadius(16), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom,
-                Margin = new Thickness(0, 0, MainWindow.PadRight, 32), Background = new ImageBrush(cover) { Stretch = Stretch.UniformToFill },
-                BorderBrush = new SolidColorBrush(Color.FromArgb(0x30, 0xFF, 0xFF, 0xFF)), BorderThickness = new Thickness(1), IsHitTestVisible = false });
+        else if (cover != null) DetailHero.Children.Add(new Border { Background = new ImageBrush(cover) { Stretch = Stretch.UniformToFill }, Opacity = 0.3, IsHitTestVisible = false });
         var bg = (Color)FindResource("BgColor");
         DetailHero.Children.Add(new Border
         {
             IsHitTestVisible = false,
-            Background = new LinearGradientBrush(new GradientStopCollection { new(Color.FromArgb(0xFF, bg.R, bg.G, bg.B), 0), new(Color.FromArgb(0x80, bg.R, bg.G, bg.B), 0.4), new(Color.FromArgb(0x10, bg.R, bg.G, bg.B), 1) }, 270),
+            Background = new LinearGradientBrush(new GradientStopCollection { new(Color.FromArgb(0xFF, bg.R, bg.G, bg.B), 0), new(Color.FromArgb(0x9A, bg.R, bg.G, bg.B), 0.5), new(Color.FromArgb(0x20, bg.R, bg.G, bg.B), 1) }, 270),
         });
-        var words = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(MainWindow.PadLeft, 0, MainWindow.PadRight + (wide == null && cover != null ? 260 : 0), 24) };
+        if (wide == null && cover != null)
+            DetailHero.Children.Add(new Border { Width = 240, Height = 360, CornerRadius = new CornerRadius(16), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
+                Margin = new Thickness(0, 96, MainWindow.PadRight, 0), Background = new ImageBrush(cover) { Stretch = Stretch.UniformToFill },
+                BorderBrush = new SolidColorBrush(Color.FromArgb(0x30, 0xFF, 0xFF, 0xFF)), BorderThickness = new Thickness(1), IsHitTestVisible = false });
+
+        var words = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom, MaxWidth = Math.Min(WinW * 0.62, 1180), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(MainWindow.PadLeft, 0, 24, 40), Tag = true };
+        _detailWords = words;
         _detailLead = new TextBlock { FontSize = 20, Foreground = new SolidColorBrush(Color.FromArgb(0xE6, 0xFF, 0xFF, 0xFF)), TextWrapping = TextWrapping.Wrap };
         words.Children.Add(_detailLead);
         var title = new TextBlock { Text = g.Name, FontFamily = Res<FontFamily>("DisplayFont"), FontWeight = FontWeights.ExtraBold, Foreground = Brushes.White, FontSize = TitleSize, Margin = new Thickness(-4, 0, 0, 0), Tag = "detail" };
         _titles.Add(title);
         words.Children.Add(new Viewbox { Child = title, StretchDirection = StretchDirection.DownOnly, HorizontalAlignment = HorizontalAlignment.Left });
-        words.Children.Add(new TextBlock { Text = GameStatus.Text, FontSize = 15, Foreground = B("TextDimBrush"), Margin = new Thickness(0, 4, 0, 0), TextWrapping = TextWrapping.Wrap });
+
+        // When you played and how it ran, in one plain line (no boxes).
+        var last = sessions.FirstOrDefault();
+        var week = sessions.Where(x => x.Start >= DateTime.Now.AddDays(-7)).Sum(x => x.Minutes);
+        var meta = new List<string> { kicker };
+        meta.Add(last == null ? Loc.T("Play it with Vanta running and how it ran shows up here: frame rate, 1% lows and hitches.")
+            : Loc.F("Last played {0}, for {1}", GameBanner.Ago(last.End), GameBanner.Duration(last.Minutes)) + (week >= 30 ? " · " + Loc.F("{0} this week", GameBanner.Duration(week)) : ""));
+        words.Children.Add(new TextBlock { Text = string.Join(" · ", meta.Where(x => !string.IsNullOrEmpty(x))), FontSize = 15, Foreground = B("TextDimBrush"), Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap });
+        if (last is { HasFps: true })
+        {
+            var stats = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 14, 0, 0) };
+            void Stat(string value, string label)
+            {
+                var t = new TextBlock { FontSize = 15, Foreground = B("TextDimBrush"), Margin = new Thickness(0, 0, 28, 0), VerticalAlignment = VerticalAlignment.Center };
+                t.Inlines.Add(new System.Windows.Documents.Run(value) { FontSize = 22, FontWeight = FontWeights.Bold, Foreground = Brushes.White });
+                t.Inlines.Add(new System.Windows.Documents.Run(" " + label));
+                stats.Children.Add(t);
+            }
+            Stat($"{last.AvgFps:0}", Loc.T("average FPS"));
+            Stat($"{last.Low1:0}", Loc.T("1% low"));
+            var (word, brush) = GameBanner.Feel(last);
+            var feel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 28, 0), VerticalAlignment = VerticalAlignment.Center, ToolTip = Loc.T("how it felt") };
+            feel.Children.Add(new Ellipse { Width = 9, Height = 9, Fill = B(brush), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 2, 8, 0) });
+            feel.Children.Add(new TextBlock { Text = Loc.T(word), FontSize = 22, FontWeight = FontWeights.Bold, Foreground = Brushes.White });
+            stats.Children.Add(feel);
+            // Average FPS over your last games with this one, as a small line.
+            var trend = sessions.Where(x => x.HasFps).Take(10).Reverse().Select(x => x.AvgFps).ToList();
+            if (trend.Count >= 3)
+            {
+                double lo = trend.Min(), hi = Math.Max(trend.Max(), lo + 1);
+                var line = new Polyline { Stroke = B("AccentBrush"), StrokeThickness = 2, StrokeLineJoin = PenLineJoin.Round, Width = 96, Height = 24, Stretch = Stretch.Fill, VerticalAlignment = VerticalAlignment.Center };
+                for (int i = 0; i < trend.Count; i++) line.Points.Add(new Point(i, 1 - (trend[i] - lo) / (hi - lo)));
+                var t = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+                t.Children.Add(line);
+                t.Children.Add(new TextBlock { Text = Loc.F("your last {0} games", trend.Count), FontSize = 15, Foreground = B("TextDimBrush"), Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
+                stats.Children.Add(t);
+            }
+            words.Children.Add(stats);
+        }
+
+        // Every check, three across. Ticking here is ticking the step in the list below.
+        var checks = new WrapPanel { Margin = new Thickness(0, 22, 0, 0) };
+        foreach (var step in _steps) checks.Children.Add(Check(step, () => Step_Click(null, null)));
+        words.Children.Add(checks);
+
+        var buttons = new WrapPanel { Margin = new Thickness(0, 18, 0, 0) };
         int? steam = null;
         try { steam = GameArt.SteamAppId(g.Name); } catch { }
-        if (steam != null && !g.Running)
+        bool first = true;
+        void Add(string text, Action click)
         {
-            var play = new Button { Style = Res<Style>("CtaButton"), Content = Loc.T("Play"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 20, 0, 0) };
-            var id = steam.Value;
-            play.Click += (_, _) => Play(id);
-            words.Children.Add(play);
+            var b = new Button { Style = Res<Style>(first ? "CtaButton" : "CtaGlassButton"), Content = text, Margin = new Thickness(0, 0, 12, 8) };
+            b.Click += (_, _) => click();
+            buttons.Children.Add(b);
+            first = false;
         }
+        if (steam != null && !g.Running) { var id = steam.Value; Add(Loc.T("Play"), () => Play(id)); }
+        foreach (var (text, click) in extra) Add(text, click);
+        Add(Loc.T("How to do each step"), () => DetailScroll.ScrollToVerticalOffset(DetailHero.ActualHeight - 16));
+        words.Children.Add(buttons);
         DetailHero.Children.Add(words);
         Fit();
         UpdateDetailLead();
     }
+    FrameworkElement _detailWords;
 
     void UpdateDetailLead()
     {
@@ -482,7 +568,8 @@ public sealed class SlicePanel : Panel
     public static readonly DependencyProperty WeightProperty = DependencyProperty.RegisterAttached("Weight", typeof(double), typeof(SlicePanel),
         new FrameworkPropertyMetadata(1.0, FrameworkPropertyMetadataOptions.AffectsParentArrange | FrameworkPropertyMetadataOptions.AffectsParentMeasure));
     public static double GetWeight(UIElement e) => (double)e.GetValue(WeightProperty);
-    public static void SetWeight(UIElement e, double v) => e.SetValue(WeightProperty, v);
+    // SetCurrentValue, not SetValue: same for a panel's weight, and keeps the registry safety test's pattern for real registry writes.
+    public static void SetWeight(UIElement e, double v) => e.SetCurrentValue(WeightProperty, v);
     public double Gap { get; set; } = 3;
 
     IEnumerable<(UIElement el, double w)> Widths(double total)

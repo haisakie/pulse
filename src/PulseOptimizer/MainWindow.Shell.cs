@@ -116,6 +116,7 @@ public partial class MainWindow
     /// <summary>The last page opened in each group, so a group tab takes you back to it.</summary>
     readonly Dictionary<string, string> _lastInGroup = new();
     string _shownGroup;
+    bool _rowsHidden;
 
     static string GroupOf(string section, string key) =>
         Groups.TryGetValue(section, out var gs) ? gs.FirstOrDefault(g => g.Keys.Contains(key)).Group : null;
@@ -126,7 +127,11 @@ public partial class MainWindow
         if (sec == null) return;
         bool grouped = Groups.ContainsKey(sec.Name);
         string group = grouped && key != null ? GroupOf(sec.Name, key) : null;
-        if (sec == _shownSection && (!grouped || group == null || group == _shownGroup)) return;
+        // Games' own screen is the game panels, full window: no tabs over it. Its game pages (VALORANT, Roblox,
+        // Path of Exile 2) keep the tabs, and are also in the panels and All games.
+        bool hideRows = sec.Name == "Games" && (key ?? "games") == "games";
+        if (sec == _shownSection && hideRows == _rowsHidden && (!grouped || group == null || group == _shownGroup)) return;
+        _rowsHidden = hideRows;
         int dir = _shownSection == null ? 0 : Math.Sign(_sections.IndexOf(sec) - _sections.IndexOf(_shownSection));
         bool newSection = sec != _shownSection;
         if (newSection)
@@ -142,7 +147,7 @@ public partial class MainWindow
         _subTab.Clear();
         SubTabs.Children.Clear();
         GroupTabs.Children.Clear();
-        bool rows = sec.Pages.Count > 1;
+        bool rows = sec.Pages.Count > 1 && !hideRows;
         SubNavHeight.Height = rows ? GridLength.Auto : new GridLength(0);
         GroupTabs.Visibility = grouped ? Visibility.Visible : Visibility.Collapsed;
         if (!rows) { _shownGroup = null; return; }
