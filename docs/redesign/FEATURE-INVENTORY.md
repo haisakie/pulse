@@ -131,6 +131,25 @@ Pulse.MainWindow, Vanta, True, Tabular, Display, False, Root, Backdrop, AuraA, F
 | Editor: Save, Share link | Button row | The two big buttons beside the name | `Save_Click`, `Link_Click` |
 | Editor: Save a copy, Copy file, Discord copy under 10 MB, More ways to save, compression note | Button row | "…" menu | `Trim_Click`, `CopyFile_Click`, `Discord_Click`, `ExportMore_Click` |
 | Switch clips | Close, pick another | Shelf of your 6 newest clips under the strip | `ShowShelf` |
+| **PC** | | | |
+| Diagnose: run checkup, result, PC specs, next steps | Diagnose page | PC screen: "Run checkup" button (top line) → Diagnose, unchanged; also PC ▸ Overview | `Navigate("diagnose")` |
+| Health: CPU, GPU, memory, storage readings, top apps, Copy specs | Health page | PC screen rows (live load, temperature, memory, drive) and each row opened lists the programs using the most; full Health page via the rows' link and PC ▸ Overview | `PcPage`, `TopTasks`, `MonitorPage` |
+| Input lag status | Home card | PC screen top line ("N things to fix", Show the steps) and Input lag page with one large verdict, causes ranked | `LagCheck.Run`, `LagPage` |
+| Tweaks: apply recommended, 9 filters, search, details, evidence, undo | Tweaks page | Same page; large sentence "N safe tweaks ready", rows without boxes | `TweaksPage` |
+| GPU tuning: 8 live readings, graph, risk notice, accept, tuning, reset | GPU page | Same page; the card's name huge, readings bigger, risk notice and lock kept | `GpuPage` |
+| Speed test: every number, verdict, fixes | Speed test page | Same page; the gaming verdict is the page's large sentence | `SpeedTestPage` |
+| Debloat: breakdown, scan, free space, goal, quick clean | Debloat page | Same page; "X ready to free" as one large number | `DeclutterPage` |
+| Startup apps, Keep it fresh, Clean slate, Measure, Undo & restore, Guides | Their pages | Same pages, boxes turned into open sections; Startup apps says "N apps start with Windows" | — |
+| Security: status, scans, startup check, history | Security page | Same page; the protection status is the large sentence | `SecurityPage` |
+| Weekly report: weeks, per-game table, driver, history switches | Weekly report | Same page; "Xh played this week" large, the most played game's art behind the week | `ReportPage` |
+| **Gear** | | | |
+| Mouse: DPI, polling, buttons, profiles, sensitivity converter | Mouse page | Gear screen ▸ Mouse: live raw-input dots and the measured reports a second; "DPI, polling and buttons" → Mouse page (unchanged) | `GearPage`, `RawMouse`, `MousePage` |
+| Keyboard: key repeat (Filter Keys), put back | Keyboard page | Gear screen ▸ Keyboard: map lights up as you type, the repeat delay big with a slider (same code as the Keyboard page); full page via "Keyboard settings" | `KeyboardPage.SetRepeat` |
+| Crosshair: style, overlay on/off, library, codes, per-game | Crosshair page | Gear screen ▸ Crosshair: length, thickness, gap, colour and on/off over your game's art; the library, codes and everything else via "Crosshair library" | `CrosshairService` |
+| Controller, Reaction, Aim, Macros | Gear pages | Links at the top right of the Gear screen, and the Gear tabs on their pages | navigation |
+| **Path of Exile 2** | | | |
+| Import a build (PoE Vault, pobb.in, poe.ninja, Maxroll, poe2db, PoB code), send to the game's Build Planner, stages, overlay guide | PoE2 page | Unchanged | `Poe2Page` |
+| Make your own build | — (new) | PoE2 page ▸ "Make a build": class, ascendancy, skills and supports, passives to aim for (searched by name or effect), the tree planned by shortest path, leveling/mapping/endgame with points and about the level, ascendancy order, gear priorities, notes; "Use this build" makes it the build (Build Planner, stages, overlay all work); the guide then shows the passives in order | `BuildMaker`, `Poe2Maker` |
 
 ## Home
 
