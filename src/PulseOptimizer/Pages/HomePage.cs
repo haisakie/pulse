@@ -59,6 +59,7 @@ public sealed class HomePage : UserControl, IPage
         _lower.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         _lower.ColumnDefinitions.Add(new ColumnDefinition());
         _gamesBlock.Children.Add(Heading("Your games"));
+        _games.ClipToBounds = false;
         _gamesBlock.Children.Add(_games);
         _gamesBlock.Margin = new Thickness(0, 0, 48, 0);
         _lower.Children.Add(_gamesBlock);
@@ -99,7 +100,7 @@ public sealed class HomePage : UserControl, IPage
     T Res<T>(string key) where T : class => (T)FindResource(key);
     Brush B(string key) => Res<Brush>(key);
 
-    TextBlock Heading(string text) => new() { Text = Loc.T(text), FontSize = 18, FontWeight = FontWeights.SemiBold, Foreground = B("TextBrush"), Margin = new Thickness(0, 0, 0, 16) };
+    TextBlock Heading(string text) => new() { Text = Loc.T(text), FontSize = 18, FontWeight = FontWeights.SemiBold, Foreground = B("TextBrush"), Margin = new Thickness(0, 0, 0, 12) };
 
     public void OnShown(object parameter)
     {
@@ -115,36 +116,43 @@ public sealed class HomePage : UserControl, IPage
 
     // ───────── Size ─────────
 
-    /// <summary>Window height, for the hero (the page itself starts under the top bar).</summary>
-    double WindowHeight => Math.Max(ActualHeight + 64, 600);
-    double WindowWidth => Math.Max(ActualWidth, 800);
+    static double WindowHeight => Math.Max(MainWindow.WindowSize.Height, 600);
+    static double WindowWidth => Math.Max(MainWindow.WindowSize.Width, 800);
+    /// <summary>Height of the band the frame-rate line is drawn in, under the hero's words.</summary>
+    static double TraceHeight => Math.Round(Math.Clamp(WindowHeight * 0.1, 64, 140));
 
     /// <summary>
     /// Sizes from the window (the target): the hero's words end at 59% of the window's height (at least 400 px), the
-    /// title is 8.2% of its width (64 to 160 px, 190 on very wide screens), and everything sits on the page edges.
+    /// frame-rate line under them, then games and clips take what's left above the status line, so the whole page fits
+    /// the window. The title is 8.2% of the window's width (64 to 160 px, 190 on very wide screens).
     /// </summary>
     void Fit()
     {
-        double l = MainWindow.PadLeft, r = MainWindow.PadRight;
-        _hero.Height = Math.Max(WindowHeight * 0.59, 400) - 64 + TraceHeight;
-        _lower.Margin = new Thickness(l, 8, r, 0);
-        _status.Margin = new Thickness(l, 28, r, 24);
+        double l = MainWindow.PadLeft, r = MainWindow.PadRight, H = WindowHeight, Wd = WindowWidth;
+        double words = Math.Max(H * 0.59, 400) - 64;   // the page starts under the 64 px top bar
+        _hero.Height = words + TraceHeight;
+        if (_hero.RowDefinitions.Count == 2) _hero.RowDefinitions[1].Height = new GridLength(TraceHeight);
+        _lower.Margin = new Thickness(l, 0, r, 0);
+        _status.Margin = new Thickness(l, 20, r, 20);
+        double content = Math.Clamp(H - 64 - _hero.Height - 34 - 70, 120, H * 0.19);
         if (_title != null)
         {
-            _title.FontSize = WindowWidth >= 2200 ? 190 : Math.Clamp(WindowWidth * 0.082, 64, 160);
-            _titleBox.MaxWidth = Math.Max(200, WindowWidth - l - r - 300);
+            _title.FontSize = Wd >= 2200 ? 190 : Math.Clamp(Wd * 0.082, 64, 160);
+            _titleBox.MaxWidth = Math.Max(200, Wd - l - r - 320);
         }
-        if (_words != null) _words.Margin = new Thickness(l, 0, 0, 40);
-        if (_number != null) _number.Margin = new Thickness(0, 0, r, 40);
-        if (_poster != null) _poster.Margin = new Thickness(0, 24, r, 0);
-        // Clips: three across, 196 px tall at 1080p, scaling with the window's height.
-        _clipHeight = Math.Clamp(WindowHeight * 0.18, 150, 260);
-        foreach (FrameworkElement c in _clips.Children) c.Height = _clipHeight;
-        double s = Math.Clamp(WindowHeight / 1080, 0.8, 1.35);
+        if (_words != null) _words.Margin = new Thickness(l, 0, 0, 24);
+        double num = Math.Clamp(Wd * 0.058, 72, 150);
+        if (_bigNumber != null) { _bigNumber.FontSize = num; _bigNumber.Margin = new Thickness(0, 0, -4, -num * 0.1); }
+        if (_number != null) _number.Margin = new Thickness(0, 0, r, 24);
+        // A tall cover stands at the top right, ending well above the frame-rate number.
+        if (_poster != null) { _poster.Margin = new Thickness(0, 24, r, 0); _poster.MaxHeight = Math.Clamp(words - 24 - num - 110, 0, 300); _poster.Visibility = _poster.MaxHeight < 120 ? Visibility.Collapsed : Visibility.Visible; }
+        _clipHeight = content;
+        foreach (FrameworkElement c in _clips.Children) c.Height = content;
+        double s = content / 196;
         foreach (FrameworkElement t in _games.Children) if (t.Tag is bool sel) { t.Width = (sel ? 148 : 112) * s; t.Height = (sel ? 196 : 150) * s; }
     }
+    TextBlock _bigNumber;
     double _clipHeight = 196;
-    const double TraceHeight = 96;
 
     // ───────── Sessions ─────────
 
@@ -168,6 +176,7 @@ public sealed class HomePage : UserControl, IPage
         if (_heroFor == key) return;
         _heroFor = key;
         _liveFps = null;
+        _bigNumber = null;
         _hero.Children.Clear();
         _hero.RowDefinitions.Clear();
         _hero.RowDefinitions.Add(new RowDefinition());
@@ -304,7 +313,8 @@ public sealed class HomePage : UserControl, IPage
     {
         var sp = new StackPanel { HorizontalAlignment = HorizontalAlignment.Right };
         double size = Math.Clamp(WindowWidth * 0.058, 72, 150);
-        sp.Children.Add(new TextBlock { Text = value, FontFamily = Res<FontFamily>("DisplayFont"), FontSize = size, FontWeight = FontWeights.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, -4, -size * 0.1) });
+        _bigNumber = new TextBlock { Text = value, FontFamily = Res<FontFamily>("DisplayFont"), FontSize = size, FontWeight = FontWeights.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, -4, -size * 0.1) };
+        sp.Children.Add(_bigNumber);
         sp.Children.Add(new TextBlock { Text = unit, FontSize = 16, Foreground = new SolidColorBrush(Color.FromArgb(0xE6, 0xFF, 0xFF, 0xFF)), HorizontalAlignment = HorizontalAlignment.Right });
         if (extra != null) sp.Children.Add(new TextBlock { Text = extra, FontSize = 14, Foreground = B("TextDimBrush"), HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 4, 0, 0) });
         return sp;
@@ -442,7 +452,7 @@ public sealed class HomePage : UserControl, IPage
             tile.Children.Add(pic);
             tile.Children.Add(new Border { CornerRadius = new CornerRadius(14), Margin = pic.Margin, IsHitTestVisible = false,
                 Background = new LinearGradientBrush(new GradientStopCollection { new(Color.FromArgb(0, 0, 0, 0), 0.5), new(Color.FromArgb(0xB0, 0, 0, 0), 1) }, 90) });
-            tile.Children.Add(new TextBlock { Text = name, FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap, MaxHeight = 40, TextTrimming = TextTrimming.CharacterEllipsis,
+            tile.Children.Add(new TextBlock { Text = name, FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, TextWrapping = TextWrapping.WrapWithOverflow, MaxHeight = 40, TextTrimming = TextTrimming.CharacterEllipsis,
                 VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(sel ? 16 : 12, 0, 10, sel ? 16 : 12) });
             if (sel) tile.Children.Add(new Border { CornerRadius = new CornerRadius(18), BorderBrush = Brushes.White, BorderThickness = new Thickness(3), IsHitTestVisible = false });
             _ = Cover(name, pic);

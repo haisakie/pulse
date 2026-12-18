@@ -851,16 +851,22 @@ public partial class MainWindow : Window
     public static double PadLeft { get; private set; } = 112;
     public static double PadRight { get; private set; } = 28;
     public static event Action PadsChanged;
+    /// <summary>The window's content size (for pages that size themselves from the window, like Home).</summary>
+    public static Size WindowSize { get; private set; } = new(1280, 720);
     static readonly HashSet<string> FullBleed = new() { "home" };
 
     void LayoutContent()
     {
+        bool changed = false;
         double w = Root.ActualWidth;
         if (w > 0)
         {
+            var size = new Size(w, Root.ActualHeight);
+            if (size != WindowSize) { WindowSize = size; changed = true; }
             double l = Math.Round(Math.Clamp(w * 0.084, 112, 168)), r = Math.Round(Math.Clamp(w * 0.04, 28, 80));
-            if (l != PadLeft || r != PadRight) { PadLeft = l; PadRight = r; PadsChanged?.Invoke(); }
+            if (l != PadLeft || r != PadRight) { PadLeft = l; PadRight = r; changed = true; }
         }
+        if (changed) PadsChanged?.Invoke();
         Stage.Margin = _currentKey != null && FullBleed.Contains(_currentKey) ? new Thickness(0) : new Thickness(PadLeft, 8, PadRight, 0);
         SubNavRow.Margin = new Thickness(PadLeft, 0, PadRight, 0);
     }
