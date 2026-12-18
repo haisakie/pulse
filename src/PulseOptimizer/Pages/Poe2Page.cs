@@ -24,14 +24,18 @@ public sealed class Poe2Page : UserControl, IPage
 
     readonly StackPanel _root = new() { Margin = new Thickness(0, 6, 0, 40) };
     int _stage = -1;
-    readonly HashSet<int> _openItems = new();
+    readonly Grid _pop = new() { Visibility = Visibility.Collapsed };
     /// <summary>For the screenshots: open the first piece of gear.</summary>
     internal static bool OpenFirstForShots;
     string _status = "", _statusKind = "";
 
     public Poe2Page()
     {
-        Content = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = _root };
+        var layer = new Grid();
+        layer.Children.Add(new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = _root });
+        layer.Children.Add(_pop);
+        Content = layer;
+        KeyDown += (_, e) => { if (e.Key == Key.Escape) HideItem(); };
         Poe2Service.Changed += () => Dispatcher.BeginInvoke(() => { if (IsVisible) Build(); });
     }
 
@@ -301,35 +305,60 @@ public sealed class Poe2Page : UserControl, IPage
     UIElement Gear(PobBuild build, BuildStage stage)
     {
         var sp = new StackPanel();
-        sp.Children.Add(Section(Loc.T("Gear"), Loc.T("click one for how to get it")));
+        sp.Children.Add(Section(Loc.T("Gear"), Loc.T("click an item to see how to get it")));
         var order = new[] { "Weapon 1", "Weapon 2", "Weapon 1 Swap", "Helmet", "Body Armour", "Gloves", "Boots", "Amulet", "Ring 1", "Ring 2", "Belt" };
         var slots = (stage.Gear?.Slots ?? new()).Where(s => build.Items.ContainsKey(s.ItemId) && !s.Slot.StartsWith("Flask") && !s.Slot.StartsWith("Charm"))
             .OrderBy(s => { int i = Array.IndexOf(order, s.Slot); return i < 0 ? 99 : i; }).ToList();
         if (slots.Count == 0) { sp.Children.Add(L.Text(Loc.T("No gear listed for this stage."), 13, L.Faint)); return L.Panel(sp); }
-        if (OpenFirstForShots && _openItems.Count == 0) _openItems.Add(slots[0].ItemId);
         for (int n = 0; n < slots.Count; n++)
         {
             var (slot, id) = slots[n];
             var item = build.Items[id];
             var ink = item.Rarity switch { "UNIQUE" => L.Unique, "RARE" => L.Rare, "MAGIC" => L.Magic, _ => L.Ink };
-            bool open = _openItems.Contains(id);
-            var row = new Grid { Background = Brushes.Transparent, Margin = new Thickness(0, 7, 0, 7), Cursor = Cursors.Hand, ToolTip = open ? null : Loc.T("Click for how to get it") };
-            row.MouseLeftButtonUp += (_, _) => { if (!_openItems.Remove(id)) _openItems.Add(id); Build(); };
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(84) });
+            var row = new Grid { Background = Brushes.Transparent, Margin = new Thickness(-10, 2, -10, 2), Cursor = Cursors.Hand, ToolTip = Loc.T("How to get it") };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(94) });
             row.ColumnDefinitions.Add(new ColumnDefinition());
-            row.Children.Add(L.Text(Loc.T(slot.Replace(" 1 Swap", " (swap)")), 12.5, L.Faint).Also(t => t.Margin = new Thickness(0, 1, 0, 0)));
-            var body = new StackPanel();
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var hover = new Border { CornerRadius = new CornerRadius(8), Background = Brushes.Transparent };
+            Grid.SetColumnSpan(hover, 3);
+            row.Children.Add(hover);
+            var chev = new TextBlock { Text = "\uE76C", FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 10, Foreground = L.Faint, Opacity = 0,
+                VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 10, 0) };
+            Grid.SetColumn(chev, 2);
+            row.Children.Add(chev);
+            row.MouseEnter += (_, _) => { hover.Background = L.Row; chev.Opacity = 1; };
+            row.MouseLeave += (_, _) => { hover.Background = Brushes.Transparent; chev.Opacity = 0; };
+            row.MouseLeftButtonUp += (_, _) => ShowItem(item);
+            row.Children.Add(L.Text(Loc.T(slot.Replace(" 1 Swap", " (swap)")), 12.5, L.Faint).Also(t => t.Margin = new Thickness(10, 7, 0, 0)));
+            var body = new StackPanel { Margin = new Thickness(0, 6, 0, 7) };
             body.Children.Add(L.Text(item.Unique ? item.Name : item.Base.Length > 0 ? item.Base : item.Name, 13.5, ink));
             var mods = item.Mods.Take(item.Unique ? 0 : 2).ToList();
             if (mods.Count > 0) body.Children.Add(L.Text(string.Join(", ", mods), 12, L.Dim).Also(t => t.Margin = new Thickness(0, 2, 0, 0)));
             Grid.SetColumn(body, 1);
             row.Children.Add(body);
             sp.Children.Add(row);
-            if (open) sp.Children.Add(Poe2ItemCard.Build(item, false));
-            if (n < slots.Count - 1) sp.Children.Add(new Border { Height = 1, Background = L.Line });
         }
+        if (OpenFirstForShots && _pop.Visibility != Visibility.Visible) ShowItem(build.Items[slots[0].ItemId]);
         return L.Panel(sp);
     }
+
+    /// <summary>"How to get it" for one item, as a card over the page (click outside, the cross or Esc to close).</summary>
+    void ShowItem(PobItem item)
+    {
+        _pop.Children.Clear();
+        var dim = new Border { Background = new SolidColorBrush(Color.FromArgb(0x99, 0, 0, 0)) };
+        dim.MouseLeftButtonUp += (_, _) => HideItem();
+        _pop.Children.Add(dim);
+        var card = L.Panel(Poe2ItemCard.Build(item, HideItem), new Thickness(26, 22, 26, 24), new Thickness(24));
+        card.Width = 460; card.HorizontalAlignment = HorizontalAlignment.Center; card.VerticalAlignment = VerticalAlignment.Center;
+        if (Application.Current?.TryFindResource("FlyoutFill") is Brush fill) card.Background = fill;
+        card.MouseLeftButtonUp += (_, e) => e.Handled = true;
+        _pop.Children.Add(card);
+        _pop.Visibility = Visibility.Visible;
+        Focusable = true; Focus();
+    }
+
+    void HideItem() { _pop.Visibility = Visibility.Collapsed; _pop.Children.Clear(); }
 
     UIElement InGame()
     {

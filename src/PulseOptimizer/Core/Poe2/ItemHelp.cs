@@ -12,7 +12,8 @@ namespace Pulse.Core.Poe2;
 public static class ItemHelp
 {
     public sealed record BaseInfo(string Type, string Kind, int Level);
-    public sealed record Help(string Title, string Rarity, string BaseLine, List<string> AimFor, List<string> Ways, string Search);
+    public sealed record Way(string Title, string Text);
+    public sealed record Help(string Title, string Rarity, List<string> Facts, List<string> AimFor, List<Way> Ways, string Search);
 
     public const string TradeSite = "https://www.pathofexile.com/trade2";
 
@@ -45,32 +46,38 @@ public static class ItemHelp
     {
         var b = BaseOf(it.Base);
         string type = b?.Type ?? "item", kind = b?.Kind ?? "";
-        string baseLine = b == null ? it.Base
-            : string.Join(" · ", new[] { it.Base, b.Type, kind.Length > 0 && kind != b.Type ? kind.Replace("/", " and ") : null, b.Level > 1 ? Loc.F("drops from area level {0}", b.Level) : Loc.T("drops anywhere") }.Where(x => !string.IsNullOrEmpty(x)));
-        var ways = new List<string>();
+        var facts = new List<string>();
+        if (b != null)
+        {
+            facts.Add(b.Type);
+            if (kind.Length > 0 && kind != b.Type) facts.Add(kind.Replace("/", " + "));
+            facts.Add(b.Level > 1 ? Loc.F("Area level {0}+", b.Level) : Loc.T("Drops anywhere"));
+        }
+        bool armour = kind.Contains("Armour") || kind.Contains("Evasion") || kind.Contains("Energy Shield");
+        var ways = new List<Way>();
         var aim = new List<string>();
+        string baseName = it.Base.Length > 0 ? it.Base : it.Name;
         switch (it.Rarity)
         {
             case "UNIQUE":
-                ways.Add(Loc.T("Uniques drop at random from monsters and chests once areas are high enough. No place or boss guarantees one."));
-                ways.Add(Loc.T("Quickest: buy it from another player on the trade site. Search its name."));
-                if (b != null) ways.Add(Loc.F("It's a {0} {1}, so it can't drop before area level {2}.", it.Base, Lower(type), b.Level));
-                return new Help(it.Name, "UNIQUE", baseLine, aim, ways, it.Name);
+                ways.Add(new Way(Loc.T("Find"), b != null && b.Level > 1 ? Loc.F("Drops at random from area level {0} on. No set place drops it.", b.Level) : Loc.T("Drops at random. No set place drops it.")));
+                ways.Add(new Way(Loc.T("Buy"), Loc.T("Usually quickest: search its name on the trade site.")));
+                return new Help(it.Name, "UNIQUE", facts, aim, ways, it.Name);
             case "RARE":
                 aim.AddRange(it.Mods);
-                ways.Add(Loc.F("Check every rare {0} you pick up: the mods matter more than the exact base.", Lower(type)));
-                if (kind.Contains("Armour") || kind.Contains("Evasion") || kind.Contains("Energy Shield")) ways.Add(Loc.F("No {0}? Any {1} {2} works the same way.", it.Base, kind.Replace("/", " and ").ToLowerInvariant(), Lower(type)));
-                ways.Add(Loc.F("Craft it: on a normal {0}, use an Orb of Transmutation, then an Orb of Augmentation, then a Regal Orb. Add more mods with Exalted Orbs.", it.Base));
-                ways.Add(Loc.T("Or buy one on the trade site: search the base and the mods you need most."));
-                return new Help(it.Base, "RARE", baseLine, aim, ways, it.Base);
+                ways.Add(new Way(Loc.T("Find"), Loc.F("Check rare {0}s you pick up for these mods.", Lower(type))
+                    + (armour ? " " + Loc.F("Any {0} {1} works.", kind.Replace("/", " and ").ToLowerInvariant(), Lower(type)) : "")));
+                ways.Add(new Way(Loc.T("Craft"), Loc.F("Normal {0}: Transmutation, Augmentation, then Regal. Exalted Orbs add more mods.", baseName)));
+                ways.Add(new Way(Loc.T("Buy"), Loc.T("Search the trade site for the base and your top mods.")));
+                return new Help(baseName, "RARE", facts, aim, ways, baseName);
             case "MAGIC":
                 aim.AddRange(it.Mods);
-                ways.Add(Loc.F("Craft it: on a normal {0}, use an Orb of Transmutation, then an Orb of Augmentation.", it.Base));
-                ways.Add(Loc.F("Or keep magic {0}s you pick up that have these mods.", Lower(type)));
-                return new Help(it.Base, "MAGIC", baseLine, aim, ways, it.Base);
+                ways.Add(new Way(Loc.T("Find"), Loc.F("Keep magic {0}s with these mods.", Lower(type))));
+                ways.Add(new Way(Loc.T("Craft"), Loc.F("Normal {0}: Transmutation, then Augmentation.", baseName)));
+                return new Help(baseName, "MAGIC", facts, aim, ways, baseName);
             default:
-                ways.Add(Loc.F("Any {0} you pick up or see at a vendor.", it.Base.Length > 0 ? it.Base : it.Name));
-                return new Help(it.Base.Length > 0 ? it.Base : it.Name, it.Rarity, baseLine, aim, ways, it.Base.Length > 0 ? it.Base : it.Name);
+                ways.Add(new Way(Loc.T("Find"), Loc.F("Any {0} you pick up or see at a vendor.", baseName)));
+                return new Help(baseName, it.Rarity, facts, aim, ways, baseName);
         }
     }
 }

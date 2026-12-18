@@ -174,7 +174,7 @@ public static class Poe2Overlay
                 wrap.Children.Add(chip);
             }
             _body.Children.Add(wrap);
-            if (opened != null) _body.Children.Add(Poe2ItemCard.Build(opened, true));
+            if (opened != null) _body.Children.Add(Poe2ItemCard.Compact(opened));
         }
 
         // What's next, and a warning when the area is far above you.
