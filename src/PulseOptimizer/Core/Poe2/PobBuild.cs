@@ -113,10 +113,11 @@ public sealed class PobBuild
         return r.ReadToEnd();
     }
 
-    /// <summary>Reads a code or the XML itself.</summary>
+    /// <summary>Reads a code or the XML itself (or a PoE Vault planner build, kept as "vault:" and its data).</summary>
     public static PobBuild FromCode(string code)
     {
         var t = code.Trim();
+        if (t.StartsWith(VaultPrefix, StringComparison.Ordinal)) return VaultBuild.Read(t[VaultPrefix.Length..]);
         return Parse(t.StartsWith("<", StringComparison.Ordinal) ? t : Decode(t));
     }
 
@@ -247,10 +248,17 @@ public sealed class PobBuild
     {
         var t = pasted.Trim();
         if (!Uri.TryCreate(t, UriKind.Absolute, out var u) || (u.Scheme != "https" && u.Scheme != "http")) return t;
+        // PoE Vault's planner keeps the whole build in the link (?hash=...): read straight from it, nothing is fetched.
+        if (u.Host.ToLowerInvariant().EndsWith("poe-vault.com", StringComparison.Ordinal))
+        {
+            var hash = System.Web.HttpUtility.ParseQueryString(u.Query)["hash"];
+            if (string.IsNullOrEmpty(hash)) throw new InvalidOperationException("Open the build in PoE Vault's planner and copy its link (it ends in ?hash=...).");
+            return VaultPrefix + hash;
+        }
         // Only the build sites guides use; any other link is never fetched.
         var host = u.Host.ToLowerInvariant().Replace("www.", "");
         if (!BuildSites.Contains(host))
-            throw new InvalidOperationException("Vanta reads links from pobb.in, poe.ninja, poe2db, Maxroll and Mobalytics. For other sites, copy the Path of Building code and paste that.");
+            throw new InvalidOperationException("Vanta reads links from PoE Vault's planner, pobb.in, poe.ninja, poe2db, Maxroll and Mobalytics. For other sites, copy the Path of Building code and paste that.");
         var candidates = new List<string>();
         var path = u.AbsolutePath.TrimEnd('/');
         var id = path.Split('/').LastOrDefault() ?? "";
@@ -274,6 +282,8 @@ public sealed class PobBuild
         }
         throw new InvalidOperationException("That page didn't give a Path of Building code. Copy the code from the page (its \"Copy\" or \"Export PoB\" button) and paste that instead.");
     }
+
+    public const string VaultPrefix = "vault:";
 
     /// <summary>The sites build guides share Path of Building codes on: the only ones a pasted link is read from.</summary>
     internal static readonly HashSet<string> BuildSites = new() { "pobb.in", "poe.ninja", "poe2db.tw", "maxroll.gg", "mobalytics.gg" };
