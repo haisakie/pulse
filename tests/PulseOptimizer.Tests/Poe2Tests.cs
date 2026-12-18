@@ -139,6 +139,8 @@ public class Poe2Tests
         Assert.Equal(new[] { 1, 16, 28, 40, 52, 58 }, stages.Select(s => s.From));
         var e = BuildGuide.ToBuildFile(b, "Martial Artist · Glacial Cascade");
         Assert.True(e.Passives > 100);
+        var miss = b.Specs.SelectMany(sp => sp.Nodes).Distinct().Where(n => BuildGuide.PassiveOf(n) == null).ToList();
+        Assert.Fail("UNMAPPED " + string.Join(",", miss) + " | stage-final " + string.Join(",", b.Specs[^1].Nodes.Where(n => BuildGuide.PassiveOf(n) == null)));
         Assert.Equal("Monk1", JsonDocument.Parse(e.Json).RootElement.GetProperty("ascendancy").GetString());
     }
 
