@@ -211,7 +211,7 @@ public sealed class Poe2Page : UserControl, IPage
         var row = new Grid();
         row.ColumnDefinitions.Add(new ColumnDefinition());
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var box = new TextBox { Style = Res<Style>("SearchBox"), Height = 42, VerticalContentAlignment = VerticalAlignment.Center, ToolTip = Loc.T("A pobb.in, poe.ninja, Maxroll or poe2db link, or a Path of Building code") };
+        var box = new TextBox { Style = Res<Style>("SearchBox"), Height = 42, VerticalContentAlignment = VerticalAlignment.Center, ToolTip = Loc.T("A PoE Vault planner, pobb.in, poe.ninja, Maxroll or poe2db link, or a Path of Building code") };
         var hint = new TextBlock { Text = Loc.T("Paste a build link or Path of Building code"), Foreground = B("TextFaintBrush"), IsHitTestVisible = false, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 0, 0) };
         box.TextChanged += (_, _) => hint.Visibility = box.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         var hold = new Grid(); hold.Children.Add(box); hold.Children.Add(hint);
@@ -244,7 +244,7 @@ public sealed class Poe2Page : UserControl, IPage
         box.KeyDown += (_, e) => { if (e.Key == Key.Enter) Import(); };
         sp.Children.Add(row);
         var sites = new WrapPanel { Margin = new Thickness(0, 12, 0, 0) };
-        foreach (var s in new[] { "pobb.in", "poe.ninja", "Maxroll", "poe2db", "Path of Building code" })
+        foreach (var s in new[] { "PoE Vault", "pobb.in", "poe.ninja", "Maxroll", "poe2db", "Path of Building code" })
             sites.Children.Add(Pill(s, B("TextFaintBrush"), 11.5));
         sp.Children.Add(sites);
         return sp;
@@ -283,7 +283,7 @@ public sealed class Poe2Page : UserControl, IPage
             sp.Children.Add(Text(Loc.T(text), 12.5, "TextDimBrush", null, true));
             g.Children.Add(Card(sp, new Thickness(0, 0, 14, 0)));
         }
-        Step("1", "Import", "Paste a build link from pobb.in, poe.ninja, Maxroll or poe2db, or a Path of Building code from any guide.");
+        Step("1", "Import", "Paste a build link from PoE Vault's planner, pobb.in, poe.ninja, Maxroll or poe2db, or a Path of Building code from any guide.");
         Step("2", "Send it to the game", "Vanta writes it into the game's own Build Planner, so the passive tree, skills and gear are highlighted for your level.");
         Step("3", "Play", "A small guide shows your stage, skills and gear to look for, and each session's recap shows your levels, deaths and areas.");
         return g;

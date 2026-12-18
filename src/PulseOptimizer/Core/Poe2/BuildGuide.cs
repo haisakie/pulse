@@ -60,6 +60,17 @@ public static class BuildGuide
         return d;
     }
 
+    /// <summary>A gem's name from its id ("Metadata/Items/Gems/SkillGemGlacialCascade" → "Glacial Cascade").</summary>
+    public static string GemName(string id)
+    {
+        if (string.IsNullOrEmpty(id)) return "";
+        if (D.Gems.TryGetValue(id, out var g) && g.Name.Length > 0) return g.Name;
+        var tail = id[(id.LastIndexOf('/') + 1)..];
+        tail = Regex.Replace(tail, @"^(SkillGem|SupportGem)", "");
+        tail = Regex.Replace(tail, @"Two$", " II");
+        return Regex.Replace(tail, @"(?<=[a-z])(?=[A-Z])", " ");
+    }
+
     public static Passive PassiveOf(int pobId) => D.Passives.TryGetValue(pobId, out var p) ? p : null;
 
     /// <summary>The game's key for an ascendancy ("Sorceress1" for Stormweaver), or null.</summary>
