@@ -853,6 +853,8 @@ public partial class MainWindow : Window
     public static event Action PadsChanged;
     /// <summary>The window's content size (for pages that size themselves from the window, like Home).</summary>
     public static Size WindowSize { get; private set; } = new(1280, 720);
+    /// <summary>How much the shared pieces (sidebar, top bar) and Home's small words grow on big windows: 1 up to 1080p, 1.33 at 1440p.</summary>
+    public static double UiScale { get; private set; } = 1;
     static readonly HashSet<string> FullBleed = new() { "home" };
 
     void LayoutContent()
@@ -863,6 +865,9 @@ public partial class MainWindow : Window
         {
             var size = new Size(w, Root.ActualHeight);
             if (size != WindowSize) { WindowSize = size; changed = true; }
+            UiScale = Math.Round(Math.Clamp(size.Height / 1080, 1, 1.333), 3);
+            var sc = new ScaleTransform(UiScale, UiScale);
+            SideBar.LayoutTransform = sc;
             double l = Math.Round(Math.Clamp(w * 0.084, 112, 168)), r = Math.Round(Math.Clamp(w * 0.04, 28, 80));
             if (l != PadLeft || r != PadRight) { PadLeft = l; PadRight = r; changed = true; }
         }

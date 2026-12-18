@@ -77,6 +77,7 @@ public sealed class HomePage : UserControl, IPage
 
         // ── Status line ──
         BuildStatus();
+        S(_status);
         Grid.SetRow(_status, 2);
         _root.Children.Add(_status);
 
@@ -100,7 +101,7 @@ public sealed class HomePage : UserControl, IPage
     T Res<T>(string key) where T : class => (T)FindResource(key);
     Brush B(string key) => Res<Brush>(key);
 
-    TextBlock Heading(string text) => new() { Text = Loc.T(text), FontSize = 18, FontWeight = FontWeights.SemiBold, Foreground = B("TextBrush"), Margin = new Thickness(0, 0, 0, 12) };
+    TextBlock Heading(string text) => S(new TextBlock { Text = Loc.T(text), FontSize = 18, FontWeight = FontWeights.SemiBold, Foreground = B("TextBrush"), Margin = new Thickness(0, 0, 0, 12) });
 
     public void OnShown(object parameter)
     {
@@ -129,12 +130,13 @@ public sealed class HomePage : UserControl, IPage
     void Fit()
     {
         double l = MainWindow.PadLeft, r = MainWindow.PadRight, H = WindowHeight, Wd = WindowWidth;
+        _scale.ScaleX = _scale.ScaleY = MainWindow.UiScale;
         double words = Math.Max(H * 0.59, 400) - 64;   // the page starts under the 64 px top bar
         _hero.Height = words + TraceHeight;
         if (_hero.RowDefinitions.Count == 2) _hero.RowDefinitions[1].Height = new GridLength(TraceHeight);
         _lower.Margin = new Thickness(l, 0, r, 0);
         _status.Margin = new Thickness(l, 20, r, 20);
-        double content = Math.Clamp(H - 64 - _hero.Height - 34 - 70, 120, H * 0.19);
+        double content = Math.Clamp(H - 64 - _hero.Height - (34 + 70) * MainWindow.UiScale, 120, H * 0.19);
         if (_title != null)
         {
             _title.FontSize = Wd >= 2200 ? 190 : Math.Clamp(Wd * 0.082, 64, 160);
@@ -152,6 +154,10 @@ public sealed class HomePage : UserControl, IPage
         foreach (FrameworkElement t in _games.Children) if (t.Tag is bool sel) { t.Width = (sel ? 148 : 112) * s; t.Height = (sel ? 196 : 150) * s; }
     }
     TextBlock _bigNumber;
+
+    /// <summary>One scale for Home's small words and buttons, so they grow with big windows like the target (1 at 1080p, up to 1.33 at 1440p).</summary>
+    readonly ScaleTransform _scale = new(1, 1);
+    T S<T>(T e) where T : FrameworkElement { e.LayoutTransform = _scale; return e; }
     double _clipHeight = 196;
 
     // ───────── Sessions ─────────
@@ -278,7 +284,7 @@ public sealed class HomePage : UserControl, IPage
 
     FrameworkElement Kicker(string text, bool liveDot = false)
     {
-        var sp = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 4) };
+        var sp = S(new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 4) });
         if (liveDot) sp.Children.Add(new Ellipse { Width = 8, Height = 8, Fill = B("GoodBrush"), Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center });
         sp.Children.Add(new TextBlock { Text = text, FontSize = 16, Foreground = new SolidColorBrush(Color.FromArgb(0xE6, 0xFF, 0xFF, 0xFF)), VerticalAlignment = VerticalAlignment.Center });
         return sp;
@@ -287,7 +293,7 @@ public sealed class HomePage : UserControl, IPage
     /// <summary>One purple main button (with a play mark for Play) and, when given, one glass second button.</summary>
     FrameworkElement Buttons((string Text, Action Click, bool PlayMark) main, (string Text, Action Click) second)
     {
-        var sp = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 20, 0, 0) };
+        var sp = S(new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 20, 0, 0) });
         object content = main.Text;
         if (main.PlayMark)
         {
@@ -315,8 +321,8 @@ public sealed class HomePage : UserControl, IPage
         double size = Math.Clamp(WindowWidth * 0.058, 72, 150);
         _bigNumber = new TextBlock { Text = value, FontFamily = Res<FontFamily>("DisplayFont"), FontSize = size, FontWeight = FontWeights.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, -4, -size * 0.1) };
         sp.Children.Add(_bigNumber);
-        sp.Children.Add(new TextBlock { Text = unit, FontSize = 16, Foreground = new SolidColorBrush(Color.FromArgb(0xE6, 0xFF, 0xFF, 0xFF)), HorizontalAlignment = HorizontalAlignment.Right });
-        if (extra != null) sp.Children.Add(new TextBlock { Text = extra, FontSize = 14, Foreground = B("TextDimBrush"), HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 4, 0, 0) });
+        sp.Children.Add(S(new TextBlock { Text = unit, FontSize = 16, Foreground = new SolidColorBrush(Color.FromArgb(0xE6, 0xFF, 0xFF, 0xFF)), HorizontalAlignment = HorizontalAlignment.Right }));
+        if (extra != null) sp.Children.Add(S(new TextBlock { Text = extra, FontSize = 14, Foreground = B("TextDimBrush"), HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 4, 0, 0) }));
         return sp;
     }
 
@@ -325,8 +331,8 @@ public sealed class HomePage : UserControl, IPage
     {
         var sp = new StackPanel();
         foreach (var p in parts) sp.Children.Add(p);
-        return new Border { Child = sp, Padding = new Thickness(20, 16, 20, 16), CornerRadius = new CornerRadius(16), MaxWidth = 380,
-            Background = new SolidColorBrush(Color.FromArgb(0x8C, 0x14, 0x14, 0x1C)), BorderBrush = new SolidColorBrush(Color.FromArgb(0x21, 0xFF, 0xFF, 0xFF)), BorderThickness = new Thickness(1) };
+        return S(new Border { Child = sp, Padding = new Thickness(20, 16, 20, 16), CornerRadius = new CornerRadius(16), MaxWidth = 380,
+            Background = new SolidColorBrush(Color.FromArgb(0x8C, 0x14, 0x14, 0x1C)), BorderBrush = new SolidColorBrush(Color.FromArgb(0x21, 0xFF, 0xFF, 0xFF)), BorderThickness = new Thickness(1) });
     }
 
     FrameworkElement FixFps()
@@ -515,11 +521,11 @@ public sealed class HomePage : UserControl, IPage
         var pic = new Border { CornerRadius = new CornerRadius(16), Background = (Brush)picture ?? B("Surface2Brush"), BorderBrush = B("EdgeBrush"), BorderThickness = new Thickness(1) };
         host.Children.Add(pic);
         host.Children.Add(new Border { CornerRadius = new CornerRadius(16), IsHitTestVisible = false, Background = new LinearGradientBrush(new GradientStopCollection { new(Color.FromArgb(0, 0, 0, 0), 0.45), new(Color.FromArgb(0xC0, 0, 0, 0), 1) }, 90) });
-        var words = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(18, 0, 76, 16), IsHitTestVisible = false };
+        var words = S(new StackPanel { VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(18, 0, 76, 16), IsHitTestVisible = false });
         words.Children.Add(new TextBlock { Text = r.Title, FontSize = 15, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, TextTrimming = TextTrimming.CharacterEllipsis });
         words.Children.Add(new TextBlock { Text = string.Join(" · ", new[] { r.Game, r.Length, r.When }.Where(x => !string.IsNullOrEmpty(x))), FontSize = 13, Foreground = new SolidColorBrush(Color.FromArgb(0xCC, 0xFF, 0xFF, 0xFF)), TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 2, 0, 0) });
         host.Children.Add(words);
-        var play = GlassPlay(r.Thumb, 46);
+        var play = S(GlassPlay(r.Thumb, 46));
         play.HorizontalAlignment = HorizontalAlignment.Right; play.VerticalAlignment = VerticalAlignment.Bottom; play.Margin = new Thickness(0, 0, 14, 14);
         host.Children.Add(play);
 
