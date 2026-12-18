@@ -51,6 +51,10 @@ public class UiShots
                 hp.Measure(new Size(w, h)); 
                 typeof(Pulse.Pages.HomePage).GetMethod("Fit", flags)?.Invoke(hp, null);
             }
+            // Measure skips a tree whose top was already measured at this size, even after its children changed
+            // (the layout queue that would pass that on only runs in UpdateLayout): lay out once at another size.
+            root.Measure(new Size(w - 1, h - 1));
+            root.Arrange(new Rect(0, 0, w - 1, h - 1));
         }
         Save(root, path, w, h);
         var rootGrid = (FrameworkElement)win.FindName("Root");
