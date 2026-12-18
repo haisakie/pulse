@@ -17,6 +17,46 @@ public static class GameArt
         ["cs2"] = 730, ["deadlock"] = 1422450, ["r6"] = 359550, ["rivals"] = 2767030, ["overwatch"] = 2357570,
     };
 
+    static Dictionary<string, int> _ids;
+
+    /// <summary>
+    /// A game's Steam app id, from the list tools/get-game-art.py writes at build time (Assets/Games/steam-ids.json),
+    /// or null. Used to open Steam's own Play for it and to find its art in Steam's cache on this PC. Nothing is fetched.
+    /// </summary>
+    public static int? SteamAppId(string gameName)
+    {
+        if (string.IsNullOrEmpty(gameName)) return null;
+        if (_ids == null)
+        {
+            var ids = new Dictionary<string, int>();
+            try
+            {
+                using var st = Application.GetResourceStream(new Uri("pack://application:,,,/Pulse;component/Assets/Games/steam-ids.json", UriKind.Absolute))?.Stream;
+                if (st != null)
+                    foreach (var (k, v) in System.Text.Json.Nodes.JsonNode.Parse(st)!.AsObject())
+                        ids[k] = (int)v!;
+            }
+            catch { }
+            _ids = ids;
+        }
+        var key = new string(gameName.ToLowerInvariant().Where(char.IsAsciiLetterOrDigit).ToArray());
+        return _ids.TryGetValue(key, out var id) ? id : null;
+    }
+
+    static bool TryId(KnownGame g, out int id)
+    {
+        if (SteamIds.TryGetValue(g.Id, out id)) return true;
+        if (SteamAppId(g.Name) is int x) { id = x; return true; }
+        return false;
+    }
+
+    /// <summary>The wide header art for a game known only by name (Home's hero), from Steam's cache on this PC.</summary>
+    public static ImageSource HeroByName(string gameName)
+    {
+        var g = GameCatalog.All.FirstOrDefault(k => k.IsNamed(gameName) || string.Equals(k.Name, gameName, StringComparison.OrdinalIgnoreCase));
+        return g != null ? Hero(g) : null;
+    }
+
     public static Brush Tint(KnownGame g)
     {
         var b = new LinearGradientBrush((Color)ColorConverter.ConvertFromString(g.Color1), (Color)ColorConverter.ConvertFromString(g.Color2), new Point(0, 0), new Point(0.7, 1));
@@ -94,7 +134,7 @@ public static class GameArt
     {
         try
         {
-            if (g == null || !SteamIds.TryGetValue(g.Id, out var id)) return null;
+            if (g == null || !TryId(g, out var id)) return null;
             if (Reg.Get(RegistryHive.CurrentUser, @"Software\Valve\Steam", "SteamPath") is not string steam) return null;
             var cache = Path.Combine(steam.Replace('/', '\\'), "appcache", "librarycache");
             string file = null;
@@ -106,14 +146,14 @@ public static class GameArt
                 if (Directory.Exists(dir))
                     file = Directory.EnumerateFiles(dir, "library_hero*.jpg", new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 2, IgnoreInaccessible = true }).FirstOrDefault();
             }
-            return file == null ? null : Load(file, 1400);
+            return file == null ? null : Load(file, 1920);
         }
         catch { return null; }
     }
 
     static ImageSource SteamCover(KnownGame g)
     {
-        if (!SteamIds.TryGetValue(g.Id, out var id)) return null;
+        if (!TryId(g, out var id)) return null;
         if (Reg.Get(RegistryHive.CurrentUser, @"Software\Valve\Steam", "SteamPath") is not string steam) return null;
         var cache = Path.Combine(steam.Replace('/', '\\'), "appcache", "librarycache");
         string file = null;

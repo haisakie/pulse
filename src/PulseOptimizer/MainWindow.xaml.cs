@@ -80,6 +80,7 @@ public partial class MainWindow : Window
         Instance = this;
         BuildSections();
         Ui.GameAura.Changed += () => Dispatcher.InvokeAsync(ShowAura);
+        Root.SizeChanged += (_, _) => LayoutContent();
         ApplyBackdrop();
         Ui.Themes.Changed += ApplyBackdrop;
         Loaded += (_, _) => Drift(true);
@@ -189,6 +190,9 @@ public partial class MainWindow : Window
 
     }
 
+    /// <summary>"Vanta ▾" opens the app's own menu: version and update check, language, what Vanta itself uses.</summary>
+    void LogoMenu_Click(object sender, System.Windows.Input.MouseButtonEventArgs e) { LogoMenu.IsOpen = !LogoMenu.IsOpen; e.Handled = true; }
+
     void MiniStats_Click(object sender, System.Windows.Input.MouseButtonEventArgs e) => Navigate("monitor");
 
     // ───────── Navigation ─────────
@@ -289,9 +293,8 @@ public partial class MainWindow : Window
         _currentKey = key;
         // Clips fills the whole window (a grid of clips, as many a row as fit); the other pages read better at a set width.
         LayoutContent();
-        // Game Aura: strongest on the game pages, very faint where there's data to read.
-        bool strong = key is "home" or "games" or "clips" or "valorant" or "roblox" or "poe2";
-        AuraHost.BeginAnimation(OpacityProperty, Ui.Motion.To(strong ? 1 : 0.35, 300, Ui.Motion.Out));
+        // The stage (the game's art) shows behind Home only; other pages sit on plain near-black.
+        AuraHost.BeginAnimation(OpacityProperty, Ui.Motion.To(key == "home" && Ui.GameAura.Picture != null ? 1 : 0, 500, Ui.Motion.Out));
         if (old != page)
         {
             // The page you leave: a kept one is only hidden (it stays laid out); the others leave the host.
@@ -840,11 +843,26 @@ public partial class MainWindow : Window
     /// and on wider windows the two stay together in the middle, with the extra space shared on both sides. The tabs
     /// over the page use the same edges, so title, tabs and cards line up.
     /// </summary>
+    /// <summary>
+    /// Page edges (the target): the page starts after the floating sidebar, at 112 to 168 px depending on the window's
+    /// width, and keeps 28 to 80 px on the right. Full-bleed pages (Home) take the whole window and use these edges for
+    /// their words themselves.
+    /// </summary>
+    public static double PadLeft { get; private set; } = 112;
+    public static double PadRight { get; private set; } = 28;
+    public static event Action PadsChanged;
+    static readonly HashSet<string> FullBleed = new() { "home" };
+
     void LayoutContent()
     {
-        // The widths themselves are in the window's grid (MainWindow.xaml); only Clips differs: its library panel
-        // sits right against the sidebar.
-        Stage.Margin = _currentKey == "clips" ? new Thickness(0, 8, 16, 0) : new Thickness(32, 8, 32, 0);
+        double w = Root.ActualWidth;
+        if (w > 0)
+        {
+            double l = Math.Round(Math.Clamp(w * 0.084, 112, 168)), r = Math.Round(Math.Clamp(w * 0.04, 28, 80));
+            if (l != PadLeft || r != PadRight) { PadLeft = l; PadRight = r; PadsChanged?.Invoke(); }
+        }
+        Stage.Margin = _currentKey != null && FullBleed.Contains(_currentKey) ? new Thickness(0) : new Thickness(PadLeft, 8, PadRight, 0);
+        SubNavRow.Margin = new Thickness(PadLeft, 0, PadRight, 0);
     }
 
     /// <summary>Vanta is out of the way (a game has the screen, or Vanta is minimized, hidden or not the window in use):
@@ -854,6 +872,7 @@ public partial class MainWindow : Window
     void ShowAura()
     {
         var pic = Ui.GameAura.Picture;
+        AuraHost.BeginAnimation(OpacityProperty, Ui.Motion.To(_currentKey == "home" && pic != null ? 1 : 0, 500, Ui.Motion.Out));
         if (pic == null) return;
         // Crossfade: the new picture goes on the hidden layer and fades in over about 800 ms.
         var (front, back) = AuraA.Opacity >= 0.5 ? (AuraA, AuraB) : (AuraB, AuraA);
@@ -864,8 +883,8 @@ public partial class MainWindow : Window
             return;
         }
         back.Source = pic;
-        back.BeginAnimation(OpacityProperty, Ui.Motion.FromTo(0, 1, 800, new System.Windows.Media.Animation.SineEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseInOut }));
-        var fade = Ui.Motion.FromTo(1, 0, 800, new System.Windows.Media.Animation.SineEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseInOut });
+        back.BeginAnimation(OpacityProperty, Ui.Motion.FromTo(0, 1, 700, new System.Windows.Media.Animation.SineEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseInOut }));
+        var fade = Ui.Motion.FromTo(1, 0, 700, new System.Windows.Media.Animation.SineEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseInOut });
         fade.Completed += (_, _) => { if (front.Opacity < 0.5) front.Source = null; };
         front.BeginAnimation(OpacityProperty, fade);
     }

@@ -33,6 +33,28 @@ public class UiShots
     /// Lays the window's contents out at the full size (the build machine's screen is smaller than Pulse's window) and
     /// draws them over the window's own background, which isn't part of the contents.
     /// </summary>
+    /// <summary>
+    /// Like <see cref="Save"/>, for pages that size themselves from the window (Home): lays out once at the size, lets
+    /// the window and the page fit to it (what SizeChanged does in the app), lays out again, then saves.
+    /// </summary>
+    internal static void SaveSized(Pulse.MainWindow win, FrameworkElement root, string path, int w, int h)
+    {
+        var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+        for (int i = 0; i < 2; i++)
+        {
+            root.Measure(new Size(w, h));
+            root.Arrange(new Rect(0, 0, w, h));
+            typeof(Pulse.MainWindow).GetMethod("LayoutContent", flags)?.Invoke(win, null);
+            var cache = (System.Collections.IDictionary)typeof(Pulse.MainWindow).GetField("_pages", flags).GetValue(win);
+            if (cache["home"] is Pulse.Pages.HomePage hp)
+            {
+                hp.Measure(new Size(w, h)); 
+                typeof(Pulse.Pages.HomePage).GetMethod("Fit", flags)?.Invoke(hp, null);
+            }
+        }
+        Save(root, path, w, h);
+    }
+
     internal static void Save(FrameworkElement el, string path, int w, int h)
     {
         // No UpdateLayout here: it would lay the window out again at the (smaller) screen size.
@@ -202,10 +224,9 @@ public class UiShots
                         {
                             foreach (var (sw, sh) in new[] { (1280, 720), (1920, 1080), (2560, 1440) })
                             {
-                                Save(root, Path.Combine(dir, $"02-home-{sw}.png"), sw, sh);
-                                Save(root, Path.Combine(dir, $"02b-home-{sw}-full.png"), sw, sw == 1280 ? 1700 : sw == 1920 ? 1500 : 1800);
+                                SaveSized(win, root, Path.Combine(dir, $"02-home-{sw}.png"), sw, sh);
                             }
-                            Save(root, Path.Combine(dir, "02-home.png"), W, H);
+                            SaveSized(win, root, Path.Combine(dir, "02-home.png"), W, H);
                         }
                         // The Keyboard page builds itself again on every visit and after every change: do both, twice.
                         if (key == "keyboard")

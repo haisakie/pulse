@@ -7,69 +7,70 @@ using Pulse.Core.Clips;
 namespace Pulse.Ui;
 
 /// <summary>
-/// Game Aura: Vanta takes on the mood of the game you're playing or played last. Two colours are taken from the
-/// game's artwork (the art Vanta already has: from the game's launcher on this PC, Steam's cache, the covers built
-/// into Vanta, or a frame of your latest clip of it), darkened so text stays readable, and drawn once as a soft
-/// two-colour light into a small picture. The window stretches that picture behind everything and crossfades to a new
-/// one when the game changes. Nothing is recalculated per frame. No art: Vanta purple.
+/// The stage behind Home (the target design): the game you're playing or played last, in its own wide artwork, full
+/// window. Only real art Vanta already has is used (Steam's wide "library hero" from this PC's Steam cache, or the
+/// cover built into Vanta); there are no generated colour lights. A tall cover isn't stretched across the window: the
+/// page shows it as a poster instead. One colour is taken from the art for the session's frame-rate line. No art:
+/// a plain dark stage and Vanta purple.
 /// </summary>
 public static class GameAura
 {
-    /// <summary>The picture changed (the window crossfades to it).</summary>
+    /// <summary>The stage changed (the window crossfades to it).</summary>
     public static event Action Changed;
 
-    /// <summary>The background picture to show now.</summary>
+    /// <summary>Wide artwork to fill the window with, or null (no wide art: plain dark).</summary>
     public static ImageSource Picture { get; private set; }
-    /// <summary>The game the aura is for, or null for the default purple.</summary>
+    /// <summary>The game's art as found (wide or a tall cover), for the page's poster; null when there's none.</summary>
+    public static ImageSource Art { get; private set; }
+    /// <summary>The game the stage is for, or null.</summary>
     public static string Game { get; private set; }
-    public static Color A { get; private set; }
-    public static Color B { get; private set; }
+    /// <summary>The art's strongest colour, bright, for lines drawn over it (Vanta purple when there's no art).</summary>
+    public static Color Accent { get; private set; } = Color.FromRgb(0x7D, 0x6B, 0xFF);
+    // Kept for code that still reads them: the accent and a darker shade of it.
+    public static Color A => Accent;
+    public static Color B => Darken(Accent, 0.4);
 
     static string _want;
-    static readonly Dictionary<string, (Color A, Color B)?> Known = new(StringComparer.OrdinalIgnoreCase);
+    static readonly Dictionary<string, Color?> Known = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>The theme changed: draw the default aura again in its colour (only if no game's aura is showing).</summary>
-    public static void ThemeChanged()
-    {
-        if (Game == null || Picture == null) ShowDefault();
-    }
+    public static void ThemeChanged() { if (Game == null) ShowDefault(); }
 
     public static void ShowDefault()
     {
         _want = null;
-        var t = Themes.Current;
-        Set(null, Darken(t.Glow1, 0.55), Darken(t.Glow2, 0.5));
+        if (Game == null && Picture == null && Art == null) return;
+        Game = null; Picture = null; Art = null; Accent = Color.FromRgb(0x7D, 0x6B, 0xFF);
+        Changed?.Invoke();
     }
 
-    /// <summary>Takes on the given game's colours (looks its artwork up the first time; purple if there's none).</summary>
+    /// <summary>Shows the given game's art (looked up the first time; plain dark if there's none).</summary>
     public static async void ShowGame(string game, ImageSource art = null)
     {
-        if (string.IsNullOrWhiteSpace(game)) { if (Picture == null) ShowDefault(); return; }
+        if (string.IsNullOrWhiteSpace(game)) { ShowDefault(); return; }
         _want = game;
-        if (string.Equals(Game, game, StringComparison.OrdinalIgnoreCase) && Picture != null) return;
-        (Color A, Color B)? colors;
-        if (!Known.TryGetValue(game, out colors))
+        if (string.Equals(Game, game, StringComparison.OrdinalIgnoreCase)) return;
+        art ??= await ArtFor(game);
+        Color? accent;
+        if (!Known.TryGetValue(game, out accent))
         {
-            try
-            {
-                art ??= await ArtFor(game);
-                var src = art as BitmapSource;
-                colors = src == null ? null : await Task.Run(() => Extract(src));
-            }
-            catch { colors = null; }
-            Known[game] = colors;
+            try { accent = art is BitmapSource src ? await Task.Run(() => AccentOf(src)) : null; } catch { accent = null; }
+            Known[game] = accent;
         }
-        if (_want != game) return;               // another game was asked for meanwhile
-        if (colors is { } c) Set(game, c.A, c.B);
-        else if (Game != null || Picture == null) ShowDefault();
+        if (_want != game) return;
+        Game = game;
+        Art = art;
+        // Only wide art big enough to fill the window without blurring (Steam's library hero is 1920 wide).
+        Picture = art is BitmapSource bs && bs.PixelWidth >= bs.PixelHeight * 1.3 && bs.PixelWidth >= 1200 ? art : null;
+        Accent = accent ?? Color.FromRgb(0x7D, 0x6B, 0xFF);
+        Changed?.Invoke();
     }
 
-    static void Set(string game, Color a, Color b)
+    /// <summary>The art's strongest colour, made bright enough to read as a line over the dark bottom of the stage.</summary>
+    internal static Color? AccentOf(BitmapSource src)
     {
-        if (Picture != null && Game == game && A == a && B == b) return;
-        Game = game; A = a; B = b;
-        Picture = Render(a, b);
-        Changed?.Invoke();
+        if (Extract(src) is not { } c) return null;
+        var (h, sat, _) = Hsv(c.A.R / 255.0, c.A.G / 255.0, c.A.B / 255.0);
+        return FromHsv(h, Math.Clamp(sat, 0.45, 0.8), 1.0);
     }
 
     // ───────── Artwork ─────────
@@ -87,12 +88,14 @@ public static class GameAura
         ImageSource art = null;
         try
         {
-            // The launcher's wide art first (the game scan is capped at 3 seconds), then the cover built into Vanta.
+            // Steam's wide art for the game, from this PC's Steam cache, first.
+            try { art = Core.Games.GameArt.HeroByName(game); } catch { }
+            // Then the launcher's art (the game scan is capped at 3 seconds), then the cover built into Vanta.
             var scan = Core.Games.LatencyPlan.GamesAsync();
             if (await Task.WhenAny(scan, Task.Delay(3000)) == scan && scan.Status == TaskStatus.RanToCompletion)
             {
                 var item = scan.Result.FirstOrDefault(g => g.Game.IsNamed(game) || string.Equals(g.Name, game, StringComparison.OrdinalIgnoreCase));
-                if (item != null) try { art = Core.Games.GameArt.Hero(item.Game) ?? item.CoverImage; } catch { }
+                if (item != null && art == null) try { art = Core.Games.GameArt.Hero(item.Game) ?? item.CoverImage; } catch { }
             }
         }
         catch { }
@@ -104,12 +107,24 @@ public static class GameAura
                 var s = TweakEngine.State.Clips ??= new ClipSettings();
                 var thumb = await Task.Run(() => ClipLibrary.List(s).Where(c => c.Thumbnail != null && string.Equals(c.Game, game, StringComparison.OrdinalIgnoreCase))
                     .OrderByDescending(c => c.Created).FirstOrDefault()?.Thumbnail);
-                if (thumb != null) art = await Task.Run(() => Pages.ClipsPage.LoadImage(thumb));
+                if (thumb != null) art = await Task.Run(() => Load(thumb, 480));   // your own frame of the game (small: never stretched across the window)
             }
         }
         catch { }
         lock (ArtCache) ArtCache[game] = art;
         return art;
+    }
+
+    static ImageSource Load(string path, int width)
+    {
+        try
+        {
+            var img = new BitmapImage();
+            img.BeginInit(); img.CacheOption = BitmapCacheOption.OnLoad; img.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
+            img.DecodePixelWidth = width; img.UriSource = new Uri(path); img.EndInit(); img.Freeze();
+            return img;
+        }
+        catch { return null; }
     }
 
     // ───────── Colours ─────────
@@ -187,37 +202,4 @@ public static class GameAura
         return FromHsv((h + degrees + 360) % 360, s, v * 0.8);
     }
 
-    // ───────── The picture ─────────
-
-    /// <summary>
-    /// Draws the aura once: the page colour, one soft light of the first colour up and to the left, one of the second
-    /// down and to the right, and a darker floor so the bottom of the page stays calm. 480×270, stretched smoothly to
-    /// the window (it's all gradients, so it stays smooth at any size).
-    /// </summary>
-    static ImageSource Render(Color a, Color b)
-    {
-        const int w = 480, h = 270;
-        var bg = Application.Current?.TryFindResource("BgColor") is Color c ? c : Color.FromRgb(0x0A, 0x0B, 0x10);
-        var dv = new DrawingVisual();
-        using (var dc = dv.RenderOpen())
-        {
-            dc.DrawRectangle(new SolidColorBrush(bg), null, new Rect(0, 0, w, h));
-            RadialGradientBrush Light(Color col, byte alpha, Point center, double rx, double ry)
-            {
-                var g = new RadialGradientBrush { Center = center, GradientOrigin = center, RadiusX = rx, RadiusY = ry };
-                g.GradientStops.Add(new GradientStop(Color.FromArgb(alpha, col.R, col.G, col.B), 0));
-                g.GradientStops.Add(new GradientStop(Color.FromArgb((byte)(alpha * 0.45), col.R, col.G, col.B), 0.45));
-                g.GradientStops.Add(new GradientStop(Color.FromArgb(0, col.R, col.G, col.B), 1));
-                return g;
-            }
-            dc.DrawRectangle(Light(a, 0xB0, new Point(0.22, 0.05), 0.75, 0.95), null, new Rect(0, 0, w, h));
-            dc.DrawRectangle(Light(b, 0x90, new Point(0.92, 0.85), 0.7, 0.9), null, new Rect(0, 0, w, h));
-            var floor = new LinearGradientBrush(Color.FromArgb(0, bg.R, bg.G, bg.B), Color.FromArgb(0xA0, bg.R, bg.G, bg.B), 90);
-            dc.DrawRectangle(floor, null, new Rect(0, 0, w, h));
-        }
-        var rtb = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
-        rtb.Render(dv);
-        rtb.Freeze();
-        return rtb;
-    }
 }

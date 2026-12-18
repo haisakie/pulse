@@ -56,9 +56,19 @@ public partial class MainWindow
         foreach (var sec in _sections)
         {
             if (sec.Name == "Settings") continue;   // the gear icon opens it
-            var tab = new RadioButton { Style = (Style)FindResource("SideTab"), Content = Loc.T(sec.Name), GroupName = "Sections" };
-            // Each section shows the icon of its first page (Home, Games, Clips, Diagnose, Macros).
-            if (sec.Pages.Count > 0) Ui.Icon.SetPath(tab, Ui.Icon.GetPath(sec.Pages[0]));
+            // The slim sidebar: an icon per section, its name on hover (and for screen readers).
+            var tab = new RadioButton { Style = (Style)FindResource("RailTab"), ToolTip = Loc.T(sec.Name), GroupName = "Sections" };
+            System.Windows.Automation.AutomationProperties.SetName(tab, Loc.T(sec.Name));
+            var icon = sec.Name switch
+            {
+                "Home" => "M4 11 L12 4 L20 11 V19 A1 1 0 0 1 19 20 H14 V14 H10 V20 H5 A1 1 0 0 1 4 19 Z",
+                "Games" => "M7 7 H17 A5 5 0 0 1 21.8 13.2 L21.1 16 A2.6 2.6 0 0 1 16.6 17 L14.8 15 H9.2 L7.4 17 A2.6 2.6 0 0 1 2.9 16 L2.2 13.2 A5 5 0 0 1 7 7 Z M8 9.8 V12.8 M6.5 11.3 H9.5 M16 11.3 h0.01",
+                "Clips" => "M6 5 H18 A3 3 0 0 1 21 8 V16 A3 3 0 0 1 18 19 H6 A3 3 0 0 1 3 16 V8 A3 3 0 0 1 6 5 Z M10 9.2 L15 12 L10 14.8 Z",
+                "PC" => "M5.5 4 H18.5 A2.5 2.5 0 0 1 21 6.5 V13.5 A2.5 2.5 0 0 1 18.5 16 H5.5 A2.5 2.5 0 0 1 3 13.5 V6.5 A2.5 2.5 0 0 1 5.5 4 Z M8.5 20 H15.5 M12 16 V20",
+                "Gear" => "M12 3 A5 5 0 0 1 17 8 V16 A5 5 0 0 1 7 16 V8 A5 5 0 0 1 12 3 Z M12 7 V10",
+                _ => null,
+            };
+            Ui.Icon.SetPath(tab, icon != null ? Geometry.Parse(icon) : sec.Pages.Count > 0 ? Ui.Icon.GetPath(sec.Pages[0]) : null);
             System.Windows.Shell.WindowChrome.SetIsHitTestVisibleInChrome(tab, true);
             var s = sec;
             tab.Checked += (_, _) =>

@@ -59,6 +59,7 @@
     <!-- Mouse drivers: OpenMouse mouse-protocol (AGPL-3.0), pinned release bundled by tools/get-mouse-protocol.sh (not committed). -->
     <EmbeddedResource Include="Assets\Mouse\openmouse.js.gz" Condition="Exists('Assets\Mouse\openmouse.js.gz')" LogicalName="openmouse.js.gz" />
     <Resource Include="Assets\Games\*.png" />
+    <Resource Include="Assets\Games\*.json" />
     <!-- VALORANT agent, map and rank art for match recaps, fetched by tools/get-match-art.py at build time (not committed). -->
     <Resource Include="Assets\Matches\*.png" />
     <Resource Include="Assets\Brawlhalla\*.png" />

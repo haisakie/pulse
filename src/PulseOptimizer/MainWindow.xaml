@@ -14,45 +14,34 @@
 
     <Grid x:Name="Root" RenderTransformOrigin="0.5,0.5">
         <Grid.RenderTransform><ScaleTransform x:Name="RootScale" ScaleX="1" ScaleY="1"/></Grid.RenderTransform>
-        <Grid.ColumnDefinitions>
-            <!-- The sidebar and the page stay together: the page grows to 2000 px (plus its 32 px edges), and on wider
-                 windows the extra space is shared on both sides, so the two sit together in the middle. -->
-            <ColumnDefinition Width="0.0001*"/>
-            <ColumnDefinition x:Name="SideColumn" Width="208"/>
-            <ColumnDefinition Width="*" MaxWidth="2064"/>
-            <ColumnDefinition Width="0.0001*"/>
-        </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
             <RowDefinition Height="64"/>
             <RowDefinition x:Name="SubNavHeight" Height="46"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <!-- ═════════ Game Aura: two colours from the game's artwork as a soft background, drawn once into a small
-             picture (Ui.GameAura) and crossfaded when the game changes. Nothing here moves or redraws by itself. ═════════ -->
-        <Grid x:Name="Backdrop" Grid.RowSpan="3" Grid.ColumnSpan="4" IsHitTestVisible="False" ClipToBounds="True">
-            <Grid x:Name="AuraHost">
-                <Image x:Name="AuraA" Stretch="Fill" RenderOptions.BitmapScalingMode="Linear"/>
-                <Image x:Name="AuraB" Stretch="Fill" RenderOptions.BitmapScalingMode="Linear" Opacity="0"/>
+        <!-- ═════════ The stage: the game's own artwork behind the page (Home), crossfaded when the game changes, with
+             two dark gradients so the words over it always read. Other pages: plain near-black. ═════════ -->
+        <Grid x:Name="Backdrop" Grid.RowSpan="3" IsHitTestVisible="False" ClipToBounds="True">
+            <Grid x:Name="AuraHost" Opacity="0">
+                <Image x:Name="AuraA" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+                <Image x:Name="AuraB" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" Opacity="0"/>
+                <Rectangle>
+                    <Rectangle.Fill>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                            <GradientStop Color="#B806060A" Offset="0"/><GradientStop Color="#5C06060A" Offset="0.34"/><GradientStop Color="#0006060A" Offset="0.6"/>
+                        </LinearGradientBrush>
+                    </Rectangle.Fill>
+                </Rectangle>
+                <Rectangle>
+                    <Rectangle.Fill>
+                        <LinearGradientBrush StartPoint="0,1" EndPoint="0,0">
+                            <GradientStop Color="#FF07070B" Offset="0"/><GradientStop Color="#ED07070B" Offset="0.22"/><GradientStop Color="#6B07070B" Offset="0.42"/><GradientStop Color="#0007070B" Offset="0.62"/>
+                        </LinearGradientBrush>
+                    </Rectangle.Fill>
+                </Rectangle>
             </Grid>
         </Grid>
-
-        <!-- ═════════ Glass sidebar: the five sections, and game mode and settings at the bottom ═════════ -->
-        <Border x:Name="SideBar" Grid.Row="1" Grid.RowSpan="2" Grid.Column="1" Margin="0,0,0,16" Width="192" HorizontalAlignment="Right" CornerRadius="20" Padding="8,8,8,12" VerticalAlignment="Top"
-                Background="{StaticResource SidebarFill}" BorderBrush="{StaticResource EdgeBrush}" BorderThickness="1">
-            <StackPanel>
-                <StackPanel x:Name="SectionTabs" Orientation="Vertical"/>
-                <Border Height="1" Margin="8,10,8,12" Background="#18FFFFFF"/>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                    <Button Style="{StaticResource SideRoundButton}" Click="SearchButton_Click" ToolTip="Search (Ctrl+K)" Margin="0,0,10,0">
-                        <TextBlock Text="&#xE721;" Style="{StaticResource IconText}" FontSize="14"/>
-                    </Button>
-                    <Button Style="{StaticResource SideRoundButton}" Click="Settings_Click" ToolTip="Settings">
-                        <TextBlock Text="&#xE713;" Style="{StaticResource IconText}" FontSize="15"/>
-                    </Button>
-                </StackPanel>
-            </StackPanel>
-        </Border>
 
         <!-- ═════════ Sidebar: logo, search and every page, grouped by section; a soft pill slides to the open page ═════════ -->
         <Border Grid.Column="1" Grid.RowSpan="3" Visibility="Collapsed" Background="{StaticResource SidebarFill}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,1,0">
@@ -117,7 +106,7 @@
         </Border>
 
         <!-- ═════════ Header: live readouts, recording badge, language and window buttons ═════════ -->
-        <Grid x:Name="TopBar" Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="3" Margin="28,0,0,0">
+        <Grid x:Name="TopBar" Grid.Row="0" Margin="32,0,0,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
@@ -126,7 +115,7 @@
             </Grid.ColumnDefinitions>
             <!-- A hairline under the whole bar -->
             <Border Grid.ColumnSpan="4" VerticalAlignment="Bottom" Height="1" Margin="0,0,32,0" Background="{StaticResource BorderBrush}" Visibility="Collapsed"/>
-                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Width="206" Margin="0,0,40,0">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,40,0">
                     <!-- The Vanta mark (Figma artwork) with a violet glow that breathes slowly (MainWindow.LogoPulse). The glow is a
                          pre-made picture whose opacity and size are animated: a live blur effect re-drew every frame and cost smoothness. -->
                     <!-- The mark: comes in with a turn and a glint on launch; a glint sweeps across it on hover; a click goes Home -->
@@ -162,16 +151,57 @@
                         </Rectangle>
                     </Grid>
                     <!-- The wordmark rises out from under a clip after the mark lands -->
-                    <Border ClipToBounds="True" Margin="10,0,0,1" VerticalAlignment="Center">
-                        <TextBlock x:Name="WordMark" Text="Vanta" FontFamily="{StaticResource DisplayFont}" FontSize="17" FontWeight="Bold">
-                            <TextBlock.RenderTransform><TranslateTransform x:Name="WordMarkT"/></TextBlock.RenderTransform>
-                        </TextBlock>
+                    <!-- "Vanta ▾": the app's own menu (version and updates, language, what Vanta itself uses) -->
+                    <Border x:Name="LogoMenuButton" Margin="6,0,0,0" Padding="6,4,6,4" CornerRadius="8" Background="Transparent" Cursor="Hand" VerticalAlignment="Center"
+                            WindowChrome.IsHitTestVisibleInChrome="True" MouseLeftButtonUp="LogoMenu_Click" ToolTip="Version, language and what Vanta uses"
+                            AutomationProperties.Name="Vanta menu">
+                        <StackPanel Orientation="Horizontal">
+                            <Border ClipToBounds="True" Margin="0,0,0,1" VerticalAlignment="Center">
+                                <TextBlock x:Name="WordMark" Text="Vanta" FontFamily="{StaticResource UiFont}" FontSize="17" FontWeight="Bold">
+                                    <TextBlock.RenderTransform><TranslateTransform x:Name="WordMarkT"/></TextBlock.RenderTransform>
+                                </TextBlock>
+                            </Border>
+                            <TextBlock Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="10" Margin="8,2,0,0" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center"/>
+                        </StackPanel>
                     </Border>
-                    <Border x:Name="VersionChip" Margin="7,1,0,0" Padding="6,1,6,2" CornerRadius="6" Background="Transparent" Cursor="Hand"
-                            VerticalAlignment="Center" ToolTip="Check for updates" WindowChrome.IsHitTestVisibleInChrome="True"
+                    <Popup x:Name="LogoMenu" PlacementTarget="{Binding ElementName=LogoMenuButton}" Placement="Bottom" VerticalOffset="8" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade">
+                        <Border Background="#F714141C" BorderBrush="#26FFFFFF" BorderThickness="1" CornerRadius="14" Padding="16" MinWidth="300">
+                            <StackPanel>
+                                <TextBlock Text="Vanta" FontSize="15" FontWeight="SemiBold"/>
+                    <Border x:Name="VersionChip" Margin="-6,4,0,0" Padding="6,1,6,2" CornerRadius="6" Background="Transparent" Cursor="Hand"
+                            VerticalAlignment="Center" ToolTip="Check for updates now" WindowChrome.IsHitTestVisibleInChrome="True"
                             MouseLeftButtonUp="Version_Click" MouseEnter="VersionChip_Hover" MouseLeave="VersionChip_Hover">
                         <TextBlock x:Name="VersionText" FontSize="13" Foreground="{StaticResource TextFaintBrush}"/>
                     </Border>
+                                <TextBlock Text="Language" FontSize="13" Foreground="{StaticResource TextDimBrush}" Margin="0,16,0,4"/>
+                <Grid VerticalAlignment="Center" Margin="-8,0,0,0" HorizontalAlignment="Left">
+                    <Button x:Name="LangBtn" Style="{StaticResource DockIconButton}" Click="Lang_Click" WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Language">
+                        <TextBlock x:Name="LangLabel" FontSize="13" FontWeight="SemiBold" Text="EN"/>
+                    </Button>
+                    <Popup x:Name="LangPopup" PlacementTarget="{Binding ElementName=LangBtn}" Placement="Bottom" VerticalOffset="6" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade">
+                        <Border Background="{StaticResource Surface2Brush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="6" MinWidth="190">
+                            <StackPanel x:Name="LangList"/>
+                        </Border>
+                    </Popup>
+                </Grid>
+                                <TextBlock Text="What Vanta itself uses" FontSize="13" Foreground="{StaticResource TextDimBrush}" Margin="0,16,0,6"/>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0" Background="Transparent" Cursor="Hand"
+                            WindowChrome.IsHitTestVisibleInChrome="True" MouseLeftButtonUp="MiniStats_Click"
+                            ToolTip="What Vanta uses right now: the app and Vanta Encoder, which records your clips. Click for your whole PC (Health).">
+                    <!-- What Vanta itself uses, on one line at a readable size; fixed widths so the numbers never shift. -->
+                    <TextBlock Text="Vanta uses" FontSize="13" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" Margin="0"/>
+                    <TextBlock Text="CPU" FontSize="13" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                    <TextBlock x:Name="MiniCpu" Text="" FontSize="13" FontWeight="SemiBold" MinWidth="44" VerticalAlignment="Center"/>
+                    <TextBlock Text="GPU" FontSize="13" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" Margin="8,0,4,0"/>
+                    <TextBlock x:Name="MiniGpu" Text="" FontSize="13" FontWeight="SemiBold" MinWidth="44" VerticalAlignment="Center"/>
+                    <TextBlock Text="RAM" FontSize="13" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" Margin="8,0,4,0"/>
+                    <TextBlock x:Name="MiniRam" Text="" FontSize="13" FontWeight="SemiBold" MinWidth="56" VerticalAlignment="Center"/>
+                    <!-- Bars kept for the code that animates them; the numbers above are the readout. -->
+                    <Border x:Name="MiniCpuBar" Visibility="Collapsed"/><Border x:Name="MiniGpuBar" Visibility="Collapsed"/><Border x:Name="MiniRamBar" Visibility="Collapsed"/>
+                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </Popup>
                 </StackPanel>
             <!-- The five sections as plain text; a short violet line slides under the open one -->
             <Grid Grid.Column="1" VerticalAlignment="Stretch">
@@ -207,30 +237,6 @@
                         <TextBlock x:Name="ClipsPillGame" FontSize="11.5" Foreground="{StaticResource TextDimBrush}" TextTrimming="CharacterEllipsis" MaxWidth="110" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Border>
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0" Background="Transparent" Cursor="Hand"
-                            WindowChrome.IsHitTestVisibleInChrome="True" MouseLeftButtonUp="MiniStats_Click"
-                            ToolTip="What Vanta uses right now: the app and Vanta Encoder, which records your clips. Click for your whole PC (Health).">
-                    <!-- What Vanta itself uses, on one line at a readable size; fixed widths so the numbers never shift. -->
-                    <TextBlock Text="Vanta uses" FontSize="13" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                    <TextBlock Text="CPU" FontSize="13" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                    <TextBlock x:Name="MiniCpu" Text="" FontSize="13" FontWeight="SemiBold" MinWidth="44" VerticalAlignment="Center"/>
-                    <TextBlock Text="GPU" FontSize="13" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" Margin="8,0,4,0"/>
-                    <TextBlock x:Name="MiniGpu" Text="" FontSize="13" FontWeight="SemiBold" MinWidth="44" VerticalAlignment="Center"/>
-                    <TextBlock Text="RAM" FontSize="13" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" Margin="8,0,4,0"/>
-                    <TextBlock x:Name="MiniRam" Text="" FontSize="13" FontWeight="SemiBold" MinWidth="56" VerticalAlignment="Center"/>
-                    <!-- Bars kept for the code that animates them; the numbers above are the readout. -->
-                    <Border x:Name="MiniCpuBar" Visibility="Collapsed"/><Border x:Name="MiniGpuBar" Visibility="Collapsed"/><Border x:Name="MiniRamBar" Visibility="Collapsed"/>
-                </StackPanel>
-                <Grid VerticalAlignment="Center" Margin="0,0,4,0">
-                    <Button x:Name="LangBtn" Style="{StaticResource DockIconButton}" Click="Lang_Click" WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Language">
-                        <TextBlock x:Name="LangLabel" FontSize="11.5" FontWeight="SemiBold" Text="EN"/>
-                    </Button>
-                    <Popup x:Name="LangPopup" PlacementTarget="{Binding ElementName=LangBtn}" Placement="Bottom" VerticalOffset="6" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade">
-                        <Border Background="{StaticResource Surface2Brush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="6" MinWidth="190">
-                            <StackPanel x:Name="LangList"/>
-                        </Border>
-                    </Popup>
-                </Grid>
                 <!-- Search and settings live in the sidebar only (they were shown twice). -->
                 <Border Width="8"/>
                 <TextBlock x:Name="SidebarStatus" Visibility="Collapsed"/>
@@ -270,6 +276,23 @@
             <!-- The page you're leaving, as a picture, slides away here while the new one comes in -->
             <Canvas x:Name="FxPage" IsHitTestVisible="False"/>
         </Grid>
+
+        <!-- ═════════ The slim glass sidebar: five sections as icons (the name shows on hover), then search and
+             settings. It floats over the page at the left, in the middle of the window's height. ═════════ -->
+        <Border x:Name="SideBar" Grid.RowSpan="3" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="24,0,0,0"
+                CornerRadius="20" Padding="8" Background="#8C14141C" BorderBrush="#21FFFFFF" BorderThickness="1">
+            <Border.Effect><DropShadowEffect BlurRadius="40" ShadowDepth="12" Direction="270" Opacity="0.3" Color="Black" RenderingBias="Performance"/></Border.Effect>
+            <StackPanel>
+                <StackPanel x:Name="SectionTabs" Orientation="Vertical"/>
+                <Border Height="1" Margin="8,4,8,4" Background="#29FFFFFF"/>
+                <Button Style="{StaticResource RailButton}" Click="SearchButton_Click" ToolTip="Search (Ctrl+K)" AutomationProperties.Name="Search">
+                    <Path Data="M11 5 A6 6 0 1 1 10.99 5 M20 20 L15.5 15.5" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="24" Height="24" Stretch="None"/>
+                </Button>
+                <Button Style="{StaticResource RailButton}" Click="Settings_Click" ToolTip="Settings" AutomationProperties.Name="Settings">
+                    <Path Data="M4 8 H13 M17 8 H20 M4 16 H7 M11 16 H20 M17 8 A2 2 0 1 1 16.99 8 M11 16 A2 2 0 1 1 10.99 16" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="24" Height="24" Stretch="None"/>
+                </Button>
+            </StackPanel>
+        </Border>
 
         <!-- ═════════ Toast ═════════ -->
         <Border x:Name="ToastBox" Grid.Row="2" Grid.Column="2" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,26"

@@ -86,6 +86,7 @@ def names():
 def main():
     os.makedirs(OUT, exist_ok=True)
     found = 0
+    ids = {}   # game key -> Steam app id, so the app can open Steam's own Play for it and find its wide art in Steam's cache
     import shutil
     if os.path.isdir(MANUAL):
         for f in os.listdir(MANUAL):
@@ -96,9 +97,11 @@ def main():
     for name in names():
         if name in SKIP: continue
         path = os.path.join(OUT, key_for(name) + ".jpg")
-        if os.path.exists(path) or os.path.exists(path[:-4] + ".png"): continue
         try:
             app = find_app(name) or KNOWN.get(name)
+            if app: ids[key_for(name)] = int(app)
+            if os.path.exists(path) or os.path.exists(path[:-4] + ".png"):
+                time.sleep(0.2); continue
             data = art(app) if app else None
             if data:
                 open(path, "wb").write(data); found += 1
@@ -108,7 +111,9 @@ def main():
         except Exception as e:
             print(f"skip  {name} ({e})")
         time.sleep(0.4)
-    print(f"{found} covers saved to {OUT}")
+    with open(os.path.join(OUT, "steam-ids.json"), "w") as f:
+        json.dump(ids, f, indent=0, sort_keys=True)
+    print(f"{found} covers saved to {OUT}, {len(ids)} Steam app ids")
 
 if __name__ == "__main__":
     main()
