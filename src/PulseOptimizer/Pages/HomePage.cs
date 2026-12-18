@@ -33,7 +33,7 @@ public sealed class HomePage : UserControl, IPage
     readonly TextBlock _greet = new(), _greetSub = new();
     readonly Border _hero = new();
     readonly Grid _stats = new() { Margin = new Thickness(0, 16, 0, 0) };
-    readonly Grid _clips = new();
+    readonly AutoColumns _clips = new() { MinItemWidth = 360, MinColumns = 3, MaxColumns = 5, Gap = 16 };
     readonly ContentControl _clipsState = new();
     readonly Grid _weekBars = new();
     readonly TextBlock _weekTotal = new();
@@ -93,7 +93,6 @@ public sealed class HomePage : UserControl, IPage
         all.Click += (_, _) => W.Navigate("clips");
         ch.Children.Add(all);
         _root.Children.Add(ch);
-        for (int i = 0; i < 3; i++) _clips.ColumnDefinitions.Add(new ColumnDefinition());
         _root.Children.Add(_clips);
         _root.Children.Add(_clipsState);
 
@@ -128,6 +127,7 @@ public sealed class HomePage : UserControl, IPage
         _startup.Visibility = AppStartup.IsOn || st.StartupCardDismissed || st.AskedStartWithWindows ? Visibility.Collapsed : Visibility.Visible;
         var h = DateTime.Now.Hour;
         _greet.Text = Loc.T(h < 5 ? "Good evening" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening");
+        _greetSub.Text = GameSessionService.GameRunning ? Loc.F("You're in {0} right now.", GameSessionService.CurrentGame) : Loc.T("Everything's ready for your next match.");
         _heroFor = null;
         ShowHero();
         ShowStats();
@@ -154,44 +154,56 @@ public sealed class HomePage : UserControl, IPage
         _heroFor = key;
         _liveFps = null;
 
+        // Layers, back to front: the game's colours (Game Aura) as a soft light on the right, the artwork over it on
+        // the right, a dark gradient from the left so the words always read, then the words. Under them, across the
+        // whole hero, the frame-rate graph when there is one.
         var layers = new Grid();
-        // The artwork fills the right of the hero and fades into the card; a dark gradient keeps the words readable.
-        var art = new Border { HorizontalAlignment = HorizontalAlignment.Right, Opacity = 0, IsHitTestVisible = false };
-        var artCols = new Grid();
-        artCols.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0.3, GridUnitType.Star) });
-        artCols.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0.7, GridUnitType.Star) });
-        Grid.SetColumn(art, 1);
-        art.HorizontalAlignment = HorizontalAlignment.Stretch;
-        art.OpacityMask = new LinearGradientBrush(new GradientStopCollection { new(Color.FromArgb(0, 0, 0, 0), 0), new(Color.FromArgb(0xC0, 0, 0, 0), 0.35), new(Color.FromArgb(0xFF, 0, 0, 0), 0.7) }, 0);
-        artCols.Children.Add(art);
-        layers.Children.Add(artCols);
+        layers.RowDefinitions.Add(new RowDefinition());
+        layers.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        var glow = new Border { IsHitTestVisible = false };
+        Grid.SetRowSpan(glow, 2);
+        layers.Children.Add(glow);
+        var art = new Border { Opacity = 0, IsHitTestVisible = false };
+        art.OpacityMask = new LinearGradientBrush(new GradientStopCollection { new(Color.FromArgb(0, 0, 0, 0), 0.25), new(Color.FromArgb(0xC0, 0, 0, 0), 0.5), new(Color.FromArgb(0xFF, 0, 0, 0), 0.75) }, 0);
+        Grid.SetRowSpan(art, 2);
+        layers.Children.Add(art);
         var bg = (Color)FindResource("BgColor");
-        layers.Children.Add(new Border
+        var scrim = new Border
         {
             IsHitTestVisible = false,
             Background = new LinearGradientBrush(new GradientStopCollection
             {
-                new(Color.FromArgb(0xF2, bg.R, bg.G, bg.B), 0), new(Color.FromArgb(0xC8, bg.R, bg.G, bg.B), 0.42), new(Color.FromArgb(0x10, bg.R, bg.G, bg.B), 0.85),
+                new(Color.FromArgb(0xF0, bg.R, bg.G, bg.B), 0), new(Color.FromArgb(0xB8, bg.R, bg.G, bg.B), 0.4), new(Color.FromArgb(0x00, bg.R, bg.G, bg.B), 0.8),
             }, 0),
-        });
-
-        var body = new StackPanel { Margin = new Thickness(32, 32, 32, 32), MaxWidth = 640, HorizontalAlignment = HorizontalAlignment.Left };
+        };
+        Grid.SetRowSpan(scrim, 2);
+        layers.Children.Add(scrim);
+        var body = new StackPanel { Margin = new Thickness(32, 32, 32, 24), MaxWidth = 640, HorizontalAlignment = HorizontalAlignment.Left };
         layers.Children.Add(body);
+        void Tint()
+        {
+            // No artwork: the hero still carries the game's colours, from the aura, instead of an empty dark half.
+            var a = GameAura.A;
+            var g = new RadialGradientBrush { Center = new Point(0.85, 0.3), GradientOrigin = new Point(0.85, 0.3), RadiusX = 0.6, RadiusY = 1.1 };
+            g.GradientStops.Add(new GradientStop(Color.FromArgb(0x90, a.R, a.G, a.B), 0));
+            g.GradientStops.Add(new GradientStop(Color.FromArgb(0, a.R, a.G, a.B), 1));
+            glow.Background = g;
+        }
 
         if (game == null)
         {
-            // Nothing played yet: one sentence, one action.
             body.Children.Add(Kicker(null, Loc.T("Your games")));
             body.Children.Add(new TextBlock { Text = Loc.T("No game played yet"), Style = Res<Style>("Hero"), Margin = new Thickness(0, 12, 0, 8) });
             body.Children.Add(States.Empty(Loc.T("Play a game and Vanta shows how long you played and how smooth it ran, right here."), Loc.T("Open Games"), () => W.Navigate("games")));
             _hero.Child = layers;
             GameAura.ShowDefault();
+            Tint();
             Enter(_hero, 0);
             return;
         }
 
-        _ = LoadArtAsync(game, art);
         GameAura.ShowGame(game);
+        _ = LoadArtAsync(game, art, Tint);
 
         var week = all.Where(s => string.Equals(s.Game, game, StringComparison.OrdinalIgnoreCase) && s.End > DateTime.Today.AddDays(-6)).ToList();
         if (running != null)
@@ -202,7 +214,6 @@ public sealed class HomePage : UserControl, IPage
             var ms = GameSessionService.GameFrameMs;
             if (ms > 0)
             {
-                // Live, from the game: the one big number.
                 var big = BigNumber($"{1000 / ms:0}", Loc.T("fps right now"));
                 _liveFps = (TextBlock)((StackPanel)big).Children[0];
                 body.Children.Add(big);
@@ -220,11 +231,23 @@ public sealed class HomePage : UserControl, IPage
             if (last.HasFps)
             {
                 body.Children.Add(BigNumber($"{last.AvgFps:0}", Loc.T("fps average")));
-                var line = Loc.F("1% low {0} fps", Math.Round(last.Low1));
-                if (last.HitchesCounted) line += " · " + Loc.F(last.Stutters == 1 ? "{0} hitch" : "{0} hitches", last.Stutters);
-                body.Children.Add(new TextBlock { Text = line, FontSize = 15, Foreground = B("TextDimBrush"), Margin = new Thickness(0, 4, 0, 0) });
-                // The frame-rate graph, only when the session recorded one.
-                if (last.FrameTimeline is { Count: >= 8 } tl) body.Children.Add(Graph(tl));
+                var parts = new List<string> { Loc.F("1% low {0} fps", Math.Round(last.Low1)) };
+                if (last.HitchesCounted) parts.Add(Loc.F(last.Stutters == 1 ? "{0} hitch" : "{0} hitches", last.Stutters));
+                body.Children.Add(new TextBlock { Text = string.Join(" · ", parts), FontSize = 15, Foreground = B("TextDimBrush"), Margin = new Thickness(0, 4, 0, 0) });
+                // Compared with your session before it in the same game: written out, never colour alone.
+                var prev = all.Skip(1).FirstOrDefault(s => s.HasFps && string.Equals(s.Game, last.Game, StringComparison.OrdinalIgnoreCase));
+                if (prev != null && prev.AvgFps > 0)
+                {
+                    double ch = (last.AvgFps - prev.AvgFps) / prev.AvgFps;
+                    body.Children.Add(States.Status(Math.Abs(ch) < 0.03 ? States.StatusKind.Info : ch > 0 ? States.StatusKind.Good : States.StatusKind.Warn,
+                        Math.Abs(ch) < 0.03 ? Loc.T("About the same as last time") : Loc.F(ch > 0 ? "{0:+0%} vs last time" : "{0:+0%;-0%} vs last time", ch)).Also(x => x.Margin = new Thickness(0, 8, 0, 0)));
+                }
+                if (last.FrameTimeline is { Count: >= 8 } tl)
+                {
+                    var graph = Graph(tl);
+                    Grid.SetRow(graph, 1);
+                    layers.Children.Add(graph);
+                }
             }
             else
             {
@@ -286,7 +309,7 @@ public sealed class HomePage : UserControl, IPage
         }
         area.Segments.Add(new LineSegment(new Point(1, 1), false));
         var accent = Res<Brush>("AccentBrush");
-        var grid = new Grid { Height = 88, Margin = new Thickness(0, 16, 0, 0), MaxWidth = 520, HorizontalAlignment = HorizontalAlignment.Stretch };
+        var grid = new Grid { Height = 96, Margin = new Thickness(32, 0, 32, 24), HorizontalAlignment = HorizontalAlignment.Stretch };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition());
         grid.RowDefinitions.Add(new RowDefinition());
@@ -297,7 +320,7 @@ public sealed class HomePage : UserControl, IPage
         grid.Children.Add(scale);
         var plot = new Grid();
         Grid.SetColumn(plot, 1);
-        plot.Children.Add(new Path { Data = new PathGeometry(new[] { area }), Stretch = Stretch.Fill, Fill = new SolidColorBrush(Color.FromArgb(0x30, 0x7C, 0x6C, 0xFF)) });
+        plot.Children.Add(new Path { Data = new PathGeometry(new[] { area }), Stretch = Stretch.Fill, Fill = new SolidColorBrush(Color.FromArgb(0x38, 0x7C, 0x6C, 0xFF)) });
         plot.Children.Add(new Path { Data = new PathGeometry(new[] { fig }), Stretch = Stretch.Fill, Stroke = accent, StrokeThickness = 2, StrokeLineJoin = PenLineJoin.Round });
         plot.Children.Add(new Border { BorderBrush = B("BorderBrush"), BorderThickness = new Thickness(0, 0, 0, 1) });
         grid.Children.Add(plot);
@@ -328,10 +351,11 @@ public sealed class HomePage : UserControl, IPage
         return sp;
     }
 
-    async Task LoadArtAsync(string game, Border target)
+    async Task LoadArtAsync(string game, Border target, Action noArt)
     {
         var img = await GameAura.ArtFor(game);
-        if (img == null || target.Parent == null) return;
+        if (target.Parent == null) return;
+        if (img == null) { noArt(); return; }
         target.Background = new ImageBrush(img) { Stretch = Stretch.UniformToFill, AlignmentX = AlignmentX.Right, AlignmentY = AlignmentY.Center };
         target.BeginAnimation(OpacityProperty, Motion.To(1, 400, Motion.Out));
     }
@@ -359,14 +383,17 @@ public sealed class HomePage : UserControl, IPage
         // Only stats that have a real value: no dashes, no empty tiles. The row reflows to however many there are.
         var tiles = new List<(string Label, string Value, string Unit, string Change, bool? Better)>();
         string Change(double now, double before) => before > 0 ? $"{(now - before) / before:+0%;-0%;0%}" : null;
-        if (fps != null)
+        // The hero already shows the last session's frame rate; the row only repeats it when it's from an earlier game.
+        if (fps != null && fps != all.FirstOrDefault() && !GameSessionService.GameRunning)
         {
             tiles.Add((Loc.F("Average FPS · {0}", fps.Game), $"{fps.AvgFps:0}", "fps", prev != null ? Change(fps.AvgFps, prev.AvgFps) : null, prev == null ? null : fps.AvgFps >= prev.AvgFps));
             tiles.Add((Loc.T("1% low"), $"{fps.Low1:0}", "fps", prev != null ? Change(fps.Low1, prev.Low1) : null, prev == null ? null : fps.Low1 >= prev.Low1));
         }
         if (today.Count > 0) tiles.Add((Loc.T("Played today"), Dates.Duration(today.Sum(s => s.Minutes)), "", Loc.F(today.Count == 1 ? "{0} session" : "{0} sessions", today.Count), null));
-        else if (week.Count > 0) tiles.Add((Loc.T("Played this week"), Dates.Duration(week.Sum(s => s.Minutes)), "", Loc.F(week.Count == 1 ? "{0} session" : "{0} sessions", week.Count), null));
+        if (week.Count > 0) tiles.Add((Loc.T("Played this week"), Dates.Duration(week.Sum(s => s.Minutes)), "", Loc.F(week.Count == 1 ? "{0} session" : "{0} sessions", week.Count), null));
         if (clips > 0) tiles.Add((Loc.T("Clips saved"), $"{clips}", "", clipsToday > 0 ? Loc.F("+{0} today", clipsToday) : null, null));
+        var most = week.GroupBy(x => x.Game).OrderByDescending(g => g.Sum(x => x.Minutes)).FirstOrDefault();
+        if (most != null && week.Select(x => x.Game).Distinct().Count() > 1) tiles.Add((Loc.T("Most played this week"), most.Key, "", Dates.Duration(most.Sum(x => x.Minutes)), null));
         _stats.Visibility = tiles.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         for (int i = 0; i < tiles.Count; i++)
         {
@@ -403,7 +430,7 @@ public sealed class HomePage : UserControl, IPage
         try
         {
             var s = TweakEngine.State.Clips ??= new ClipSettings();
-            rows = await Task.Run(() => ClipLibrary.List(s).OrderByDescending(c => c.Created).Take(3)
+            rows = await Task.Run(() => ClipLibrary.List(s).OrderByDescending(c => c.Created).Take(5)
                 .Select(c => new ClipRow(c.Path, c.Heading, c.Game, Dates.Ago(c.Created), c.Seconds > 0 ? Length(c.Seconds) : "", ClipsPage.LoadImage(c.Thumbnail)))
                 .ToList());
         }
@@ -430,7 +457,7 @@ public sealed class HomePage : UserControl, IPage
 
     FrameworkElement ClipCard(ClipRow r, int i)
     {
-        var outer = new StackPanel { Margin = new Thickness(i == 0 ? 0 : 8, 0, i == 2 ? 0 : 8, 0), Cursor = System.Windows.Input.Cursors.Hand };
+        var outer = new StackPanel { Margin = new Thickness(0, 4, 0, 0), Cursor = System.Windows.Input.Cursors.Hand };
         var host = new Grid();
         var frame = new AspectBox { Child = host };
         var picture = r.Thumb != null ? new ImageBrush(r.Thumb) { Stretch = Stretch.UniformToFill } : null;
@@ -490,7 +517,6 @@ public sealed class HomePage : UserControl, IPage
         outer.MouseLeftButtonUp += (_, _) => W.Navigate("clips", "open:" + path);
         System.Windows.Automation.AutomationProperties.SetName(outer, Loc.F("Play {0}", r.Title));
         outer.ToolTip = Loc.F("Play {0}", r.Title);
-        Grid.SetColumn(outer, i);
         Enter(outer, 120 + i * 40);
         return outer;
     }
