@@ -1042,10 +1042,9 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         }
         Stat(0, Loc.T("Played"), m.Played);
         Stat(1, Loc.T("Clips"), clips.Count.ToString(CultureInfo.CurrentCulture));
+        // The time is in the header already; the third column is for FPS when it was counted.
         if (play is { HasFps: true })
             Stat(2, Loc.T("Avg FPS"), Math.Round(play.AvgFps).ToString(CultureInfo.CurrentCulture));
-        else
-            Stat(2, Loc.T("Ended"), Format.Ago(m.End));
         sp.Children.Add(stats);
         if (play is { HasFps: true })
         {
