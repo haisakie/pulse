@@ -241,6 +241,7 @@ public partial class MainWindow : Window
                 "diagnose" => new DiagnosePage(),
                 "fresh" => new FreshPage(),
                 "roblox" => new RobloxPage(),
+                "poe2" => new Poe2Page(),
                 "valorant" => new ValorantPage(),
                 "clips" => new ClipsPage(),
                 "tweaks" => new TweaksPage(),

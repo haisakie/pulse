@@ -145,7 +145,7 @@ public class UiShots
                     setupField.SetValue(win, null);
                 }
                 var want = Environment.GetEnvironmentVariable("PULSE_UI_PAGES");
-                var pages = (string.IsNullOrWhiteSpace(want) ? "home,lag,monitor,games,valorant,clips,crosshair,roblox,diagnose,tweaks,measure,speed,report,gpu,cleanup,startup,fresh,macros,reaction,mouse,keyboard,controller,guide,security,safety,settings" : want)
+                var pages = (string.IsNullOrWhiteSpace(want) ? "home,lag,monitor,games,valorant,clips,crosshair,roblox,poe2,diagnose,tweaks,measure,speed,report,gpu,cleanup,startup,fresh,macros,reaction,mouse,keyboard,controller,guide,security,safety,settings" : want)
                     .Split(',', StringSplitOptions.RemoveEmptyEntries);
                 // A few Deadlock games for its page's frame rate card (like the ones on a real PC).
                 var playLog = rep;
@@ -390,6 +390,32 @@ public class UiShots
                     log.Add("ok macro simple");
                 }
                 catch (Exception ex) { log.Add("FAIL macro simple: " + ex.Message); }
+                // Path of Exile 2: a build imported (a Stormweaver guide), its page, and the guide over the game.
+                try
+                {
+                    var poe = Pulse.Core.TweakEngine.State.Poe2;
+                    poe.Code = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Poe2", "pob-90pcuxN4XtJG.b64")).Trim();
+                    poe.Source = "https://pobb.in/90pcuxN4XtJG";
+                    poe.Character = "Exile_One";
+                    Pulse.Ui.Poe2Service.Pretend(52, "Ranger", "The Halani Gates", 54, 2);
+                    win.Navigate("poe2");
+                    Pump(2500);
+                    if (win.FindName("UpdateBar") is UIElement ub5) ub5.Visibility = Visibility.Collapsed;
+                    Save(root, Path.Combine(dir, "95-poe2-build.png"), W, 1500);
+                    Pulse.Ui.Poe2Overlay.Update();
+                    Pump(800);
+                    if (Pulse.Ui.Poe2Overlay.Panel is FrameworkElement panel)
+                    {
+                        var host = new System.Windows.Controls.Border { Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x2A, 0x24, 0x20)), Padding = new Thickness(20) };
+                        var parent = panel.Parent as System.Windows.Window;
+                        if (parent != null) parent.Content = null;
+                        host.Child = panel;
+                        Save(host, Path.Combine(dir, "95b-poe2-overlay.png"), 380, 620);
+                    }
+                    Pulse.Ui.Poe2Overlay.Hide();
+                    log.Add("ok poe2");
+                }
+                catch (Exception ex) { log.Add("FAIL poe2: " + ex.Message); }
                 // Match recaps: play sessions (one with a clip, one with FPS counted, one with nothing) and the cards.
                 try
                 {

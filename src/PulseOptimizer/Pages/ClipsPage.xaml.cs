@@ -1055,6 +1055,14 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
             sp.Children.Add(line);
         }
 
+        // What else the game told Vanta ("Level 12 → 23 · 3 deaths · 14 areas").
+        if (m.Extras.Count > 0)
+        {
+            var line = Text(string.Join("  ·  ", m.Extras), 12, FontWeights.Normal, "TextDimBrush");
+            line.Margin = new Thickness(0, 8, 0, 0);
+            sp.Children.Add(line);
+        }
+
         // What the clips are called (the moments you named or Vanta caught).
         var names = m.Highlights.Where(h => !string.IsNullOrWhiteSpace(h)).Distinct().Take(3).ToList();
         if (names.Count > 0)
