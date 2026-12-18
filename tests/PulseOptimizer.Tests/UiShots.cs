@@ -287,8 +287,20 @@ public class UiShots
                             Pulse.Ui.PadService.Sync();
                         }
                         if (key == "pc")
+                        {
                             foreach (var (sw, sh) in new[] { (1280, 720), (1920, 1080), (2560, 1440) })
                                 log.Add(SaveSized(win, root, Path.Combine(dir, $"05-pc-{sw}.png"), sw, sh, "pc"));
+                            // The processor row opened: the programs using the most of it.
+                            var fl = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+                            var pcp = ((System.Collections.IDictionary)typeof(Pulse.MainWindow).GetField("_pages", fl).GetValue(win))["pc"];
+                            var rows = (System.Collections.IList)pcp.GetType().GetField("_all", fl).GetValue(pcp);
+                            pcp.GetType().GetMethod("Toggle", fl).Invoke(pcp, new[] { rows[0] });
+                            Pump(4500);
+                            log.Add(SaveSized(win, root, Path.Combine(dir, "05b-pc-cpu-open-1920.png"), 1920, 1080, "pc"));
+                            pcp.GetType().GetMethod("Toggle", fl).Invoke(pcp, new[] { rows[2] });
+                            Pump(2500);
+                            log.Add(SaveSized(win, root, Path.Combine(dir, "05c-pc-ram-open-1920.png"), 1920, 1080, "pc"));
+                        }
                         if (key == "games")
                         {
                             foreach (var (sw, sh) in new[] { (1280, 720), (1920, 1080), (2560, 1440) })
