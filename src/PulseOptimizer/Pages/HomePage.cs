@@ -609,7 +609,7 @@ public sealed class HomePage : UserControl, IPage
             return;
         }
         double max = Math.Max(30, mins.Max());
-        _weekBars.RowDefinitions.Add(new RowDefinition { Height = new GridLength(20) });
+        _weekBars.RowDefinitions.Add(new RowDefinition { Height = new GridLength(0) });
         _weekBars.RowDefinitions.Add(new RowDefinition());
         _weekBars.RowDefinitions.Add(new RowDefinition { Height = new GridLength(24) });
         for (int i = 0; i < 7; i++)
@@ -618,23 +618,24 @@ public sealed class HomePage : UserControl, IPage
             // Each bar fills its share of the column's height (so the card has no empty band at any size).
             var col = new Grid { Margin = new Thickness(4, 0, 4, 0), MaxWidth = 32 };
             col.RowDefinitions.Add(new RowDefinition { Height = new GridLength(max - mins[i] + 0.001, GridUnitType.Star) });
+            col.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             col.RowDefinitions.Add(new RowDefinition { Height = new GridLength(Math.Max(mins[i], max * 0.03), GridUnitType.Star) });
             var bar = new Border
             {
                 CornerRadius = new CornerRadius(6, 6, 2, 2), Background = i == 6 ? B("AccentBrush") : B("SurfaceHoverBrush"),
                 ToolTip = $"{days[i].ToString("dddd", C)}: {Dates.Duration(mins[i])}",
             };
-            Grid.SetRow(bar, 1);
+            Grid.SetRow(bar, 2);
             col.Children.Add(bar);
-            Grid.SetColumn(col, i); Grid.SetRow(col, 1);
-            _weekBars.Children.Add(col);
-            // Each day's time written over its bar (days with no play stay unlabelled).
+            // Each day's time written just over its bar (days with no play stay unlabelled).
             if (mins[i] >= 1)
             {
-                var hrs = new TextBlock { Text = mins[i] < 60 ? $"{mins[i]:0}m" : $"{mins[i] / 60:0.#}h", FontSize = 13, Foreground = B("TextDimBrush"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom };
-                Grid.SetColumn(hrs, i);
-                _weekBars.Children.Add(hrs);
+                var hrs = new TextBlock { Text = mins[i] < 60 ? $"{mins[i]:0}m" : $"{mins[i] / 60:0.#}h", FontSize = 13, Foreground = B("TextDimBrush"), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(-16, 0, -16, 4), TextAlignment = TextAlignment.Center };
+                Grid.SetRow(hrs, 1);
+                col.Children.Add(hrs);
             }
+            Grid.SetColumn(col, i); Grid.SetRow(col, 1);
+            _weekBars.Children.Add(col);
             var d = new TextBlock { Text = days[i].ToString("ddd", C), FontSize = 13, Foreground = B(i == 6 ? "TextBrush" : "TextDimBrush"), FontWeight = i == 6 ? FontWeights.SemiBold : FontWeights.Normal, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom };
             Grid.SetColumn(d, i); Grid.SetRow(d, 2);
             _weekBars.Children.Add(d);
