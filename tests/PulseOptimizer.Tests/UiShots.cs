@@ -37,7 +37,7 @@ public class UiShots
     /// Like <see cref="Save"/>, for pages that size themselves from the window (Home): lays out once at the size, lets
     /// the window and the page fit to it (what SizeChanged does in the app), lays out again, then saves.
     /// </summary>
-    internal static void SaveSized(Pulse.MainWindow win, FrameworkElement root, string path, int w, int h)
+    internal static string SaveSized(Pulse.MainWindow win, FrameworkElement root, string path, int w, int h)
     {
         var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
         for (int i = 0; i < 2; i++)
@@ -53,6 +53,8 @@ public class UiShots
             }
         }
         Save(root, path, w, h);
+        var rootGrid = (FrameworkElement)win.FindName("Root");
+        return $"SIZED {w}x{h}: root {root.ActualWidth}x{root.ActualHeight}, Root {rootGrid?.ActualWidth}x{rootGrid?.ActualHeight}, window size {Pulse.MainWindow.WindowSize}, pads {Pulse.MainWindow.PadLeft}/{Pulse.MainWindow.PadRight}";
     }
 
     internal static void Save(FrameworkElement el, string path, int w, int h)
@@ -224,9 +226,9 @@ public class UiShots
                         {
                             foreach (var (sw, sh) in new[] { (1280, 720), (1920, 1080), (2560, 1440) })
                             {
-                                SaveSized(win, root, Path.Combine(dir, $"02-home-{sw}.png"), sw, sh);
+                                log.Add(SaveSized(win, root, Path.Combine(dir, $"02-home-{sw}.png"), sw, sh));
                             }
-                            SaveSized(win, root, Path.Combine(dir, "02-home.png"), W, H);
+                            log.Add(SaveSized(win, root, Path.Combine(dir, "02-home.png"), W, H));
                         }
                         // The Keyboard page builds itself again on every visit and after every change: do both, twice.
                         if (key == "keyboard")
