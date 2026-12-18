@@ -15,7 +15,7 @@ namespace Pulse.Pages;
 /// <summary>
 /// Path of Exile 2: import a build from a guide (a Path of Building code or a pobb.in, poe.ninja, Maxroll or
 /// poe2db link), send it to the game's own Build Planner (the game then highlights the passive tree, skills and gear
-/// for your level), and follow it with a small guide over the game. Also death replays and the session's numbers.
+/// for your level), and follow it with a small guide over the game. Also the session's numbers on its recap card.
 /// </summary>
 public sealed class Poe2Page : UserControl, IPage
 {
@@ -285,7 +285,7 @@ public sealed class Poe2Page : UserControl, IPage
         }
         Step("1", "Import", "Paste a build link from pobb.in, poe.ninja, Maxroll or poe2db, or a Path of Building code from any guide.");
         Step("2", "Send it to the game", "Vanta writes it into the game's own Build Planner, so the passive tree, skills and gear are highlighted for your level.");
-        Step("3", "Play", "A small guide shows your stage, skills and gear to look for. When you die, the last 30 seconds are saved as a clip.");
+        Step("3", "Play", "A small guide shows your stage, skills and gear to look for, and each session's recap shows your levels, deaths and areas.");
         return g;
     }
 
@@ -416,9 +416,6 @@ public sealed class Poe2Page : UserControl, IPage
             sp.Children.Add(g);
         }
         Toggle("Guide over the game", "Your stage, skills and gear to look for. Drag it anywhere; use windowed fullscreen in the game.", S.ShowGuide, v => S.ShowGuide = v);
-        Toggle("Death replays", "When you die, the last 30 seconds are saved as a clip named after the area.", S.DeathClips, v => S.DeathClips = v);
-        if (S.DeathClips && ClipsService.State == ClipsState.Off)
-            sp.Children.Add(Text(Loc.T("Clips are off, so there's nothing to save from. Turn them on in Clips."), 12, "WarnBrush", null, true).Also(t => t.Margin = new Thickness(0, 8, 0, 0)));
         return Card(sp);
     }
 

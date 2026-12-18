@@ -111,7 +111,7 @@ public class AppState
     public Pulse.Core.Pads.PadSettings Pads { get; set; } = new();
     /// <summary>The Keyboard page: key repeat through FilterKeys, and what it was before.</summary>
     public Pulse.Core.Input.KeyboardSettings Keyboard { get; set; } = new();
-    /// <summary>The Path of Exile 2 page: imported build, in-game guide, death replays.</summary>
+    /// <summary>The Path of Exile 2 page: imported build and in-game guide.</summary>
     public Pulse.Core.Poe2.Poe2Settings Poe2 { get; set; } = new();
     public Pulse.Core.Games.Brawlhalla.BrawlhallaSettings Brawlhalla { get; set; } = new();
     /// <summary>The Deadlock page: mods (in load order) and what Pulse wrote into the game.</summary>

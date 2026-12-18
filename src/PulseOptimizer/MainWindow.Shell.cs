@@ -168,7 +168,7 @@ public partial class MainWindow
         ["games"] = "Your library and per-game boosts",
         ["crosshair"] = "An overlay crosshair for any game",
         ["roblox"] = "FPS unlock and graphics fixes",
-        ["poe2"] = "Build guide, in-game planner and death replays",
+        ["poe2"] = "Build guide and in-game planner",
         ["valorant"] = "Tracker and store",
         ["diagnose"] = "Find what's holding your PC back",
         ["tweaks"] = "Documented, undoable Windows settings",

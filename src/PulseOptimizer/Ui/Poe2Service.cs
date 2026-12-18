@@ -8,8 +8,8 @@ using Pulse.Core.Poe2;
 namespace Pulse.Ui;
 
 /// <summary>
-/// While Path of Exile 2 runs: follows its log (areas, level-ups, deaths), saves a clip when your character dies,
-/// keeps this session's numbers for its recap card, and keeps the build guide over the game up to date. Reads the
+/// While Path of Exile 2 runs: follows its log (areas, level-ups, deaths), keeps this session's numbers for its
+/// recap card, and keeps the build guide over the game up to date. Reads the
 /// game's log file only; never touches the game or presses anything in it.
 /// </summary>
 public static class Poe2Service
@@ -148,25 +148,8 @@ public static class Poe2Service
             case PoeEventKind.Died:
                 if (!IsMe(e.Name)) break;
                 Deaths++;
-                if (S.DeathClips) SaveDeath(Area);
                 break;
         }
-    }
-
-    /// <summary>A moment after the death (so it's in the replay), the last 30 seconds as a clip: "Died in The Grelwood".</summary>
-    static void SaveDeath(string area)
-    {
-        if (ClipsService.State != ClipsState.Recording) return;
-        var title = string.IsNullOrEmpty(area) ? Loc.T("Died") : Loc.F("Died in {0}", area);
-        _ = Task.Run(async () =>
-        {
-            await Task.Delay(1500);
-            await Application.Current.Dispatcher.InvokeAsync(async () =>
-            {
-                var path = await ClipsService.SaveAutoClip(30, title);
-                if (path != null) TweakEngine.AddLog("clips", $"Death replay: {title}");
-            }).Task.Unwrap();
-        });
     }
 
     /// <summary>This session for its recap card: "Level 12 → 23", "3 deaths", "14 areas".</summary>
