@@ -373,7 +373,7 @@ public sealed class PcPage : UserControl, IPage
     static void SetBar(Row r, double share, string label)
     {
         r.BarLabel.Text = label;
-        double w = r.Bar.ActualWidth;
+        double w = double.IsNaN(r.Bar.Width) ? r.Bar.ActualWidth : r.Bar.Width;
         if (w > 0) r.BarFill.Width = Math.Clamp(share, 0, 1) * w;
         r.BarFill.Tag = share;
     }
@@ -461,7 +461,6 @@ public sealed class PcPage : UserControl, IPage
             {
                 x.Bar.Width = lineW - r;
                 x.Bar.Margin = new Thickness(0, 0, r, 22);
-                x.Bar.UpdateLayout();
                 if (x.BarFill.Tag is double s) x.BarFill.Width = Math.Clamp(s, 0, 1) * x.Bar.Width;
             }
             var more = (FrameworkElement)x.Root.Tag;
