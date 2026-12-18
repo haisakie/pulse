@@ -849,7 +849,7 @@ public partial class MainWindow : Window
 
     /// <summary>Vanta is out of the way (a game has the screen, or Vanta is minimized, hidden or not the window in use):
     /// hover previews, live graphs and background motion pause.</summary>
-    public static bool Quiet => Instance is not { } w || w._lean || w._resting || !w.IsActive || w.WindowState == WindowState.Minimized;
+    public static bool Resting => Instance is not { } w || w._lean || w._resting || !w.IsActive || w.WindowState == WindowState.Minimized;
 
     void ShowAura()
     {
@@ -857,7 +857,7 @@ public partial class MainWindow : Window
         if (pic == null) return;
         // Crossfade: the new picture goes on the hidden layer and fades in over about 800 ms.
         var (front, back) = AuraA.Opacity >= 0.5 ? (AuraA, AuraB) : (AuraB, AuraA);
-        if (front.Source == null || !Ui.Motion.Enabled || Quiet)
+        if (front.Source == null || !Ui.Motion.Enabled || Resting)
         {
             front.BeginAnimation(OpacityProperty, null); back.BeginAnimation(OpacityProperty, null);
             front.Source = pic; front.Opacity = 1; back.Opacity = 0; back.Source = null;

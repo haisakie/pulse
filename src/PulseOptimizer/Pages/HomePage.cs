@@ -112,7 +112,7 @@ public sealed class HomePage : UserControl, IPage
         // The live frame rate ticks once a second, only while Home is on screen and Vanta isn't resting.
         _live.Tick += (_, _) =>
         {
-            if (MainWindow.Quiet) return;
+            if (MainWindow.Resting) return;
             if (GameSessionService.GameRunning != (_heroFor == "running:" + GameSessionService.CurrentGame)) { ShowHero(); return; }
             if (_liveFps != null && GameSessionService.GameFrameMs is var ms && ms > 0) _liveFps.Text = $"{1000 / ms:0}";
         };
@@ -464,14 +464,14 @@ public sealed class HomePage : UserControl, IPage
         {
             lift.BeginAnimation(TranslateTransform.YProperty, Motion.To(-4, 150, Motion.Out));
             play.BeginAnimation(OpacityProperty, Motion.To(1, 150, Motion.Out));
-            if (MainWindow.Quiet || picture == null) return;
+            if (MainWindow.Resting || picture == null) return;
             strip ??= await Task.Run(() => LoadStrip(r.Path));
-            if (strip == null || !outer.IsMouseOver || MainWindow.Quiet) return;
+            if (strip == null || !outer.IsMouseOver || MainWindow.Resting) return;
             var moving = new ImageBrush(strip) { Stretch = Stretch.UniformToFill, ViewboxUnits = BrushMappingMode.RelativeToBoundingBox };
             preview = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(125) };
             preview.Tick += (_, _) =>
             {
-                if (MainWindow.Quiet || !outer.IsMouseOver) { preview.Stop(); pic.Background = picture; return; }
+                if (MainWindow.Resting || !outer.IsMouseOver) { preview.Stop(); pic.Background = picture; return; }
                 moving.Viewbox = new Rect(frameAt / 16.0, 0, 1 / 16.0, 1);
                 frameAt = (frameAt + 1) % 16;
                 pic.Background = moving;
@@ -649,14 +649,14 @@ public sealed class HomePage : UserControl, IPage
         _pc[i].val.Text = text;
         if (_pc[i].bar.RenderTransform is ScaleTransform st)
         {
-            if (MainWindow.Quiet || !Motion.Enabled) { st.BeginAnimation(ScaleTransform.ScaleXProperty, null); st.ScaleX = Math.Clamp(v, 0, 1); }
+            if (MainWindow.Resting || !Motion.Enabled) { st.BeginAnimation(ScaleTransform.ScaleXProperty, null); st.ScaleX = Math.Clamp(v, 0, 1); }
             else st.BeginAnimation(ScaleTransform.ScaleXProperty, Motion.To(Math.Clamp(v, 0, 1), 450, Motion.Out));
         }
     }
 
     void UpdatePc()
     {
-        if (MainWindow.Quiet && _pc[0].val.Text.Length > 0) return;
+        if (MainWindow.Resting && _pc[0].val.Text.Length > 0) return;
         try
         {
             if (LiveStats.Cpu.Count > 0)
