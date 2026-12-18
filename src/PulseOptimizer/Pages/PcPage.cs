@@ -202,19 +202,31 @@ public sealed class PcPage : UserControl, IPage
             _open.Tasks.Children.Clear();
             _open.Tasks.Children.Add(new TextBlock { Text = Loc.T("Looking at what's using it…"), FontSize = 15, Foreground = (Brush)FindResource("TextDimBrush") });
             _topAt = default;
-            _ = ReadTopAsync();
+            _ = ReadTopAsync(first: true);
         }
     }
 
     /// <summary>The programs using the most of the open row's part, read off the screen's thread every two seconds while it's open.</summary>
-    async Task ReadTopAsync()
+    async Task ReadTopAsync(bool first = false)
     {
         var row = _open;
-        if (row == null || MainWindow.Resting || !IsVisible || DateTime.UtcNow - _topAt < TimeSpan.FromSeconds(1.8)) return;
+        // Right after a click it always looks (twice for processor and disk, which count over time); after that
+        // every two seconds, only while Vanta is the window in use.
+        if (row == null || (!first && (MainWindow.Resting || !IsVisible || DateTime.UtcNow - _topAt < TimeSpan.FromSeconds(1.8)))) return;
         _topAt = DateTime.UtcNow;
         int n = WinH < 900 ? 3 : 5;
         List<Core.Monitor.TopTasks.Item> list;
-        try { list = await Task.Run(() => { lock (_top) return _top.Read(row.Kind, n); }); }
+        try
+        {
+            list = await Task.Run(() => { lock (_top) return _top.Read(row.Kind, n); });
+            if (first && list.Count == 0 && row.Kind is Core.Monitor.TopTasks.Kind.Cpu or Core.Monitor.TopTasks.Kind.Disk)
+            {
+                await Task.Delay(1500);
+                if (_open != row) return;
+                _topAt = DateTime.UtcNow;
+                list = await Task.Run(() => { lock (_top) return _top.Read(row.Kind, n); });
+            }
+        }
         catch { return; }
         if (_open != row) return;
         if (list.Count == 0 && row.Kind is Core.Monitor.TopTasks.Kind.Cpu or Core.Monitor.TopTasks.Kind.Disk && row.Tasks.Children.Count == 1) return; // first look: needs a second one
