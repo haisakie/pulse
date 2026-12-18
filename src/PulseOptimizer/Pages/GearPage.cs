@@ -414,9 +414,14 @@ public sealed class GearPage : UserControl, IPage
         var swatches = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 18, 0, 0) };
         foreach (var hex in new[] { "#3DDC97", "#FFFFFF", "#00E5FF", "#FFE14D", "#FF4DD8" })
         {
-            var sw = new RadioButton { GroupName = "CrossColour", Width = 36, Height = 36, Margin = new Thickness(0, 0, 12, 0), Cursor = Cursors.Hand, Tag = hex, ToolTip = hex, FocusVisualStyle = null };
-            sw.Template = Swatch(hex);
-            sw.Checked += (_, _) => { if (_settingSlider) return; CS.Style.Color = hex; CrossChanged(); };
+            // A colour dot; the chosen one has a white ring.
+            var sw = new Grid { Width = 36, Height = 36, Margin = new Thickness(0, 0, 12, 0), Cursor = Cursors.Hand, Tag = hex, ToolTip = hex, Background = Brushes.Transparent, Focusable = true, FocusVisualStyle = null };
+            System.Windows.Automation.AutomationProperties.SetName(sw, hex);
+            sw.Children.Add(new System.Windows.Shapes.Ellipse { StrokeThickness = 2, Stroke = Brushes.Transparent });
+            sw.Children.Add(new System.Windows.Shapes.Ellipse { Margin = new Thickness(5), Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex)) });
+            void Pick() { CS.Style.Color = hex; ShowSwatches(); CrossChanged(); }
+            sw.MouseLeftButtonUp += (_, _) => Pick();
+            sw.KeyDown += (_, e) => { if (e.Key is Key.Enter or Key.Space) { Pick(); e.Handled = true; } };
             swatches.Children.Add(sw);
         }
         _swatches = swatches;
@@ -440,23 +445,10 @@ public sealed class GearPage : UserControl, IPage
     StackPanel _swatches;
     CheckBox _crossOn;
 
-    static ControlTemplate Swatch(string hex)
+    void ShowSwatches()
     {
-        var t = new ControlTemplate(typeof(RadioButton));
-        var grid = new FrameworkElementFactory(typeof(Grid));
-        var ring = new FrameworkElementFactory(typeof(System.Windows.Shapes.Ellipse), "Ring");
-        ring.SetValue(System.Windows.Shapes.Shape.StrokeProperty, Brushes.Transparent);
-        ring.SetValue(System.Windows.Shapes.Shape.StrokeThicknessProperty, 2.0);
-        var dot = new FrameworkElementFactory(typeof(System.Windows.Shapes.Ellipse));
-        dot.SetValue(System.Windows.Shapes.Shape.FillProperty, new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex)));
-        dot.SetValue(MarginProperty, new Thickness(5));
-        grid.AppendChild(ring);
-        grid.AppendChild(dot);
-        t.VisualTree = grid;
-        var trig = new Trigger { Property = ToggleButton.IsCheckedProperty, Value = true };
-        trig.Setters.Add(new Setter(System.Windows.Shapes.Shape.StrokeProperty, Brushes.White, "Ring"));
-        t.Triggers.Add(trig);
-        return t;
+        foreach (Grid sw in _swatches.Children)
+            ((System.Windows.Shapes.Ellipse)sw.Children[0]).Stroke = string.Equals((string)sw.Tag, CS.Style.Color, StringComparison.OrdinalIgnoreCase) ? Brushes.White : Brushes.Transparent;
     }
 
     /// <summary>Shows the crosshair as it's saved (it may have changed on the Crosshair page).</summary>
@@ -466,7 +458,7 @@ public sealed class GearPage : UserControl, IPage
         try
         {
             foreach (var (s, get) in _crossSliders) s.Value = get();
-            foreach (RadioButton sw in _swatches.Children) sw.IsChecked = string.Equals((string)sw.Tag, CS.Style.Color, StringComparison.OrdinalIgnoreCase);
+            ShowSwatches();
             _crossOn.IsChecked = CS.Enabled;
             _preview.Crosshair = CS.Style;
         }
