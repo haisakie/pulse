@@ -107,7 +107,7 @@ public class UiShots
                 app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/Pulse;component/Themes/Theme.xaml") });
             }
             // Built-in pictures (game covers) are found in Vanta's own assembly, as in the real app.
-            try { Application.ResourceAssembly ??= typeof(Pulse.MainWindow).Assembly; } catch { }
+            try { Application.ResourceAssembly = typeof(Pulse.MainWindow).Assembly; } catch (Exception ex) { log.Add("note: resource assembly " + ex.Message); }
             const int W = 1280, H = 800;
             // One example play session, so Home's "Continue playing" hero has something to show.
             var rep = Pulse.Core.TweakEngine.State.Report ??= new Pulse.Core.Reports.ReportState();
