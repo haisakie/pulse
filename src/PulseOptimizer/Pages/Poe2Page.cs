@@ -353,7 +353,12 @@ public sealed class Poe2Page : UserControl, IPage
         card.Width = 460; card.HorizontalAlignment = HorizontalAlignment.Center; card.VerticalAlignment = VerticalAlignment.Center;
         if (Application.Current?.TryFindResource("FlyoutFill") is Brush fill) card.Background = fill;
         card.MouseLeftButtonUp += (_, e) => e.Handled = true;
-        _pop.Children.Add(card);
+        card.Margin = new Thickness(0);
+        // A solid backing so the page doesn't show through the card's glass.
+        var hold = new Grid { Width = 460, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(24) };
+        hold.Children.Add(new Border { CornerRadius = new CornerRadius(16), Background = Application.Current?.TryFindResource("BgBrush") as Brush ?? Brushes.Black });
+        hold.Children.Add(card);
+        _pop.Children.Add(hold);
         _pop.Visibility = Visibility.Visible;
         Focusable = true; Focus();
     }
