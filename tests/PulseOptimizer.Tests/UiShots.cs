@@ -51,14 +51,19 @@ public class UiShots
                 hp.Measure(new Size(w, h)); 
                 typeof(Pulse.Pages.HomePage).GetMethod("Fit", flags)?.Invoke(hp, null);
             }
-            // Measure skips a tree whose top was already measured at this size, even after its children changed
-            // (the layout queue that would pass that on only runs in UpdateLayout): lay out once at another size.
-            root.Measure(new Size(w - 1, h - 1));
-            root.Arrange(new Rect(0, 0, w - 1, h - 1));
+            // Measure skips anything already measured at the same size, even after a child changed (the queue
+            // that passes that on only runs in UpdateLayout, which would size the window to the screen): mark all.
+            Invalidate(root);
         }
         Save(root, path, w, h);
         var rootGrid = (FrameworkElement)win.FindName("Root");
         return $"SIZED {w}x{h}: root {root.ActualWidth}x{root.ActualHeight}, Root {rootGrid?.ActualWidth}x{rootGrid?.ActualHeight}, window size {Pulse.MainWindow.WindowSize}, pads {Pulse.MainWindow.PadLeft}/{Pulse.MainWindow.PadRight}";
+    }
+
+    static void Invalidate(DependencyObject d)
+    {
+        if (d is UIElement u) { u.InvalidateMeasure(); u.InvalidateArrange(); }
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(d); i++) Invalidate(VisualTreeHelper.GetChild(d, i));
     }
 
     internal static void Save(FrameworkElement el, string path, int w, int h)
@@ -108,6 +113,8 @@ public class UiShots
                 File.SetCreationTime(path, when); File.SetLastWriteTime(path, when);
             }
             first ??= path;
+            // Pictures for the cards (the Clips page makes them on a real PC; Home is shot before it's opened).
+            try { var clip = path; Task.Run(() => Pulse.Core.Clips.ClipLibrary.MakeThumbnail(clip)).Wait(40_000); } catch { }
         }
         var c = Pulse.Core.TweakEngine.State.Clips;
         c.Enabled = true;
