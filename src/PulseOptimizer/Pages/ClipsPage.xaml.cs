@@ -1439,7 +1439,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
     void UpdateTimes()
     {
         TimeText.Text = $"{Clock(Timeline.Position)} / {Clock(Timeline.Duration)}";
-        SelText.Text = Loc.F("Keeping {0} ({1} to {2})", Clock(Timeline.End - Timeline.Start), Clock(Timeline.Start), Clock(Timeline.End));
+        SelText.Text = Loc.F("Keeping {0} to {1}", Clock(Timeline.Start), Clock(Timeline.End));
         ShowMeta();
         UpdateSaveLabel();
     }
@@ -2745,7 +2745,8 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         PlayerTitle.Text = _open.Clip.Heading;
         RenameBox.Text = _open.Clip.CustomName ?? "";
         // With no name of its own, the play or the game shows greyed in the box, with a nudge to name it.
-        TitleHint.Text = (_open.Clip.Title ?? _open.Clip.Game ?? "") is { Length: > 0 } t ? Loc.F("{0} · click to name it", t) : Loc.T("Name this clip");
+        // With no name of its own, the play or the game shows as the name (click it to give it one).
+        TitleHint.Text = (_open.Clip.Title ?? _open.Clip.Game ?? "") is { Length: > 0 } t ? t : Loc.T("Name this clip");
         ShowHint();
     }
 
@@ -2755,7 +2756,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
     void RenameBox_Focus(object sender, KeyboardFocusChangedEventArgs e)
     {
         ShowHint();
-        TitleField.BorderBrush = (Brush)FindResource("AccentBrush");
+        TitleField.BorderBrush = (Brush)FindResource("AccentBrush");   // a line under the name while you type
     }
 
     void TitleField_Click(object sender, MouseButtonEventArgs e)
@@ -2803,7 +2804,7 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
 
     void RenameBox_LostFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
-        TitleField.BorderBrush = (Brush)FindResource("AccentLineBrush");
+        TitleField.BorderBrush = Brushes.Transparent;
         ShowHint();
         _ = FinishRename(true);
     }

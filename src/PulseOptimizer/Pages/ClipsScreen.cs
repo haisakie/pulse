@@ -53,6 +53,7 @@ public partial class ClipsPage
         BigPlay.Margin = new Thickness(0, Math.Max(80, WinH * 0.36 - 56 - 64), 0, 0);
         double shelf = Math.Clamp(WinH * 0.11, 70, 118);
         foreach (FrameworkElement c in Shelf.Children) c.Height = shelf;
+        if (PlayerLayer.Visibility == Visibility.Visible) FitVideo();
     }
 
     /// <summary>"Game · when · keeping 14.5 s" over the clip's name.</summary>

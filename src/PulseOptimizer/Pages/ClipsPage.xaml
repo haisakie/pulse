@@ -842,7 +842,7 @@
                         <Border x:Name="TitleField" CornerRadius="12" Background="Transparent" BorderThickness="0,0,0,2" Padding="0" Margin="-2,2,0,0"
                                 BorderBrush="Transparent" Cursor="IBeam" MouseLeftButtonDown="TitleField_Click" ToolTip="Click to name this clip">
                             <Grid>
-                                <TextBlock x:Name="TitleHint" FontFamily="{StaticResource DisplayFont}" FontSize="56" FontWeight="ExtraBold" Foreground="#99FFFFFF" VerticalAlignment="Center"
+                                <TextBlock x:Name="TitleHint" FontFamily="{StaticResource DisplayFont}" FontSize="56" FontWeight="ExtraBold" Foreground="#F2FFFFFF" VerticalAlignment="Center"
                                            IsHitTestVisible="False" TextTrimming="CharacterEllipsis"/>
                                 <TextBox x:Name="RenameBox" MaxLength="80" FontFamily="{StaticResource DisplayFont}" FontSize="56" FontWeight="ExtraBold" Background="Transparent" BorderThickness="0"
                                          Foreground="White" CaretBrush="{StaticResource AccentBrush}" VerticalAlignment="Center" Padding="0"
