@@ -87,9 +87,17 @@ public static class GameAura
         ImageSource art = null;
         try
         {
-            var games = await Core.Games.LatencyPlan.GamesAsync();
-            var item = games.FirstOrDefault(g => g.Game.IsNamed(game) || string.Equals(g.Name, game, StringComparison.OrdinalIgnoreCase));
-            if (item != null) art = Core.Games.GameArt.Hero(item.Game) ?? item.CoverImage;
+            // The launcher's wide art first (the game scan is capped at 3 seconds), then the cover built into Vanta.
+            var scan = Core.Games.LatencyPlan.GamesAsync();
+            if (await Task.WhenAny(scan, Task.Delay(3000)) == scan && scan.Status == TaskStatus.RanToCompletion)
+            {
+                var item = scan.Result.FirstOrDefault(g => g.Game.IsNamed(game) || string.Equals(g.Name, game, StringComparison.OrdinalIgnoreCase));
+                if (item != null) try { art = Core.Games.GameArt.Hero(item.Game) ?? item.CoverImage; } catch { }
+            }
+        }
+        catch { }
+        try
+        {
             art ??= Core.Games.GameArt.Bundled(game);
             if (art == null)
             {

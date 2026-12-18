@@ -55,13 +55,14 @@ public sealed class HomePage : UserControl, IPage
         sg.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         sg.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         sg.Children.Add(new TextBlock { Text = Loc.T("Start Vanta with Windows, so clips and game boosts are ready when you play."), FontSize = 15, Foreground = B("TextBrush"), VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap });
-        var on = new Button { Style = Res<Style>("PrimaryButton"), Content = Loc.T("Turn on"), Margin = new Thickness(12, 0, 0, 0) };
+        // A setup nudge, so it stays quiet: the hero's button is the main action on Home.
+        var on = new Button { Style = Res<Style>("GhostButton"), Content = Loc.T("Turn on"), Margin = new Thickness(12, 0, 0, 0) };
         on.Click += (_, _) =>
         {
             if (AppStartup.Set(true)) { _startup.Visibility = Visibility.Collapsed; W.Toast(Loc.T("Vanta will start with Windows, in the tray.")); }
             else W.Toast(Loc.T("Windows didn't allow it."), ToastKind.Warning);
         };
-        var no = new Button { Style = Res<Style>("GhostButton"), Content = Loc.T("Not now"), Margin = new Thickness(8, 0, 0, 0) };
+        var no = new Button { Style = Res<Style>("LinkButton"), Content = Loc.T("Not now"), Margin = new Thickness(16, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center, Foreground = B("TextDimBrush") };
         no.Click += (_, _) => { TweakEngine.State.Settings.StartupCardDismissed = true; TweakEngine.Save(); _startup.Visibility = Visibility.Collapsed; };
         Grid.SetColumn(on, 1); Grid.SetColumn(no, 2);
         sg.Children.Add(on); sg.Children.Add(no);
@@ -178,7 +179,7 @@ public sealed class HomePage : UserControl, IPage
         };
         Grid.SetRowSpan(scrim, 2);
         layers.Children.Add(scrim);
-        var body = new StackPanel { Margin = new Thickness(32, 32, 32, 24), MaxWidth = 640, HorizontalAlignment = HorizontalAlignment.Left };
+        var body = new StackPanel { Margin = new Thickness(32, 24, 32, 24), MaxWidth = 640, HorizontalAlignment = HorizontalAlignment.Left };
         layers.Children.Add(body);
         void Tint()
         {
@@ -278,15 +279,15 @@ public sealed class HomePage : UserControl, IPage
 
     FrameworkElement BigNumber(string value, string unit)
     {
-        var sp = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 24, 0, 0) };
-        sp.Children.Add(new TextBlock { Text = value, FontFamily = Res<FontFamily>("DisplayFont"), FontSize = 64, FontWeight = FontWeights.Bold, Foreground = B("TextBrush"), MinWidth = 96, VerticalAlignment = VerticalAlignment.Bottom });
+        var sp = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 16, 0, 0) };
+        sp.Children.Add(new TextBlock { Text = value, FontFamily = Res<FontFamily>("DisplayFont"), FontSize = 56, FontWeight = FontWeights.Bold, Foreground = B("TextBrush"), MinWidth = 96, VerticalAlignment = VerticalAlignment.Bottom });
         sp.Children.Add(new TextBlock { Text = unit, FontSize = 18, FontWeight = FontWeights.Medium, Foreground = B("TextDimBrush"), Margin = new Thickness(12, 0, 0, 12), VerticalAlignment = VerticalAlignment.Bottom });
         return sp;
     }
 
     FrameworkElement Actions(string main, Action click)
     {
-        var b = new Button { Style = Res<Style>("PrimaryButton"), Content = main, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 24, 0, 0), MinWidth = 140 };
+        var b = new Button { Style = Res<Style>("PrimaryButton"), Content = main, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 16, 0, 0), MinWidth = 140 };
         b.Click += (_, _) => click();
         return b;
     }
@@ -309,7 +310,7 @@ public sealed class HomePage : UserControl, IPage
         }
         area.Segments.Add(new LineSegment(new Point(1, 1), false));
         var accent = Res<Brush>("AccentBrush");
-        var grid = new Grid { Height = 96, Margin = new Thickness(32, 0, 32, 24), HorizontalAlignment = HorizontalAlignment.Stretch };
+        var grid = new Grid { Height = 80, Margin = new Thickness(32, 0, 32, 24), HorizontalAlignment = HorizontalAlignment.Stretch };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition());
         grid.RowDefinitions.Add(new RowDefinition());
@@ -587,7 +588,7 @@ public sealed class HomePage : UserControl, IPage
         var card = BottomCard(0, "Your week", out var body, out var head);
         _weekTotal.FontSize = 13; _weekTotal.Foreground = B("TextDimBrush"); _weekTotal.HorizontalAlignment = HorizontalAlignment.Right; _weekTotal.VerticalAlignment = VerticalAlignment.Center;
         head.Children.Add(_weekTotal);
-        _weekBars.MinHeight = 150;
+        _weekBars.MinHeight = 140;
         Grid.SetRow(_weekBars, 1);
         body.Children.Add(_weekBars);
         card.ToolTip = Loc.T("Time played each day, from Vanta's play log on this PC.");
@@ -608,6 +609,7 @@ public sealed class HomePage : UserControl, IPage
             return;
         }
         double max = Math.Max(30, mins.Max());
+        _weekBars.RowDefinitions.Add(new RowDefinition { Height = new GridLength(20) });
         _weekBars.RowDefinitions.Add(new RowDefinition());
         _weekBars.RowDefinitions.Add(new RowDefinition { Height = new GridLength(24) });
         for (int i = 0; i < 7; i++)
@@ -624,10 +626,17 @@ public sealed class HomePage : UserControl, IPage
             };
             Grid.SetRow(bar, 1);
             col.Children.Add(bar);
-            Grid.SetColumn(col, i);
+            Grid.SetColumn(col, i); Grid.SetRow(col, 1);
             _weekBars.Children.Add(col);
+            // Each day's time written over its bar (days with no play stay unlabelled).
+            if (mins[i] >= 1)
+            {
+                var hrs = new TextBlock { Text = mins[i] < 60 ? $"{mins[i]:0}m" : $"{mins[i] / 60:0.#}h", FontSize = 13, Foreground = B("TextDimBrush"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom };
+                Grid.SetColumn(hrs, i);
+                _weekBars.Children.Add(hrs);
+            }
             var d = new TextBlock { Text = days[i].ToString("ddd", C), FontSize = 13, Foreground = B(i == 6 ? "TextBrush" : "TextDimBrush"), FontWeight = i == 6 ? FontWeights.SemiBold : FontWeights.Normal, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom };
-            Grid.SetColumn(d, i); Grid.SetRow(d, 1);
+            Grid.SetColumn(d, i); Grid.SetRow(d, 2);
             _weekBars.Children.Add(d);
         }
     }

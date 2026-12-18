@@ -170,7 +170,7 @@
                     <Border x:Name="VersionChip" Margin="7,1,0,0" Padding="6,1,6,2" CornerRadius="6" Background="Transparent" Cursor="Hand"
                             VerticalAlignment="Center" ToolTip="Check for updates" WindowChrome.IsHitTestVisibleInChrome="True"
                             MouseLeftButtonUp="Version_Click" MouseEnter="VersionChip_Hover" MouseLeave="VersionChip_Hover">
-                        <TextBlock x:Name="VersionText" FontSize="11" Foreground="{StaticResource TextFaintBrush}"/>
+                        <TextBlock x:Name="VersionText" FontSize="13" Foreground="{StaticResource TextFaintBrush}"/>
                     </Border>
                 </StackPanel>
             <!-- The five sections as plain text; a short violet line slides under the open one -->
@@ -210,19 +210,14 @@
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0" Background="Transparent" Cursor="Hand"
                             WindowChrome.IsHitTestVisibleInChrome="True" MouseLeftButtonUp="MiniStats_Click"
                             ToolTip="What Vanta uses right now: the app and Vanta Encoder, which records your clips. Click for your whole PC (Health).">
-                    <TextBlock Text="VANTA" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <StackPanel Width="46">
-                        <TextBlock x:Name="MiniCpu" Text="—" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Left"/>
-                        <TextBlock Text="CPU" FontSize="10.5" Foreground="{StaticResource TextFaintBrush}"/>
-                    </StackPanel>
-                    <StackPanel Width="46">
-                        <TextBlock x:Name="MiniGpu" Text="—" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Left"/>
-                        <TextBlock Text="GPU" FontSize="10.5" Foreground="{StaticResource TextFaintBrush}"/>
-                    </StackPanel>
-                    <StackPanel Width="56">
-                        <TextBlock x:Name="MiniRam" Text="—" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Left"/>
-                        <TextBlock Text="RAM" FontSize="10.5" Foreground="{StaticResource TextFaintBrush}"/>
-                    </StackPanel>
+                    <!-- What Vanta itself uses, on one line at a readable size; fixed widths so the numbers never shift. -->
+                    <TextBlock Text="Vanta uses" FontSize="13" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                    <TextBlock Text="CPU" FontSize="13" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                    <TextBlock x:Name="MiniCpu" Text="" FontSize="13" FontWeight="SemiBold" MinWidth="44" VerticalAlignment="Center"/>
+                    <TextBlock Text="GPU" FontSize="13" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" Margin="8,0,4,0"/>
+                    <TextBlock x:Name="MiniGpu" Text="" FontSize="13" FontWeight="SemiBold" MinWidth="44" VerticalAlignment="Center"/>
+                    <TextBlock Text="RAM" FontSize="13" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" Margin="8,0,4,0"/>
+                    <TextBlock x:Name="MiniRam" Text="" FontSize="13" FontWeight="SemiBold" MinWidth="56" VerticalAlignment="Center"/>
                     <!-- Bars kept for the code that animates them; the numbers above are the readout. -->
                     <Border x:Name="MiniCpuBar" Visibility="Collapsed"/><Border x:Name="MiniGpuBar" Visibility="Collapsed"/><Border x:Name="MiniRamBar" Visibility="Collapsed"/>
                 </StackPanel>
