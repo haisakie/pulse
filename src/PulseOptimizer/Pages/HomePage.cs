@@ -1,65 +1,60 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
-using Path = System.Windows.Shapes.Path;
 using System.Windows.Threading;
 using Pulse.Core;
 using Pulse.Core.Clips;
-using Pulse.Core.Input;
 using Pulse.Core.Reports;
 using Pulse.Ui;
+using Path = System.Windows.Shapes.Path;
 
 namespace Pulse.Pages;
 
 /// <summary>
-/// Home, in glass: a greeting with what you're playing right now (and its frame rate), four tiles for your last
-/// session, its frame rate over time with the best and worst stretch marked, the input lag checkup as a ring with the
-/// fixes that matter, and your latest clips as big pictures. Heavy work (clip files, pictures, checks) runs off the UI
-/// thread; motion is opacity and transforms only.
+/// Home (the redesign). From the top: the game you're playing or played last, as a wide hero with its artwork, its
+/// name, time played and one main button, with its frame rate and a frame-rate graph only when Vanta really measured
+/// them (otherwise your recent sessions and a way to fix the reading); a row of stats that only shows stats with real
+/// values; your latest clips as big pictures that preview on hover; then your week, your PC right now and quick tools,
+/// side by side at one height. The page's background takes on the game's colours (Game Aura).
+/// Nothing is invented: no session, no clip or no reading means that part says so in one line, with one action.
 /// </summary>
 public sealed class HomePage : UserControl, IPage
 {
     static MainWindow W => MainWindow.Instance;
     static readonly CultureInfo C = CultureInfo.CurrentCulture;
 
-    readonly StackPanel _root = new() { Margin = new Thickness(0, 4, 0, 32) };
-    readonly TextBlock _greet = new(), _greetSub = new(), _nowText = new();
-    readonly Ellipse _nowDot = new() { Width = 9, Height = 9, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
+    readonly StackPanel _root = new() { Margin = new Thickness(0, 8, 0, 48) };
     readonly Border _startup = new();
-    readonly Grid _tiles = new();
-    readonly TextBlock _gameKick = new(), _gameName = new(), _gameFps = new(), _gameNote = new();
-    readonly StackPanel _gameStats = new() { Orientation = Orientation.Horizontal };
-    readonly Border _gameArt = new() { CornerRadius = new CornerRadius(0, 24, 24, 0), HorizontalAlignment = HorizontalAlignment.Right, Opacity = 0, IsHitTestVisible = false };
-    readonly Border _gameIcon = new() { Width = 40, Height = 40, CornerRadius = new CornerRadius(11), Margin = new Thickness(0, 0, 14, 0), Visibility = Visibility.Collapsed, VerticalAlignment = VerticalAlignment.Center };
-    string _artFor, _countedFor;
-    readonly Ellipse _gameDot = new() { Width = 8, Height = 8, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
-    readonly StackPanel _fixes = new();
-    readonly TextBlock _ringNum = new(), _ringOf = new(), _ringNote = new(), _healthBadge = new();
-    readonly Path _ringArc = new();
+    readonly TextBlock _greet = new(), _greetSub = new();
+    readonly Border _hero = new();
+    readonly Grid _stats = new() { Margin = new Thickness(0, 16, 0, 0) };
     readonly Grid _clips = new();
-    readonly Grid _weekBars = new() { Height = 120 };
+    readonly ContentControl _clipsState = new();
+    readonly Grid _weekBars = new();
     readonly TextBlock _weekTotal = new();
     readonly (TextBlock val, Border bar, TextBlock sub)[] _pc = new (TextBlock, Border, TextBlock)[4];
-    readonly TextBlock _clipsEmpty = new();
     readonly DispatcherTimer _live = new() { Interval = TimeSpan.FromSeconds(1) };
-    bool _checking;
+    TextBlock _liveFps;
+    string _heroFor;
 
     public HomePage()
     {
         Content = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = _root };
 
-        // ── Start with Windows (asked once) ──
-        _startup.Style = Res<Style>("Card");
-        _startup.Padding = new Thickness(20, 12, 14, 12);
+        // ── Start with Windows (asked once), as a compact bar ──
+        _startup.Style = Res<Style>("SmallCard");
+        _startup.Padding = new Thickness(16, 8, 8, 8);
         _startup.Margin = new Thickness(0, 0, 0, 16);
         var sg = new Grid();
         sg.ColumnDefinitions.Add(new ColumnDefinition());
         sg.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         sg.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        sg.Children.Add(new TextBlock { Text = Loc.T("Start Vanta with Windows, so clips and game boosts are ready when you play."), FontSize = 13, Foreground = B("TextDimBrush"), VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap });
+        sg.Children.Add(new TextBlock { Text = Loc.T("Start Vanta with Windows, so clips and game boosts are ready when you play."), FontSize = 15, Foreground = B("TextBrush"), VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap });
         var on = new Button { Style = Res<Style>("PrimaryButton"), Content = Loc.T("Turn on"), Margin = new Thickness(12, 0, 0, 0) };
         on.Click += (_, _) =>
         {
@@ -73,91 +68,72 @@ public sealed class HomePage : UserControl, IPage
         _startup.Child = sg;
         _root.Children.Add(_startup);
 
-        // ── Greeting, and what you're playing ──
-        var head = new Grid();
-        head.ColumnDefinitions.Add(new ColumnDefinition());
-        head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var hl = new StackPanel();
-        _greet.FontSize = 30; _greet.FontWeight = FontWeights.Bold; _greet.Foreground = B("TextBrush");
-        _greetSub.FontSize = 15; _greetSub.Foreground = B("TextDimBrush"); _greetSub.Margin = new Thickness(0, 4, 0, 0);
-        hl.Children.Add(_greet); hl.Children.Add(_greetSub);
-        head.Children.Add(hl);
-        var now = new Border
-        {
-            CornerRadius = new CornerRadius(22), Padding = new Thickness(18, 11, 20, 11), VerticalAlignment = VerticalAlignment.Center, Cursor = System.Windows.Input.Cursors.Hand,
-            Background = new SolidColorBrush(Color.FromArgb(0x1C, 0xFF, 0xFF, 0xFF)), BorderBrush = B("EdgeBrush"), BorderThickness = new Thickness(1),
-            ToolTip = Loc.T("The game you're playing and its frame rate right now. Click for the game's page."),
-        };
-        var nsp = new StackPanel { Orientation = Orientation.Horizontal };
-        _nowText.FontSize = 14; _nowText.FontWeight = FontWeights.SemiBold; _nowText.Foreground = B("TextBrush"); _nowText.VerticalAlignment = VerticalAlignment.Center;
-        nsp.Children.Add(_nowDot); nsp.Children.Add(_nowText);
-        now.Child = nsp;
-        now.MouseLeftButtonUp += (_, _) => W.Navigate("games");
-        Grid.SetColumn(now, 1);
-        head.Children.Add(now);
-        _root.Children.Add(head);
+        // ── Page title ──
+        _greet.Style = Res<Style>("H1");
+        _greetSub.FontSize = 15; _greetSub.Foreground = B("TextDimBrush"); _greetSub.Margin = new Thickness(0, 4, 0, 24);
+        _root.Children.Add(_greet);
+        _root.Children.Add(_greetSub);
 
-        // ── Four tiles ──
-        _tiles.Margin = new Thickness(0, 22, 0, 0);
-        for (int i = 0; i < 4; i++) _tiles.ColumnDefinitions.Add(new ColumnDefinition());
-        _root.Children.Add(_tiles);
+        // ── Hero ──
+        _hero.CornerRadius = new CornerRadius(20);
+        _hero.BorderBrush = B("EdgeBrush");
+        _hero.BorderThickness = new Thickness(1);
+        _hero.Background = B("CardFill");
+        _hero.ClipToBounds = true;
+        _hero.MinHeight = 300;
+        _root.Children.Add(_hero);
 
-        // ── Chart and health ──
-        var mid = new Grid { Margin = new Thickness(0, 16, 0, 0) };
-        mid.ColumnDefinitions.Add(new ColumnDefinition());
-        mid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(330) });
-        mid.Children.Add(GameCard());
-        var health = HealthCard();
-        Grid.SetColumn(health, 1);
-        mid.Children.Add(health);
-        _root.Children.Add(mid);
+        // ── Stats that have real values ──
+        _root.Children.Add(_stats);
 
-        // ── Clips ──
-        var ch = new Grid { Margin = new Thickness(0, 26, 0, 12) };
-        ch.Children.Add(new TextBlock { Text = Loc.T("Recent clips"), FontSize = 17, FontWeight = FontWeights.SemiBold, Foreground = B("TextBrush") });
-        var all = new Button { Style = Res<Style>("LinkButton"), Content = Loc.T("See all"), HorizontalAlignment = HorizontalAlignment.Right };
+        // ── Recent clips ──
+        var ch = new Grid { Margin = new Thickness(0, 32, 0, 12) };
+        ch.Children.Add(new TextBlock { Text = Loc.T("Recent clips"), Style = Res<Style>("H2") });
+        var all = new Button { Style = Res<Style>("LinkButton"), Content = Loc.T("See all clips"), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
         all.Click += (_, _) => W.Navigate("clips");
         ch.Children.Add(all);
         _root.Children.Add(ch);
         for (int i = 0; i < 3; i++) _clips.ColumnDefinitions.Add(new ColumnDefinition());
         _root.Children.Add(_clips);
-        _clipsEmpty.FontSize = 14; _clipsEmpty.Foreground = B("TextDimBrush"); _clipsEmpty.TextWrapping = TextWrapping.Wrap; _clipsEmpty.Visibility = Visibility.Collapsed;
-        _root.Children.Add(_clipsEmpty);
+        _root.Children.Add(_clipsState);
 
-        // ── Your week, your PC right now, and the tools people come back for ──
-        var bottom = new Grid { Margin = new Thickness(0, 26, 0, 0) };
-        bottom.ColumnDefinitions.Add(new ColumnDefinition());
-        bottom.ColumnDefinitions.Add(new ColumnDefinition());
-        bottom.ColumnDefinitions.Add(new ColumnDefinition());
+        // ── Your week, your PC right now, quick tools: one row, one height ──
+        var bottom = new Grid { Margin = new Thickness(0, 32, 0, 0) };
+        for (int i = 0; i < 3; i++) bottom.ColumnDefinitions.Add(new ColumnDefinition());
         var wk = WeekCard(); var pc = PcCard(); var tools = ToolsCard();
         Grid.SetColumn(pc, 1); Grid.SetColumn(tools, 2);
         bottom.Children.Add(wk); bottom.Children.Add(pc); bottom.Children.Add(tools);
         _root.Children.Add(bottom);
+
         // A static event would keep this page alive after Vanta lets go of it: subscribe only while it's on screen.
         Action onStats = () => Dispatcher.BeginInvoke(new Action(UpdatePc));
         Loaded += (_, _) => LiveStats.Updated += onStats;
         Unloaded += (_, _) => LiveStats.Updated -= onStats;
-
-        _live.Tick += (_, _) => { ShowNow(); if (GameSessionService.GameRunning) ShowGame(); };
+        // The live frame rate ticks once a second, only while Home is on screen and Vanta isn't resting.
+        _live.Tick += (_, _) =>
+        {
+            if (MainWindow.Quiet) return;
+            if (GameSessionService.GameRunning != (_heroFor == "running:" + GameSessionService.CurrentGame)) { ShowHero(); return; }
+            if (_liveFps != null && GameSessionService.GameFrameMs is var ms && ms > 0) _liveFps.Text = $"{1000 / ms:0}";
+        };
         IsVisibleChanged += (_, _) => { if (IsVisible) _live.Start(); else _live.Stop(); };
     }
 
     T Res<T>(string key) where T : class => (T)FindResource(key);
     Brush B(string key) => Res<Brush>(key);
 
-    public async void OnShown(object parameter)
+    public void OnShown(object parameter)
     {
         var st = TweakEngine.State.Settings;
         _startup.Visibility = AppStartup.IsOn || st.StartupCardDismissed || st.AskedStartWithWindows ? Visibility.Collapsed : Visibility.Visible;
         var h = DateTime.Now.Hour;
         _greet.Text = Loc.T(h < 5 ? "Good evening" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening");
-        ShowNow();
-        ShowTiles();
-        ShowGame();
+        _heroFor = null;
+        ShowHero();
+        ShowStats();
         _ = LoadClipsAsync();
         ShowWeek();
         UpdatePc();
-        await ShowHealthAsync();
     }
 
     // ───────── Sessions ─────────
@@ -165,380 +141,261 @@ public sealed class HomePage : UserControl, IPage
     static List<PlaySession> Sessions() =>
         TweakEngine.State.Report?.Sessions?.Where(x => x.Minutes >= 2 && !string.IsNullOrWhiteSpace(x.Game)).OrderByDescending(x => x.End).ToList() ?? new();
 
-    /// <summary>Your latest session Vanta could measure the frame rate of (an aim trainer or launcher can be the very last one).</summary>
-    static PlaySession FpsSession() => Sessions().FirstOrDefault(s => s.HasFps);
+    // ───────── Hero ─────────
 
-    // ───────── What you're playing ─────────
-
-    void ShowNow()
+    void ShowHero()
     {
-        var game = GameSessionService.CurrentGame;
-        if (GameSessionService.GameRunning && !string.IsNullOrEmpty(game))
+        var running = GameSessionService.GameRunning ? GameSessionService.CurrentGame : null;
+        var all = Sessions();
+        var last = all.FirstOrDefault();
+        string game = running ?? last?.Game;
+        var key = running != null ? "running:" + running : "last:" + last?.Game + last?.End.Ticks;
+        if (_heroFor == key) return;
+        _heroFor = key;
+        _liveFps = null;
+
+        var layers = new Grid();
+        // The artwork fills the right of the hero and fades into the card; a dark gradient keeps the words readable.
+        var art = new Border { HorizontalAlignment = HorizontalAlignment.Right, Opacity = 0, IsHitTestVisible = false };
+        var artCols = new Grid();
+        artCols.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0.3, GridUnitType.Star) });
+        artCols.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0.7, GridUnitType.Star) });
+        Grid.SetColumn(art, 1);
+        art.HorizontalAlignment = HorizontalAlignment.Stretch;
+        art.OpacityMask = new LinearGradientBrush(new GradientStopCollection { new(Color.FromArgb(0, 0, 0, 0), 0), new(Color.FromArgb(0xC0, 0, 0, 0), 0.35), new(Color.FromArgb(0xFF, 0, 0, 0), 0.7) }, 0);
+        artCols.Children.Add(art);
+        layers.Children.Add(artCols);
+        var bg = (Color)FindResource("BgColor");
+        layers.Children.Add(new Border
         {
+            IsHitTestVisible = false,
+            Background = new LinearGradientBrush(new GradientStopCollection
+            {
+                new(Color.FromArgb(0xF2, bg.R, bg.G, bg.B), 0), new(Color.FromArgb(0xC8, bg.R, bg.G, bg.B), 0.42), new(Color.FromArgb(0x10, bg.R, bg.G, bg.B), 0.85),
+            }, 0),
+        });
+
+        var body = new StackPanel { Margin = new Thickness(32, 32, 32, 32), MaxWidth = 640, HorizontalAlignment = HorizontalAlignment.Left };
+        layers.Children.Add(body);
+
+        if (game == null)
+        {
+            // Nothing played yet: one sentence, one action.
+            body.Children.Add(Kicker(null, Loc.T("Your games")));
+            body.Children.Add(new TextBlock { Text = Loc.T("No game played yet"), Style = Res<Style>("Hero"), Margin = new Thickness(0, 12, 0, 8) });
+            body.Children.Add(States.Empty(Loc.T("Play a game and Vanta shows how long you played and how smooth it ran, right here."), Loc.T("Open Games"), () => W.Navigate("games")));
+            _hero.Child = layers;
+            GameAura.ShowDefault();
+            Enter(_hero, 0);
+            return;
+        }
+
+        _ = LoadArtAsync(game, art);
+        GameAura.ShowGame(game);
+
+        var week = all.Where(s => string.Equals(s.Game, game, StringComparison.OrdinalIgnoreCase) && s.End > DateTime.Today.AddDays(-6)).ToList();
+        if (running != null)
+        {
+            body.Children.Add(Kicker("GoodBrush", Loc.T("Playing now")));
+            body.Children.Add(new TextBlock { Text = running, Style = Res<Style>("Hero"), Margin = new Thickness(0, 12, 0, 4) });
+            body.Children.Add(Meta(week.Count > 0 ? Loc.F("{0} played this week", Dates.Duration(week.Sum(s => s.Minutes))) : Loc.T("Your first session of the week")));
             var ms = GameSessionService.GameFrameMs;
-            _nowDot.Fill = B("GoodBrush");
-            _nowText.Text = ms > 0 ? Loc.F("{0} · {1} fps", game, Math.Round(1000 / ms)) : Loc.F("Playing {0}", game);
-            _greetSub.Text = ms > 0 ? Loc.F("You're in {0}, averaging {1} fps right now.", game, Math.Round(1000 / ms)) : Loc.F("You're in {0} right now.", game);
-            return;
+            if (ms > 0)
+            {
+                // Live, from the game: the one big number.
+                var big = BigNumber($"{1000 / ms:0}", Loc.T("fps right now"));
+                _liveFps = (TextBlock)((StackPanel)big).Children[0];
+                body.Children.Add(big);
+            }
+            else body.Children.Add(Note(Loc.T("Vanta is reading this game's frame rate. It shows here in a few seconds if the game allows it.")));
+            body.Children.Add(Actions(Loc.T("Open game page"), () => W.Navigate("games")));
         }
-        var last = Sessions().FirstOrDefault();
-        _nowDot.Fill = B("TextFaintBrush");
-        if (last == null)
+        else
         {
-            _nowText.Text = Loc.T("No game yet");
-            _greetSub.Text = Loc.T("Play a game and Vanta shows how smooth it ran.");
-            return;
+            body.Children.Add(Kicker("AccentBrush", Loc.F("Last played · {0}", Dates.Ago(last.End))));
+            body.Children.Add(new TextBlock { Text = last.Game, Style = Res<Style>("Hero"), Margin = new Thickness(0, 12, 0, 4) });
+            var meta = Loc.F("{0} played", Dates.Duration(last.Minutes));
+            if (week.Count > 1) meta += " · " + Loc.F("{0} sessions this week", week.Count);
+            body.Children.Add(Meta(meta));
+            if (last.HasFps)
+            {
+                body.Children.Add(BigNumber($"{last.AvgFps:0}", Loc.T("fps average")));
+                var line = Loc.F("1% low {0} fps", Math.Round(last.Low1));
+                if (last.HitchesCounted) line += " · " + Loc.F(last.Stutters == 1 ? "{0} hitch" : "{0} hitches", last.Stutters);
+                body.Children.Add(new TextBlock { Text = line, FontSize = 15, Foreground = B("TextDimBrush"), Margin = new Thickness(0, 4, 0, 0) });
+                // The frame-rate graph, only when the session recorded one.
+                if (last.FrameTimeline is { Count: >= 8 } tl) body.Children.Add(Graph(tl));
+            }
+            else
+            {
+                // No frame rate for this session: recent sessions instead of empty numbers, and a way to fix it.
+                body.Children.Add(History(all));
+                var fix = new Button { Style = Res<Style>("LinkButton"), Content = Loc.T("Fix FPS reading"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 0),
+                    ToolTip = Loc.T("Vanta counts frames with Intel's PresentMon while you play. Check that \"Count FPS while you play\" is on in Weekly report.") };
+                fix.Click += (_, _) => W.Navigate("report");
+                body.Children.Add(fix);
+            }
+            body.Children.Add(Actions(Loc.T("View session"), () => W.Navigate("report")));
         }
-        _nowText.Text = last.HasFps ? Loc.F("Last: {0} · {1} fps avg", last.Game, Math.Round(last.AvgFps)) : Loc.F("Last: {0}", last.Game);
-        _greetSub.Text = Loc.T("Everything's ready for your next match.");
+        _hero.Child = layers;
+        Enter(_hero, 0);
     }
 
-    // ───────── Tiles ─────────
-
-    void ShowTiles()
+    FrameworkElement Kicker(string dot, string text)
     {
-        _tiles.Children.Clear();
+        var sp = new StackPanel { Orientation = Orientation.Horizontal };
+        if (dot != null) sp.Children.Add(new Ellipse { Width = 8, Height = 8, Fill = B(dot), Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center });
+        sp.Children.Add(new TextBlock { Text = text, FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = B("TextDimBrush"), VerticalAlignment = VerticalAlignment.Center });
+        return sp;
+    }
+
+    TextBlock Meta(string text) => new() { Text = text, FontSize = 15, Foreground = B("TextDimBrush"), TextWrapping = TextWrapping.Wrap };
+
+    TextBlock Note(string text) => new() { Text = text, FontSize = 15, Foreground = B("TextDimBrush"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 24, 0, 0), LineHeight = 22 };
+
+    FrameworkElement BigNumber(string value, string unit)
+    {
+        var sp = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 24, 0, 0) };
+        sp.Children.Add(new TextBlock { Text = value, FontFamily = Res<FontFamily>("DisplayFont"), FontSize = 64, FontWeight = FontWeights.Bold, Foreground = B("TextBrush"), MinWidth = 96, VerticalAlignment = VerticalAlignment.Bottom });
+        sp.Children.Add(new TextBlock { Text = unit, FontSize = 18, FontWeight = FontWeights.Medium, Foreground = B("TextDimBrush"), Margin = new Thickness(12, 0, 0, 12), VerticalAlignment = VerticalAlignment.Bottom });
+        return sp;
+    }
+
+    FrameworkElement Actions(string main, Action click)
+    {
+        var b = new Button { Style = Res<Style>("PrimaryButton"), Content = main, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 24, 0, 0), MinWidth = 140 };
+        b.Click += (_, _) => click();
+        return b;
+    }
+
+    /// <summary>Frame rate over the session (from the frame times Vanta kept), with its scale and time span written on it.</summary>
+    FrameworkElement Graph(List<float> frameMs)
+    {
+        var fps = frameMs.Where(m => m > 0).Select(m => 1000.0 / m).ToList();
+        if (fps.Count < 2) return new Border();
+        double lo = Math.Floor(fps.Min() / 10) * 10, hi = Math.Ceiling(fps.Max() / 10) * 10;
+        if (hi - lo < 20) hi = lo + 20;
+        var fig = new PathFigure { StartPoint = new Point(0, 1 - (fps[0] - lo) / (hi - lo)) };
+        var area = new PathFigure { StartPoint = new Point(0, 1), IsClosed = true };
+        area.Segments.Add(new LineSegment(fig.StartPoint, false));
+        for (int i = 1; i < fps.Count; i++)
+        {
+            var p = new Point((double)i / (fps.Count - 1), 1 - (fps[i] - lo) / (hi - lo));
+            fig.Segments.Add(new LineSegment(p, true));
+            area.Segments.Add(new LineSegment(p, false));
+        }
+        area.Segments.Add(new LineSegment(new Point(1, 1), false));
+        var accent = Res<Brush>("AccentBrush");
+        var grid = new Grid { Height = 88, Margin = new Thickness(0, 16, 0, 0), MaxWidth = 520, HorizontalAlignment = HorizontalAlignment.Stretch };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.ColumnDefinitions.Add(new ColumnDefinition());
+        grid.RowDefinitions.Add(new RowDefinition());
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        var scale = new Grid { Margin = new Thickness(0, 0, 8, 0) };
+        scale.Children.Add(new TextBlock { Text = $"{hi:0}", FontSize = 13, Foreground = B("TextFaintBrush"), VerticalAlignment = VerticalAlignment.Top });
+        scale.Children.Add(new TextBlock { Text = $"{lo:0}", FontSize = 13, Foreground = B("TextFaintBrush"), VerticalAlignment = VerticalAlignment.Bottom });
+        grid.Children.Add(scale);
+        var plot = new Grid();
+        Grid.SetColumn(plot, 1);
+        plot.Children.Add(new Path { Data = new PathGeometry(new[] { area }), Stretch = Stretch.Fill, Fill = new SolidColorBrush(Color.FromArgb(0x30, 0x7C, 0x6C, 0xFF)) });
+        plot.Children.Add(new Path { Data = new PathGeometry(new[] { fig }), Stretch = Stretch.Fill, Stroke = accent, StrokeThickness = 2, StrokeLineJoin = PenLineJoin.Round });
+        plot.Children.Add(new Border { BorderBrush = B("BorderBrush"), BorderThickness = new Thickness(0, 0, 0, 1) });
+        grid.Children.Add(plot);
+        var span = new TextBlock { Text = Loc.T("Frame rate over the session"), FontSize = 13, Foreground = B("TextFaintBrush"), Margin = new Thickness(0, 4, 0, 0) };
+        Grid.SetColumn(span, 1); Grid.SetRow(span, 1);
+        grid.Children.Add(span);
+        return grid;
+    }
+
+    /// <summary>The last few sessions (any game), so a hero without a frame rate still says something real.</summary>
+    FrameworkElement History(List<PlaySession> all)
+    {
+        var sp = new StackPanel { Margin = new Thickness(0, 24, 0, 0) };
+        sp.Children.Add(new TextBlock { Text = Loc.T("Recent sessions"), FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = B("TextDimBrush"), Margin = new Thickness(0, 0, 0, 8) });
+        foreach (var s in all.Take(3))
+        {
+            var g = new Grid { Margin = new Thickness(0, 0, 0, 4) };
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(96) });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(112) });
+            g.Children.Add(new TextBlock { Text = s.Game, FontSize = 15, Foreground = B("TextBrush"), TextTrimming = TextTrimming.CharacterEllipsis });
+            var d = new TextBlock { Text = Dates.Duration(s.Minutes), FontSize = 15, Foreground = B("TextDimBrush") };
+            var w = new TextBlock { Text = Dates.Ago(s.End), FontSize = 15, Foreground = B("TextDimBrush") };
+            Grid.SetColumn(d, 1); Grid.SetColumn(w, 2);
+            g.Children.Add(d); g.Children.Add(w);
+            sp.Children.Add(g);
+        }
+        return sp;
+    }
+
+    async Task LoadArtAsync(string game, Border target)
+    {
+        var img = await GameAura.ArtFor(game);
+        if (img == null || target.Parent == null) return;
+        target.Background = new ImageBrush(img) { Stretch = Stretch.UniformToFill, AlignmentX = AlignmentX.Right, AlignmentY = AlignmentY.Center };
+        target.BeginAnimation(OpacityProperty, Motion.To(1, 400, Motion.Out));
+    }
+
+    // ───────── Stats ─────────
+
+    void ShowStats()
+    {
+        _stats.Children.Clear();
+        _stats.ColumnDefinitions.Clear();
         var all = Sessions();
-        var last = FpsSession() ?? all.FirstOrDefault();
-        var prev = last == null ? null : all.Skip(1).FirstOrDefault(s => s.HasFps && string.Equals(s.Game, last.Game, StringComparison.OrdinalIgnoreCase));
+        var fps = all.FirstOrDefault(s => s.HasFps);
+        var prev = fps == null ? null : all.SkipWhile(s => s != fps).Skip(1).FirstOrDefault(s => s.HasFps && string.Equals(s.Game, fps.Game, StringComparison.OrdinalIgnoreCase));
         var today = all.Where(s => s.End.Date == DateTime.Today).ToList();
-        var clips = TweakEngine.State.Clips ??= new ClipSettings();
-        int clipCount = 0, clipsToday = 0;
+        var week = all.Where(s => s.End > DateTime.Today.AddDays(-6)).ToList();
+        int clips = 0, clipsToday = 0;
         try
         {
-            var list = ClipLibrary.List(clips);
-            clipCount = list.Count;
+            var list = ClipLibrary.List(TweakEngine.State.Clips ??= new ClipSettings());
+            clips = list.Count;
             clipsToday = list.Count(c => c.Created.Date == DateTime.Today);
         }
         catch { }
 
+        // Only stats that have a real value: no dashes, no empty tiles. The row reflows to however many there are.
+        var tiles = new List<(string Label, string Value, string Unit, string Change, bool? Better)>();
         string Change(double now, double before) => before > 0 ? $"{(now - before) / before:+0%;-0%;0%}" : null;
-        var fpsOk = last is { HasFps: true };
-        var tiles = new (string Icon, int Tint, string Num, string Unit, string Label, string Chip, bool ChipGood)[]
+        if (fps != null)
         {
-            ("trend", 0, fpsOk ? $"{last.AvgFps:0}" : "—", fpsOk ? "fps" : "", fpsOk ? Loc.F("Average in {0}", last.Game) : Loc.T("Average frame rate"),
-                fpsOk && prev != null ? Change(last.AvgFps, prev.AvgFps) : null, fpsOk && prev != null && last.AvgFps >= prev.AvgFps),
-            ("down", 1, fpsOk ? $"{last.Low1:0}" : "—", fpsOk ? "fps" : "", Loc.T("1% low"),
-                fpsOk && prev != null ? Change(last.Low1, prev.Low1) : null, fpsOk && prev != null && last.Low1 >= prev.Low1),
-            ("clock", 2, Duration(today.Sum(s => s.Minutes)), "", Loc.T("Played today"),
-                today.Count > 0 ? Loc.F(today.Count == 1 ? "{0} session" : "{0} sessions", today.Count) : null, false),
-            ("clips", 3, $"{clipCount}", "", Loc.T("Clips saved"), clipsToday > 0 ? Loc.F("+{0} today", clipsToday) : null, false),
-        };
-        for (int i = 0; i < tiles.Length; i++)
+            tiles.Add((Loc.F("Average FPS · {0}", fps.Game), $"{fps.AvgFps:0}", "fps", prev != null ? Change(fps.AvgFps, prev.AvgFps) : null, prev == null ? null : fps.AvgFps >= prev.AvgFps));
+            tiles.Add((Loc.T("1% low"), $"{fps.Low1:0}", "fps", prev != null ? Change(fps.Low1, prev.Low1) : null, prev == null ? null : fps.Low1 >= prev.Low1));
+        }
+        if (today.Count > 0) tiles.Add((Loc.T("Played today"), Dates.Duration(today.Sum(s => s.Minutes)), "", Loc.F(today.Count == 1 ? "{0} session" : "{0} sessions", today.Count), null));
+        else if (week.Count > 0) tiles.Add((Loc.T("Played this week"), Dates.Duration(week.Sum(s => s.Minutes)), "", Loc.F(week.Count == 1 ? "{0} session" : "{0} sessions", week.Count), null));
+        if (clips > 0) tiles.Add((Loc.T("Clips saved"), $"{clips}", "", clipsToday > 0 ? Loc.F("+{0} today", clipsToday) : null, null));
+        _stats.Visibility = tiles.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        for (int i = 0; i < tiles.Count; i++)
         {
             var t = tiles[i];
-            var card = new Border { Style = Res<Style>("Card"), Padding = new Thickness(20, 18, 20, 18), Margin = new Thickness(i == 0 ? 0 : 7, 0, i == 3 ? 0 : 7, 0) };
+            _stats.ColumnDefinitions.Add(new ColumnDefinition());
+            var card = new Border { Style = Res<Style>("SmallCard"), Margin = new Thickness(i == 0 ? 0 : 8, 0, i == tiles.Count - 1 ? 0 : 8, 0) };
             var sp = new StackPanel();
-            // Label on top, the number under it, the change as plain text: no coloured icon squares or badges.
-            var top = new Grid();
-            top.Children.Add(new TextBlock { Text = t.Label, FontSize = 12.5, Foreground = B("TextDimBrush"), TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 0, 60, 0) });
-            if (t.Chip != null)
-            {
-                var good = t.ChipGood;
-                var col = t.Chip.StartsWith("-", StringComparison.Ordinal) ? "WarnBrush" : good ? "GoodBrush" : "TextFaintBrush";
-                top.Children.Add(new TextBlock { Text = t.Chip, FontSize = 12, FontWeight = FontWeights.Medium, Foreground = B(col), HorizontalAlignment = HorizontalAlignment.Right });
-            }
-            sp.Children.Add(top);
-            var num = new TextBlock { Margin = new Thickness(0, 10, 0, 0), FontSize = 30, FontWeight = FontWeights.Bold, Foreground = B("TextBrush"), TextTrimming = TextTrimming.CharacterEllipsis };
-            var numRun = new System.Windows.Documents.Run(t.Num);
-            num.Inlines.Add(numRun);
-            if (double.TryParse(t.Num, NumberStyles.Number, C, out var nv) && t.Num.All(ch => char.IsDigit(ch) || ch == ',' || ch == '.')) CountUp(numRun, nv, "N0", 150 + i * 60);
+            sp.Children.Add(new TextBlock { Text = t.Label, FontSize = 13, Foreground = B("TextDimBrush"), TextTrimming = TextTrimming.CharacterEllipsis });
+            var num = new TextBlock { Margin = new Thickness(0, 8, 0, 0), FontSize = 28, FontWeight = FontWeights.Bold, Foreground = B("TextBrush"), TextTrimming = TextTrimming.CharacterEllipsis };
+            num.Inlines.Add(new System.Windows.Documents.Run(t.Value));
             if (t.Unit.Length > 0) num.Inlines.Add(new System.Windows.Documents.Run(" " + t.Unit) { FontSize = 15, FontWeight = FontWeights.Medium, Foreground = B("TextDimBrush") });
             sp.Children.Add(num);
+            if (t.Change != null)
+            {
+                // A change is written out (+12%, "vs last time"), never shown by colour alone.
+                var col = t.Better switch { true => "GoodBrush", false => "WarnBrush", _ => "TextDimBrush" };
+                var words = t.Better == null ? t.Change : t.Change + " " + Loc.T("vs last time");
+                sp.Children.Add(new TextBlock { Text = words, FontSize = 13, FontWeight = FontWeights.Medium, Foreground = B(col), Margin = new Thickness(0, 4, 0, 0) });
+            }
             card.Child = sp;
             Grid.SetColumn(card, i);
-            Rise(card, i * 50);
-            Lift(card);
-            _tiles.Children.Add(card);
+            Enter(card, 40 + i * 30);
+            _stats.Children.Add(card);
         }
-    }
-
-
-    FrameworkElement IconTile(string kind, int tint)
-    {
-        // One quiet neutral for every icon (it was four bright colours, which looked like a template).
-        var c = Color.FromRgb(0xB8, 0xBC, 0xD8);
-        var g = new Grid { Width = 36, Height = 36, HorizontalAlignment = HorizontalAlignment.Left };
-        g.Children.Add(new Border { CornerRadius = new CornerRadius(10), Background = new SolidColorBrush(Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF)) });
-        var path = kind switch
-        {
-            "trend" => "M3 17 L9 11 L13 15 L21 7 M15 7 H21 V13",
-            "down" => "M12 4 V17 M6 11 L12 17 L18 11",
-            "clock" => "M12 3.5 A8.5 8.5 0 1 1 11.99 3.5 M12 7.5 V12 L15 14",
-            "clips" => "M3 5 H16 V19 H3 Z M16 10 L21 7 V17 L16 14",
-            _ => "M4 12 H20",
-        };
-        g.Children.Add(new Viewbox
-        {
-            Width = 18, Height = 18,
-            Child = new Canvas { Width = 24, Height = 24, Children = { new Path { Data = Geometry.Parse(path), Stroke = new SolidColorBrush(c), StrokeThickness = 2, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round } } },
-        });
-        return g;
-    }
-
-    // ───────── The game you're playing (or played last) and its average frame rate ─────────
-
-    FrameworkElement GameCard()
-    {
-        // The game's own art (from your PC) fills the right side of the card and fades into it; its icon sits by its name.
-        var card = new Border { Style = Res<Style>("HeroCard"), Margin = new Thickness(0, 0, 14, 0), Padding = new Thickness(0) };
-        var layers = new Grid();
-        _gameArt.OpacityMask = new LinearGradientBrush(new GradientStopCollection { new(Color.FromArgb(0, 0, 0, 0), 0), new(Color.FromArgb(0xB0, 0, 0, 0), 0.45), new(Color.FromArgb(0xFF, 0, 0, 0), 1) }, 0);
-        layers.SizeChanged += (_, e) => _gameArt.Width = Math.Max(0, e.NewSize.Width * 0.62);
-        layers.Children.Add(_gameArt);
-        var sp = new StackPanel { Margin = new Thickness(30, 26, 30, 26) };
-        layers.Children.Add(sp);
-        var kick = new StackPanel { Orientation = Orientation.Horizontal };
-        _gameKick.FontSize = 13; _gameKick.FontWeight = FontWeights.SemiBold; _gameKick.Foreground = B("TextDimBrush");
-        kick.Children.Add(_gameDot); kick.Children.Add(_gameKick);
-        sp.Children.Add(kick);
-        _gameName.FontSize = 26; _gameName.FontWeight = FontWeights.Bold; _gameName.Foreground = B("TextBrush"); _gameName.Margin = new Thickness(0, 10, 0, 0); _gameName.TextTrimming = TextTrimming.CharacterEllipsis;
-        var nameRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 0) };
-        _gameName.Margin = new Thickness(0);
-        _gameName.VerticalAlignment = VerticalAlignment.Center;
-        nameRow.Children.Add(_gameIcon);
-        nameRow.Children.Add(_gameName);
-        sp.Children.Add(nameRow);
-        _gameFps.FontFamily = Res<FontFamily>("DisplayFont"); _gameFps.FontWeight = FontWeights.ExtraBold; _gameFps.FontSize = 84; _gameFps.Margin = new Thickness(0, 2, 0, 0); _gameFps.Foreground = B("TextBrush");
-        sp.Children.Add(_gameFps);
-        _gameStats.Margin = new Thickness(0, 16, 0, 0);
-        sp.Children.Add(_gameStats);
-        _gameNote.FontSize = 13.5; _gameNote.Foreground = B("TextDimBrush"); _gameNote.Margin = new Thickness(0, 18, 0, 0); _gameNote.TextWrapping = TextWrapping.Wrap;
-        sp.Children.Add(_gameNote);
-        card.Child = layers;
-        Rise(card, 120);
-        Lift(card);
-        return card;
-    }
-
-    void ShowGame()
-    {
-        _gameStats.Children.Clear();
-        var running = GameSessionService.GameRunning ? GameSessionService.CurrentGame : null;
-        if (!string.IsNullOrEmpty(running))
-        {
-            var ms = GameSessionService.GameFrameMs;
-            _gameDot.Fill = B("GoodBrush");
-            _gameKick.Text = Loc.T("NOW PLAYING");
-            _gameName.Text = running;
-            _ = ShowArtAsync(running);
-            SetFps(ms > 0 ? 1000 / ms : (double?)null, Loc.T("right now"));
-            if (ms > 0) _gameStats.Children.Add(Stat(Loc.F("{0} ms", (ms).ToString("0.0", C)), Loc.T("Frame time")));
-            _gameNote.Text = ms > 0 ? Loc.T("Live from your game. The full session shows here when you close it.") : Loc.T("Vanta is measuring your frame rate. Turn on the performance overlay or session tracking on the Games page if it stays empty.");
-            return;
-        }
-        var last = FpsSession() ?? Sessions().FirstOrDefault();
-        _gameDot.Fill = B("AccentBrush");
-        if (last == null)
-        {
-            _gameKick.Text = Loc.T("YOUR GAMES");
-            _gameName.Text = Loc.T("No game played yet");
-            SetFps(null, "");
-            _gameNote.Text = Loc.T("Play a game and Vanta shows the game you played and the frame rate you got, right here.");
-            return;
-        }
-        _gameKick.Text = Loc.F("LAST PLAYED · {0}", Ago(last.End).ToUpper(C));
-        _gameName.Text = last.Game;
-        _ = ShowArtAsync(last.Game);
-        if (last.HasFps)
-        {
-            SetFps(last.AvgFps, Loc.T("average"));
-            _gameStats.Children.Add(Stat($"{last.Low1:0} fps", Loc.T("1% low")));
-            _gameStats.Children.Add(Stat(Loc.F("{0} ms", (1000 / last.AvgFps).ToString("0.0", C)), Loc.T("Frame time")));
-            if (last.HitchesCounted) _gameStats.Children.Add(Stat($"{last.Stutters}", Loc.T("Stutters"), last.Stutters > 0 ? "WarnBrush" : null));
-            _gameStats.Children.Add(Stat(Duration(last.Minutes), Loc.T("Played")));
-            var (word, _) = GameBanner.Feel(last);
-            _gameNote.Text = word switch
-            {
-                "Smooth" => Loc.F("It ran smooth. Your slowest moments still held {0} fps.", Math.Round(last.Low1)),
-                "Some stutter" => Loc.F("Mostly smooth, with a few hitches. Your slowest moments dropped to {0} fps.", Math.Round(last.Low1)),
-                _ => Loc.F("It ran rough: your slowest moments fell to {0} fps. Optimizing the game on the Games page usually helps.", Math.Round(last.Low1)),
-            };
-        }
-        else
-        {
-            SetFps(null, "");
-            _gameStats.Children.Add(Stat(Duration(last.Minutes), Loc.T("Played")));
-            _gameNote.Text = Loc.T("Vanta couldn't read this game's frame rate this time.");
-        }
-    }
-
-    /// <summary>
-    /// The game's wide art from your PC (its launcher's header picture), else its cover, else a frame from your latest
-    /// clip of it; and its icon. Loaded off the UI thread, once per game.
-    /// </summary>
-    async Task ShowArtAsync(string game)
-    {
-        if (string.IsNullOrEmpty(game) || _artFor == game) return;
-        _artFor = game;
-        ImageSource art = null, icon = null;
-        try
-        {
-            var games = await Core.Games.LatencyPlan.GamesAsync();
-            var item = games.FirstOrDefault(g => g.Game.IsNamed(game) || string.Equals(g.Name, game, StringComparison.OrdinalIgnoreCase));
-            if (item != null)
-            {
-                art = Core.Games.GameArt.Hero(item.Game) ?? item.CoverImage;
-                icon = item.Icon;
-            }
-            if (art == null)
-            {
-                var s = TweakEngine.State.Clips ??= new ClipSettings();
-                var thumb = await Task.Run(() => ClipLibrary.List(s).Where(c => c.Thumbnail != null && string.Equals(c.Game, game, StringComparison.OrdinalIgnoreCase))
-                    .OrderByDescending(c => c.Created).FirstOrDefault()?.Thumbnail);
-                if (thumb != null) art = await Task.Run(() => ClipsPage.LoadImage(thumb));
-            }
-        }
-        catch { }
-        if (_artFor != game) return;
-        if (art != null)
-        {
-            _gameArt.Background = new ImageBrush(art) { Stretch = Stretch.UniformToFill, AlignmentX = AlignmentX.Right, AlignmentY = AlignmentY.Center };
-            var zoom = new ScaleTransform(1.06, 1.06);
-            _gameArt.RenderTransformOrigin = new Point(1, 0.5);
-            _gameArt.RenderTransform = zoom;
-            _gameArt.BeginAnimation(OpacityProperty, Motion.To(0.9, 700, Motion.Out));
-            zoom.BeginAnimation(ScaleTransform.ScaleXProperty, Motion.To(1, 1600));
-            zoom.BeginAnimation(ScaleTransform.ScaleYProperty, Motion.To(1, 1600));
-        }
-        else { _gameArt.BeginAnimation(OpacityProperty, null); _gameArt.Opacity = 0; }
-        if (icon != null)
-        {
-            _gameIcon.Background = new ImageBrush(icon) { Stretch = Stretch.UniformToFill };
-            _gameIcon.Visibility = Visibility.Visible;
-        }
-        else _gameIcon.Visibility = Visibility.Collapsed;
-    }
-
-    void SetFps(double? fps, string word)
-    {
-        _gameFps.Inlines.Clear();
-        if (fps is not double f) { _gameFps.Inlines.Add(new System.Windows.Documents.Run("—") { Foreground = B("TextFaintBrush") }); return; }
-        var big = new System.Windows.Documents.Run($"{f:0}");
-        _gameFps.Inlines.Add(big);
-        if (!GameSessionService.GameRunning && _countedFor != _gameName.Text) { _countedFor = _gameName.Text; CountUp(big, Math.Round(f), "0", 200); }
-        _gameFps.Inlines.Add(new System.Windows.Documents.Run(" fps") { Foreground = B("TextFaintBrush"), FontSize = 40 });
-        if (word.Length > 0) _gameFps.Inlines.Add(new System.Windows.Documents.Run("  " + word) { Foreground = B("TextDimBrush"), FontSize = 18, FontFamily = Res<FontFamily>("UiFont"), FontWeight = FontWeights.Medium });
-    }
-
-    FrameworkElement Stat(string value, string label, string brush = null)
-    {
-        var sp = new StackPanel { Margin = new Thickness(0, 0, 36, 0) };
-        sp.Children.Add(new TextBlock { Text = value, FontSize = 20, FontWeight = FontWeights.Bold, Foreground = B(brush ?? "TextBrush") });
-        sp.Children.Add(new TextBlock { Text = label, FontSize = 12, Foreground = B("TextDimBrush"), Margin = new Thickness(0, 3, 0, 0) });
-        return sp;
-    }
-
-    // ───────── Input lag checkup, as a ring ─────────
-
-    FrameworkElement HealthCard()
-    {
-        var card = new Border { Style = Res<Style>("Card"), Padding = new Thickness(22, 20, 22, 18) };
-        var sp = new StackPanel();
-        var hg = new Grid();
-        hg.Children.Add(new TextBlock { Text = Loc.T("Lag check"), FontSize = 16, FontWeight = FontWeights.SemiBold, Foreground = B("TextBrush") });
-        var badge = new Border { CornerRadius = new CornerRadius(11), Padding = new Thickness(9, 3, 9, 4), HorizontalAlignment = HorizontalAlignment.Right, Background = new SolidColorBrush(Color.FromArgb(0x1C, 0xFF, 0xFF, 0xFF)), Child = _healthBadge };
-        _healthBadge.FontSize = 12; _healthBadge.FontWeight = FontWeights.SemiBold;
-        hg.Children.Add(badge);
-        sp.Children.Add(hg);
-
-        var row = new Grid { Margin = new Thickness(0, 14, 0, 0) };
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(104) });
-        row.ColumnDefinitions.Add(new ColumnDefinition());
-        var ring = new Grid { Width = 96, Height = 96, HorizontalAlignment = HorizontalAlignment.Left };
-        ring.Children.Add(new Ellipse { Stroke = new SolidColorBrush(Color.FromArgb(0x22, 0xFF, 0xFF, 0xFF)), StrokeThickness = 10 });
-        _ringArc.Stroke = Res<Brush>("AccentGradient");
-        _ringArc.StrokeThickness = 10;
-        _ringArc.StrokeStartLineCap = _ringArc.StrokeEndLineCap = PenLineCap.Round;
-        ring.Children.Add(_ringArc);
-        var mid = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-        _ringNum.FontSize = 24; _ringNum.FontWeight = FontWeights.Bold; _ringNum.Foreground = B("TextBrush"); _ringNum.HorizontalAlignment = HorizontalAlignment.Center;
-        _ringOf.FontSize = 11; _ringOf.Foreground = B("TextDimBrush"); _ringOf.HorizontalAlignment = HorizontalAlignment.Center;
-        mid.Children.Add(_ringNum); mid.Children.Add(_ringOf);
-        ring.Children.Add(mid);
-        row.Children.Add(ring);
-        _ringNote.FontSize = 13; _ringNote.Foreground = B("TextDimBrush"); _ringNote.TextWrapping = TextWrapping.Wrap; _ringNote.VerticalAlignment = VerticalAlignment.Center;
-        Grid.SetColumn(_ringNote, 1);
-        row.Children.Add(_ringNote);
-        sp.Children.Add(row);
-
-        _fixes.Margin = new Thickness(0, 14, 0, 0);
-        sp.Children.Add(_fixes);
-        var open = new Button { Style = Res<Style>("LinkButton"), Content = Loc.T("Open Input lag"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 10, 0, 0) };
-        open.Click += (_, _) => W.Navigate("lag");
-        sp.Children.Add(open);
-        card.Child = sp;
-        Rise(card, 180);
-        Lift(card);
-        return card;
-    }
-
-    static Geometry Arc(double fraction, double size = 96, double stroke = 10)
-    {
-        fraction = Math.Clamp(fraction, 0.001, 0.999);
-        double r = (size - stroke) / 2, c = size / 2, a = fraction * 2 * Math.PI;
-        var start = new Point(c, c - r);
-        var end = new Point(c + r * Math.Sin(a), c - r * Math.Cos(a));
-        var fig = new PathFigure { StartPoint = start, IsClosed = false };
-        fig.Segments.Add(new ArcSegment(end, new Size(r, r), 0, fraction > 0.5, SweepDirection.Clockwise, true));
-        return new PathGeometry(new[] { fig });
-    }
-
-    /// <summary>The ring fills to its value over about a second.</summary>
-    void SweepRing(double to)
-    {
-        if (!Motion.Enabled) { _ringArc.Data = Arc(to); return; }
-        var clock = System.Diagnostics.Stopwatch.StartNew();
-        EventHandler tick = null;
-        tick = (_, _) =>
-        {
-            double t = Math.Min(1, clock.Elapsed.TotalMilliseconds / 1000.0);
-            _ringArc.Data = Arc(to * (1 - Math.Pow(1 - t, 3)));
-            if (t >= 1) CompositionTarget.Rendering -= tick;
-        };
-        CompositionTarget.Rendering += tick;
-    }
-
-    async Task ShowHealthAsync()
-    {
-        if (_checking) return;
-        _checking = true;
-        _ringNum.Text = "…";
-        _ringOf.Text = "";
-        _ringNote.Text = Loc.T("Checking what adds lag on this PC…");
-        try
-        {
-            var list = await Task.Run(LagCheck.Run);
-            int good = list.Count(f => f.State == LagState.Good);
-            int total = list.Count(f => f.State != LagState.Info);
-            var fixes = list.Where(f => f.State == LagState.Fix).ToList();
-            _ringNum.Text = $"{good}";
-            _ringOf.Text = Loc.F("of {0} pass", total);
-            SweepRing(total == 0 ? 1 : (double)good / total);
-            _healthBadge.Text = Loc.T(fixes.Count == 0 ? "Good" : fixes.Count <= 2 ? "Almost" : "Needs fixes");
-            _healthBadge.Foreground = B(fixes.Count == 0 ? "GoodBrush" : "WarnBrush");
-            _ringNote.Text = fixes.Count == 0 ? Loc.T("Nothing is adding lag. Check again after big Windows or driver updates.")
-                : Loc.F(fixes.Count == 1 ? "{0} quick fix would help your games." : "{0} quick fixes would help your games.", fixes.Count);
-            _fixes.Children.Clear();
-            foreach (var f in fixes.Take(3))
-            {
-                var g = new Grid { Margin = new Thickness(0, 4, 0, 4) };
-                g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(34) });
-                g.ColumnDefinitions.Add(new ColumnDefinition());
-                g.Children.Add(IconTile("trend", 0).Also(t => { t.Width = 26; t.Height = 26; t.VerticalAlignment = VerticalAlignment.Top; }));
-                var tb = new TextBlock { Text = f.Title, FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = B("TextBrush"), TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
-                Grid.SetColumn(tb, 1);
-                g.Children.Add(tb);
-                _fixes.Children.Add(g);
-            }
-        }
-        catch { _ringNote.Text = Loc.T("Open Input lag to check this PC."); }
-        finally { _checking = false; }
     }
 
     // ───────── Clips ─────────
 
-    sealed record ClipRow(string Path, string Title, string Meta, string Length, ImageSource Thumb);
+    sealed record ClipRow(string Path, string Title, string Game, string When, string Length, ImageSource Thumb);
 
     async Task LoadClipsAsync()
     {
@@ -547,91 +404,167 @@ public sealed class HomePage : UserControl, IPage
         {
             var s = TweakEngine.State.Clips ??= new ClipSettings();
             rows = await Task.Run(() => ClipLibrary.List(s).OrderByDescending(c => c.Created).Take(3)
-                .Select(c => new ClipRow(c.Path, c.Heading, Loc.F("{0} · {1}", c.Game, Ago(c.Created)),
-                    c.Seconds > 0 ? $"{(int)c.Seconds / 60}:{(int)c.Seconds % 60:00}" : "", ClipsPage.LoadImage(c.Thumbnail)))
+                .Select(c => new ClipRow(c.Path, c.Heading, c.Game, Dates.Ago(c.Created), c.Seconds > 0 ? Length(c.Seconds) : "", ClipsPage.LoadImage(c.Thumbnail)))
                 .ToList());
         }
         catch { rows = new(); }
 
         _clips.Children.Clear();
-        _clipsEmpty.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        _clipsState.Content = null;
         if (rows.Count == 0)
         {
             var c = TweakEngine.State.Clips;
-            _clipsEmpty.Text = c is { Enabled: true }
-                ? Loc.F("No clips yet. Press {0} in a game to save the last {1} seconds.", ClipsService.HotkeyText(c.HotkeyModifiers, c.HotkeyKey), c.ReplaySeconds)
-                : Loc.T("Clips is off. Turn it on to save your best moments with a hotkey.");
+            _clipsState.Content = c is { Enabled: true }
+                ? States.Empty(Loc.F("No clips yet. Press {0} in a game to save the last {1} seconds.", ClipsService.HotkeyText(c.HotkeyModifiers, c.HotkeyKey), c.ReplaySeconds))
+                : States.Empty(Loc.T("Clips is off. Turn it on to save your best moments with a hotkey."), Loc.T("Open Clips"), () => W.Navigate("clips"), primary: false);
         }
         for (int i = 0; i < rows.Count; i++) _clips.Children.Add(ClipCard(rows[i], i));
     }
 
+    /// <summary>Clip length as the Clips page writes it (rounded to the second, so both pages agree).</summary>
+    static string Length(double seconds)
+    {
+        var t = TimeSpan.FromSeconds(Math.Round(seconds));
+        return t.TotalHours >= 1 ? t.ToString(@"h\:mm\:ss", CultureInfo.InvariantCulture) : t.ToString(@"m\:ss", CultureInfo.InvariantCulture);
+    }
+
     FrameworkElement ClipCard(ClipRow r, int i)
     {
-        var host = new Grid { Height = 210, Margin = new Thickness(i == 0 ? 0 : 7, 0, i == 2 ? 0 : 7, 0), Cursor = System.Windows.Input.Cursors.Hand };
-        var zoom = new ScaleTransform(1, 1, 0.5, 0.5);
-        var pic = new Border { CornerRadius = new CornerRadius(20), Background = r.Thumb != null ? new ImageBrush(r.Thumb) { Stretch = Stretch.UniformToFill, RelativeTransform = zoom } : new SolidColorBrush(Color.FromArgb(0x18, 0xFF, 0xFF, 0xFF)), BorderBrush = B("EdgeBrush"), BorderThickness = new Thickness(1) };
-        // The picture zooms in gently under the mouse, inside its rounded corners.
-        host.MouseEnter += (_, _) => { zoom.BeginAnimation(ScaleTransform.ScaleXProperty, Motion.To(1.07, 500, Motion.Out)); zoom.BeginAnimation(ScaleTransform.ScaleYProperty, Motion.To(1.07, 500, Motion.Out)); };
-        host.MouseLeave += (_, _) => { zoom.BeginAnimation(ScaleTransform.ScaleXProperty, Motion.To(1, 500, Motion.Out)); zoom.BeginAnimation(ScaleTransform.ScaleYProperty, Motion.To(1, 500, Motion.Out)); };
+        var outer = new StackPanel { Margin = new Thickness(i == 0 ? 0 : 8, 0, i == 2 ? 0 : 8, 0), Cursor = System.Windows.Input.Cursors.Hand };
+        var host = new Grid();
+        var frame = new AspectBox { Child = host };
+        var picture = r.Thumb != null ? new ImageBrush(r.Thumb) { Stretch = Stretch.UniformToFill } : null;
+        var pic = new Border { CornerRadius = new CornerRadius(20), Background = (Brush)picture ?? B("Surface2Brush"), BorderBrush = B("EdgeBrush"), BorderThickness = new Thickness(1) };
         host.Children.Add(pic);
-        // A soft dark fade at the bottom so the glass bar reads over any picture.
-        host.Children.Add(new Border { CornerRadius = new CornerRadius(20), Background = new LinearGradientBrush(new GradientStopCollection { new(Color.FromArgb(0, 0, 0, 0), 0.45), new(Color.FromArgb(0x99, 0, 0, 0), 1) }, 90) });
+        host.Children.Add(new Border { CornerRadius = new CornerRadius(20), IsHitTestVisible = false, Background = new LinearGradientBrush(new GradientStopCollection { new(Color.FromArgb(0, 0, 0, 0), 0.55), new(Color.FromArgb(0x80, 0, 0, 0), 1) }, 90) });
         if (r.Length.Length > 0)
             host.Children.Add(new Border
             {
-                CornerRadius = new CornerRadius(10), Padding = new Thickness(8, 3, 8, 4), Margin = new Thickness(0, 12, 12, 0), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
-                Background = new SolidColorBrush(Color.FromArgb(0x8C, 0x0A, 0x0A, 0x12)), Child = new TextBlock { Text = r.Length, FontSize = 11.5, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White },
+                CornerRadius = new CornerRadius(12), Height = 24, Padding = new Thickness(8, 0, 8, 0), Margin = new Thickness(0, 12, 12, 0), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
+                Background = new SolidColorBrush(Color.FromArgb(0x99, 0x0A, 0x0B, 0x10)),
+                Child = new TextBlock { Text = r.Length, FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center },
             });
-        var bar = new Border
+        var play = GlassPlay(r.Thumb, 64);
+        play.HorizontalAlignment = HorizontalAlignment.Center; play.VerticalAlignment = VerticalAlignment.Center;
+        play.Opacity = 0.9;
+        host.Children.Add(play);
+        outer.Children.Add(frame);
+        // Title, game and when, under the picture so they never fight with it.
+        outer.Children.Add(new TextBlock { Text = r.Title, FontSize = 15, FontWeight = FontWeights.SemiBold, Foreground = B("TextBrush"), TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(4, 12, 4, 0) });
+        outer.Children.Add(new TextBlock { Text = string.Join(" · ", new[] { r.Game, r.When }.Where(x => !string.IsNullOrEmpty(x))), FontSize = 13, Foreground = B("TextDimBrush"), TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(4, 4, 4, 0) });
+
+        // Hover: the card lifts a little and the picture plays through frames of the clip (from its filmstrip),
+        // only while Vanta is the window in use. Paused during games, minimized or unfocused.
+        var lift = new TranslateTransform();
+        outer.RenderTransform = lift;
+        DispatcherTimer preview = null;
+        BitmapSource strip = null;
+        int frameAt = 0;
+        outer.MouseEnter += async (_, _) =>
         {
-            CornerRadius = new CornerRadius(26), Margin = new Thickness(12), Height = 52, VerticalAlignment = VerticalAlignment.Bottom, Padding = new Thickness(18, 0, 8, 0),
-            Background = new LinearGradientBrush(Color.FromArgb(0x40, 0xFF, 0xFF, 0xFF), Color.FromArgb(0x1C, 0xFF, 0xFF, 0xFF), 90),
-            BorderBrush = new SolidColorBrush(Color.FromArgb(0x80, 0xFF, 0xFF, 0xFF)), BorderThickness = new Thickness(1),
+            lift.BeginAnimation(TranslateTransform.YProperty, Motion.To(-4, 150, Motion.Out));
+            play.BeginAnimation(OpacityProperty, Motion.To(1, 150, Motion.Out));
+            if (MainWindow.Quiet || picture == null) return;
+            strip ??= await Task.Run(() => LoadStrip(r.Path));
+            if (strip == null || !outer.IsMouseOver || MainWindow.Quiet) return;
+            var moving = new ImageBrush(strip) { Stretch = Stretch.UniformToFill, ViewboxUnits = BrushMappingMode.RelativeToBoundingBox };
+            preview = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(125) };
+            preview.Tick += (_, _) =>
+            {
+                if (MainWindow.Quiet || !outer.IsMouseOver) { preview.Stop(); pic.Background = picture; return; }
+                moving.Viewbox = new Rect(frameAt / 16.0, 0, 1 / 16.0, 1);
+                frameAt = (frameAt + 1) % 16;
+                pic.Background = moving;
+            };
+            preview.Start();
         };
-        var bg = new Grid();
-        bg.ColumnDefinitions.Add(new ColumnDefinition());
-        bg.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        words.Children.Add(new TextBlock { Text = r.Title, FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, TextTrimming = TextTrimming.CharacterEllipsis });
-        words.Children.Add(new TextBlock { Text = r.Meta, FontSize = 11.5, Foreground = new SolidColorBrush(Color.FromArgb(0xD9, 0xFF, 0xFF, 0xFF)), TextTrimming = TextTrimming.CharacterEllipsis });
-        bg.Children.Add(words);
-        var play = new Grid { Width = 36, Height = 36, VerticalAlignment = VerticalAlignment.Center };
-        play.Children.Add(new Ellipse { Fill = Brushes.White });
-        play.Children.Add(new Path { Data = Geometry.Parse("M14 11 L26 18 L14 25 Z"), Fill = new SolidColorBrush(Color.FromRgb(0x11, 0x13, 0x1F)), Margin = new Thickness(-2, -2, 0, 0) });
-        Grid.SetColumn(play, 1);
-        bg.Children.Add(play);
-        bar.Child = bg;
-        host.Children.Add(bar);
+        outer.MouseLeave += (_, _) =>
+        {
+            lift.BeginAnimation(TranslateTransform.YProperty, Motion.To(0, 150, Motion.Out));
+            play.BeginAnimation(OpacityProperty, Motion.To(0.9, 150, Motion.Out));
+            preview?.Stop();
+            pic.Background = (Brush)picture ?? B("Surface2Brush");
+        };
+        Press.Attach(frame);
         var path = r.Path;
-        host.MouseLeftButtonUp += (_, _) => W.Navigate("clips", "open:" + path);
-        System.Windows.Automation.AutomationProperties.SetName(host, Loc.F("Play {0}", r.Title));
-        Grid.SetColumn(host, i);
-        Rise(host, 240 + i * 60);
-        return host;
+        outer.MouseLeftButtonUp += (_, _) => W.Navigate("clips", "open:" + path);
+        System.Windows.Automation.AutomationProperties.SetName(outer, Loc.F("Play {0}", r.Title));
+        outer.ToolTip = Loc.F("Play {0}", r.Title);
+        Grid.SetColumn(outer, i);
+        Enter(outer, 120 + i * 40);
+        return outer;
+    }
+
+    /// <summary>The clip's filmstrip (16 frames across the clip, made when it was first opened in the editor), if there is one.</summary>
+    static BitmapSource LoadStrip(string clip)
+    {
+        try
+        {
+            var path = ClipLibrary.StripFor(clip);
+            if (!System.IO.File.Exists(path)) return null;
+            var img = new BitmapImage();
+            img.BeginInit();
+            img.CacheOption = BitmapCacheOption.OnLoad;
+            img.UriSource = new Uri(path);
+            img.DecodePixelWidth = 16 * 240;
+            img.EndInit();
+            img.Freeze();
+            return img;
+        }
+        catch { return null; }
+    }
+
+    /// <summary>
+    /// A round glass play button, like a lens over the picture: inside it the picture is magnified and tinted (so it
+    /// reads as glass bending what's behind it), with a light rim on top and a white play mark. Drawn once; nothing
+    /// is blurred live.
+    /// </summary>
+    internal static FrameworkElement GlassPlay(ImageSource behind, double size)
+    {
+        var g = new Grid { Width = size, Height = size, IsHitTestVisible = false };
+        if (behind != null)
+            g.Children.Add(new Ellipse { Fill = new ImageBrush(behind) { Stretch = Stretch.UniformToFill, Viewbox = new Rect(0.38, 0.3, 0.24, 0.4), ViewboxUnits = BrushMappingMode.RelativeToBoundingBox } });
+        g.Children.Add(new Ellipse { Fill = new SolidColorBrush(Color.FromArgb(0x55, 0xFF, 0xFF, 0xFF)) });
+        g.Children.Add(new Ellipse
+        {
+            StrokeThickness = 1.5,
+            Stroke = new LinearGradientBrush(new GradientStopCollection { new(Color.FromArgb(0xE6, 0xFF, 0xFF, 0xFF), 0), new(Color.FromArgb(0x30, 0xFF, 0xFF, 0xFF), 0.5), new(Color.FromArgb(0x80, 0xFF, 0xFF, 0xFF), 1) }, 90),
+        });
+        g.Children.Add(new Ellipse
+        {
+            Margin = new Thickness(size * 0.12, size * 0.06, size * 0.12, size * 0.5),
+            Fill = new LinearGradientBrush(Color.FromArgb(0x50, 0xFF, 0xFF, 0xFF), Color.FromArgb(0x00, 0xFF, 0xFF, 0xFF), 90),
+        });
+        double s = size / 64;
+        g.Children.Add(new Path { Data = Geometry.Parse("M26 20 L46 32 L26 44 Z"), Fill = Brushes.White, Stretch = Stretch.None, RenderTransform = new ScaleTransform(s, s), Margin = new Thickness(0) });
+        return g;
     }
 
     // ───────── Bottom row ─────────
 
-    Border SmallCard(int col, string title, out StackPanel body)
+    Border BottomCard(int col, string title, out Grid body, out Grid head)
     {
-        var card = new Border { Style = Res<Style>("Card"), Padding = new Thickness(22, 20, 22, 20), Margin = new Thickness(col == 0 ? 0 : 7, 0, col == 2 ? 0 : 7, 0) };
-        body = new StackPanel();
-        var hg = new Grid();
-        hg.Children.Add(new TextBlock { Text = Loc.T(title), FontSize = 16, FontWeight = FontWeights.SemiBold, Foreground = B("TextBrush") });
-        body.Children.Add(hg);
+        var card = new Border { Style = Res<Style>("Card"), Margin = new Thickness(col == 0 ? 0 : 8, 0, col == 2 ? 0 : 8, 0) };
+        body = new Grid();
+        body.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        body.RowDefinitions.Add(new RowDefinition());
+        head = new Grid { Margin = new Thickness(0, 0, 0, 16) };
+        head.Children.Add(new TextBlock { Text = Loc.T(title), Style = Res<Style>("CardTitle") });
+        body.Children.Add(head);
         card.Child = body;
-        Rise(card, 300 + col * 60);
-        Lift(card);
+        Enter(card, 200 + col * 40);
         return card;
     }
 
     FrameworkElement WeekCard()
     {
-        var card = SmallCard(0, "Your week", out var sp);
-        _weekTotal.FontSize = 12.5; _weekTotal.Foreground = B("TextDimBrush"); _weekTotal.HorizontalAlignment = HorizontalAlignment.Right; _weekTotal.VerticalAlignment = VerticalAlignment.Center;
-        ((Grid)sp.Children[0]).Children.Add(_weekTotal);
-        _weekBars.Margin = new Thickness(0, 18, 0, 0);
-        sp.Children.Add(_weekBars);
+        var card = BottomCard(0, "Your week", out var body, out var head);
+        _weekTotal.FontSize = 13; _weekTotal.Foreground = B("TextDimBrush"); _weekTotal.HorizontalAlignment = HorizontalAlignment.Right; _weekTotal.VerticalAlignment = VerticalAlignment.Center;
+        head.Children.Add(_weekTotal);
+        _weekBars.MinHeight = 150;
+        Grid.SetRow(_weekBars, 1);
+        body.Children.Add(_weekBars);
+        card.ToolTip = Loc.T("Time played each day, from Vanta's play log on this PC.");
         return card;
     }
 
@@ -641,25 +574,33 @@ public sealed class HomePage : UserControl, IPage
         var all = Sessions();
         var days = Enumerable.Range(0, 7).Select(i => DateTime.Today.AddDays(i - 6)).ToList();
         var mins = days.Select(d => all.Where(x => x.End.Date == d).Sum(x => x.Minutes)).ToList();
+        _weekTotal.Text = mins.Sum() > 0 ? Loc.F("{0} played", Dates.Duration(mins.Sum())) : "";
+        if (mins.Sum() <= 0)
+        {
+            var empty = States.Empty(Loc.T("Nothing played this week yet. Your play time shows here day by day."));
+            _weekBars.Children.Add(empty);
+            return;
+        }
         double max = Math.Max(30, mins.Max());
-        _weekTotal.Text = Loc.F("{0} played", Duration(mins.Sum()));
         _weekBars.RowDefinitions.Add(new RowDefinition());
-        _weekBars.RowDefinitions.Add(new RowDefinition { Height = new GridLength(20) });
-        var accent = Res<Brush>("AccentGradientV");
-        var rest = new SolidColorBrush(Color.FromArgb(0x30, 0xFF, 0xFF, 0xFF));
+        _weekBars.RowDefinitions.Add(new RowDefinition { Height = new GridLength(24) });
         for (int i = 0; i < 7; i++)
         {
             _weekBars.ColumnDefinitions.Add(new ColumnDefinition());
+            // Each bar fills its share of the column's height (so the card has no empty band at any size).
+            var col = new Grid { Margin = new Thickness(4, 0, 4, 0), MaxWidth = 32 };
+            col.RowDefinitions.Add(new RowDefinition { Height = new GridLength(max - mins[i] + 0.001, GridUnitType.Star) });
+            col.RowDefinitions.Add(new RowDefinition { Height = new GridLength(Math.Max(mins[i], max * 0.03), GridUnitType.Star) });
             var bar = new Border
             {
-                CornerRadius = new CornerRadius(6, 6, 3, 3), Margin = new Thickness(5, 0, 5, 0), MaxWidth = 26, VerticalAlignment = VerticalAlignment.Bottom,
-                Height = Math.Max(4, 96 * mins[i] / max), Background = i == 6 ? accent : rest,
-                RenderTransformOrigin = new Point(0.5, 1), RenderTransform = new ScaleTransform(1, 0), ToolTip = $"{days[i]:dddd}: {Duration(mins[i])}",
+                CornerRadius = new CornerRadius(6, 6, 2, 2), Background = i == 6 ? B("AccentBrush") : B("SurfaceHoverBrush"),
+                ToolTip = $"{days[i].ToString("dddd", C)}: {Dates.Duration(mins[i])}",
             };
-            Grid.SetColumn(bar, i);
-            _weekBars.Children.Add(bar);
-            ((ScaleTransform)bar.RenderTransform).BeginAnimation(ScaleTransform.ScaleYProperty, Motion.To(1, 620, Motion.Glide, 360 + i * 40));
-            var d = new TextBlock { Text = days[i].ToString("ddd", C)[..1], FontSize = 11, Foreground = B(i == 6 ? "TextBrush" : "TextFaintBrush"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom };
+            Grid.SetRow(bar, 1);
+            col.Children.Add(bar);
+            Grid.SetColumn(col, i);
+            _weekBars.Children.Add(col);
+            var d = new TextBlock { Text = days[i].ToString("ddd", C), FontSize = 13, Foreground = B(i == 6 ? "TextBrush" : "TextDimBrush"), FontWeight = i == 6 ? FontWeights.SemiBold : FontWeights.Normal, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom };
             Grid.SetColumn(d, i); Grid.SetRow(d, 1);
             _weekBars.Children.Add(d);
         }
@@ -667,49 +608,62 @@ public sealed class HomePage : UserControl, IPage
 
     FrameworkElement PcCard()
     {
-        var card = SmallCard(1, "Your PC right now", out var sp);
+        var card = BottomCard(1, "Your PC right now", out var body, out _);
+        var rows = new UniformGrid { Columns = 1 };
+        Grid.SetRow(rows, 1);
+        body.Children.Add(rows);
         var names = new[] { "Processor", "Graphics", "Memory", "Storage" };
         for (int i = 0; i < 4; i++)
         {
-            var row = new Grid { Margin = new Thickness(0, i == 0 ? 16 : 12, 0, 0) };
+            var sp = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, 12) };
+            var row = new Grid();
             row.ColumnDefinitions.Add(new ColumnDefinition());
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var left = new StackPanel();
-            left.Children.Add(new TextBlock { Text = Loc.T(names[i]), FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = B("TextBrush") });
-            var sub = new TextBlock { FontSize = 11, Foreground = B("TextFaintBrush"), TextTrimming = TextTrimming.CharacterEllipsis };
+            left.Children.Add(new TextBlock { Text = Loc.T(names[i]), FontSize = 15, FontWeight = FontWeights.SemiBold, Foreground = B("TextBrush") });
+            var sub = new TextBlock { FontSize = 13, Foreground = B("TextDimBrush"), TextTrimming = TextTrimming.CharacterEllipsis };
             left.Children.Add(sub);
             row.Children.Add(left);
-            var val = new TextBlock { Text = "—", FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = B("TextBrush"), VerticalAlignment = VerticalAlignment.Center };
+            // Fixed width and fixed-width digits: the numbers change every second without anything moving.
+            var val = new TextBlock { Text = "", FontSize = 15, FontWeight = FontWeights.SemiBold, Foreground = B("TextBrush"), VerticalAlignment = VerticalAlignment.Top, MinWidth = 48, TextAlignment = TextAlignment.Right };
             Grid.SetColumn(val, 1);
             row.Children.Add(val);
             sp.Children.Add(row);
-            var track = new Grid { Height = 5, Margin = new Thickness(0, 6, 0, 0) };
-            track.Children.Add(new Border { CornerRadius = new CornerRadius(2.5), Background = new SolidColorBrush(Color.FromArgb(0x22, 0xFF, 0xFF, 0xFF)) });
-            var fill = new Border { CornerRadius = new CornerRadius(2.5), Background = Res<Brush>("AccentGradient"), RenderTransformOrigin = new Point(0, 0.5), RenderTransform = new ScaleTransform(0, 1) };
+            var track = new Grid { Height = 6, Margin = new Thickness(0, 8, 0, 0) };
+            track.Children.Add(new Border { CornerRadius = new CornerRadius(3), Background = B("Surface2Brush") });
+            var fill = new Border { CornerRadius = new CornerRadius(3), Background = B("AccentBrush"), RenderTransformOrigin = new Point(0, 0.5), RenderTransform = new ScaleTransform(0, 1) };
             track.Children.Add(fill);
             sp.Children.Add(track);
+            rows.Children.Add(sp);
             _pc[i] = (val, fill, sub);
         }
         _ = Task.Run(() => (SystemInfo.Cpu, SystemInfo.GpuText)).ContinueWith(t => { if (t.Status == TaskStatus.RanToCompletion) Dispatcher.BeginInvoke(() => { _pc[0].sub.Text = t.Result.Cpu; _pc[1].sub.Text = t.Result.GpuText; }); });
         card.MouseLeftButtonUp += (_, _) => W.Navigate("monitor");
         card.Cursor = System.Windows.Input.Cursors.Hand;
+        card.ToolTip = Loc.T("Open Health for the whole picture");
         return card;
     }
 
     void SetBar(int i, double v, string text)
     {
         _pc[i].val.Text = text;
-        if (_pc[i].bar.RenderTransform is ScaleTransform st) st.BeginAnimation(ScaleTransform.ScaleXProperty, Motion.To(Math.Clamp(v, 0, 1), 450, Motion.Out));
+        if (_pc[i].bar.RenderTransform is ScaleTransform st)
+        {
+            if (MainWindow.Quiet || !Motion.Enabled) { st.BeginAnimation(ScaleTransform.ScaleXProperty, null); st.ScaleX = Math.Clamp(v, 0, 1); }
+            else st.BeginAnimation(ScaleTransform.ScaleXProperty, Motion.To(Math.Clamp(v, 0, 1), 450, Motion.Out));
+        }
     }
 
     void UpdatePc()
     {
+        if (MainWindow.Quiet && _pc[0].val.Text.Length > 0) return;
         try
         {
             if (LiveStats.Cpu.Count > 0)
             {
                 SetBar(0, LiveStats.CpuNow, $"{LiveStats.CpuNow * 100:0}%");
-                SetBar(1, LiveStats.GpuNow ?? 0, LiveStats.GpuNow is double g ? $"{g * 100:0}%" : "n/a");
+                if (LiveStats.GpuNow is double g) SetBar(1, g, $"{g * 100:0}%");
+                else { _pc[1].val.Text = ""; _pc[1].sub.ToolTip = Loc.T("Windows doesn't report this graphics card's load."); }
                 SetBar(2, LiveStats.RamNow, $"{LiveStats.RamNow * 100:0}%");
                 _pc[2].sub.Text = Loc.F("{0} of {1} in use", Format.Bytes(LiveStats.RamUsedBytes), Format.Bytes(LiveStats.RamTotalBytes, 0));
             }
@@ -726,85 +680,64 @@ public sealed class HomePage : UserControl, IPage
 
     FrameworkElement ToolsCard()
     {
-        var card = SmallCard(2, "Quick tools", out var sp);
-        var tools = new (string Key, string Name, string Line)[]
+        var card = BottomCard(2, "Quick tools", out var body, out _);
+        var rows = new UniformGrid { Columns = 1 };
+        Grid.SetRow(rows, 1);
+        body.Children.Add(rows);
+        // Each tool with an icon of what it does: a broom for clean-up, a cursor with motion lines for input lag,
+        // a power switch for startup apps, a gauge for the speed test.
+        var tools = new (string Key, string Name, string Line, string Icon)[]
         {
-            ("slate", "Clean slate", "Keep only the apps you choose"),
-            ("lag", "Input lag", "Find and fix what adds delay"),
-            ("startup", "Startup apps", "Choose what starts with Windows"),
-            ("speed", "Speed test", "Ping, jitter and download speed"),
+            ("slate", "Clean slate", "Keep only the apps you choose", "M4 20 L12 12 M12 12 L16 8 L19 11 L15 15 Z M15 15 L18 20 M10 14 L6 18"),
+            ("lag", "Input lag", "Find and fix what adds delay", "M6 4 L6 17 L9.5 13.5 L12 19 L14 18 L11.5 12.5 L16 12.5 Z M17 5 L20 5 M18 8 L21 8"),
+            ("startup", "Startup apps", "Choose what starts with Windows", "M12 3 V11 M7.2 6.2 A7.5 7.5 0 1 0 16.8 6.2"),
+            ("speed", "Speed test", "Ping, jitter and download speed", "M4.4 17 A8.5 8.5 0 1 1 19.6 17 M12 14 L16 9.5 M12 14 h0.01"),
         };
-        for (int i = 0; i < tools.Length; i++)
+        foreach (var t in tools)
         {
-            var t = tools[i];
-            var g = new Grid { Margin = new Thickness(0, i == 0 ? 12 : 4, 0, 0), Background = Brushes.Transparent, Cursor = System.Windows.Input.Cursors.Hand, MinHeight = 44 };
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(46) });
+            var g = new Grid { Background = Brushes.Transparent, Cursor = System.Windows.Input.Cursors.Hand, MinHeight = 48, Margin = new Thickness(-8, 0, -8, 4) };
+            var hover = new Border { CornerRadius = new CornerRadius(10), Background = B("GhostHoverFill"), Opacity = 0 };
+            Grid.SetColumnSpan(hover, 3);
+            g.Children.Add(hover);
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(56) });
             g.ColumnDefinitions.Add(new ColumnDefinition());
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var tile = IconTile(i switch { 0 => "clips", 1 => "trend", 2 => "clock", _ => "down" }, i);
-            tile.VerticalAlignment = VerticalAlignment.Center;
+            var tile = new Grid { Width = 36, Height = 36, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            tile.Children.Add(new Border { CornerRadius = new CornerRadius(10), Background = B("Surface2Brush") });
+            tile.Children.Add(new Viewbox
+            {
+                Width = 20, Height = 20,
+                Child = new Canvas { Width = 24, Height = 24, Children = { new Path { Data = Geometry.Parse(t.Icon), Stroke = B("TextBrush"), StrokeThickness = 1.8, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round } } },
+            });
             g.Children.Add(tile);
             var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            words.Children.Add(new TextBlock { Text = Loc.T(t.Name), FontSize = 13.5, FontWeight = FontWeights.SemiBold, Foreground = B("TextBrush") });
-            words.Children.Add(new TextBlock { Text = Loc.T(t.Line), FontSize = 11.5, Foreground = B("TextFaintBrush"), TextTrimming = TextTrimming.CharacterEllipsis });
+            words.Children.Add(new TextBlock { Text = Loc.T(t.Name), FontSize = 15, FontWeight = FontWeights.SemiBold, Foreground = B("TextBrush") });
+            words.Children.Add(new TextBlock { Text = Loc.T(t.Line), FontSize = 13, Foreground = B("TextDimBrush"), TextTrimming = TextTrimming.CharacterEllipsis });
             Grid.SetColumn(words, 1);
             g.Children.Add(words);
-            var arrow = new TextBlock { Text = "›", FontSize = 20, Foreground = B("TextFaintBrush"), VerticalAlignment = VerticalAlignment.Center };
+            var arrow = new TextBlock { Text = "\uE76C", FontFamily = Res<FontFamily>("IconFont"), FontSize = 12, Foreground = B("TextDimBrush"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 12, 0) };
             Grid.SetColumn(arrow, 2);
             g.Children.Add(arrow);
+            g.MouseEnter += (_, _) => hover.BeginAnimation(OpacityProperty, Motion.To(1, 150, Motion.Out));
+            g.MouseLeave += (_, _) => hover.BeginAnimation(OpacityProperty, Motion.To(0, 150, Motion.Out));
             var key = t.Key;
             g.MouseLeftButtonUp += (_, _) => W.Navigate(key);
-            sp.Children.Add(g);
+            System.Windows.Automation.AutomationProperties.SetName(g, Loc.T(t.Name));
+            rows.Children.Add(g);
         }
         return card;
     }
 
     // ───────── Motion ─────────
 
-    /// <summary>Counts a number up from 0 over about 0.9 s, easing out (text only, no layout per frame beyond the run).</summary>
-    static void CountUp(System.Windows.Documents.Run run, double to, string format, int delayMs = 0)
+    /// <summary>Comes in with a short fade and an 8-pixel rise (opacity and a transform only); none with reduced motion.</summary>
+    static void Enter(FrameworkElement el, int delay)
     {
-        if (!Motion.Enabled || to <= 0) { run.Text = to.ToString(format, C); return; }
-        run.Text = 0.ToString(format, C);
-        var clock = System.Diagnostics.Stopwatch.StartNew();
-        EventHandler tick = null;
-        tick = (_, _) =>
-        {
-            double t = (clock.Elapsed.TotalMilliseconds - delayMs) / 900.0;
-            if (t < 0) return;
-            if (t >= 1) { run.Text = to.ToString(format, C); CompositionTarget.Rendering -= tick; return; }
-            double e = 1 - Math.Pow(1 - t, 4);
-            run.Text = (to * e).ToString(format, C);
-        };
-        CompositionTarget.Rendering += tick;
-    }
-
-    /// <summary>Cards rise a touch and their edge brightens under the mouse.</summary>
-    /// <summary>
-    /// Cards no longer grow under the mouse: scaling a card makes Windows redraw it (text, picture and all) on every frame
-    /// of the animation, which made the page stutter as the mouse crossed it. The edge brightening on hover stays.
-    /// </summary>
-    static void Lift(FrameworkElement el) { }
-
-    // ───────── Helpers ─────────
-
-    static void Rise(FrameworkElement el, int delay)
-    {
-        var t = new TranslateTransform(0, 18);
+        if (!Motion.Enabled) return;
+        var t = el.RenderTransform as TranslateTransform ?? new TranslateTransform();
         el.RenderTransform = t;
         el.Opacity = 0;
-        el.BeginAnimation(OpacityProperty, Motion.To(1, 420, Motion.Out, delay));
-        t.BeginAnimation(TranslateTransform.YProperty, Motion.To(0, 560, Motion.Glide, delay));
+        el.BeginAnimation(OpacityProperty, Motion.To(1, 240, Motion.Out, delay));
+        t.BeginAnimation(TranslateTransform.YProperty, Motion.FromTo(8, 0, 300, Motion.Out, delay));
     }
-
-    static string Ago(DateTime when)
-    {
-        var d = DateTime.Now - when;
-        if (d.TotalMinutes < 60) return Loc.T("just now");
-        if (d.TotalHours < 24) return Loc.F("{0} h ago", (int)d.TotalHours);
-        if (d.TotalDays < 2) return Loc.T("yesterday");
-        return Loc.F("{0} days ago", (int)d.TotalDays);
-    }
-
-    static string Duration(double minutes) => minutes < 60 ? Loc.F("{0} min", (int)Math.Round(minutes)) : Loc.F("{0}h {1}m", (int)(minutes / 60), (int)Math.Round(minutes % 60));
 }

@@ -79,6 +79,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         Instance = this;
         BuildSections();
+        Ui.GameAura.Changed += () => Dispatcher.InvokeAsync(ShowAura);
         ApplyBackdrop();
         Ui.Themes.Changed += ApplyBackdrop;
         Loaded += (_, _) => Drift(true);
@@ -96,7 +97,12 @@ public partial class MainWindow : Window
         Activated += (_, _) => { LeaveLean(); WakeFromGameMode(); OpenClipsIfClipped(); CheckForUpdateSoon(); };
         // Playing with Pulse open behind the game (or on another screen): the window rests until you click back into it.
         Deactivated += (_, _) => { if (GameSessionService.GameRunning) RestForGame(); };
-        GameSessionService.GameChanged += running => Dispatcher.InvokeAsync(() => SetGameMode(running));
+        GameSessionService.GameChanged += running => Dispatcher.InvokeAsync(() =>
+        {
+            SetGameMode(running);
+            if (running) Ui.GameAura.ShowGame(GameSessionService.CurrentGame);   // the aura follows the game you start
+        });
+        Ui.Press.Install();
         SourceInitialized += (_, _) => Native.StyleWindow(new WindowInteropHelper(this).Handle);
         StateChanged += (_, _) =>
         {
@@ -160,7 +166,7 @@ public partial class MainWindow : Window
         _setup = new Ui.SetupWizard();
         Grid.SetRow(_setup, 1);
         Grid.SetRowSpan(_setup, 2);
-        Grid.SetColumnSpan(_setup, 2);
+        Grid.SetColumnSpan(_setup, 4);
         _setup.Closed += () => { Root.Children.Remove(_setup); _setup = null; };
         Root.Children.Insert(Root.Children.IndexOf(Overlay), _setup);
     }
@@ -282,8 +288,10 @@ public partial class MainWindow : Window
         _goingBack = false;
         _currentKey = key;
         // Clips fills the whole window (a grid of clips, as many a row as fit); the other pages read better at a set width.
-        Stage.MaxWidth = key == "clips" ? double.PositiveInfinity : 1560;
-        Stage.Margin = key == "clips" ? new Thickness(0, 0, 18, 0) : new Thickness(28, 0, 36, 0);   // Clips: its library panel sits on the edge
+        LayoutContent();
+        // Game Aura: strongest on the game pages, very faint where there's data to read.
+        bool strong = key is "home" or "games" or "clips" or "valorant" or "roblox" or "poe2";
+        AuraHost.BeginAnimation(OpacityProperty, Ui.Motion.To(strong ? 1 : 0.35, 300, Ui.Motion.Out));
         if (old != page)
         {
             // The page you leave: a kept one is only hidden (it stays laid out); the others leave the host.
@@ -827,54 +835,50 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Colours the light behind the glass in the theme's three glow colours.</summary>
-    void ApplyBackdrop()
+    /// <summary>
+    /// The layout (the redesign): the sidebar and the page sit together with a 32 px gap; the page grows to 2000 px,
+    /// and on wider windows the two stay together in the middle, with the extra space shared on both sides. The tabs
+    /// over the page use the same edges, so title, tabs and cards line up.
+    /// </summary>
+    void LayoutContent()
     {
-        var t = Ui.Themes.Current;
-        void Set(System.Windows.Shapes.Ellipse e, Color c, byte a0, byte a1)
-        {
-            if (e.Fill is not RadialGradientBrush g || g.GradientStops.Count < 2) return;
-            if (g.IsFrozen) { g = g.Clone(); e.Fill = g; }
-            g.GradientStops[0].Color = Color.FromArgb(a0, c.R, c.G, c.B);
-            g.GradientStops[1].Color = Color.FromArgb(a1, c.R, c.G, c.B);
-            if (g.GradientStops.Count > 2) g.GradientStops[2].Color = Color.FromArgb(0, c.R, c.G, c.B);
-        }
-        // About a third softer than before: colour behind the glass, not a spotlight.
-        Set(Glow1, t.Glow1, 0x48, 0x1A);
-        Set(Glow2, t.Glow2, 0x46, 0x1E);
-        Set(Glow3, t.Glow3, 0x18, 0x00);
-        Set(Glow4, t.B, 0x1E, 0x0A);
+        // The widths themselves are in the window's grid (MainWindow.xaml); only Clips differs: its library panel
+        // sits right against the sidebar.
+        Stage.Margin = _currentKey == "clips" ? new Thickness(0, 8, 16, 0) : new Thickness(32, 8, 32, 0);
     }
 
-    /// <summary>
-    /// The light behind the glass drifts very slowly (at a low frame rate, so it costs next to nothing). It stops while
-    /// a game runs or Vanta is hidden.
-    /// </summary>
-    void Drift(bool on)
+    /// <summary>Vanta is out of the way (a game has the screen, or Vanta is minimized, hidden or not the window in use):
+    /// hover previews, live graphs and background motion pause.</summary>
+    public static bool Quiet => Instance is not { } w || w._lean || w._resting || !w.IsActive || w.WindowState == WindowState.Minimized;
+
+    void ShowAura()
     {
-        // The light stays still now. Even at 10 frames a second its drift redrew the whole window (every card, shadow
-        // and the video in the clip player) ten times a second on every page, which made scrolling and playback hitch.
-        on = false;
-        var glows = new[] { (Glow1, 140.0, 90.0, 47), (Glow2, -160.0, -110.0, 61), (Glow3, 120.0, -90.0, 53), (Glow4, -120.0, 80.0, 71) };
-        foreach (var (e, dx, dy, secs) in glows)
+        var pic = Ui.GameAura.Picture;
+        if (pic == null) return;
+        // Crossfade: the new picture goes on the hidden layer and fades in over about 800 ms.
+        var (front, back) = AuraA.Opacity >= 0.5 ? (AuraA, AuraB) : (AuraB, AuraA);
+        if (front.Source == null || !Ui.Motion.Enabled || Quiet)
         {
-            if (e.RenderTransform is not TranslateTransform t) continue;
-            if (!on || !Ui.Motion.Enabled)
-            {
-                t.BeginAnimation(TranslateTransform.XProperty, null);
-                t.BeginAnimation(TranslateTransform.YProperty, null);
-                continue;
-            }
-            var ease = new SineEase { EasingMode = EasingMode.EaseInOut };
-            var ax = new DoubleAnimation(0, dx, TimeSpan.FromSeconds(secs)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = ease };
-            var ay = new DoubleAnimation(0, dy, TimeSpan.FromSeconds(secs * 0.8)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = ease };
-            // 10 frames a second: the light moves about 3 pixels a second, so this still looks smooth, and the
-            // whole window (glass, gradients, shadows) is redrawn half as often as at 20.
-            Timeline.SetDesiredFrameRate(ax, 10);
-            Timeline.SetDesiredFrameRate(ay, 10);
-            t.BeginAnimation(TranslateTransform.XProperty, ax);
-            t.BeginAnimation(TranslateTransform.YProperty, ay);
+            front.BeginAnimation(OpacityProperty, null); back.BeginAnimation(OpacityProperty, null);
+            front.Source = pic; front.Opacity = 1; back.Opacity = 0; back.Source = null;
+            return;
         }
+        back.Source = pic;
+        back.BeginAnimation(OpacityProperty, Ui.Motion.FromTo(0, 1, 800, new System.Windows.Media.Animation.SineEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseInOut }));
+        var fade = Ui.Motion.FromTo(1, 0, 800, new System.Windows.Media.Animation.SineEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseInOut });
+        fade.Completed += (_, _) => { if (front.Opacity < 0.5) front.Source = null; };
+        front.BeginAnimation(OpacityProperty, fade);
     }
+
+    void ApplyBackdrop()
+    {
+        // The old lights behind the glass are gone: the background is the Game Aura picture (purple until a game's art
+        // is known), so a new theme only needs the default aura drawn again in its colour.
+        Ui.GameAura.ThemeChanged();
+    }
+
+    /// <summary>The background no longer drifts: nothing in the window moves on its own, so an idle Vanta draws nothing.</summary>
+    void Drift(bool on) { }
 
     void GoLean(bool dropScreens)
     {

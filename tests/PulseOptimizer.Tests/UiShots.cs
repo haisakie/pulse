@@ -156,7 +156,9 @@ public class UiShots
                     {
                         double avg = 105 + rnd.Next(0, 110), secs = 300 + rnd.Next(0, 1500);
                         var start = DateTime.Now.AddHours(-3 * i - 1);
-                        playLog.Sessions.Add(new Pulse.Core.Reports.PlaySession { Game = "Deadlock", Start = start, End = start.AddSeconds(secs + 20), Frames = (long)(avg * secs), FrameSeconds = secs, AvgFps = avg, Low1 = 25 + rnd.Next(0, 32) });
+                        // Sample frame times across the session (marked as sample data in every preview), for Home's graph.
+                        var timeline = Enumerable.Range(0, 120).Select(k => (float)(1000.0 / Math.Max(30, avg + 18 * Math.Sin(k / 9.0) + rnd.Next(-12, 12) - (k % 37 == 0 ? 40 : 0)))).ToList();
+                        playLog.Sessions.Add(new Pulse.Core.Reports.PlaySession { Game = "Deadlock", Start = start, End = start.AddSeconds(secs + 20), Frames = (long)(avg * secs), FrameSeconds = secs, AvgFps = avg, Low1 = 25 + rnd.Next(0, 32), FrameTimeline = timeline, HitchesCounted = true, Stutters = rnd.Next(0, 4) });
                     }
                 }
                 int n = 2;
@@ -170,7 +172,16 @@ public class UiShots
                         if (win.FindName("UpdateBar") is UIElement ub) ub.Visibility = Visibility.Collapsed;
                         Save(root, Path.Combine(dir, $"{n++:00}-{key}.png"), W, H);
                         // Home is long: also the whole page, as if the window were tall enough.
-                        if (key == "home") { Save(root, Path.Combine(dir, "02b-home-full.png"), W, 1500); Save(root, Path.Combine(dir, "02-home.png"), W, H); }
+                        // Home at the three window sizes the redesign is checked at, and each as a whole page.
+                        if (key == "home")
+                        {
+                            foreach (var (sw, sh) in new[] { (1280, 720), (1920, 1080), (2560, 1440) })
+                            {
+                                Save(root, Path.Combine(dir, $"02-home-{sw}.png"), sw, sh);
+                                Save(root, Path.Combine(dir, $"02b-home-{sw}-full.png"), sw, sw == 1280 ? 1700 : sw == 1920 ? 1500 : 1800);
+                            }
+                            Save(root, Path.Combine(dir, "02-home.png"), W, H);
+                        }
                         // The Keyboard page builds itself again on every visit and after every change: do both, twice.
                         if (key == "keyboard")
                         {
