@@ -181,6 +181,10 @@ public sealed class HomePage : UserControl, IPage
         layers.Children.Add(scrim);
         var body = new StackPanel { Margin = new Thickness(32, 24, 32, 24), MaxWidth = 640, HorizontalAlignment = HorizontalAlignment.Left };
         layers.Children.Add(body);
+        // A tall cover (the ones built into Vanta are book-shaped) shows as a sharp poster on the right.
+        var poster = new Border { Width = 168, Height = 252, CornerRadius = new CornerRadius(14), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 24, 48, 24), Visibility = Visibility.Collapsed, BorderBrush = new SolidColorBrush(Color.FromArgb(0x40, 0xFF, 0xFF, 0xFF)), BorderThickness = new Thickness(1), IsHitTestVisible = false };
+        layers.Children.Add(poster);
         void Tint()
         {
             // No artwork: the hero still carries the game's colours, from the aura, instead of an empty dark half.
@@ -204,7 +208,7 @@ public sealed class HomePage : UserControl, IPage
         }
 
         GameAura.ShowGame(game);
-        _ = LoadArtAsync(game, art, Tint);
+        _ = LoadArtAsync(game, art, poster, Tint);
 
         var week = all.Where(s => string.Equals(s.Game, game, StringComparison.OrdinalIgnoreCase) && s.End > DateTime.Today.AddDays(-6)).ToList();
         if (running != null)
@@ -352,11 +356,26 @@ public sealed class HomePage : UserControl, IPage
         return sp;
     }
 
-    async Task LoadArtAsync(string game, Border target, Action noArt)
+    async Task LoadArtAsync(string game, Border target, Border poster, Action noArt)
     {
         var img = await GameAura.ArtFor(game);
         if (target.Parent == null) return;
         if (img == null) { noArt(); return; }
+        if (img is BitmapSource bs && bs.PixelWidth < bs.PixelHeight * 1.3)
+        {
+            // A cover, not wide art: stretched across the hero it would look blurry and blocky, so the backdrop is a
+            // tiny copy smoothed up (a soft blur, made once) and the cover itself stands sharp on the right.
+            BitmapSource soft = bs;
+            try { soft = new TransformedBitmap(bs, new ScaleTransform(32.0 / bs.PixelWidth, 32.0 / bs.PixelWidth)); soft.Freeze(); } catch { }
+            RenderOptions.SetBitmapScalingMode(target, BitmapScalingMode.Linear);
+            target.Background = new ImageBrush(soft) { Stretch = Stretch.UniformToFill };
+            poster.Background = new ImageBrush(bs) { Stretch = Stretch.UniformToFill };
+            poster.Visibility = Visibility.Visible;
+            poster.Opacity = 0;
+            poster.BeginAnimation(OpacityProperty, Motion.To(1, 400, Motion.Out));
+            target.BeginAnimation(OpacityProperty, Motion.To(0.7, 400, Motion.Out));
+            return;
+        }
         target.Background = new ImageBrush(img) { Stretch = Stretch.UniformToFill, AlignmentX = AlignmentX.Right, AlignmentY = AlignmentY.Center };
         target.BeginAnimation(OpacityProperty, Motion.To(1, 400, Motion.Out));
     }

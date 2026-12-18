@@ -144,7 +144,8 @@ public static class GameAura
             weight[k] += wgt; sum[k, 0] += r * wgt; sum[k, 1] += g * wgt; sum[k, 2] += bl * wgt;
         }
         int top = Array.IndexOf(weight, weight.Max());
-        if (total == 0 || weight[top] / total < 0.04) return null;
+        // Dark art still has colour: only a picture that's nearly all grey keeps the purple.
+        if (total == 0 || weight[top] / total < 0.008) return null;
         Color Avg(int k) => Color.FromRgb((byte)(sum[k, 0] / weight[k] * 255), (byte)(sum[k, 1] / weight[k] * 255), (byte)(sum[k, 2] / weight[k] * 255));
         var a = Avg(top);
         int second = -1;
