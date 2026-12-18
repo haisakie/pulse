@@ -120,8 +120,9 @@ public sealed class PcPage : UserControl, IPage
         System.Windows.Automation.AutomationProperties.SetName(g, name);
         Grid.SetRow(g, _rows.RowDefinitions.Count - 1);
         g.Children.Add(new Border { BorderBrush = new SolidColorBrush(Color.FromArgb(0x29, 0xFF, 0xFF, 0xFF)), BorderThickness = new Thickness(0, 1, 0, 0), IsHitTestVisible = false });
-        r.Name = new TextBlock { Text = name, FontFamily = (FontFamily)FindResource("DisplayFont"), FontWeight = FontWeights.ExtraBold, Foreground = Brushes.White, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(-3, 16, 0, 0), VerticalAlignment = VerticalAlignment.Top, HorizontalAlignment = HorizontalAlignment.Left };
-        g.Children.Add(r.Name);
+        // The name, the same size on every row; a long one shrinks to fit instead of being cut off.
+        r.Name = new TextBlock { Text = name, FontFamily = (FontFamily)FindResource("DisplayFont"), FontWeight = FontWeights.ExtraBold, Foreground = Brushes.White };
+        g.Children.Add(new Viewbox { Child = r.Name, StretchDirection = StretchDirection.DownOnly, Stretch = Stretch.Uniform, Margin = new Thickness(-3, 16, 0, 0), VerticalAlignment = VerticalAlignment.Top, HorizontalAlignment = HorizontalAlignment.Left });
         var value = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 16, 0, 0) };
         r.Value = new TextBlock { FontWeight = FontWeights.Medium, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Bottom };
         r.Unit = new TextBlock { Text = unit, FontSize = 16, Foreground = (Brush)FindResource("TextDimBrush"), Margin = new Thickness(8, 0, 0, 8), VerticalAlignment = VerticalAlignment.Bottom, MinWidth = 60 };
@@ -452,7 +453,7 @@ public sealed class PcPage : UserControl, IPage
         foreach (var x in _all)
         {
             x.Name.FontSize = name;
-            x.Name.MaxWidth = Math.Max(200, WinW - l - lineW - 40);
+            ((FrameworkElement)x.Name.Parent).MaxWidth = Math.Max(200, WinW - l - Math.Clamp(WinW * 0.035, 34, 74) * 4 - r - 40);
             x.Value.FontSize = value;
             x.Value2.FontSize = value * 0.8;
             ((FrameworkElement)x.Value.Parent).Margin = new Thickness(0, 16, r, 0);
