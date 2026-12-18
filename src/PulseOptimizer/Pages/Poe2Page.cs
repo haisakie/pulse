@@ -16,7 +16,7 @@ namespace Pulse.Pages;
 /// Building code), send it to the game's own Build Planner (the game then highlights the passive tree, skills and
 /// gear for your level), and follow it with a small guide over the game. Laid out like a build site: the build and
 /// what to do next at the top, the stages as tabs, then the stage's skills, passives and gear as plain lists, in the
-/// game's dark brown and gold.
+/// app's own theme.
 /// </summary>
 public sealed class Poe2Page : UserControl, IPage
 {
@@ -116,7 +116,7 @@ public sealed class Poe2Page : UserControl, IPage
         var box = new TextBox
         {
             Height = 40, VerticalContentAlignment = VerticalAlignment.Center, Padding = new Thickness(10, 0, 10, 0), FontSize = 13.5,
-            Background = new SolidColorBrush(Color.FromRgb(0x0D, 0x0B, 0x09)), Foreground = L.Ink, CaretBrush = L.Ink,
+            Background = L.Raised, Foreground = L.Ink, CaretBrush = L.Ink,
             BorderBrush = L.Line, BorderThickness = new Thickness(1),
         };
         var hint = L.Text(Loc.T("Build link or Path of Building code"), 13.5, L.Faint);
@@ -162,7 +162,7 @@ public sealed class Poe2Page : UserControl, IPage
         g.ColumnDefinitions.Add(new ColumnDefinition());
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var left = new StackPanel();
-        var title = new TextBlock { FontFamily = L.Serif, FontSize = 30, Foreground = L.Ink, TextWrapping = TextWrapping.Wrap };
+        var title = new TextBlock { FontFamily = L.Serif, FontSize = 28, FontWeight = FontWeights.SemiBold, Foreground = L.Ink, TextWrapping = TextWrapping.Wrap };
         title.Inlines.Add(new System.Windows.Documents.Run(build.Title));
         if (build.MainSkill.Length > 0) title.Inlines.Add(new System.Windows.Documents.Run("  " + build.MainSkill) { Foreground = L.Gold });
         left.Children.Add(title);
