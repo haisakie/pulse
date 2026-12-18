@@ -22,11 +22,14 @@ public partial class GamesPage : UserControl, IPage
     public GamesPage()
     {
         InitializeComponent();
+        BuildSlicesView();
         ShowSession();
         // Esc, Backspace or the mouse's back button leave a game.
         PreviewKeyDown += (_, e) =>
         {
-            if (DetailView.Visibility == Visibility.Visible && Picker.Visibility != Visibility.Visible
+            if (LibraryView.Visibility == Visibility.Visible && Picker.Visibility != Visibility.Visible && e.Key == System.Windows.Input.Key.Escape)
+            { ShowPanels(); e.Handled = true; }
+            else if (DetailView.Visibility == Visibility.Visible && Picker.Visibility != Visibility.Visible
                 && (e.Key == System.Windows.Input.Key.Escape || (e.Key == System.Windows.Input.Key.Back && e.OriginalSource is not TextBox)))
             { Back_Click(null, null); e.Handled = true; }
             else if (Picker.Visibility == Visibility.Visible && e.Key == System.Windows.Input.Key.Escape)
@@ -62,10 +65,10 @@ public partial class GamesPage : UserControl, IPage
         }
         else RefreshRunning();
 
-        // Opening Games from the sidebar (no game asked for) always shows the library, never a game left open.
-        if (parameter == null && DetailView.Visibility == Visibility.Visible) Back_Click(null, null);
+        // Opening Games from the sidebar (no game asked for) always shows your games' panels, never a game left open.
+        if (parameter == null) ShowPanels();
 
-        if (parameter is string id && _games.FirstOrDefault(g => g.Game.Id == id) is GameItem pick) Open(pick);
+        if (parameter is string id && _games.FirstOrDefault(g => g.Game.Id == id) is GameItem pick) { _detailFromLibrary = false; Open(pick); }
     }
 
     void RefreshRunning()
@@ -87,7 +90,7 @@ public partial class GamesPage : UserControl, IPage
     {
         if ((sender as FrameworkElement)?.DataContext is not GameItem g) return;
         if (g.Game.IsAddTile) OpenPicker();
-        else Open(g);
+        else OpenDetail(g);
     }
 
     // ───────── Add a game ─────────
@@ -211,9 +214,14 @@ public partial class GamesPage : UserControl, IPage
 
     void Back_Click(object sender, RoutedEventArgs e)
     {
-        DetailView.Visibility = Visibility.Collapsed;
-        LibraryView.Visibility = Visibility.Visible;
-        Anim.Play(LibraryView);
+        // Back to where the game was opened from: All games, or the panels.
+        if (_detailFromLibrary)
+        {
+            DetailView.Visibility = Visibility.Collapsed;
+            LibraryView.Visibility = Visibility.Visible;
+            Anim.Play(LibraryView);
+        }
+        else ShowPanels();
     }
 
     void BuildChips()
@@ -288,9 +296,11 @@ public partial class GamesPage : UserControl, IPage
             : $"Start {g.Name}, press Check delay, then play normally for 30 seconds. Do it before and after the checklist to see the difference.";
 
         ShowLastCheck();
+        BuildDetailHero(g);
         UpdateBar();
         ShowAuto();
         LibraryView.Visibility = Visibility.Collapsed;
+        _slicesView.Visibility = Visibility.Collapsed;
         DetailView.Visibility = Visibility.Visible;
         DetailScroll.ScrollToTop();
         Anim.Play(PlanPanel);
@@ -330,6 +340,7 @@ public partial class GamesPage : UserControl, IPage
         _current.Done = _steps.Count(s => s.Done);
         _current.Total = _steps.Count;
         Anim.Bar(PlanBar, _steps.Count == 0 ? 0 : (double)_current.Done / _steps.Count);
+        UpdateDetailLead();
     }
 
     void StepRow_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)

@@ -37,7 +37,7 @@ public class UiShots
     /// Like <see cref="Save"/>, for pages that size themselves from the window (Home): lays out once at the size, lets
     /// the window and the page fit to it (what SizeChanged does in the app), lays out again, then saves.
     /// </summary>
-    internal static string SaveSized(Pulse.MainWindow win, FrameworkElement root, string path, int w, int h)
+    internal static string SaveSized(Pulse.MainWindow win, FrameworkElement root, string path, int w, int h, string key = "home")
     {
         var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
         for (int i = 0; i < 2; i++)
@@ -46,11 +46,8 @@ public class UiShots
             root.Arrange(new Rect(0, 0, w, h));
             typeof(Pulse.MainWindow).GetMethod("LayoutContent", flags)?.Invoke(win, null);
             var cache = (System.Collections.IDictionary)typeof(Pulse.MainWindow).GetField("_pages", flags).GetValue(win);
-            if (cache["home"] is Pulse.Pages.HomePage hp)
-            {
-                hp.Measure(new Size(w, h)); 
-                typeof(Pulse.Pages.HomePage).GetMethod("Fit", flags)?.Invoke(hp, null);
-            }
+            if (cache[key] is FrameworkElement page)
+                page.GetType().GetMethod("Fit", flags, null, Type.EmptyTypes, null)?.Invoke(page, null);
             // Measure skips anything already measured at the same size, even after a child changed (the queue
             // that passes that on only runs in UpdateLayout, which would size the window to the screen): mark all.
             Invalidate(root);
@@ -289,7 +286,22 @@ public class UiShots
                             pads.XboxMode = false;
                             Pulse.Ui.PadService.Sync();
                         }
-                        if (key == "games") { Save(root, Path.Combine(dir, "03b-games-full.png"), W, 1400); Save(root, Path.Combine(dir, $"{n - 1:00}-{key}.png"), W, H); }
+                        if (key == "games")
+                        {
+                            foreach (var (sw, sh) in new[] { (1280, 720), (1920, 1080), (2560, 1440) })
+                                log.Add(SaveSized(win, root, Path.Combine(dir, $"03-games-{sw}.png"), sw, sh, "games"));
+                            // The single game page (the panel opened full window), and All games.
+                            var flags2 = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+                            var gp = (Pulse.Pages.GamesPage)((System.Collections.IDictionary)typeof(Pulse.MainWindow).GetField("_pages", flags2).GetValue(win))["games"];
+                            win.Navigate("games", "deadlock"); Pump(2500);
+                            log.Add(SaveSized(win, root, Path.Combine(dir, "03c-game-page-1920.png"), 1920, 1080, "games"));
+                            Save(root, Path.Combine(dir, "03d-game-page-full.png"), 1920, 2600);
+                            win.Navigate("games"); Pump(1500);
+                            typeof(Pulse.Pages.GamesPage).GetMethod("ShowLibrary", flags2).Invoke(gp, new object[] { gp.FindName("YourGamesAnchor") });
+                            Pump(1500);
+                            log.Add(SaveSized(win, root, Path.Combine(dir, "03e-all-games-1920.png"), 1920, 1080, "games"));
+                            win.Navigate("games"); Pump(1500);
+                        }
                         // VALORANT: every tracker view in full, a match, and the store.
                         if (key == "valorant") log.Add("valorant page host: " + (win.FindName("Stage")?.GetType().Name ?? "none") + " / " + string.Join(",", ((win.FindName("Stage") as Panel)?.Children.Cast<object>() ?? Array.Empty<object>()).Select(c => c.GetType().Name)));
                         if (key == "valorant" && win.FindName("Stage") is Panel stage && stage.Children.OfType<ContentControl>().Select(c => c.Content).Concat(stage.Children.Cast<object>()).OfType<Pulse.Pages.ValorantPage>().FirstOrDefault() is { } vp)

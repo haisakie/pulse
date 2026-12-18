@@ -93,12 +93,16 @@ public static class GameArt
     static readonly Dictionary<string, ImageSource> BundledCache = new();
 
     /// <summary>Cover art embedded by tools/get-game-art.py (keyed by the game's name, letters and digits only).</summary>
-    public static ImageSource Bundled(string name)
+    public static ImageSource Bundled(string name) => Bundled(name, 300);
+
+    /// <summary>The same cover decoded at the given width (Games' full-height panels need it sharp: 640).</summary>
+    public static ImageSource Bundled(string name, int width)
     {
         var key = new string((name ?? "").ToLowerInvariant().Where(char.IsAsciiLetterOrDigit).ToArray());
+        var cacheKey = width == 300 ? key : key + "@" + width;
         lock (BundledCache)
         {
-            if (BundledCache.TryGetValue(key, out var img)) return img;
+            if (BundledCache.TryGetValue(cacheKey, out var img)) return img;
             try
             {
                 Stream stream = null;
@@ -115,14 +119,14 @@ public static class GameArt
                     bmp.BeginInit();
                     bmp.StreamSource = stream;
                     bmp.CacheOption = BitmapCacheOption.OnLoad;
-                    bmp.DecodePixelWidth = 300;
+                    bmp.DecodePixelWidth = width;
                     bmp.EndInit();
                     bmp.Freeze();
                     img = bmp;
                 }
             }
             catch { img = null; }
-            return BundledCache[key] = img;
+            return BundledCache[cacheKey] = img;
         }
     }
 
