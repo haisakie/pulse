@@ -33,7 +33,11 @@ public sealed class PcPage : UserControl, IPage
     readonly List<Row> _all = new();
     readonly DispatcherTimer _tick = new() { Interval = TimeSpan.FromSeconds(1) };
     GpuSensors _sensors;
-    readonly List<double> _temps = new();
+    PdhSum _zone, _zoneLow;
+    double? _cpuTemp, _gpuTemp;
+    bool _reading;
+    readonly Core.Monitor.TopTasks _top = new();
+    DateTime _topAt;
     Row _open;
     string _fixPage = "lag";
     (int Speed, string Ddr, string Part)? _ramSlow;
@@ -42,7 +46,9 @@ public sealed class PcPage : UserControl, IPage
     {
         public string Key;
         public Grid Root;
-        public TextBlock Name, Value, Unit, More, BarLabel;
+        public TextBlock Name, Value, Unit, Value2, Unit2, More, BarLabel;
+        public StackPanel Tasks;
+        public Core.Monitor.TopTasks.Kind Kind;
         public Button Link;
         public string Page;
         public Path Line;
@@ -121,6 +127,11 @@ public sealed class PcPage : UserControl, IPage
         r.Unit = new TextBlock { Text = unit, FontSize = 16, Foreground = (Brush)FindResource("TextDimBrush"), Margin = new Thickness(8, 0, 0, 8), VerticalAlignment = VerticalAlignment.Bottom, MinWidth = 60 };
         value.Children.Add(r.Value);
         value.Children.Add(r.Unit);
+        // Processor and graphics card: their temperature beside their load, when Windows reports it.
+        r.Value2 = new TextBlock { FontWeight = FontWeights.Medium, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(28, 0, 0, 0), Visibility = Visibility.Collapsed };
+        r.Unit2 = new TextBlock { Text = "°C", FontSize = 16, Foreground = (Brush)FindResource("TextDimBrush"), Margin = new Thickness(8, 0, 0, 8), VerticalAlignment = VerticalAlignment.Bottom, Visibility = Visibility.Collapsed };
+        value.Children.Add(r.Value2);
+        value.Children.Add(r.Unit2);
         g.Children.Add(value);
         if (line)
         {
@@ -144,6 +155,10 @@ public sealed class PcPage : UserControl, IPage
         var more = new StackPanel { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Opacity = 0, IsHitTestVisible = false };
         r.More = new TextBlock { FontSize = 16, Foreground = new SolidColorBrush(Color.FromArgb(0xD6, 0xFF, 0xFF, 0xFF)), TextWrapping = TextWrapping.Wrap, LineHeight = 24 };
         more.Children.Add(r.More);
+        // What uses the most of it right now, one program a line.
+        r.Tasks = new StackPanel { Margin = new Thickness(0, 10, 0, 0) };
+        more.Children.Add(r.Tasks);
+        r.Kind = key switch { "cpu" => Core.Monitor.TopTasks.Kind.Cpu, "gpu" => Core.Monitor.TopTasks.Kind.Gpu, "ram" => Core.Monitor.TopTasks.Kind.Memory, _ => Core.Monitor.TopTasks.Kind.Disk };
         r.Link = new Button { Style = (Style)FindResource("LinkButton"), Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6, 0, 0) };
         more.Children.Add(r.Link);
         g.Children.Add(more);
@@ -179,12 +194,57 @@ public sealed class PcPage : UserControl, IPage
             if (Motion.Enabled) more.BeginAnimation(OpacityProperty, Motion.To(on ? 1 : 0, on ? 300 : 150, Motion.Out, on ? 200 : 0));
             else more.Opacity = on ? 1 : 0;
         }
-        if (_open != null) RefreshMore(_open);
+        if (_open != null)
+        {
+            RefreshMore(_open);
+            _top.Reset();
+            _open.Tasks.Children.Clear();
+            _open.Tasks.Children.Add(new TextBlock { Text = Loc.T("Looking at what's using it…"), FontSize = 15, Foreground = (Brush)FindResource("TextDimBrush") });
+            _topAt = default;
+            _ = ReadTopAsync();
+        }
+    }
+
+    /// <summary>The programs using the most of the open row's part, read off the screen's thread every two seconds while it's open.</summary>
+    async Task ReadTopAsync()
+    {
+        var row = _open;
+        if (row == null || MainWindow.Resting || !IsVisible || DateTime.UtcNow - _topAt < TimeSpan.FromSeconds(1.8)) return;
+        _topAt = DateTime.UtcNow;
+        int n = WinH < 900 ? 3 : 5;
+        List<Core.Monitor.TopTasks.Item> list;
+        try { list = await Task.Run(() => { lock (_top) return _top.Read(row.Kind, n); }); }
+        catch { return; }
+        if (_open != row) return;
+        if (list.Count == 0 && row.Kind is Core.Monitor.TopTasks.Kind.Cpu or Core.Monitor.TopTasks.Kind.Disk && row.Tasks.Children.Count == 1) return; // first look: needs a second one
+        row.Tasks.Children.Clear();
+        if (list.Count == 0)
+        {
+            row.Tasks.Children.Add(new TextBlock { Text = row.Kind == Core.Monitor.TopTasks.Kind.Gpu ? Loc.T("Nothing is using the graphics card right now, or Windows doesn't report it.") : Loc.T("Nothing busy right now."), FontSize = 15, Foreground = (Brush)FindResource("TextDimBrush"), TextWrapping = TextWrapping.Wrap });
+            return;
+        }
+        foreach (var t in list)
+        {
+            var g = new Grid { Margin = new Thickness(0, 0, 0, 2) };
+            g.ColumnDefinitions.Add(new ColumnDefinition());
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(96) });
+            g.Children.Add(new TextBlock { Text = t.Name, FontSize = 16, Foreground = Brushes.White, TextTrimming = TextTrimming.CharacterEllipsis });
+            var v = new TextBlock { FontSize = 16, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, TextAlignment = TextAlignment.Right,
+                Text = row.Kind switch
+                {
+                    Core.Monitor.TopTasks.Kind.Memory => Format.Bytes(t.Value),
+                    Core.Monitor.TopTasks.Kind.Disk => Format.Bytes(t.Value) + "/s",
+                    _ => $"{t.Value * 100:0.#}%",
+                } };
+            Grid.SetColumn(v, 1);
+            g.Children.Add(v);
+            row.Tasks.Children.Add(g);
+        }
     }
 
     (string Text, string Link, string Page) RowMore(string key) => key switch
     {
-        "cpu" => (Loc.F("{0} threads.", SystemInfo.Threads), Loc.T("See what is using it"), "monitor"),
+        "cpu" => (Loc.F("{0} threads.", SystemInfo.Threads), Loc.T("Open Health"), "monitor"),
         "gpu" => (SystemInfo.GpuText, Loc.T("Open GPU tuning"), "gpu"),
         "ram" => (Loc.T("Memory in use right now."), Loc.T("Open Health"), "monitor"),
         _ => (Loc.T("Space on the drive Windows is on."), Loc.T("Review files"), "cleanup"),
@@ -197,17 +257,20 @@ public sealed class PcPage : UserControl, IPage
             switch (r.Key)
             {
                 case "cpu":
-                    r.More.Text = Loc.F("{0} threads.", SystemInfo.Threads) + (LiveStats.Cpu.Count > 0 ? " " + Loc.F("{0:0}% busy over the last {1} seconds on average.", LiveStats.Cpu.Average() * 100, LiveStats.Cpu.Count) : "");
+                    r.More.Text = Loc.F("{0} threads.", SystemInfo.Threads) + (LiveStats.Cpu.Count > 0 ? " " + Loc.F("{0:0}% busy over the last {1} seconds on average.", LiveStats.Cpu.Average() * 100, LiveStats.Cpu.Count) : "") + " " + Loc.T("Using the most:");
+                    break;
+                case "gpu":
+                    r.More.Text = SystemInfo.GpuText + ". " + Loc.T("Using the most:");
                     break;
                 case "ram":
                     r.More.Text = _ramSlow is { } slow
                         ? Loc.F("Runs at {0} MHz, the base speed for {1}. If your sticks are rated faster, turning on XMP or EXPO in the BIOS gets it.", slow.Speed, slow.Ddr)
-                        : Loc.F("{0} of {1} in use.", Format.Bytes(LiveStats.RamUsedBytes), Format.Bytes(LiveStats.RamTotalBytes, 0));
+                        : Loc.F("{0} of {1} in use. Using the most:", Format.Bytes(LiveStats.RamUsedBytes), Format.Bytes(LiveStats.RamTotalBytes, 0));
                     if (_ramSlow != null) { r.Link.Content = Loc.T("Show the steps"); r.Page = "diagnose"; }
                     break;
                 case "drive":
                     var d = SystemInfo.SystemDrive;
-                    r.More.Text = Loc.F("{0} free of {1}. Clean up finds temporary files and apps you don't use.", Format.Bytes(d.AvailableFreeSpace), Format.Bytes(d.TotalSize, 0));
+                    r.More.Text = Loc.F("{0} free of {1}. Reading and writing the most:", Format.Bytes(d.AvailableFreeSpace), Format.Bytes(d.TotalSize, 0));
                     break;
             }
         }
@@ -224,20 +287,15 @@ public sealed class PcPage : UserControl, IPage
             var cpu = _all[0];
             if (LiveStats.Cpu.Count > 0) { cpu.Value.Text = $"{LiveStats.CpuNow * 100:0}"; Draw(cpu.Line, LiveStats.Cpu, 0, 1); }
 
-            // Graphics: its temperature when Windows reports it, else its load; nothing when neither.
+            // Graphics: its load and, when Windows or the NVIDIA driver reports it, its temperature.
             var gpu = _all[1];
-            double? temp = null;
-            try { _sensors ??= new GpuSensors(); temp = _sensors.TemperatureC(); } catch { }
-            if (temp is double t && t > 0)
-            {
-                _temps.Add(t); if (_temps.Count > LiveStats.HistoryLength) _temps.RemoveAt(0);
-                gpu.Value.Text = $"{t:0}"; gpu.Unit.Text = "°C"; Draw(gpu.Line, _temps, 25, 95);
-            }
-            else if (LiveStats.GpuNow is double g)
-            {
-                gpu.Value.Text = $"{g * 100:0}"; gpu.Unit.Text = "%"; Draw(gpu.Line, LiveStats.Gpu, 0, 1);
-            }
-            else { gpu.Value.Text = ""; gpu.Unit.Text = ""; gpu.Line.Data = null; }
+            if (LiveStats.GpuNow is double g) { gpu.Value.Text = $"{g * 100:0}"; gpu.Unit.Text = "%"; Draw(gpu.Line, LiveStats.Gpu, 0, 1); }
+            else { gpu.Value.Text = ""; gpu.Unit.Text = ""; }
+            ShowTemp(gpu, _gpuTemp);
+            ShowTemp(cpu, _cpuTemp);
+            if (cpu.Value2.Visibility == Visibility.Visible)
+                cpu.Value2.ToolTip = cpu.Unit2.ToolTip = Loc.T("From Windows' thermal zone: close to the processor's temperature on most PCs, not exact.");
+            _ = ReadTempsAsync();
 
             var ram = _all[2];
             if (_ramSlow is { } slow)
@@ -257,9 +315,42 @@ public sealed class PcPage : UserControl, IPage
                 double used = d.TotalSize - d.AvailableFreeSpace;
                 SetBar(drive, used / d.TotalSize, Loc.F("{0} of {1} used", Format.Bytes(used, 0), Format.Bytes(d.TotalSize, 0)));
             }
-            if (_open != null && _open.Key != "gpu") RefreshMore(_open);
+            if (_open != null) { RefreshMore(_open); _ = ReadTopAsync(); }
         }
         catch { }
+    }
+
+    static void ShowTemp(Row r, double? c)
+    {
+        var v = c is double t && t > 0 ? Visibility.Visible : Visibility.Collapsed;
+        r.Value2.Visibility = r.Unit2.Visibility = v;
+        if (c is double x) r.Value2.Text = $"{x:0}";
+    }
+
+    /// <summary>Processor (Windows' thermal zone) and graphics card temperatures, read off the screen's thread.</summary>
+    async Task ReadTempsAsync()
+    {
+        if (_reading) return;
+        _reading = true;
+        try
+        {
+            (_cpuTemp, _gpuTemp) = await Task.Run(() =>
+            {
+                double? cpu = null, gpu = null;
+                try
+                {
+                    _zone ??= new PdhSum(@"\Thermal Zone Information(*)\High Precision Temperature");
+                    _zoneLow ??= new PdhSum(@"\Thermal Zone Information(*)\Temperature");
+                    cpu = Core.Monitor.SystemMonitor.Kelvin(_zone.Sample(max: true), 10) ?? Core.Monitor.SystemMonitor.Kelvin(_zoneLow.Sample(max: true), 1);
+                }
+                catch { }
+                try { _sensors ??= new GpuSensors(); gpu = _sensors.TemperatureC(); } catch { }
+                try { if (Core.Gpu.Nvml.Device is IntPtr d && Core.Gpu.Nvml.Temperature(d, 0, out var t) == 0) gpu = t; } catch { }
+                return (cpu, gpu);
+            });
+        }
+        catch { }
+        finally { _reading = false; }
     }
 
     static void Draw(Path p, IReadOnlyList<double> values, double lo, double hi)
@@ -363,6 +454,7 @@ public sealed class PcPage : UserControl, IPage
             x.Name.FontSize = name;
             x.Name.MaxWidth = Math.Max(200, WinW - l - lineW - 40);
             x.Value.FontSize = value;
+            x.Value2.FontSize = value * 0.8;
             ((FrameworkElement)x.Value.Parent).Margin = new Thickness(0, 16, r, 0);
             if (x.Line != null) { x.Line.Width = lineW; x.Line.Height = Math.Max(30, (_rows.ActualHeight > 0 ? _rows.ActualHeight / 4 : WinH * 0.16) * 0.44); }
             if (x.Bar != null)
