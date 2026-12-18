@@ -128,6 +128,29 @@ public class UiShots
                 var root = (FrameworkElement)win.Content;
                 Save(root, Path.Combine(dir, "00-first-open.png"), W, H);
                 log.Add("ok first open");
+                // What Vanta costs while it just sits open on Home: processor time over 20 seconds (all its threads,
+                // drawing included: this machine draws in software) and memory. Compared before and after the redesign.
+                try
+                {
+                    var p = System.Diagnostics.Process.GetCurrentProcess();
+                    int layouts = 0;
+                    EventHandler onLayout = (_, _) => layouts++;
+                    win.LayoutUpdated += onLayout;
+                    p.Refresh();
+                    var cpu0 = p.TotalProcessorTime;
+                    var clock = System.Diagnostics.Stopwatch.StartNew();
+                    Pump(20000);
+                    p.Refresh();
+                    double secs = clock.Elapsed.TotalSeconds;
+                    win.LayoutUpdated -= onLayout;
+                    GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
+                    p.Refresh();
+                    var line = $"IDLE window {win.ActualWidth:0}x{win.ActualHeight:0}: processor {(p.TotalProcessorTime - cpu0).TotalSeconds / secs * 100:0.0}% of one core, {layouts / secs:0.0} layout passes/s, private memory {p.PrivateMemorySize64 / 1048576.0:0} MB, managed {GC.GetTotalMemory(false) / 1048576.0:0} MB";
+                    log.Add(line);
+                    var summary = Environment.GetEnvironmentVariable("GITHUB_STEP_SUMMARY");
+                    if (!string.IsNullOrEmpty(summary)) File.AppendAllText(summary, line + "\n");
+                }
+                catch (Exception ex) { log.Add("FAIL idle: " + ex.Message); }
                 // The first-run setup (a fresh install opens it on its own; otherwise open it).
                 try
                 {
