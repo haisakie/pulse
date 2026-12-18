@@ -124,6 +124,25 @@ public class Poe2Tests
     }
 
     [Fact]
+    public async Task Reads_a_PoE_Vault_planner_link_without_going_online()
+    {
+        var code = await PobBuild.CodeFrom(Fixture("vault-monk.txt"));
+        Assert.StartsWith(PobBuild.VaultPrefix, code);
+        var b = PobBuild.FromCode(code);
+        Assert.Equal("Monk", b.Class);
+        Assert.Equal("Martial Artist", b.Ascendancy);
+        Assert.Equal(6, b.Specs.Count);
+        Assert.Equal("End of Act 1", b.Specs[0].Title);
+        Assert.Equal("Glacial Cascade", b.MainSkill);
+        Assert.Contains(b.Items.Values, i => i.Base == "Narrow Hood" && i.Mods.Contains("+85 to maximum Life"));
+        var stages = BuildGuide.Stages(b);
+        Assert.Equal(new[] { 1, 16, 28, 40, 52, 58 }, stages.Select(s => s.From));
+        var e = BuildGuide.ToBuildFile(b, "Martial Artist · Glacial Cascade");
+        Assert.True(e.Passives > 100);
+        Assert.Equal("Monk1", JsonDocument.Parse(e.Json).RootElement.GetProperty("ascendancy").GetString());
+    }
+
+    [Fact]
     public void Links_and_codes()
     {
         Assert.True(PobBuild.LooksLikeCode(Fixture("pob-90pcuxN4XtJG.b64").Trim()));
