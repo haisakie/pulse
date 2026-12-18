@@ -148,4 +148,21 @@ public class Poe2Tests
         Assert.True(PobBuild.LooksLikeCode(Fixture("pob-90pcuxN4XtJG.b64").Trim()));
         Assert.False(PobBuild.LooksLikeCode("<html>"));
     }
+
+    [Fact]
+    public void Gear_help_knows_the_base_and_how_to_get_it()
+    {
+        var b = ItemHelp.BaseOf("Cultist Crown");
+        Assert.NotNull(b);
+        Assert.Equal("Helmet", b.Type);
+        Assert.Equal(16, b.Level);
+        var rare = ItemHelp.For(new PobItem { Rarity = "RARE", Name = "Doom Crown", Base = "Cultist Crown", Mods = { "+85 to maximum Life", "+30% to Fire Resistance" } });
+        Assert.Equal("Cultist Crown", rare.Title);
+        Assert.Equal(2, rare.AimFor.Count);
+        Assert.Contains(rare.Ways, w => w.Contains("Regal Orb"));
+        Assert.Contains("area level 16", rare.BaseLine);
+        var unique = ItemHelp.For(new PobItem { Rarity = "UNIQUE", Name = "Goldrim", Base = "Felt Cap" });
+        Assert.Equal("Goldrim", unique.Search);
+        Assert.Contains(unique.Ways, w => w.Contains("trade site"));
+    }
 }

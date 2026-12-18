@@ -54,6 +54,7 @@
     <EmbeddedResource Include="Core\Guide\guide.json" LogicalName="guide.json" />
     <EmbeddedResource Include="Core\Guide\hardware.json" LogicalName="hardware.json" />
     <EmbeddedResource Include="Core\Poe2\poe2data.json.gz" LogicalName="poe2data.json.gz" />
+    <EmbeddedResource Include="Core\Poe2\poe2bases.json.gz" LogicalName="poe2bases.json.gz" />
     <EmbeddedResource Include="Assets\Lineups\library.json" LogicalName="lineups.json" />
     <!-- Mouse drivers: OpenMouse mouse-protocol (AGPL-3.0), pinned release bundled by tools/get-mouse-protocol.sh (not committed). -->
     <EmbeddedResource Include="Assets\Mouse\openmouse.js.gz" Condition="Exists('Assets\Mouse\openmouse.js.gz')" LogicalName="openmouse.js.gz" />

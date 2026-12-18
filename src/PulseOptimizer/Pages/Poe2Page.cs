@@ -24,6 +24,9 @@ public sealed class Poe2Page : UserControl, IPage
 
     readonly StackPanel _root = new() { Margin = new Thickness(0, 6, 0, 40) };
     int _stage = -1;
+    readonly HashSet<int> _openItems = new();
+    /// <summary>For the screenshots: open the first piece of gear.</summary>
+    internal static bool OpenFirstForShots;
     string _status = "", _statusKind = "";
 
     public Poe2Page()
@@ -298,17 +301,20 @@ public sealed class Poe2Page : UserControl, IPage
     UIElement Gear(PobBuild build, BuildStage stage)
     {
         var sp = new StackPanel();
-        sp.Children.Add(Section(Loc.T("Gear")));
+        sp.Children.Add(Section(Loc.T("Gear"), Loc.T("click one for how to get it")));
         var order = new[] { "Weapon 1", "Weapon 2", "Weapon 1 Swap", "Helmet", "Body Armour", "Gloves", "Boots", "Amulet", "Ring 1", "Ring 2", "Belt" };
         var slots = (stage.Gear?.Slots ?? new()).Where(s => build.Items.ContainsKey(s.ItemId) && !s.Slot.StartsWith("Flask") && !s.Slot.StartsWith("Charm"))
             .OrderBy(s => { int i = Array.IndexOf(order, s.Slot); return i < 0 ? 99 : i; }).ToList();
         if (slots.Count == 0) { sp.Children.Add(L.Text(Loc.T("No gear listed for this stage."), 13, L.Faint)); return L.Panel(sp); }
+        if (OpenFirstForShots && _openItems.Count == 0) _openItems.Add(slots[0].ItemId);
         for (int n = 0; n < slots.Count; n++)
         {
             var (slot, id) = slots[n];
             var item = build.Items[id];
             var ink = item.Rarity switch { "UNIQUE" => L.Unique, "RARE" => L.Rare, "MAGIC" => L.Magic, _ => L.Ink };
-            var row = new Grid { ToolTip = item.Mods.Count > 0 ? string.Join("\n", item.Mods) : null, Background = Brushes.Transparent, Margin = new Thickness(0, 7, 0, 7) };
+            bool open = _openItems.Contains(id);
+            var row = new Grid { Background = Brushes.Transparent, Margin = new Thickness(0, 7, 0, 7), Cursor = Cursors.Hand, ToolTip = open ? null : Loc.T("Click for how to get it") };
+            row.MouseLeftButtonUp += (_, _) => { if (!_openItems.Remove(id)) _openItems.Add(id); Build(); };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(84) });
             row.ColumnDefinitions.Add(new ColumnDefinition());
             row.Children.Add(L.Text(Loc.T(slot.Replace(" 1 Swap", " (swap)")), 12.5, L.Faint).Also(t => t.Margin = new Thickness(0, 1, 0, 0)));
@@ -319,6 +325,7 @@ public sealed class Poe2Page : UserControl, IPage
             Grid.SetColumn(body, 1);
             row.Children.Add(body);
             sp.Children.Add(row);
+            if (open) sp.Children.Add(Poe2ItemCard.Build(item, false));
             if (n < slots.Count - 1) sp.Children.Add(new Border { Height = 1, Background = L.Line });
         }
         return L.Panel(sp);
@@ -359,14 +366,15 @@ public sealed class Poe2Page : UserControl, IPage
         var sp = new StackPanel();
         sp.Children.Add(Section(Loc.T("Notes from the guide")));
         bool longOne = notes.Length > 900;
-        var text = L.Text(longOne ? notes[..900].TrimEnd() + "…" : notes, 13, L.Dim, null, true);
+        var text = L.Text("", 13, L.Dim, null, true);
+        Poe2ItemCard.Linkify(text, longOne ? notes[..900].TrimEnd() + "…" : notes);
         text.LineHeight = 20;
         sp.Children.Add(text);
         if (longOne)
         {
             var more = L.QuietButton(Loc.T("Show all"));
             more.HorizontalAlignment = HorizontalAlignment.Left; more.Margin = new Thickness(0, 12, 0, 0);
-            more.Click += (_, _) => { text.Text = notes; more.Visibility = Visibility.Collapsed; };
+            more.Click += (_, _) => { Poe2ItemCard.Linkify(text, notes); more.Visibility = Visibility.Collapsed; };
             sp.Children.Add(more);
         }
         return L.Panel(sp);

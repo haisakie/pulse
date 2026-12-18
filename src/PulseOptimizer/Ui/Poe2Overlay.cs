@@ -28,8 +28,7 @@ public static class Poe2Overlay
     [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
     [DllImport("user32.dll")] static extern int SetWindowLong(IntPtr h, int i, int v);
 
-    // The look: Vanta's dark glass, quiet text, the theme's accent for what matters now.
-    // The game's look: bronze, parchment and gold (see Poe2Look).
+    // The look: Vanta's theme (see Poe2Look); item names in the game's rarity colours.
     static readonly Brush Ink = Poe2Look.Ink, Dim = Poe2Look.Dim, Faint = Poe2Look.Faint, Chip = Poe2Look.Chip, Line = Poe2Look.Line;
     static readonly Brush UniqueInk = Poe2Look.Unique, Warn = Poe2Look.Warn, Accent = Poe2Look.Gold;
 
@@ -56,11 +55,14 @@ public static class Poe2Overlay
         _body = new StackPanel();
         var card = new Border
         {
-            Width = 290, CornerRadius = new CornerRadius(4), Padding = new Thickness(14, 12, 14, 14),
+            Width = 244, CornerRadius = new CornerRadius(10), Padding = new Thickness(12, 9, 12, 11),
             Background = Poe2Look.PanelFill, BorderBrush = Poe2Look.PanelEdge, BorderThickness = new Thickness(1),
-            Effect = new DropShadowEffect { BlurRadius = 14, ShadowDepth = 2, Opacity = 0.4, Color = Colors.Black },
-            Child = _body, Margin = new Thickness(12),
+            Effect = new DropShadowEffect { BlurRadius = 12, ShadowDepth = 2, Opacity = 0.35, Color = Colors.Black },
+            Child = _body, Margin = new Thickness(10), Opacity = 0.9,
         };
+        // Quieter while you're playing; full strength when the mouse is over it.
+        card.MouseEnter += (_, _) => card.Opacity = 1;
+        card.MouseLeave += (_, _) => card.Opacity = 0.9;
         _w = new Window
         {
             WindowStyle = WindowStyle.None, AllowsTransparency = true, Background = Brushes.Transparent, Topmost = true,
@@ -85,7 +87,12 @@ public static class Poe2Overlay
         Margin = m ?? new Thickness(0),
     };
 
-    static UIElement Label(string text) => T(text, 11, Faint, null, new Thickness(0, 12, 0, 5));
+    static UIElement Label(string text) => T(text, 10.5, Faint, null, new Thickness(0, 9, 0, 4));
+
+    /// <summary>The item opened under "Look for" (its name), or null.</summary>
+    static string _open;
+    /// <summary>For the screenshots: open the first item under "Look for".</summary>
+    internal static bool OpenFirstForShots;
 
     static void Fill(PobBuild build)
     {
@@ -95,88 +102,86 @@ public static class Poe2Overlay
         var stage = Poe2Service.CurrentStage;
         int si = stage == null ? -1 : stages.IndexOf(stage);
 
-        // Top line: the build, your level, fold. Drag the window by it.
+        // Top line: the stage you're in (or the build when folded), your level, fold. Drag the window by it.
         var head = new Grid { Background = Brushes.Transparent, Cursor = Cursors.SizeAll };
-        head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         head.ColumnDefinitions.Add(new ColumnDefinition());
         head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-        var name = T(string.IsNullOrEmpty(build.MainSkill) ? build.Title : build.Title + " · " + build.MainSkill, 13.5, Ink, FontWeights.SemiBold);
+        var title = stage != null && !S.Collapsed ? stage.Title : (string.IsNullOrEmpty(build.MainSkill) ? build.Title : build.MainSkill);
+        var name = T(title, 12.5, Ink, FontWeights.SemiBold);
         name.VerticalAlignment = VerticalAlignment.Center;
-        Grid.SetColumn(name, 1); head.Children.Add(name);
+        name.ToolTip = string.IsNullOrEmpty(build.MainSkill) ? build.Title : build.Title + " · " + build.MainSkill;
+        head.Children.Add(name);
         if (level > 0)
         {
-            var lv = new Border { CornerRadius = new CornerRadius(3), Background = Chip, BorderBrush = Poe2Look.ChipLine, BorderThickness = new Thickness(1), Padding = new Thickness(7, 1, 7, 2), Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
-                Child = T(Loc.F("Lv {0}", level), 11, Ink, FontWeights.SemiBold) };
-            Grid.SetColumn(lv, 2); head.Children.Add(lv);
+            var lv = T(Loc.F("Lv {0}", level), 11, Dim, FontWeights.SemiBold, new Thickness(8, 0, 0, 0));
+            lv.VerticalAlignment = VerticalAlignment.Center;
+            Grid.SetColumn(lv, 1); head.Children.Add(lv);
         }
-        var fold = new TextBlock { Text = S.Collapsed ? "\uE70D" : "\uE70E", FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 11, Foreground = Dim,
-            Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Cursor = Cursors.Hand, ToolTip = Loc.T(S.Collapsed ? "Show the guide" : "Fold the guide") };
+        var fold = new TextBlock { Text = S.Collapsed ? "\uE70D" : "\uE70E", FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 10, Foreground = Dim,
+            Margin = new Thickness(8, 0, 0, 0), Padding = new Thickness(3), VerticalAlignment = VerticalAlignment.Center, Cursor = Cursors.Hand, ToolTip = Loc.T(S.Collapsed ? "Show the guide" : "Fold the guide") };
         fold.MouseLeftButtonUp += (_, e) => { e.Handled = true; S.Collapsed = !S.Collapsed; TweakEngine.Save(); Fill(build); };
-        Grid.SetColumn(fold, 3); head.Children.Add(fold);
+        Grid.SetColumn(fold, 2); head.Children.Add(fold);
         head.MouseLeftButtonDown += (_, e) => { if (e.OriginalSource != fold) try { _w.DragMove(); TweakEngine.Save(); } catch { } };
         _body.Children.Add(head);
         if (S.Collapsed || stage == null) return;
 
-        // The stage, and how far into it you are.
-        var st = new Grid { Margin = new Thickness(0, 10, 0, 0) };
-        st.Children.Add(T(stage.Title, 12.5, Poe2Look.Gold));
-        var range = T(stage.To >= 100 ? Loc.F("Level {0}+", stage.From) : Loc.F("Levels {0}–{1}", stage.From, stage.To), 11.5, Dim);
-        range.HorizontalAlignment = HorizontalAlignment.Right;
-        st.Children.Add(range);
-        _body.Children.Add(st);
+        // How far into the stage you are.
         double span = Math.Max(1, Math.Min(stage.To, 100) - stage.From + 1);
         double fill = level <= 0 ? 0 : Math.Clamp((level - stage.From + 1) / span, 0, 1);
-        var bar = new Grid { Height = 3, Margin = new Thickness(0, 7, 0, 0) };
-        bar.Children.Add(new Border { CornerRadius = new CornerRadius(2), Background = Line });
-        bar.Children.Add(new Border { CornerRadius = new CornerRadius(2), Background = Accent, HorizontalAlignment = HorizontalAlignment.Left, Width = 272 * fill });
+        var bar = new Grid { Height = 2, Margin = new Thickness(0, 6, 0, 0), ToolTip = stage.To >= 100 ? Loc.F("Level {0}+", stage.From) : Loc.F("Levels {0}–{1}", stage.From, stage.To) };
+        bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(fill, 0.0001), GridUnitType.Star) });
+        bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(1 - fill, 0.0001), GridUnitType.Star) });
+        var done = new Border { CornerRadius = new CornerRadius(1), Background = Accent };
+        var rest = new Border { CornerRadius = new CornerRadius(1), Background = Line };
+        Grid.SetColumn(rest, 1);
+        bar.Children.Add(done); bar.Children.Add(rest);
         _body.Children.Add(bar);
 
-        // Skills and their supports.
-        var skills = stage.Skills?.Skills.Where(s => s.Enabled && s.Main != null).Take(5).ToList() ?? new();
+        // Skills: one line each, the supports after the name (all of them on hover).
+        var skills = stage.Skills?.Skills.Where(s => s.Enabled && s.Main != null).Take(4).ToList() ?? new();
         if (skills.Count > 0)
         {
             _body.Children.Add(Label(Loc.T("Skills")));
             foreach (var sk in skills)
             {
-                var row = new StackPanel { Margin = new Thickness(0, 0, 0, 7) };
-                row.Children.Add(T(sk.Main.Name, 13, Ink, FontWeights.SemiBold));
-                var sup = sk.Supports.Where(g => g.Support).Select(g => g.Name).ToList();
-                if (sup.Count > 0)
-                {
-                    row.Children.Add(new TextBlock { Text = string.Join(", ", sup.Select(s => s.Replace(" Support", ""))), FontSize = 11.5, Foreground = Dim, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) });
-                }
-                _body.Children.Add(row);
+                var sup = sk.Supports.Where(g => g.Support).Select(g => g.Name.Replace(" Support", "")).ToList();
+                var line = new TextBlock { FontSize = 11.5, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 0, 0, 3),
+                    ToolTip = sup.Count > 0 ? sk.Main.Name + "\n" + string.Join("\n", sup) : null };
+                line.Inlines.Add(new Run(sk.Main.Name) { Foreground = Ink, FontWeight = FontWeights.SemiBold });
+                if (sup.Count > 0) line.Inlines.Add(new Run("  " + string.Join(", ", sup)) { Foreground = Dim });
+                _body.Children.Add(line);
             }
         }
 
-        // Gear to look for: uniques first, then the bases of the rest.
+        // Gear to look for: uniques first, then the bases of the rest. Click one to see how to get it.
         var gear = stage.Gear?.Slots.Select(x => build.Items.GetValueOrDefault(x.ItemId)).Where(i => i != null).ToList() ?? new();
-        var look = gear.Where(i => i.Unique).Select(i => (i.Name, true)).Concat(gear.Where(i => !i.Unique && i.Base.Length > 0).Select(i => (i.Base, false))).Distinct().Take(4).ToList();
+        var look = gear.Where(i => i.Unique).Concat(gear.Where(i => !i.Unique && i.Base.Length > 0)).GroupBy(i => i.Unique ? i.Name : i.Base).Select(g => g.First()).Take(4).ToList();
         if (look.Count > 0)
         {
-            _body.Children.Add(Label(Loc.T("Look for")));
+            _body.Children.Add(Label(Loc.T("Look for (click for how to get it)")));
             var wrap = new WrapPanel();
-            foreach (var (n, unique) in look)
-                wrap.Children.Add(new Border { CornerRadius = new CornerRadius(3), Background = Chip, BorderBrush = Poe2Look.ChipLine, BorderThickness = new Thickness(1), Padding = new Thickness(7, 1, 7, 2), Margin = new Thickness(0, 0, 5, 5),
-                    Child = T(n, 11, unique ? UniqueInk : Ink) });
+            if (OpenFirstForShots && _open == null) _open = look[0].Unique ? look[0].Name : look[0].Base;
+            PobItem opened = null;
+            foreach (var it in look)
+            {
+                var key = it.Unique ? it.Name : it.Base;
+                bool on = key == _open;
+                if (on) opened = it;
+                var chip = new Border { CornerRadius = new CornerRadius(4), Background = on ? Poe2Look.Row : Chip, BorderBrush = on ? Accent : Poe2Look.ChipLine, BorderThickness = new Thickness(1),
+                    Padding = new Thickness(6, 1, 6, 2), Margin = new Thickness(0, 0, 4, 4), Cursor = Cursors.Hand, Child = T(key, 11, Poe2ItemCard.Ink(it)) };
+                chip.MouseLeftButtonUp += (_, e) => { e.Handled = true; _open = on ? null : key; Fill(build); };
+                wrap.Children.Add(chip);
+            }
             _body.Children.Add(wrap);
+            if (opened != null) _body.Children.Add(Poe2ItemCard.Build(opened, true));
         }
 
-        // Where you are, and what's next.
-        var foot = new StackPanel { Margin = new Thickness(0, 10, 0, 0) };
-        foot.Children.Add(new Border { Height = 1, Background = Line, Margin = new Thickness(0, 0, 0, 9) });
-        if (!string.IsNullOrEmpty(Poe2Service.Area))
-        {
-            var area = T(Poe2Service.AreaLevel > 0 ? Loc.F("{0} · area level {1}", Poe2Service.Area, Poe2Service.AreaLevel) : Poe2Service.Area, 11.5,
-                level > 0 && Poe2Service.AreaLevel > level + 5 ? Warn : Dim);
-            if (level > 0 && Poe2Service.AreaLevel > level + 5) area.ToolTip = Loc.T("Much higher than you: careful, and you'll get less experience until you catch up");
-            foot.Children.Add(area);
-        }
+        // What's next, and a warning when the area is far above you.
+        if (level > 0 && Poe2Service.AreaLevel > level + 5)
+            _body.Children.Add(T(Loc.F("Area level {0}: well above you", Poe2Service.AreaLevel), 11, Warn, null, new Thickness(0, 7, 0, 0))
+                .Also(t => t.ToolTip = Loc.T("Careful, and you'll get less experience until you catch up")));
         if (si >= 0 && si + 1 < stages.Count)
-            foot.Children.Add(T(Loc.F("Next: {0} at level {1}", stages[si + 1].Title, stages[si + 1].From), 11.5, Dim, null, new Thickness(0, 3, 0, 0)));
-        foot.Children.Add(T(Loc.T("Passive tree: in the game's Build Planner"), 11, Faint, null, new Thickness(0, 3, 0, 0)));
-        _body.Children.Add(foot);
+            _body.Children.Add(T(Loc.F("Next: {0} at level {1}", stages[si + 1].Title, stages[si + 1].From), 11, Faint, null, new Thickness(0, 7, 0, 0)));
     }
 }

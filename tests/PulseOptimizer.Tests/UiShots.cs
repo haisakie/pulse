@@ -394,14 +394,17 @@ public class UiShots
                 try
                 {
                     var poe = Pulse.Core.TweakEngine.State.Poe2;
-                    poe.Code = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Poe2", "pob-90pcuxN4XtJG.b64")).Trim();
-                    poe.Source = "https://pobb.in/90pcuxN4XtJG";
+                    // The PoE Vault Monk guide: it has gear for every stage and a video link in its notes.
+                    poe.Code = Pulse.Core.Poe2.PobBuild.CodeFrom(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Poe2", "vault-monk.txt")).Trim()).GetAwaiter().GetResult();
+                    poe.Source = "";
                     poe.Character = "Exile_One";
-                    Pulse.Ui.Poe2Service.Pretend(52, "Ranger", "The Halani Gates", 54, 2);
+                    Pulse.Pages.Poe2Page.OpenFirstForShots = true;
+                    Pulse.Ui.Poe2Overlay.OpenFirstForShots = true;
+                    Pulse.Ui.Poe2Service.Pretend(44, "Monk", "The Halani Gates", 52, 2);
                     win.Navigate("poe2");
                     Pump(2500);
                     if (win.FindName("UpdateBar") is UIElement ub5) ub5.Visibility = Visibility.Collapsed;
-                    Save(root, Path.Combine(dir, "95-poe2-build.png"), W, 1500);
+                    Save(root, Path.Combine(dir, "95-poe2-build.png"), W, 2000);
                     Pulse.Ui.Poe2Overlay.Update();
                     Pump(800);
                     if (Pulse.Ui.Poe2Overlay.Panel is FrameworkElement panel)
@@ -410,7 +413,7 @@ public class UiShots
                         var parent = panel.Parent as System.Windows.Window;
                         if (parent != null) parent.Content = null;
                         host.Child = panel;
-                        Save(host, Path.Combine(dir, "95b-poe2-overlay.png"), 380, 620);
+                        Save(host, Path.Combine(dir, "95b-poe2-overlay.png"), 300, 640);
                     }
                     Pulse.Ui.Poe2Overlay.Hide();
                     log.Add("ok poe2");
