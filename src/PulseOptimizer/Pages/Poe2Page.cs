@@ -305,7 +305,7 @@ public sealed class Poe2Page : UserControl, IPage
             var row = new Grid();
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             row.ColumnDefinitions.Add(new ColumnDefinition());
-            row.Children.Add(L.Socket(30, true).Also(s => { s.VerticalAlignment = VerticalAlignment.Top; s.Margin = new Thickness(0, 1, 0, 0); }));
+            row.Children.Add(L.GemSocket(30, true).Also(s => { s.VerticalAlignment = VerticalAlignment.Top; s.Margin = new Thickness(0, 1, 0, 0); }));
             var body = new StackPanel { Margin = new Thickness(14, 0, 0, 0) };
             var name = new TextBlock { FontFamily = L.Serif, FontSize = 17, Foreground = L.Ink };
             name.Inlines.Add(new System.Windows.Documents.Run(sk.Main.Name));
@@ -319,7 +319,7 @@ public sealed class Poe2Page : UserControl, IPage
                 foreach (var gm in sup)
                 {
                     var link = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 12, 8) };
-                    link.Children.Add(L.Socket(12, false));
+                    link.Children.Add(L.GemSocket(12, false));
                     link.Children.Add(L.Text(gm.Name.Replace(" Support", ""), 12.5, gm.Support ? L.Dim : L.Ink).Also(t => { t.Margin = new Thickness(6, 0, 0, 0); t.VerticalAlignment = VerticalAlignment.Center; }));
                     wrap.Children.Add(link);
                 }

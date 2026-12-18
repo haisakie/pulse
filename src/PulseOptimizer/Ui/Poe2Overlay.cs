@@ -145,7 +145,7 @@ public static class Poe2Overlay
             {
                 var row = new StackPanel { Margin = new Thickness(0, 0, 0, 7) };
                 var skillName = new StackPanel { Orientation = Orientation.Horizontal };
-                skillName.Children.Add(Poe2Look.Socket(11, true));
+                skillName.Children.Add(Poe2Look.GemSocket(11, true));
                 skillName.Children.Add(T(sk.Main.Name, 13.5, Ink, null, new Thickness(7, 0, 0, 0)).Also(x => { x.FontFamily = Poe2Look.Serif; x.VerticalAlignment = VerticalAlignment.Center; }));
                 row.Children.Add(skillName);
                 var sup = sk.Supports.Where(g => g.Support).Select(g => g.Name).ToList();

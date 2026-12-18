@@ -145,7 +145,7 @@ public static class Poe2Look
     }
 
     /// <summary>A gem socket: a ring with a dark middle (bright for a skill, quieter for a support).</summary>
-    public static FrameworkElement Socket(double size, bool main)
+    public static FrameworkElement GemSocket(double size, bool main)
     {
         var g = new Grid { Width = size, Height = size, VerticalAlignment = VerticalAlignment.Center };
         g.Children.Add(new Ellipse { Fill = new RadialGradientBrush(main ? Color.FromRgb(0x3A, 0x2A, 0x18) : Color.FromRgb(0x24, 0x1C, 0x14), Color.FromRgb(0x0C, 0x09, 0x07)) { GradientOrigin = new Point(0.35, 0.3) }, Stroke = main ? GoldBright : Gold, StrokeThickness = main ? 1.6 : 1 });
