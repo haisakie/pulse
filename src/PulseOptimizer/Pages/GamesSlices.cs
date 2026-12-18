@@ -135,15 +135,19 @@ public partial class GamesPage
     /// <summary>Page edges and sizes from the window (the page is full-bleed: the panels reach the window's edges).</summary>
     void Fit()
     {
-        double l = MainWindow.PadLeft, r = MainWindow.PadRight;
+        double l = MainWindow.PadLeft, r = MainWindow.PadRight, wide = Math.Min(WinW * 0.62, 1180);
         _bar.Margin = new Thickness(l, 0, r, 0);
         LibraryPanel.Margin = new Thickness(l, 6, r, 40);
         PlanPanel.Margin = new Thickness(l, 24, r, 40);
         DetailBar.Margin = new Thickness(l, 8, r, 0);
         if (_detailHero != null) _detailHero.MinHeight = Math.Max(WinH - 64, 536);
-        if (_detailWords != null) _detailWords.Margin = new Thickness(l, 96, 24, 40);
+        if (_detailWords != null) { _detailWords.Margin = new Thickness(l, 96, 24, 40); _detailWords.MaxWidth = wide; }
         foreach (var t in _titles) t.FontSize = TitleSize;
-        foreach (FrameworkElement b in _bigs) b.Margin = new Thickness(b.Tag is true ? l : 56, 0, 24, 44);
+        foreach (FrameworkElement b in _bigs) { b.Margin = new Thickness(b.Tag is true ? l : 56, 0, 24, 44); b.MaxWidth = wide; }
+        // A cover poster only where the open panel has room for it beside the words.
+        int n = _slices?.Children.Count ?? 0;
+        double open = n == 0 ? 0 : WinW * 4.6 / (4.6 + 0.6 + Math.Max(0, n - 2));
+        foreach (var p in _parts) if (p.Poster != null) p.Poster.Visibility = open - l - wide - 56 >= 260 ? Visibility.Visible : Visibility.Collapsed;
     }
     readonly List<TextBlock> _titles = new();
     readonly List<FrameworkElement> _bigs = new();
