@@ -148,7 +148,7 @@ public sealed class Poe2Page : UserControl, IPage
         left.Children.Add(Skills(stage));
         left.Children.Add(Passives(stages, _stage));
         right.Children.Add(InGame());
-        right.Children.Add(Gear(build, stage));
+        if (build.Items.Count > 0) right.Children.Add(Gear(build, stage));
         if (Poe2Service.Running || Poe2Service.Level > 0) right.Children.Add(Session());
         _root.Children.Add(cols);
         if (build.Notes.Length > 0) _root.Children.Add(Notes(build.Notes));
