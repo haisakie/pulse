@@ -6,6 +6,8 @@ using System.Windows.Shapes;
 using System.Windows.Threading;
 using Pulse.Core;
 using Pulse.Ui;
+using Pulse.Core.Measurement;
+using Path = System.Windows.Shapes.Path;
 
 namespace Pulse.Pages;
 
