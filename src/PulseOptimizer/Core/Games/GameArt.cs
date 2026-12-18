@@ -64,7 +64,7 @@ public static class GameArt
                 Stream stream = null;
                 foreach (var ext in new[] { ".jpg", ".png" })
                 {
-                    try { stream = Application.GetResourceStream(new Uri($"pack://application:,,,/Assets/Games/{key}{ext}", UriKind.Absolute))?.Stream; }
+                    try { stream = Application.GetResourceStream(new Uri($"pack://application:,,,/Pulse;component/Assets/Games/{key}{ext}", UriKind.Absolute))?.Stream; }
                     catch { stream = null; }
                     if (stream != null) break;
                 }
