@@ -161,7 +161,8 @@ public sealed class KeyboardPage : UserControl, IPage
         }
     }
 
-    void Apply(int delay, int repeat, bool rebuild = true)
+    /// <summary>Sets key repeat (Filter Keys) the way this page does, remembering what was there first so it can be put back. Null, or what went wrong.</summary>
+    internal static string SetRepeat(int delay, int repeat)
     {
         try
         {
@@ -171,8 +172,14 @@ public sealed class KeyboardPage : UserControl, IPage
             S.Delay = delay; S.Repeat = repeat;
             TweakEngine.Save();
             TweakEngine.AddLog("keyboard", $"Key repeat: {delay} ms, then every {repeat} ms");
+            return null;
         }
-        catch (Exception ex) { _status.Text = ex.Message; _status.Foreground = B("WarnBrush"); return; }
+        catch (Exception ex) { return ex.Message; }
+    }
+
+    void Apply(int delay, int repeat, bool rebuild = true)
+    {
+        if (SetRepeat(delay, repeat) is string error) { _status.Text = error; _status.Foreground = B("WarnBrush"); return; }
         if (rebuild) Build(); else Status(Now());
     }
 

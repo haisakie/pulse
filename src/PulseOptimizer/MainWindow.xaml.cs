@@ -250,6 +250,7 @@ public partial class MainWindow : Window
             {
                 "home" => new HomePage(),
                 "pc" => new PcPage(),
+                "gear" => new GearPage(),
                 "diagnose" => new DiagnosePage(),
                 "fresh" => new FreshPage(),
                 "roblox" => new RobloxPage(),
@@ -857,7 +858,7 @@ public partial class MainWindow : Window
     public static Size WindowSize { get; private set; } = new(1280, 720);
     /// <summary>How much the shared pieces (sidebar, top bar) and Home's small words grow on big windows: 1 up to 1080p, 1.33 at 1440p.</summary>
     public static double UiScale { get; private set; } = 1;
-    static readonly HashSet<string> FullBleed = new() { "home", "games", "clips", "pc" };
+    static readonly HashSet<string> FullBleed = new() { "home", "games", "clips", "pc", "gear" };
 
     void LayoutContent()
     {

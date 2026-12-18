@@ -202,7 +202,7 @@ public class UiShots
                     setupField.SetValue(win, null);
                 }
                 var want = Environment.GetEnvironmentVariable("PULSE_UI_PAGES");
-                var pages = (string.IsNullOrWhiteSpace(want) ? "home,pc,lag,monitor,games,valorant,clips,crosshair,roblox,poe2,diagnose,tweaks,measure,speed,report,gpu,cleanup,startup,fresh,macros,reaction,mouse,keyboard,controller,guide,security,safety,settings" : want)
+                var pages = (string.IsNullOrWhiteSpace(want) ? "home,pc,gear,lag,monitor,games,valorant,clips,crosshair,roblox,poe2,diagnose,tweaks,measure,speed,report,gpu,cleanup,startup,fresh,macros,reaction,mouse,keyboard,controller,guide,security,safety,settings" : want)
                     .Split(',', StringSplitOptions.RemoveEmptyEntries);
                 // A few Deadlock games for its page's frame rate card (like the ones on a real PC).
                 var playLog = rep;
@@ -285,6 +285,21 @@ public class UiShots
                             catch (Exception ex) { log.Add("FAIL controller buttons: " + (ex.InnerException?.Message ?? ex.Message)); }
                             pads.XboxMode = false;
                             Pulse.Ui.PadService.Sync();
+                        }
+                        if (key == "gear")
+                        {
+                            var fg = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+                            var gpg = ((System.Collections.IDictionary)typeof(Pulse.MainWindow).GetField("_pages", fg).GetValue(win))["gear"];
+                            foreach (var (sw, sh) in new[] { (1280, 720), (1920, 1080), (2560, 1440) })
+                                log.Add(SaveSized(win, root, Path.Combine(dir, $"06-gear-mouse-{sw}.png"), sw, sh, "gear"));
+                            foreach (var v in new[] { "keys", "cross" })
+                            {
+                                gpg.GetType().GetMethod("Show", fg).Invoke(gpg, new object[] { v });
+                                Pump(1200);
+                                foreach (var (sw, sh) in new[] { (1280, 720), (1920, 1080), (2560, 1440) })
+                                    log.Add(SaveSized(win, root, Path.Combine(dir, $"06-gear-{v}-{sw}.png"), sw, sh, "gear"));
+                            }
+                            gpg.GetType().GetMethod("Show", fg).Invoke(gpg, new object[] { "mouse" });
                         }
                         if (key == "pc")
                         {
