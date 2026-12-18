@@ -18,7 +18,7 @@ namespace Pulse.Pages;
 /// what to do next at the top, the stages as tabs, then the stage's skills, passives and gear as plain lists, in the
 /// app's own theme.
 /// </summary>
-public sealed class Poe2Page : UserControl, IPage
+public sealed partial class Poe2Page : UserControl, IPage
 {
     static Poe2Settings S => TweakEngine.State.Poe2 ??= new Poe2Settings();
 
@@ -61,6 +61,7 @@ public sealed class Poe2Page : UserControl, IPage
     void BuildPage()
     {
         _root.Children.Clear();
+        if (_making) { _root.Children.Add(Maker()); return; }
         var build = Poe2Service.Build;
         if (build == null) { _root.Children.Add(Start()); return; }
 
@@ -79,6 +80,7 @@ public sealed class Poe2Page : UserControl, IPage
         Grid.SetColumn(right, 2);
         cols.Children.Add(left); cols.Children.Add(right);
         left.Children.Add(Skills(stage));
+        if (S.Code.Contains("vantaMaker=\"1\"", StringComparison.Ordinal) && Route(_stage) is { } route) left.Children.Add(route);
         left.Children.Add(Passives(stages, _stage));
         if (build.Items.Count > 0) right.Children.Add(Gear(build, stage));
         right.Children.Add(InGame());
@@ -112,7 +114,21 @@ public sealed class Poe2Page : UserControl, IPage
         sp.Children.Add(ImportBox());
         sp.Children.Add(L.Text(Loc.T("Links from PoE Vault's planner, pobb.in, poe.ninja, Maxroll and poe2db work, or a Path of Building code from anywhere."), 12, L.Faint, null, true).Also(t => t.Margin = new Thickness(0, 10, 0, 0)));
         if (Status() is { } st) sp.Children.Add(st);
-        return L.Panel(sp, new Thickness(26, 22, 26, 24));
+        var outer = new StackPanel();
+        outer.Children.Add(L.Panel(sp, new Thickness(26, 22, 26, 24)));
+
+        // Or make your own, from scratch, with the tree planned for you.
+        var mk = new StackPanel { MaxWidth = 720, HorizontalAlignment = HorizontalAlignment.Left };
+        mk.Children.Add(L.Text(Loc.T("Or make your own build"), 20, L.Ink, FontWeights.SemiBold, false, true));
+        mk.Children.Add(L.Text(Loc.T("Pick your class, ascendancy and skills, then the passives you want. Vanta plans the whole passive tree, shortest path first, and splits it into leveling, mapping and endgame."), 13.5, L.Dim, null, true)
+            .Also(t => { t.Margin = new Thickness(0, 8, 0, 16); t.LineHeight = 21; }));
+        var draft = BuildMaker.Read(S.Maker);
+        var make = L.MainButton(draft != null && draft.Class.Length > 0 ? Loc.T("Continue your build") : Loc.T("Make a build"));
+        make.HorizontalAlignment = HorizontalAlignment.Left;
+        make.Click += (_, _) => StartMaker();
+        mk.Children.Add(make);
+        outer.Children.Add(L.Panel(mk, new Thickness(26, 22, 26, 24)));
+        return outer;
     }
 
     UIElement ImportBox()
@@ -184,6 +200,13 @@ public sealed class Poe2Page : UserControl, IPage
 
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top };
         bool sent = File.Exists(System.IO.Path.Combine(BuildGuide.PlannerFolder, BuildGuide.ToBuildFile(build, BuildName(build)).FileName));
+        if (S.Code.Contains("vantaMaker=\"1\"", StringComparison.Ordinal))
+        {
+            var edit = L.QuietButton(Loc.T("Change in the build maker"));
+            edit.Margin = new Thickness(0, 0, 8, 0);
+            edit.Click += (_, _) => StartMaker();
+            buttons.Children.Add(edit);
+        }
         var change = L.QuietButton(Loc.T("Change build"));
         change.Click += (_, _) => { S.Code = ""; S.Source = ""; TweakEngine.Save(); _stage = -1; _status = ""; Poe2Overlay.Update(); Build(); };
         var send = sent ? L.QuietButton(Loc.T("Update in game")) : L.MainButton(Loc.T("Add to the game's Build Planner"));

@@ -71,6 +71,9 @@ public static class BuildGuide
         return Regex.Replace(tail, @"(?<=[a-z])(?=[A-Z])", " ");
     }
 
+    /// <summary>Every gem in the game's gem list: its id, name and kind ("active", "support", "spirit").</summary>
+    public static IEnumerable<(string Id, string Name, string Type)> AllGems() => D.Gems.Select(g => (g.Key, g.Value.Name, g.Value.Type));
+
     public static Passive PassiveOf(int pobId) => D.Passives.TryGetValue(pobId, out var p) ? p : null;
 
     /// <summary>The game's key for an ascendancy ("Sorceress1" for Stormweaver), or null.</summary>

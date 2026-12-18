@@ -286,6 +286,25 @@ public class UiShots
                             pads.XboxMode = false;
                             Pulse.Ui.PadService.Sync();
                         }
+                        if (key == "poe2")
+                        {
+                            // The build maker, with a sample Witch build.
+                            var fp = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+                            var pp = ((System.Collections.IDictionary)typeof(Pulse.MainWindow).GetField("_pages", fp).GetValue(win))["poe2"];
+                            var plan = new Pulse.Core.Poe2.MakerPlan { Class = "Witch", Ascendancy = "Infernalist" };
+                            var fb = Pulse.Core.Poe2.BuildMaker.FindGems("active", "Fireball").FirstOrDefault();
+                            if (fb.Id != null) plan.Skills.Add(new Pulse.Core.Poe2.MakerSkill { Gem = fb.Id, Main = true, Supports = Pulse.Core.Poe2.BuildMaker.FindGems("support", "").Take(3).Select(g => g.Id).ToList() });
+                            foreach (var (nm, st) in new[] { ("Heartstopper", 1), ("Avatar of Fire", 2) })
+                                if (Pulse.Core.Poe2.BuildMaker.FindPassives(nm).FirstOrDefault() is { } nd) plan.Targets.Add(new Pulse.Core.Poe2.MakerTarget { Node = nd.Id, Stage = st });
+                            plan.Ascendancies.AddRange(Pulse.Core.Poe2.BuildMaker.AscendancyNotables("Infernalist").Take(3).Select(n => n.Id));
+                            plan.Gear["Helmet"] = new() { "Life", "Resistances" };
+                            pp.GetType().GetField("_plan", fp).SetValue(pp, plan);
+                            pp.GetType().GetField("_making", fp).SetValue(pp, true);
+                            pp.GetType().GetMethod("Build", fp).Invoke(pp, null);
+                            Pump(1500);
+                            Save(root, Path.Combine(dir, "11b-poe2-maker.png"), 1920, 3000);
+                            pp.GetType().GetField("_making", fp).SetValue(pp, false);
+                        }
                         if (key == "gear")
                         {
                             var fg = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
