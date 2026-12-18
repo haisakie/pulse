@@ -111,6 +111,26 @@ Pulse.MainWindow, Vanta, True, Tabular, Display, False, Root, Backdrop, AuraA, F
 | Search, settings | Sidebar and top bar (twice) | Sidebar only | `OpenSearch`, `Navigate("settings")` |
 | Language, version, Vanta's own CPU/GPU/RAM | Top bar | Logo menu (one click) | `Lang_Click`, `Version_Click`, `UpdateMini` |
 | Minimize, maximize, close, tray | Top right | Top right (unchanged) | `Min_Click`, `Max_Click`, `Close_Click`, `TrayIcon` |
+| **Games** | | | |
+| Game mode, Boost while I play, Performance overlay (Ctrl+Shift+O) | Games ▸ While you play cards | Games: switches along the bottom (same settings); full cards with corner and options in All games ▸ While you play | `Session_Click` via `BarSwitch` |
+| Boost's hitch comparison | Boost card | All games ▸ While you play (and the switch's tooltip points there) | `ShowBoostResult` |
+| Overlay corner and options | Overlay card | "Overlay options" on the bottom line (when on) → All games ▸ While you play | `BuildOverlayOptions` |
+| Lag check, Server ping, Stutter detective | Games ▸ When something feels off | "Lag check, ping and stutters" on the bottom line → All games, same cards | `Net_Click`, `Ping_Click`, `Stutter_Click` |
+| Your games with status and checklist count | Tiles | Full-height panels: closed shows "N of M ready", open shows "N of M steps done", first 6 checks tickable | `SliceGames`, `LatencyPlan.SaveTicks` |
+| A page per game | Tile → game view | Finish setup / Open checklist → single game page (the panel full window, every check, stats, Play, game page, Weekly report); steps in detail, pro settings, delay check, Remove below | `Open`, `BuildDetailHero` |
+| Add a game, 35+ more games, Find something new and filters | Games page | All games panel (last, narrow) → same sections | `OpenPicker`, `OtherToggle_Click`, `ShowSuggestions` |
+| VALORANT, Roblox, Path of Exile 2 pages | Tabs over Games | Their panel's "… page" button, All games ▸ Game pages, search | `Navigate("valorant"/"roblox"/"poe2")` |
+| **Clips** | | | |
+| Recording status, Alt+F8, search, sort Newest / Oldest / Largest, Select, Open folder | Library | All clips (shelf's last tile or Esc), unchanged | `UpdateStatus`, `ApplyLibraryFilter` |
+| All, Favorites, Not saved, Saved, Auto clips, Match recaps, filter by game | Library sidebar | All clips ▸ its sidebar (now floating inside the page edges) | `BuildNav` |
+| Copy link, Save, favorite, Clip settings, Import, change folder, storage limit | Library | All clips, unchanged | `Link_Card`, `Import_Click`, `Folder_Click` |
+| Editor: rename | Title box | The clip's huge name: click it to type (and "…" ▸ Name this clip) | `RenameBox_*`, `Rename_Click` |
+| Editor: play, fullscreen, trim | Player | Big glass play while paused, play button under the strip, Space; full screen top right (F); trim strip under the name | `TogglePlay`, `Full_Click`, `Timeline` |
+| Editor: input overlay (Off / Keyboard and mouse / Xbox), audio options | Player controls | The quiet line under the trim strip, unchanged (overlays untouched, as asked) | `InputChips`, `AudioBtn_Click` |
+| Editor: favorite, rename icon, folder, delete, help | Icon row | "…" menu (one click), with the key list written out | `Fav_Click`, `Reveal_Click`, `Delete_Click` |
+| Editor: Save, Share link | Button row | The two big buttons beside the name | `Save_Click`, `Link_Click` |
+| Editor: Save a copy, Copy file, Discord copy under 10 MB, More ways to save, compression note | Button row | "…" menu | `Trim_Click`, `CopyFile_Click`, `Discord_Click`, `ExportMore_Click` |
+| Switch clips | Close, pick another | Shelf of your 6 newest clips under the strip | `ShowShelf` |
 
 ## Home
 
@@ -131,7 +151,7 @@ Recent clips, Good evening, Good morning, Good afternoon, Your games, No game pl
 ## Games
 
 **Old place:** Games  
-**New place:** Full-height game panels (Your games), the open one with its checklist; While you play switches along the bottom; Connection check, Server ping, Stutter detective beside them; More games and Find something new after the panels.
+**New place:** Full-height game panels (Your games), the open one with its first checks; the three switches along the bottom with "Overlay options" and "Lag check, ping and stutters"; the narrow last panel opens All games (game pages, full switch cards, tools, Add a game, more games, Find something new). Single game page: the panel full window with every check, then the steps in detail, pro settings and delay check.
 
 | Control | Kind | Code | Tested |
 |---|---|---|---|
@@ -246,7 +266,7 @@ Try again, PoE Vault, Path of Building code, Path of Exile 2 build guide, Build 
 ## Clips
 
 **Old place:** Clips  
-**New place:** The clip is the screen, trim strip under it, clip shelf below; library filters and actions on the shelf's header; settings behind Clip settings.
+**New place:** Clips opens on your newest clip (paused), filling the window: game · when · keeping, the name huge, Save and Share link, "…" for the rest, the trim strip, one quiet line (time, kills and deaths, input overlay, sound), the shelf of your 6 newest clips. The shelf's last tile (or Esc) opens All clips: the library with status, search, sort, filters, select, import and settings, unchanged. With Clips off or no clips, Clips opens on the library as before.
 
 | Control | Kind | Code | Tested |
 |---|---|---|---|
@@ -692,7 +712,7 @@ Keyboard, Faster key repeat, Presets, Your own, Delay before repeating, Time bet
 ## Controller
 
 **Old place:** Gear ▸ Controller  
-**New place:** Gear ▸ Controller: live sticks and buttons as readings (no drawn controller), name of the pad.
+**New place:** Gear ▸ Controller: kept as it is, with its button picture for remapping (your call), restyled around it.
 
 | Control | Kind | Code | Tested |
 |---|---|---|---|
