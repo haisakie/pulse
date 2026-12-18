@@ -82,7 +82,7 @@ public sealed class Poe2Page : UserControl, IPage
         if (build.Notes.Length > 0) _root.Children.Add(Notes(build.Notes));
     }
 
-    static string Name(PobBuild b) => string.IsNullOrEmpty(b.MainSkill) ? b.Title : b.Title + " · " + b.MainSkill;
+    static string BuildName(PobBuild b) => string.IsNullOrEmpty(b.MainSkill) ? b.Title : b.Title + " · " + b.MainSkill;
 
     string SourceName()
     {
@@ -179,7 +179,7 @@ public sealed class Poe2Page : UserControl, IPage
         g.Children.Add(left);
 
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top };
-        bool sent = File.Exists(System.IO.Path.Combine(BuildGuide.PlannerFolder, BuildGuide.ToBuildFile(build, Name(build)).FileName));
+        bool sent = File.Exists(System.IO.Path.Combine(BuildGuide.PlannerFolder, BuildGuide.ToBuildFile(build, BuildName(build)).FileName));
         var change = L.QuietButton(Loc.T("Change build"));
         change.Click += (_, _) => { S.Code = ""; S.Source = ""; TweakEngine.Save(); _stage = -1; _status = ""; Poe2Overlay.Update(); Build(); };
         var send = sent ? L.QuietButton(Loc.T("Update in game")) : L.MainButton(Loc.T("Add to the game's Build Planner"));
@@ -192,7 +192,7 @@ public sealed class Poe2Page : UserControl, IPage
         var sp = new StackPanel();
         sp.Children.Add(g);
         if (sent)
-            sp.Children.Add(L.Text(Loc.F("In the game: open the passive tree, then the Build Planner, and pick \"{0}\".", Name(build)), 12.5, L.Faint, null, true).Also(t => t.Margin = new Thickness(0, 10, 0, 0)));
+            sp.Children.Add(L.Text(Loc.F("In the game: open the passive tree, then the Build Planner, and pick \"{0}\".", BuildName(build)), 12.5, L.Faint, null, true).Also(t => t.Margin = new Thickness(0, 10, 0, 0)));
         return L.Panel(sp, new Thickness(24, 18, 20, 18), new Thickness(0, 0, 0, 12));
     }
 
@@ -200,7 +200,7 @@ public sealed class Poe2Page : UserControl, IPage
     {
         try
         {
-            var name = Name(build);
+            var name = BuildName(build);
             var e = BuildGuide.ToBuildFile(build, name, S.Source.Length > 0 ? S.Source : null);
             BuildGuide.SendToGame(e);
             TweakEngine.AddLog("games", $"Sent \"{name}\" to Path of Exile 2's Build Planner");

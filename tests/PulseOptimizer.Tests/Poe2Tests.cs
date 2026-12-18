@@ -161,6 +161,9 @@ public class Poe2Tests
         Assert.Equal(2, rare.AimFor.Count);
         Assert.Contains(rare.Ways, w => w.Contains("Regal Orb"));
         Assert.Contains("area level 16", rare.BaseLine);
+        Assert.Contains(rare.Ways, w => w.StartsWith("No Cultist Crown? Any armour and energy shield helmet"));
+        var staff = ItemHelp.For(new PobItem { Rarity = "RARE", Base = "Long Quarterstaff", Mods = { "+1 to Level of all Melee Skills" } });
+        Assert.DoesNotContain(staff.Ways, w => w.StartsWith("No "));
         var unique = ItemHelp.For(new PobItem { Rarity = "UNIQUE", Name = "Goldrim", Base = "Felt Cap" });
         Assert.Equal("Goldrim", unique.Search);
         Assert.Contains(unique.Ways, w => w.Contains("trade site"));

@@ -46,7 +46,7 @@ public static class ItemHelp
         var b = BaseOf(it.Base);
         string type = b?.Type ?? "item", kind = b?.Kind ?? "";
         string baseLine = b == null ? it.Base
-            : string.Join(" · ", new[] { it.Base, b.Type, kind.Length > 0 ? kind.Replace("/", " and ") : null, b.Level > 1 ? Loc.F("drops from area level {0}", b.Level) : Loc.T("drops anywhere") }.Where(x => !string.IsNullOrEmpty(x)));
+            : string.Join(" · ", new[] { it.Base, b.Type, kind.Length > 0 && kind != b.Type ? kind.Replace("/", " and ") : null, b.Level > 1 ? Loc.F("drops from area level {0}", b.Level) : Loc.T("drops anywhere") }.Where(x => !string.IsNullOrEmpty(x)));
         var ways = new List<string>();
         var aim = new List<string>();
         switch (it.Rarity)
@@ -59,7 +59,7 @@ public static class ItemHelp
             case "RARE":
                 aim.AddRange(it.Mods);
                 ways.Add(Loc.F("Check every rare {0} you pick up: the mods matter more than the exact base.", Lower(type)));
-                if (kind.Length > 0) ways.Add(Loc.F("No {0}? Any {1} {2} works the same way.", it.Base, kind.Replace("/", " and ").ToLowerInvariant(), Lower(type)));
+                if (kind.Contains("Armour") || kind.Contains("Evasion") || kind.Contains("Energy Shield")) ways.Add(Loc.F("No {0}? Any {1} {2} works the same way.", it.Base, kind.Replace("/", " and ").ToLowerInvariant(), Lower(type)));
                 ways.Add(Loc.F("Craft it: on a normal {0}, use an Orb of Transmutation, then an Orb of Augmentation, then a Regal Orb. Add more mods with Exalted Orbs.", it.Base));
                 ways.Add(Loc.T("Or buy one on the trade site: search the base and the mods you need most."));
                 return new Help(it.Base, "RARE", baseLine, aim, ways, it.Base);
