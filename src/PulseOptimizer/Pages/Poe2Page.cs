@@ -71,6 +71,7 @@ public sealed partial class Poe2Page : UserControl, IPage
         if (_stage < 0 || _stage >= stages.Count) _stage = now != null ? stages.IndexOf(now) : 0;
         if (stages.Count > 1) _root.Children.Add(Tabs(stages, now));
         var stage = stages[_stage];
+        if (_editing) _root.Children.Add(EditBar(_stage));
 
         var cols = new Grid { Margin = new Thickness(0, 14, 0, 0) };
         cols.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.25, GridUnitType.Star) });
@@ -79,11 +80,12 @@ public sealed partial class Poe2Page : UserControl, IPage
         var left = new StackPanel(); var right = new StackPanel();
         Grid.SetColumn(right, 2);
         cols.Children.Add(left); cols.Children.Add(right);
-        left.Children.Add(Skills(stage));
-        if (S.Code.Contains("vantaMaker=\"1\"", StringComparison.Ordinal) && Route(_stage) is { } route) left.Children.Add(route);
-        left.Children.Add(Passives(stages, _stage));
-        if (build.Items.Count > 0) right.Children.Add(Gear(build, stage));
-        right.Children.Add(InGame());
+        left.Children.Add(_editing ? SkillsEditor(_stage) : Skills(stage));
+        if (!_editing && S.Code.Contains("vantaMaker=\"1\"", StringComparison.Ordinal) && Route(_stage) is { } route) left.Children.Add(route);
+        left.Children.Add(_editing ? PassivesEditor(_stage) : Passives(stages, _stage));
+        if (_editing) right.Children.Add(GearEditor(build, _stage));
+        else if (build.Items.Count > 0 || stage.Gear?.Slots.Count > 0) right.Children.Add(Gear(build, stage));
+        if (!_editing) right.Children.Add(InGame());
         _root.Children.Add(cols);
         if (build.Notes.Length > 0) _root.Children.Add(Notes(build.Notes));
     }
@@ -160,7 +162,7 @@ public sealed partial class Poe2Page : UserControl, IPage
             {
                 var code = await PobBuild.CodeFrom(text);
                 var b = PobBuild.FromCode(code);
-                S.Code = code; S.Source = Uri.TryCreate(text, UriKind.Absolute, out _) && !code.StartsWith(PobBuild.VaultPrefix, StringComparison.Ordinal) ? text : ""; S.Imported = DateTime.Now;
+                S.Code = code; S.Edits = ""; S.Source = Uri.TryCreate(text, UriKind.Absolute, out _) && !code.StartsWith(PobBuild.VaultPrefix, StringComparison.Ordinal) ? text : ""; S.Imported = DateTime.Now;
                 TweakEngine.Save();
                 TweakEngine.AddLog("games", $"Path of Exile 2 build imported: {b.Title} {b.MainSkill}".Trim());
                 _stage = -1;
@@ -194,6 +196,7 @@ public sealed partial class Poe2Page : UserControl, IPage
         if (final != null) meta.Add(Loc.F("{0} passives", final.Nodes.Count));
         if (Poe2Service.Stages.Count > 1) meta.Add(Loc.F("{0} stages", Poe2Service.Stages.Count));
         meta.Add(Loc.F("from {0}", SourceName()));
+        if (Edits.Any) meta.Add(Loc.T("with your changes"));
         left.Children.Add(L.Text(string.Join("  ·  ", meta.Where(x => !string.IsNullOrEmpty(x))), 13, L.Dim).Also(t => t.Margin = new Thickness(0, 4, 0, 0)));
         if (Status() is { } st) left.Children.Add(st);
         g.Children.Add(left);
@@ -207,8 +210,16 @@ public sealed partial class Poe2Page : UserControl, IPage
             edit.Click += (_, _) => StartMaker();
             buttons.Children.Add(edit);
         }
+        if (!_editing)
+        {
+            var edit = L.QuietButton(Edits.Any ? Loc.T("Edit your changes") : Loc.T("Edit build"));
+            edit.Margin = new Thickness(0, 0, 8, 0);
+            edit.ToolTip = Loc.T("Change skills, supports, passives, gear and stage levels; the guide over the game follows them");
+            edit.Click += (_, _) => { _editing = true; Build(); };
+            buttons.Children.Add(edit);
+        }
         var change = L.QuietButton(Loc.T("Change build"));
-        change.Click += (_, _) => { S.Code = ""; S.Source = ""; TweakEngine.Save(); _stage = -1; _status = ""; Poe2Overlay.Update(); Build(); };
+        change.Click += (_, _) => { S.Code = ""; S.Source = ""; S.Edits = ""; _editing = false; TweakEngine.Save(); _stage = -1; _status = ""; Poe2Overlay.Update(); Build(); };
         var send = sent ? L.QuietButton(Loc.T("Update in game")) : L.MainButton(Loc.T("Add to the game's Build Planner"));
         send.Margin = new Thickness(8, 0, 0, 0);
         send.Click += (_, _) => SendToGame(build);
@@ -228,7 +239,7 @@ public sealed partial class Poe2Page : UserControl, IPage
         try
         {
             var name = BuildName(build);
-            var e = BuildGuide.ToBuildFile(build, name, S.Source.Length > 0 ? S.Source : null);
+            var e = BuildGuide.ToBuildFile(build, name, S.Source.Length > 0 ? S.Source : null, Poe2Service.Stages);
             BuildGuide.SendToGame(e);
             TweakEngine.AddLog("games", $"Sent \"{name}\" to Path of Exile 2's Build Planner");
             _status = e.Unmapped > 0 ? Loc.F("Added. {0} passives weren't recognised (the tree changed since this build was made) and were left out.", e.Unmapped) : Loc.T("Added to the game's Build Planner.");
@@ -290,8 +301,16 @@ public sealed partial class Poe2Page : UserControl, IPage
             name.Inlines.Add(new System.Windows.Documents.Run(sk.Main.Name));
             if (sk.Main.Level > 1) name.Inlines.Add(new System.Windows.Documents.Run("  " + Loc.F("level {0}", sk.Main.Level)) { FontSize = 12, FontWeight = FontWeights.Normal, Foreground = L.Faint });
             row.Children.Add(name);
+            // Supports as small tags under the skill.
             var sup = sk.Supports.Select(g => g.Name.Replace(" Support", "")).ToList();
-            if (sup.Count > 0) row.Children.Add(L.Text(string.Join(", ", sup), 12.5, L.Dim, null, true).Also(t => t.Margin = new Thickness(0, 3, 0, 0)));
+            if (sup.Count > 0)
+            {
+                var tags = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
+                foreach (var x in sup)
+                    tags.Children.Add(new Border { CornerRadius = new CornerRadius(10), Padding = new Thickness(9, 2, 9, 3), Margin = new Thickness(0, 0, 5, 5),
+                        Background = L.Chip, BorderBrush = L.ChipLine, BorderThickness = new Thickness(1), Child = L.Text(x, 12, L.Dim) });
+                row.Children.Add(tags);
+            }
             sp.Children.Add(row);
             if (i < skills.Count - 1) sp.Children.Add(new Border { Height = 1, Background = L.Line });
         }

@@ -207,6 +207,24 @@ public static class BuildMaker
         return steps;
     }
 
+    /// <summary>
+    /// The passives to take to reach a passive from a tree you already have (the class's start when it's empty): the
+    /// shortest way on the main tree, ending with the passive itself. Null when it can't be reached.
+    /// </summary>
+    public static List<int> PathFrom(IEnumerable<int> taken, int target, string className)
+    {
+        var from = taken.Where(T.Nodes.ContainsKey).ToHashSet();
+        if (Start(className) is int s) from.Add(s);
+        if (from.Count == 0) return null;
+        if (from.Contains(target)) return new List<int>();
+        bool asc = Node(target)?.Ascendancy.Length > 0;
+        var asc_ = Node(target)?.Ascendancy ?? "";
+        // An ascendancy passive is reached from its ascendancy's own start.
+        if (asc && T.Nodes.Values.FirstOrDefault(n => n.AscendancyStart && string.Equals(n.Ascendancy, asc_, StringComparison.OrdinalIgnoreCase)) is { } a) from.Add(a.Id);
+        return Path(from, target, n => asc ? string.Equals(n.Ascendancy, asc_, StringComparison.OrdinalIgnoreCase) || n.AscendancyStart
+                                         : n.Ascendancy.Length == 0 && n.ClassStarts.Count == 0);
+    }
+
     /// <summary>The shortest way from anything taken to the target, through passives allowed (breadth-first). Null when there's none.</summary>
     static List<int> Path(HashSet<int> from, int to, Func<TreeNode, bool> allowed)
     {

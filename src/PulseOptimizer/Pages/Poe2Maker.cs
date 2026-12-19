@@ -39,7 +39,7 @@ public sealed partial class Poe2Page
         if (string.IsNullOrEmpty(_plan.Class) || _plan.Skills.Count == 0) return;
         S.Maker = BuildMaker.Save(_plan);
         S.Code = BuildMaker.ToXml(_plan);
-        S.Source = ""; S.Imported = DateTime.Now;
+        S.Source = ""; S.Imported = DateTime.Now; S.Edits = "";   // made again: changes on top start over
         TweakEngine.Save();
         TweakEngine.AddLog("games", $"Path of Exile 2 build made: {(_plan.Ascendancy.Length > 0 ? _plan.Ascendancy : _plan.Class)}");
         _making = false; _stage = -1;

@@ -550,6 +550,22 @@ public class UiShots
                     Pump(2500);
                     if (win.FindName("UpdateBar") is UIElement ub5) ub5.Visibility = Visibility.Collapsed;
                     Save(root, Path.Combine(dir, "95-poe2-build.png"), W, 2000);
+                    // Changing the build: the editor, then a change the guide follows.
+                    try
+                    {
+                        var fe = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+                        var page = ((System.Collections.IDictionary)typeof(Pulse.MainWindow).GetField("_pages", fe).GetValue(win))["poe2"];
+                        typeof(Pulse.Pages.Poe2Page).GetField("_editing", fe).SetValue(page, true);
+                        typeof(Pulse.Pages.Poe2Page).GetField("_editSlot", fe).SetValue(page, "Boots");
+                        typeof(Pulse.Pages.Poe2Page).GetField("_editPassive", fe).SetValue(page, "life");
+                        typeof(Pulse.Pages.Poe2Page).GetMethod("Build", fe, null, Type.EmptyTypes, null).Invoke(page, null);
+                        Pump(1200);
+                        Save(root, Path.Combine(dir, "95c-poe2-edit.png"), W, 2600);
+                        typeof(Pulse.Pages.Poe2Page).GetField("_editing", fe).SetValue(page, false);
+                        typeof(Pulse.Pages.Poe2Page).GetMethod("Build", fe, null, Type.EmptyTypes, null).Invoke(page, null);
+                        log.Add("ok poe2 edit");
+                    }
+                    catch (Exception ex) { log.Add("FAIL poe2 edit: " + (ex.InnerException ?? ex).Message); }
                     Pulse.Ui.Poe2Overlay.Update();
                     Pump(800);
                     if (Pulse.Ui.Poe2Overlay.Panel is FrameworkElement panel)
@@ -558,7 +574,7 @@ public class UiShots
                         var parent = panel.Parent as System.Windows.Window;
                         if (parent != null) parent.Content = null;
                         host.Child = panel;
-                        Save(host, Path.Combine(dir, "95b-poe2-overlay.png"), 300, 640);
+                        Save(host, Path.Combine(dir, "95b-poe2-overlay.png"), 360, 900);
                     }
                     Pulse.Ui.Poe2Overlay.Hide();
                     log.Add("ok poe2");
