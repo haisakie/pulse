@@ -179,6 +179,17 @@ public class UiShots
                     win.LayoutUpdated -= onLayout;
                     GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
                     p.Refresh();
+                    try
+                    {
+                        string Desc(string k) => Application.Current.Resources[k] switch
+                        {
+                            System.Windows.Media.GradientBrush g => $"{k} grad frozen={g.IsFrozen} stops={string.Join(",", g.GradientStops.Select(x => x.Color.ToString()))}",
+                            System.Windows.Media.SolidColorBrush b => $"{k} solid frozen={b.IsFrozen} {b.Color}",
+                            var o => $"{k} {o?.GetType().Name}",
+                        };
+                        log.Add("THEME game=" + Pulse.Ui.Themes.GameColor + " | " + Desc("AccentBrush") + " | " + Desc("AccentGradient") + " | " + Desc("PrimaryFill"));
+                    }
+                    catch (Exception ex) { log.Add("THEME fail " + ex.Message); }
                     var line = $"IDLE window {win.ActualWidth:0}x{win.ActualHeight:0}: processor {(p.TotalProcessorTime - cpu0).TotalSeconds / secs * 100:0.0}% of one core, {layouts / secs:0.0} layout passes/s, private memory {p.PrivateMemorySize64 / 1048576.0:0} MB, managed {GC.GetTotalMemory(false) / 1048576.0:0} MB";
                     log.Add(line);
                     var summary = Environment.GetEnvironmentVariable("GITHUB_STEP_SUMMARY");
