@@ -18,17 +18,24 @@ namespace Pulse.Pages;
 /// what to do next at the top, the stages as tabs, then the stage's skills, passives and gear as plain lists, in the
 /// app's own theme.
 /// </summary>
-public sealed class Poe2Page : UserControl, IPage
+public sealed partial class Poe2Page : UserControl, IPage
 {
     static Poe2Settings S => TweakEngine.State.Poe2 ??= new Poe2Settings();
 
     readonly StackPanel _root = new() { Margin = new Thickness(0, 6, 0, 40) };
     int _stage = -1;
+    readonly Grid _pop = new() { Visibility = Visibility.Collapsed };
+    /// <summary>For the screenshots: open the first piece of gear.</summary>
+    internal static bool OpenFirstForShots;
     string _status = "", _statusKind = "";
 
     public Poe2Page()
     {
-        Content = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = _root };
+        var layer = new Grid();
+        layer.Children.Add(new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = _root });
+        layer.Children.Add(_pop);
+        Content = layer;
+        KeyDown += (_, e) => { if (e.Key == Key.Escape) HideItem(); };
         Poe2Service.Changed += () => Dispatcher.BeginInvoke(() => { if (IsVisible) Build(); });
     }
 
@@ -54,6 +61,7 @@ public sealed class Poe2Page : UserControl, IPage
     void BuildPage()
     {
         _root.Children.Clear();
+        if (_making) { _root.Children.Add(Maker()); return; }
         var build = Poe2Service.Build;
         if (build == null) { _root.Children.Add(Start()); return; }
 
@@ -72,6 +80,7 @@ public sealed class Poe2Page : UserControl, IPage
         Grid.SetColumn(right, 2);
         cols.Children.Add(left); cols.Children.Add(right);
         left.Children.Add(Skills(stage));
+        if (S.Code.Contains("vantaMaker=\"1\"", StringComparison.Ordinal) && Route(_stage) is { } route) left.Children.Add(route);
         left.Children.Add(Passives(stages, _stage));
         if (build.Items.Count > 0) right.Children.Add(Gear(build, stage));
         right.Children.Add(InGame());
@@ -79,7 +88,7 @@ public sealed class Poe2Page : UserControl, IPage
         if (build.Notes.Length > 0) _root.Children.Add(Notes(build.Notes));
     }
 
-    static string Name(PobBuild b) => string.IsNullOrEmpty(b.MainSkill) ? b.Title : b.Title + " · " + b.MainSkill;
+    static string BuildName(PobBuild b) => string.IsNullOrEmpty(b.MainSkill) ? b.Title : b.Title + " · " + b.MainSkill;
 
     string SourceName()
     {
@@ -105,7 +114,21 @@ public sealed class Poe2Page : UserControl, IPage
         sp.Children.Add(ImportBox());
         sp.Children.Add(L.Text(Loc.T("Links from PoE Vault's planner, pobb.in, poe.ninja, Maxroll and poe2db work, or a Path of Building code from anywhere."), 12, L.Faint, null, true).Also(t => t.Margin = new Thickness(0, 10, 0, 0)));
         if (Status() is { } st) sp.Children.Add(st);
-        return L.Panel(sp, new Thickness(26, 22, 26, 24));
+        var outer = new StackPanel();
+        outer.Children.Add(L.Panel(sp, new Thickness(26, 22, 26, 24)));
+
+        // Or make your own, from scratch, with the tree planned for you.
+        var mk = new StackPanel { MaxWidth = 720, HorizontalAlignment = HorizontalAlignment.Left };
+        mk.Children.Add(L.Text(Loc.T("Or make your own build"), 20, L.Ink, FontWeights.SemiBold, false, true));
+        mk.Children.Add(L.Text(Loc.T("Pick your class, ascendancy and skills, then the passives you want. Vanta plans the whole passive tree, shortest path first, and splits it into leveling, mapping and endgame."), 13.5, L.Dim, null, true)
+            .Also(t => { t.Margin = new Thickness(0, 8, 0, 16); t.LineHeight = 21; }));
+        var draft = BuildMaker.Read(S.Maker);
+        var make = L.MainButton(draft != null && draft.Class.Length > 0 ? Loc.T("Continue your build") : Loc.T("Make a build"));
+        make.HorizontalAlignment = HorizontalAlignment.Left;
+        make.Click += (_, _) => StartMaker();
+        mk.Children.Add(make);
+        outer.Children.Add(L.Panel(mk, new Thickness(26, 22, 26, 24)));
+        return outer;
     }
 
     UIElement ImportBox()
@@ -176,7 +199,14 @@ public sealed class Poe2Page : UserControl, IPage
         g.Children.Add(left);
 
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top };
-        bool sent = File.Exists(System.IO.Path.Combine(BuildGuide.PlannerFolder, BuildGuide.ToBuildFile(build, Name(build)).FileName));
+        bool sent = File.Exists(System.IO.Path.Combine(BuildGuide.PlannerFolder, BuildGuide.ToBuildFile(build, BuildName(build)).FileName));
+        if (S.Code.Contains("vantaMaker=\"1\"", StringComparison.Ordinal))
+        {
+            var edit = L.QuietButton(Loc.T("Change in the build maker"));
+            edit.Margin = new Thickness(0, 0, 8, 0);
+            edit.Click += (_, _) => StartMaker();
+            buttons.Children.Add(edit);
+        }
         var change = L.QuietButton(Loc.T("Change build"));
         change.Click += (_, _) => { S.Code = ""; S.Source = ""; TweakEngine.Save(); _stage = -1; _status = ""; Poe2Overlay.Update(); Build(); };
         var send = sent ? L.QuietButton(Loc.T("Update in game")) : L.MainButton(Loc.T("Add to the game's Build Planner"));
@@ -189,7 +219,7 @@ public sealed class Poe2Page : UserControl, IPage
         var sp = new StackPanel();
         sp.Children.Add(g);
         if (sent)
-            sp.Children.Add(L.Text(Loc.F("In the game: open the passive tree, then the Build Planner, and pick \"{0}\".", Name(build)), 12.5, L.Faint, null, true).Also(t => t.Margin = new Thickness(0, 10, 0, 0)));
+            sp.Children.Add(L.Text(Loc.F("In the game: open the passive tree, then the Build Planner, and pick \"{0}\".", BuildName(build)), 12.5, L.Faint, null, true).Also(t => t.Margin = new Thickness(0, 10, 0, 0)));
         return L.Panel(sp, new Thickness(24, 18, 20, 18), new Thickness(0, 0, 0, 12));
     }
 
@@ -197,7 +227,7 @@ public sealed class Poe2Page : UserControl, IPage
     {
         try
         {
-            var name = Name(build);
+            var name = BuildName(build);
             var e = BuildGuide.ToBuildFile(build, name, S.Source.Length > 0 ? S.Source : null);
             BuildGuide.SendToGame(e);
             TweakEngine.AddLog("games", $"Sent \"{name}\" to Path of Exile 2's Build Planner");
@@ -298,7 +328,7 @@ public sealed class Poe2Page : UserControl, IPage
     UIElement Gear(PobBuild build, BuildStage stage)
     {
         var sp = new StackPanel();
-        sp.Children.Add(Section(Loc.T("Gear")));
+        sp.Children.Add(Section(Loc.T("Gear"), Loc.T("click an item to see how to get it")));
         var order = new[] { "Weapon 1", "Weapon 2", "Weapon 1 Swap", "Helmet", "Body Armour", "Gloves", "Boots", "Amulet", "Ring 1", "Ring 2", "Belt" };
         var slots = (stage.Gear?.Slots ?? new()).Where(s => build.Items.ContainsKey(s.ItemId) && !s.Slot.StartsWith("Flask") && !s.Slot.StartsWith("Charm"))
             .OrderBy(s => { int i = Array.IndexOf(order, s.Slot); return i < 0 ? 99 : i; }).ToList();
@@ -308,21 +338,55 @@ public sealed class Poe2Page : UserControl, IPage
             var (slot, id) = slots[n];
             var item = build.Items[id];
             var ink = item.Rarity switch { "UNIQUE" => L.Unique, "RARE" => L.Rare, "MAGIC" => L.Magic, _ => L.Ink };
-            var row = new Grid { ToolTip = item.Mods.Count > 0 ? string.Join("\n", item.Mods) : null, Background = Brushes.Transparent, Margin = new Thickness(0, 7, 0, 7) };
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(84) });
+            var row = new Grid { Background = Brushes.Transparent, Margin = new Thickness(-10, 2, -10, 2), Cursor = Cursors.Hand, ToolTip = Loc.T("How to get it") };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(94) });
             row.ColumnDefinitions.Add(new ColumnDefinition());
-            row.Children.Add(L.Text(Loc.T(slot.Replace(" 1 Swap", " (swap)")), 12.5, L.Faint).Also(t => t.Margin = new Thickness(0, 1, 0, 0)));
-            var body = new StackPanel();
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var hover = new Border { CornerRadius = new CornerRadius(8), Background = Brushes.Transparent };
+            Grid.SetColumnSpan(hover, 3);
+            row.Children.Add(hover);
+            var chev = new TextBlock { Text = "\uE76C", FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 10, Foreground = L.Faint, Opacity = 0,
+                VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 10, 0) };
+            Grid.SetColumn(chev, 2);
+            row.Children.Add(chev);
+            row.MouseEnter += (_, _) => { hover.Background = L.Row; chev.Opacity = 1; };
+            row.MouseLeave += (_, _) => { hover.Background = Brushes.Transparent; chev.Opacity = 0; };
+            row.MouseLeftButtonUp += (_, _) => ShowItem(item);
+            row.Children.Add(L.Text(Loc.T(slot.Replace(" 1 Swap", " (swap)")), 12.5, L.Faint).Also(t => t.Margin = new Thickness(10, 7, 0, 0)));
+            var body = new StackPanel { Margin = new Thickness(0, 6, 0, 7) };
             body.Children.Add(L.Text(item.Unique ? item.Name : item.Base.Length > 0 ? item.Base : item.Name, 13.5, ink));
             var mods = item.Mods.Take(item.Unique ? 0 : 2).ToList();
             if (mods.Count > 0) body.Children.Add(L.Text(string.Join(", ", mods), 12, L.Dim).Also(t => t.Margin = new Thickness(0, 2, 0, 0)));
             Grid.SetColumn(body, 1);
             row.Children.Add(body);
             sp.Children.Add(row);
-            if (n < slots.Count - 1) sp.Children.Add(new Border { Height = 1, Background = L.Line });
         }
+        if (OpenFirstForShots && _pop.Visibility != Visibility.Visible) ShowItem(build.Items[slots[0].ItemId]);
         return L.Panel(sp);
     }
+
+    /// <summary>"How to get it" for one item, as a card over the page (click outside, the cross or Esc to close).</summary>
+    void ShowItem(PobItem item)
+    {
+        _pop.Children.Clear();
+        var dim = new Border { Background = new SolidColorBrush(Color.FromArgb(0x99, 0, 0, 0)) };
+        dim.MouseLeftButtonUp += (_, _) => HideItem();
+        _pop.Children.Add(dim);
+        var card = L.Panel(Poe2ItemCard.Build(item, HideItem), new Thickness(26, 22, 26, 24), new Thickness(24));
+        card.Width = 460; card.HorizontalAlignment = HorizontalAlignment.Center; card.VerticalAlignment = VerticalAlignment.Center;
+        if (Application.Current?.TryFindResource("FlyoutFill") is Brush fill) card.Background = fill;
+        card.MouseLeftButtonUp += (_, e) => e.Handled = true;
+        card.Margin = new Thickness(0);
+        // A solid backing so the page doesn't show through the card's glass.
+        var hold = new Grid { Width = 460, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(24) };
+        hold.Children.Add(new Border { CornerRadius = new CornerRadius(16), Background = Application.Current?.TryFindResource("BgBrush") as Brush ?? Brushes.Black });
+        hold.Children.Add(card);
+        _pop.Children.Add(hold);
+        _pop.Visibility = Visibility.Visible;
+        Focusable = true; Focus();
+    }
+
+    void HideItem() { _pop.Visibility = Visibility.Collapsed; _pop.Children.Clear(); }
 
     UIElement InGame()
     {
@@ -359,14 +423,15 @@ public sealed class Poe2Page : UserControl, IPage
         var sp = new StackPanel();
         sp.Children.Add(Section(Loc.T("Notes from the guide")));
         bool longOne = notes.Length > 900;
-        var text = L.Text(longOne ? notes[..900].TrimEnd() + "…" : notes, 13, L.Dim, null, true);
+        var text = L.Text("", 13, L.Dim, null, true);
+        Poe2ItemCard.Linkify(text, longOne ? notes[..900].TrimEnd() + "…" : notes);
         text.LineHeight = 20;
         sp.Children.Add(text);
         if (longOne)
         {
             var more = L.QuietButton(Loc.T("Show all"));
             more.HorizontalAlignment = HorizontalAlignment.Left; more.Margin = new Thickness(0, 12, 0, 0);
-            more.Click += (_, _) => { text.Text = notes; more.Visibility = Visibility.Collapsed; };
+            more.Click += (_, _) => { Poe2ItemCard.Linkify(text, notes); more.Visibility = Visibility.Collapsed; };
             sp.Children.Add(more);
         }
         return L.Panel(sp);

@@ -133,6 +133,38 @@ sealed class GpuEngines : IDisposable
         catch { return null; }
     }
 
+    /// <summary>Every process's busiest GPU engine, 0..1 (Task Manager's GPU column), by process id; null when Windows doesn't report it.</summary>
+    public Dictionary<int, double> ByProcess()
+    {
+        if (!_ok) return null;
+        try
+        {
+            if (PdhCollectQueryData(_query) != 0) return null;
+            uint bytes = 0, count = 0;
+            if (PdhGetFormattedCounterArray(_counter, PDH_FMT_DOUBLE | PDH_FMT_NOCAP100, ref bytes, ref count, IntPtr.Zero) != PDH_MORE_DATA) return new();
+            var buf = Marshal.AllocHGlobal((int)bytes);
+            try
+            {
+                if (PdhGetFormattedCounterArray(_counter, PDH_FMT_DOUBLE | PDH_FMT_NOCAP100, ref bytes, ref count, buf) != 0) return null;
+                int size = IntPtr.Size + 16;
+                var sums = new Dictionary<(int, string), double>();
+                for (int i = 0; i < count; i++)
+                {
+                    var item = buf + i * size;
+                    if (Marshal.ReadInt32(item + IntPtr.Size) != 0) continue;
+                    if (Parse(Marshal.PtrToStringUni(Marshal.ReadIntPtr(item)) ?? "") is not { } k) continue;
+                    double v = BitConverter.Int64BitsToDouble(Marshal.ReadInt64(item + IntPtr.Size + 8));
+                    sums[(k.Pid, k.Engine)] = sums.GetValueOrDefault((k.Pid, k.Engine)) + v;
+                }
+                var byPid = new Dictionary<int, double>();
+                foreach (var ((pid, _), v) in sums) byPid[pid] = Math.Max(byPid.GetValueOrDefault(pid), Math.Clamp(v / 100, 0, 1));
+                return byPid;
+            }
+            finally { Marshal.FreeHGlobal(buf); }
+        }
+        catch { return null; }
+    }
+
     /// <summary>"pid_1234_luid_0x0_0x1_phys_0_eng_3_engtype_VideoEncode" → (1234, "VideoEncode").</summary>
     internal static (int Pid, string Engine)? Parse(string instance)
     {

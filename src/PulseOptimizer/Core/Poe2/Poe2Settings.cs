@@ -17,4 +17,6 @@ public sealed class Poe2Settings
     public string Character { get; set; } = "";
     public int LastLevel { get; set; }
     public string LastClass { get; set; } = "";
+    /// <summary>The build maker's choices (JSON), so a made build can be opened and changed again.</summary>
+    public string Maker { get; set; } = "";
 }

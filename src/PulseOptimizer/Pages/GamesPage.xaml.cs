@@ -22,11 +22,14 @@ public partial class GamesPage : UserControl, IPage
     public GamesPage()
     {
         InitializeComponent();
+        BuildSlicesView();
         ShowSession();
         // Esc, Backspace or the mouse's back button leave a game.
         PreviewKeyDown += (_, e) =>
         {
-            if (DetailView.Visibility == Visibility.Visible && Picker.Visibility != Visibility.Visible
+            if (LibraryView.Visibility == Visibility.Visible && Picker.Visibility != Visibility.Visible && e.Key == System.Windows.Input.Key.Escape)
+            { ShowPanels(); e.Handled = true; }
+            else if (DetailView.Visibility == Visibility.Visible && Picker.Visibility != Visibility.Visible
                 && (e.Key == System.Windows.Input.Key.Escape || (e.Key == System.Windows.Input.Key.Back && e.OriginalSource is not TextBox)))
             { Back_Click(null, null); e.Handled = true; }
             else if (Picker.Visibility == Visibility.Visible && e.Key == System.Windows.Input.Key.Escape)
@@ -62,10 +65,10 @@ public partial class GamesPage : UserControl, IPage
         }
         else RefreshRunning();
 
-        // Opening Games from the sidebar (no game asked for) always shows the library, never a game left open.
-        if (parameter == null && DetailView.Visibility == Visibility.Visible) Back_Click(null, null);
+        // Opening Games from the sidebar (no game asked for) always shows your games' panels, never a game left open.
+        if (parameter == null) ShowPanels();
 
-        if (parameter is string id && _games.FirstOrDefault(g => g.Game.Id == id) is GameItem pick) Open(pick);
+        if (parameter is string id && _games.FirstOrDefault(g => g.Game.Id == id) is GameItem pick) { _detailFromLibrary = false; Open(pick); }
     }
 
     void RefreshRunning()
@@ -87,7 +90,7 @@ public partial class GamesPage : UserControl, IPage
     {
         if ((sender as FrameworkElement)?.DataContext is not GameItem g) return;
         if (g.Game.IsAddTile) OpenPicker();
-        else Open(g);
+        else OpenDetail(g);
     }
 
     // ───────── Add a game ─────────
@@ -211,9 +214,14 @@ public partial class GamesPage : UserControl, IPage
 
     void Back_Click(object sender, RoutedEventArgs e)
     {
-        DetailView.Visibility = Visibility.Collapsed;
-        LibraryView.Visibility = Visibility.Visible;
-        Anim.Play(LibraryView);
+        // Back to where the game was opened from: All games, or the panels.
+        if (_detailFromLibrary)
+        {
+            DetailView.Visibility = Visibility.Collapsed;
+            LibraryView.Visibility = Visibility.Visible;
+            Anim.Play(LibraryView);
+        }
+        else ShowPanels();
     }
 
     void BuildChips()
@@ -291,37 +299,29 @@ public partial class GamesPage : UserControl, IPage
         UpdateBar();
         ShowAuto();
         LibraryView.Visibility = Visibility.Collapsed;
+        _slicesView.Visibility = Visibility.Collapsed;
         DetailView.Visibility = Visibility.Visible;
         DetailScroll.ScrollToTop();
         Anim.Play(PlanPanel);
     }
 
-    GameBanner _banner;
 
     /// <summary>Pages with more for one game, by catalog id.</summary>
     static readonly Dictionary<string, string> GamePages = new() { ["valorant"] = "valorant", ["roblox"] = "roblox" };
 
     void ShowBanner(GameItem g)
     {
-        if (_banner == null)
-        {
-            _banner = new GameBanner(330) { Margin = new Thickness(0, 0, 0, 18) };
-            PlanPanel.Children.Insert(PlanPanel.Children.IndexOf(Banner), _banner);
-            Banner.Visibility = Visibility.Collapsed;
-        }
+        Banner.Visibility = Visibility.Collapsed;
         var sessions = g.Game.Id == "other" ? new List<Core.Reports.PlaySession>() : GameBanner.SessionsOf(g.Game, g.Name);
         // Played with Vanta in the last month means it's on this PC, even if the install scan missed it.
         bool playedLately = sessions.Any(x => x.End >= DateTime.Now.AddDays(-30));
         var status = !g.Installed && playedLately && !g.Running ? "Installed" : g.StatusText;
-        var kicker = g.Game.Id == "other" ? Loc.T("General steps that work in most games")
-            : g.Game.IsCustom ? Loc.T("Added by you")
-            : Loc.T(status) + (g.HasReflex ? ", " + Loc.T("NVIDIA Reflex") : "") + (g.HasAntiLag2 ? ", " + Loc.T("AMD Anti-Lag 2") : "");
-        _banner.Show(g, g.Name, kicker, sessions);
-        _banner.ClearButtons();
-        if (GamePages.TryGetValue(g.Game.Id, out var page))
-            _banner.AddButton(Loc.F("Open the {0} page", g.Name), true, () => MainWindow.Instance.Navigate(page));
-        if (TweakEngine.State.Report?.Sessions?.Any(x => g.Game.IsNamed(x.Game) && x.HasFps) == true)
-            _banner.AddButton(Loc.T("Weekly report"), !GamePages.ContainsKey(g.Game.Id), () => MainWindow.Instance.Navigate("report"));
+        var kicker = g.Game.Id == "other" ? "" : g.Game.IsCustom ? Loc.T("Added by you")
+            : Loc.T(status) + (g.HasReflex ? " · " + Loc.T("NVIDIA Reflex") : "") + (g.HasAntiLag2 ? " · " + Loc.T("AMD Anti-Lag 2") : "");
+        var extra = new List<(string, Action)>();
+        if (GamePages.TryGetValue(g.Game.Id, out var page)) extra.Add((Loc.F("Open the {0} page", g.Name), () => MainWindow.Instance.Navigate(page)));
+        if (TweakEngine.State.Report?.Sessions?.Any(x => g.Game.IsNamed(x.Game) && x.HasFps) == true) extra.Add((Loc.T("Weekly report"), () => MainWindow.Instance.Navigate("report")));
+        BuildDetailHero(g, sessions, kicker, extra);
     }
 
     void UpdateBar()
@@ -330,6 +330,7 @@ public partial class GamesPage : UserControl, IPage
         _current.Done = _steps.Count(s => s.Done);
         _current.Total = _steps.Count;
         Anim.Bar(PlanBar, _steps.Count == 0 ? 0 : (double)_current.Done / _steps.Count);
+        UpdateDetailLead();
     }
 
     void StepRow_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)

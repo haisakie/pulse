@@ -125,9 +125,6 @@ public partial class MousePage
         });
     }
 
-    // OpenMouse's showcase picture on the "Add device" card.
-    const string ShowcaseArt = "https://img.openmouse.app/logitech-g502-x-plus.png";
-
     Border DeviceCard(Found f)
     {
         bool connected = f.Key == _openKey && _known.ContainsKey(f.Key);
@@ -199,7 +196,12 @@ public partial class MousePage
         scan.Click += (_, _) => ScanMice();
         DockPanel.SetDock(scan, Dock.Bottom);
         sp.Children.Add(scan);
-        sp.Children.Add(Stage(Art(ShowcaseArt, "Mouse", 150), false));
+        sp.Children.Add(Stage(new Border
+        {
+            Width = 120, Height = 84, CornerRadius = new CornerRadius(12), BorderBrush = new SolidColorBrush(Color.FromArgb(0x40, 0xFF, 0xFF, 0xFF)), BorderThickness = new Thickness(1.5),
+            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+            Child = new TextBlock { Text = "+", FontSize = 28, Foreground = new SolidColorBrush(Color.FromArgb(0x99, 0xFF, 0xFF, 0xFF)), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+        }, false));
         var card = Card(sp, 246);
         card.Height = 430;
         return card;
@@ -828,41 +830,26 @@ public partial class MousePage
     }
 
     /// <summary>OpenMouse's placeholder: a flat black mouse (or keyboard) with a white question mark.</summary>
+    /// <summary>
+    /// No photo of the device: a neutral outline with its kind written in it. Vanta never draws a mouse or keyboard
+    /// it hasn't got a real photo of.
+    /// </summary>
     static FrameworkElement Unknown(string kind, double size)
     {
-        bool keyboard = kind == "Keyboard";
-        var shape = new System.Windows.Shapes.Path
+        var box = new Border
         {
-            Data = Geometry.Parse(keyboard
-                ? "M3,0 H97 A3,3 0 0 1 100,3 V30 A3,3 0 0 1 97,33 H3 A3,3 0 0 1 0,30 V3 A3,3 0 0 1 3,0 Z"
-                : "M50,0 C28,0 18,16 18,40 C18,46 15,48 15,54 C15,58 18,60 18,64 C18,86 32,100 50,100 C68,100 82,86 82,64 C82,60 85,58 85,54 C85,48 82,46 82,40 C82,16 72,0 50,0 Z"),
-            Fill = Brushes.Black, Stretch = Stretch.Uniform,
-            Width = keyboard ? size : size * 0.62, Height = keyboard ? size * 0.33 : size,
+            Width = size * 0.8, Height = size * 0.55, CornerRadius = new CornerRadius(12),
+            BorderBrush = new SolidColorBrush(Color.FromArgb(0x40, 0xFF, 0xFF, 0xFF)), BorderThickness = new Thickness(1.5),
+            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+            Child = new TextBlock { Text = Loc.T(kind == "Keyboard" ? "Keyboard" : "Mouse"), FontSize = 13, Foreground = new SolidColorBrush(Color.FromArgb(0x99, 0xFF, 0xFF, 0xFF)), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
         };
-        var mark = new TextBlock
-        {
-            Text = "?", FontFamily = new FontFamily("Arial"), FontWeight = FontWeights.Bold, Foreground = Brushes.White,
-            FontSize = keyboard ? size * 0.22 : size * 0.3, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0, keyboard ? 0 : size * 0.12, 0, 0),
-        };
-        return new Grid { Children = { shape, mark }, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        return box;
     }
 
-    /// <summary>The picture on a soft floor shadow, with a green glow behind a connected device, as OpenMouse does.</summary>
+    /// <summary>The device's photo as it is: no glow or shadow added (the target design: no decoration without a job).</summary>
     static FrameworkElement Stage(FrameworkElement picture, bool connected)
     {
         var g = new Grid { Margin = new Thickness(0, 10, 0, 12), ClipToBounds = false };
-        if (connected)
-            g.Children.Add(new System.Windows.Shapes.Ellipse
-            {
-                Width = 240, Height = 240, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-                Fill = new RadialGradientBrush(Color.FromArgb(0x30, 0x3D, 0xDC, 0x84), Color.FromArgb(0x00, 0x3D, 0xDC, 0x84)),
-            });
-        g.Children.Add(new System.Windows.Shapes.Ellipse
-        {
-            Width = 150, Height = 18, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom,
-            Fill = new RadialGradientBrush(Color.FromArgb(0x90, 0, 0, 0), Color.FromArgb(0, 0, 0, 0)),
-        });
         g.Children.Add(picture);
         return g;
     }

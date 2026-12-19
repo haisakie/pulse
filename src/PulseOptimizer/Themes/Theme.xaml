@@ -5,20 +5,21 @@
     <!-- ═════════ Fonts ═════════ -->
     <!-- Archivo, built into Pulse (Assets/Fonts): regular width for the interface, the wide cut for titles and game names. -->
     <FontFamily x:Key="UiFont">/Pulse;component/Assets/Fonts/#Archivo, Segoe UI</FontFamily>
+    <!-- One family, Archivo: the wide cut (Archivo Expanded) for the huge titles, the regular cut for everything else. -->
     <FontFamily x:Key="DisplayFont">/Pulse;component/Assets/Fonts/#Archivo Expanded, Segoe UI</FontFamily>
     <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
     <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas</FontFamily>
 
     <!-- ═════════ Colors: Vanta: near-black ink + violet ═════════ -->
-    <Color x:Key="BgColor">#080916</Color>
-    <Color x:Key="Bg2Color">#0B0D1D</Color>
-    <Color x:Key="SurfaceColor">#151831</Color>
-    <Color x:Key="Surface2Color">#1C1F3B</Color>
-    <Color x:Key="SurfaceHoverColor">#262A4B</Color>
-    <Color x:Key="BorderColor">#262A47</Color>
-    <Color x:Key="TextColor">#F4F5FB</Color>
-    <Color x:Key="TextDimColor">#A3A8C6</Color>
-    <Color x:Key="TextFaintColor">#737A9C</Color>
+    <Color x:Key="BgColor">#07070B</Color>
+    <Color x:Key="Bg2Color">#0E1016</Color>
+    <Color x:Key="SurfaceColor">#14161D</Color>
+    <Color x:Key="Surface2Color">#1B1E27</Color>
+    <Color x:Key="SurfaceHoverColor">#232733</Color>
+    <Color x:Key="BorderColor">#262A35</Color>
+    <Color x:Key="TextColor">#F2F3F7</Color>
+    <Color x:Key="TextDimColor">#AEB3C2</Color>
+    <Color x:Key="TextFaintColor">#8C92A3</Color>
     <!-- Vanta violet. The old names are kept so every page follows. -->
     <Color x:Key="AccentAColor">#7C6CFF</Color>
     <Color x:Key="AccentBColor">#A35BFF</Color>
@@ -34,7 +35,7 @@
     <SolidColorBrush x:Key="Surface2Brush" Color="{StaticResource Surface2Color}"/>
     <SolidColorBrush x:Key="SurfaceHoverBrush" Color="{StaticResource SurfaceHoverColor}"/>
     <SolidColorBrush x:Key="BorderBrush" Color="{StaticResource BorderColor}"/>
-    <SolidColorBrush x:Key="BorderStrongBrush" Color="#3A3F66"/>
+    <SolidColorBrush x:Key="BorderStrongBrush" Color="#363B48"/>
     <SolidColorBrush x:Key="TextBrush" Color="{StaticResource TextColor}"/>
     <SolidColorBrush x:Key="TextDimBrush" Color="{StaticResource TextDimColor}"/>
     <SolidColorBrush x:Key="TextFaintBrush" Color="{StaticResource TextFaintColor}"/>
@@ -57,26 +58,27 @@
     <SolidColorBrush x:Key="InfoSoftBrush" Color="#1F8FA8D8"/>
 
     <LinearGradientBrush x:Key="AccentGradient" StartPoint="0,0" EndPoint="1,1">
+        <!-- One solid purple (the redesign): the gradient keys stay for the code that names them, in one colour. -->
         <GradientStop Color="{StaticResource AccentAColor}" Offset="0"/>
-        <GradientStop Color="{StaticResource AccentMidColor}" Offset="0.5"/>
-        <GradientStop Color="{StaticResource AccentBColor}" Offset="1"/>
+        <GradientStop Color="{StaticResource AccentAColor}" Offset="0.5"/>
+        <GradientStop Color="{StaticResource AccentAColor}" Offset="1"/>
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="AccentGradientV" StartPoint="0,0" EndPoint="0,1">
         <GradientStop Color="{StaticResource AccentAColor}" Offset="0"/>
-        <GradientStop Color="{StaticResource AccentBColor}" Offset="1"/>
+        <GradientStop Color="{StaticResource AccentAColor}" Offset="1"/>
     </LinearGradientBrush>
     <SolidColorBrush x:Key="GlowBrush" Color="Transparent"/>
     <!-- The sidebar: a shade darker than the page, so the content reads as the front layer. -->
     <!-- The sidebar: the same glass as the cards, a touch thicker. -->
     <LinearGradientBrush x:Key="SidebarFill" StartPoint="0,0" EndPoint="0.3,1">
-        <GradientStop Color="#1CFFFFFF" Offset="0"/>
-        <GradientStop Color="#0EFFFFFF" Offset="0.35"/>
-        <GradientStop Color="#08FFFFFF" Offset="1"/>
+        <GradientStop Color="#10FFFFFF" Offset="0"/>
+        <GradientStop Color="#09FFFFFF" Offset="0.35"/>
+        <GradientStop Color="#06FFFFFF" Offset="1"/>
     </LinearGradientBrush>
     <!-- The open page's pill in the sidebar. -->
     <LinearGradientBrush x:Key="NavSelectedFill" StartPoint="0,0" EndPoint="1,0">
-        <GradientStop Color="#407C6CFF" Offset="0"/>
-        <GradientStop Color="#26A35BFF" Offset="1"/>
+        <GradientStop Color="#2E7C6CFF" Offset="0"/>
+        <GradientStop Color="#2E7C6CFF" Offset="1"/>
     </LinearGradientBrush>
 
     <!-- ═════════ Converters ═════════ -->
@@ -98,29 +100,29 @@
     <!-- Cards: one quiet translucent layer, a touch lighter at the top. (It was three layers with a sheen band and a lit
          rim, which made every card shout; calmer surfaces let the content lead.) -->
     <LinearGradientBrush x:Key="CardFill" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#12FFFFFF" Offset="0"/>
-        <GradientStop Color="#0AFFFFFF" Offset="1"/>
+        <GradientStop Color="#EB14161D" Offset="0"/>
+        <GradientStop Color="#EB14161D" Offset="1"/>
     </LinearGradientBrush>
     <!-- The glass rim: bright where light hits the top-left edge, nearly gone down the sides, and a faint reflected
          line along the bottom, the way a pane of glass catches light. -->
     <!-- A fine, even edge: just enough to separate a card from the page. -->
     <LinearGradientBrush x:Key="EdgeBrush" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#1FFFFFFF" Offset="0"/>
-        <GradientStop Color="#0FFFFFFF" Offset="0.3"/>
-        <GradientStop Color="#0CFFFFFF" Offset="1"/>
+        <GradientStop Color="#17FFFFFF" Offset="0"/>
+        <GradientStop Color="#12FFFFFF" Offset="0.3"/>
+        <GradientStop Color="#12FFFFFF" Offset="1"/>
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="EdgeHoverBrush" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#33FFFFFF" Offset="0"/>
-        <GradientStop Color="#1CFFFFFF" Offset="0.3"/>
-        <GradientStop Color="#17FFFFFF" Offset="1"/>
+        <GradientStop Color="#2EFFFFFF" Offset="0"/>
+        <GradientStop Color="#24FFFFFF" Offset="0.3"/>
+        <GradientStop Color="#24FFFFFF" Offset="1"/>
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="DockFill" StartPoint="0,0" EndPoint="0,1">
         <GradientStop Color="#E61A1D38" Offset="0"/>
         <GradientStop Color="#E6121429" Offset="1"/>
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="FlyoutFill" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#F21D2040" Offset="0"/>
-        <GradientStop Color="#F2151830" Offset="1"/>
+        <GradientStop Color="#FA1B1E27" Offset="0"/>
+        <GradientStop Color="#FA1B1E27" Offset="1"/>
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="PillFill" StartPoint="0,0" EndPoint="0,1">
         <GradientStop Color="#FFFFFF" Offset="0"/>
@@ -131,14 +133,14 @@
         <GradientStop Color="#12FFFFFF" Offset="1"/>
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="PrimaryFill" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#8070FF" Offset="0"/>
-        <GradientStop Color="#8C5CF8" Offset="1"/>
+        <GradientStop Color="#7C6CFF" Offset="0"/>
+        <GradientStop Color="#7C6CFF" Offset="1"/>
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="PrimaryEdge" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#33FFFFFF" Offset="0"/>
-        <GradientStop Color="#0AFFFFFF" Offset="0.25"/>
+        <GradientStop Color="#26FFFFFF" Offset="0"/>
+        <GradientStop Color="#00FFFFFF" Offset="0.3"/>
         <GradientStop Color="#00FFFFFF" Offset="0.7"/>
-        <GradientStop Color="#26000000" Offset="1"/>
+        <GradientStop Color="#00000000" Offset="1"/>
     </LinearGradientBrush>
     <!-- The grain on the glass: a fine noise that makes flat colour read as a real material. -->
     <ImageBrush x:Key="GrainBrush" ImageSource="/Pulse;component/Assets/grain.png" TileMode="Tile" Stretch="None"
@@ -148,8 +150,8 @@
         <GradientStop Color="#00000000" Offset="1"/>
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="GhostHoverFill" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#24FFFFFF" Offset="0"/>
-        <GradientStop Color="#12FFFFFF" Offset="1"/>
+        <GradientStop Color="#14FFFFFF" Offset="0"/>
+        <GradientStop Color="#14FFFFFF" Offset="1"/>
     </LinearGradientBrush>
     <DropShadowEffect x:Key="CardShadow" BlurRadius="28" ShadowDepth="8" Direction="270" Opacity="0.32" Color="Black" RenderingBias="Performance"/>
     <DropShadowEffect x:Key="LiftShadow" BlurRadius="36" ShadowDepth="10" Direction="270" Opacity="0.5" Color="Black" RenderingBias="Performance"/>
@@ -157,20 +159,30 @@
     <DropShadowEffect x:Key="PillShadow" BlurRadius="14" ShadowDepth="3" Direction="270" Opacity="0.35" Color="Black" RenderingBias="Performance"/>
 
     <!-- ═════════ Text ═════════ -->
+    <!-- Type scale (the redesign): hero 44, page title 32, card title 18, body 15, smallest 13. -->
+    <Style x:Key="Hero" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource DisplayFont}"/>
+        <Setter Property="FontSize" Value="44"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+    </Style>
+    <!-- A page's title: the target's large sentence ("6 safe tweaks ready"), wide and heavy. -->
     <Style x:Key="H1" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource DisplayFont}"/>
-        <Setter Property="FontSize" Value="30"/>
-        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="FontSize" Value="44"/>
+        <Setter Property="FontWeight" Value="ExtraBold"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
         <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
     </Style>
     <Style x:Key="H2" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource DisplayFont}"/>
-        <Setter Property="FontSize" Value="17"/>
+        <Setter Property="FontSize" Value="18"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
     </Style>
     <Style x:Key="Sub" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="FontSize" Value="15"/>
         <Setter Property="Foreground" Value="{StaticResource TextDimBrush}"/>
         <Setter Property="TextWrapping" Value="Wrap"/>
         <Setter Property="LineHeight" Value="22"/>
@@ -181,16 +193,16 @@
         <Setter Property="Foreground" Value="{StaticResource TextDimBrush}"/>
     </Style>
     <Style x:Key="CardTitle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="14.5"/>
+        <Setter Property="FontSize" Value="18"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
         <Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
     <Style x:Key="Body" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="FontSize" Value="15"/>
         <Setter Property="Foreground" Value="{StaticResource TextDimBrush}"/>
         <Setter Property="TextWrapping" Value="Wrap"/>
-        <Setter Property="LineHeight" Value="20"/>
+        <Setter Property="LineHeight" Value="22"/>
     </Style>
 
     <!-- A settings row (label on the left, control on the right), shared by every page -->
@@ -217,174 +229,158 @@
     <!-- ═════════ Card ═════════ -->
     <!-- The one card per page that matters most: Pulse's gradient, so it's the first thing you see -->
     <LinearGradientBrush x:Key="HeroFill" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#1F7C6CFF" Offset="0"/>
-        <GradientStop Color="#10FFFFFF" Offset="0.55"/>
-        <GradientStop Color="#0AFFFFFF" Offset="1"/>
+        <GradientStop Color="#EB14161D" Offset="0"/>
+        <GradientStop Color="#EB14161D" Offset="0.55"/>
+        <GradientStop Color="#EB14161D" Offset="1"/>
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="HeroEdge" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#4D9B8CFF" Offset="0"/>
-        <GradientStop Color="#1AFFFFFF" Offset="0.4"/>
+        <GradientStop Color="#17FFFFFF" Offset="0"/>
+        <GradientStop Color="#12FFFFFF" Offset="0.4"/>
         <GradientStop Color="#12FFFFFF" Offset="1"/>
     </LinearGradientBrush>
+    <!-- A page's main part (its big number and main buttons): boxless like Card, so the page has one hero, not a box. -->
     <Style x:Key="HeroCard" TargetType="Border">
-        <Setter Property="CornerRadius" Value="18"/>
-        <Setter Property="Padding" Value="28,24"/>
-        <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="Background" Value="{StaticResource HeroFill}"/>
-        <Setter Property="BorderBrush" Value="{StaticResource HeroEdge}"/>
+        <Setter Property="CornerRadius" Value="0"/>
+        <Setter Property="Padding" Value="0,8,0,24"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Background" Value="Transparent"/>
     </Style>
 
-    <Style x:Key="Card" TargetType="Border">
+    <!-- A box, for what floats over the page: dialogs, popups, notices. -->
+    <Style x:Key="Panel" TargetType="Border">
         <Setter Property="Background" Value="{StaticResource CardFill}"/>
         <Setter Property="BorderBrush" Value="{StaticResource EdgeBrush}"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="16"/>
-        <Setter Property="Padding" Value="24,20"/>
+        <Setter Property="CornerRadius" Value="20"/>
+        <Setter Property="Padding" Value="24,24"/>
     </Style>
+    <!-- A part of a page (the target design: no stacks of boxes). Space and one hairline on top group it; it has no
+         fill and no corners. Pages that still say "Card" get this. -->
+    <Style x:Key="Card" TargetType="Border">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="#24FFFFFF"/>
+        <Setter Property="BorderThickness" Value="0,1,0,0"/>
+        <Setter Property="CornerRadius" Value="0"/>
+        <Setter Property="Padding" Value="0,24,0,24"/>
+    </Style>
+    <!-- A small card (tiles, list rows that are clicked or compared): a real box, 14 px corners. -->
+    <Style x:Key="SmallCard" TargetType="Border" BasedOn="{StaticResource Panel}">
+        <Setter Property="CornerRadius" Value="14"/>
+        <Setter Property="Padding" Value="16,16"/>
+    </Style>
+    <!-- A row you can click (a tweak, a finding): boxless, a faint fill on hover. -->
     <Style x:Key="HoverCard" TargetType="Border" BasedOn="{StaticResource Card}">
+        <Setter Property="Padding" Value="12,20,12,20"/>
+        <Setter Property="Margin" Value="-12,0,-12,0"/>
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="BorderBrush" Value="{StaticResource EdgeHoverBrush}"/>
+                <Setter Property="Background" Value="#0AFFFFFF"/>
             </Trigger>
         </Style.Triggers>
     </Style>
+    <!-- A pill: its corners are exactly half its height, so it never draws as an oval (a radius bigger than half the
+         height is cut down differently across and down, which is what made some pills look like ovals). -->
     <Style x:Key="Pill" TargetType="Border">
-        <Setter Property="CornerRadius" Value="6"/>
-        <Setter Property="Padding" Value="8,2,8,3"/>
+        <Setter Property="CornerRadius" Value="12"/>
+        <Setter Property="Height" Value="24"/>
+        <Setter Property="Padding" Value="10,0,10,0"/>
         <Setter Property="Margin" Value="0,0,6,0"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
     <Style x:Key="PillText" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="11"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
 
     <!-- ═════════ Buttons ═════════ -->
+    <!-- Buttons (the redesign): 36 px or taller, 10 px corners, a 2 px purple ring for keyboard focus. The press
+         (scale to 0.97 in 100 ms, then a spring back) is done once for every button in code (Ui.Press), so it follows
+         the reduced-motion setting. -->
     <Style x:Key="ButtonBase" TargetType="Button">
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="FontSize" Value="14"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
-        <Setter Property="Padding" Value="18,10"/>
+        <Setter Property="Padding" Value="16,8"/>
+        <Setter Property="MinHeight" Value="36"/>
+        <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
+        <!-- A disabled button still shows its tooltip, which says why it's disabled. -->
+        <Setter Property="ToolTipService.ShowOnDisabled" Value="True"/>
     </Style>
 
+    <!-- The one main action in a section: solid purple. -->
     <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
         <Setter Property="Foreground" Value="{StaticResource OnAccentBrush}"/>
+        <Setter Property="Background" Value="{StaticResource AccentBrush}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Grid RenderTransformOrigin="0.5,0.5">
-                        <Grid.RenderTransform><ScaleTransform x:Name="Sc"/></Grid.RenderTransform>
-                        <!-- A red glow under the button that grows when you hover it -->
-                        <!-- A soft red glow under the button (a gradient, not a blur: blurs cost every frame) -->
-                        <Border x:Name="Glow" CornerRadius="16" Margin="-6,0,-6,-8" Opacity="0.35" IsHitTestVisible="False" Visibility="Collapsed">
-                            <Border.Background>
-                                <RadialGradientBrush Center="0.5,0.7" GradientOrigin="0.5,0.7" RadiusX="0.6" RadiusY="0.7">
-                                    <GradientStop Color="#808B5CF6" Offset="0"/>
-                                    <GradientStop Color="#008B5CF6" Offset="1"/>
-                                </RadialGradientBrush>
-                            </Border.Background>
-                        </Border>
-                        <Border CornerRadius="10" Background="{StaticResource PrimaryFill}" BorderBrush="{StaticResource PrimaryEdge}" BorderThickness="1"/>
-                        <Border x:Name="Shine" CornerRadius="10" Opacity="0">
-                            <Border.Background>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                    <GradientStop Color="#40FFFFFF" Offset="0"/>
-                                    <GradientStop Color="#08FFFFFF" Offset="1"/>
-                                </LinearGradientBrush>
-                            </Border.Background>
-                        </Border>
+                    <Grid>
+                        <Border x:Name="Ring" CornerRadius="13" Margin="-3" BorderBrush="{StaticResource AccentBrush}" BorderThickness="2" Opacity="0"/>
+                        <Border x:Name="Bd" CornerRadius="10" Background="{TemplateBinding Background}"/>
+                        <Border x:Name="Hi" CornerRadius="10" Background="#26FFFFFF" Opacity="0"/>
                         <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Grid>
                     <ControlTemplate.Triggers>
-                        <EventTrigger RoutedEvent="PreviewMouseLeftButtonDown">
-                            <BeginStoryboard><Storyboard>
-                                <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleX" To="0.975" Duration="0:0:0.12"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
-                                <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleY" To="0.975" Duration="0:0:0.12"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
-                            </Storyboard></BeginStoryboard>
-                        </EventTrigger>
-                        <EventTrigger RoutedEvent="PreviewMouseLeftButtonUp">
-                            <BeginStoryboard><Storyboard>
-                                <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.2"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
-                                <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.2"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
-                            </Storyboard></BeginStoryboard>
-                        </EventTrigger>
-                        <EventTrigger RoutedEvent="MouseLeave">
-                            <BeginStoryboard><Storyboard>
-                                <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.2"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
-                                <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.2"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
-                            </Storyboard></BeginStoryboard>
-                        </EventTrigger>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Trigger.EnterActions><BeginStoryboard><Storyboard>
-                                <DoubleAnimation Storyboard.TargetName="Shine" Storyboard.TargetProperty="Opacity" To="0.3" Duration="0:0:0.15"/>
-                                <DoubleAnimation Storyboard.TargetName="Glow" Storyboard.TargetProperty="Opacity" To="0.6" Duration="0:0:0.3"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
-                            </Storyboard></BeginStoryboard></Trigger.EnterActions>
-                            <Trigger.ExitActions><BeginStoryboard><Storyboard>
-                                <DoubleAnimation Storyboard.TargetName="Shine" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.25"/>
-                                <DoubleAnimation Storyboard.TargetName="Glow" Storyboard.TargetProperty="Opacity" To="0.28" Duration="0:0:0.35"/>
-                            </Storyboard></BeginStoryboard></Trigger.ExitActions>
+                            <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Hi" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15"/></Storyboard></BeginStoryboard></Trigger.EnterActions>
+                            <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Hi" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.15"/></Storyboard></BeginStoryboard></Trigger.ExitActions>
                         </Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Shine" Property="Opacity" Value="0.8"/></Trigger>
-                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/><Setter TargetName="Glow" Property="Visibility" Value="Collapsed"/></Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Ring" Property="Opacity" Value="1"/></Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource Surface2Brush}"/>
+                            <Setter Property="Foreground" Value="{StaticResource TextFaintBrush}"/>
+                        </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
     </Style>
 
+    <!-- Remove, delete, clear: never purple. -->
+    <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+        <Setter Property="Background" Value="{StaticResource BadBrush}"/>
+        <Setter Property="Foreground" Value="#1A0A0A"/>
+    </Style>
+
+    <!-- Everything else: a quiet outlined button. -->
     <Style x:Key="GhostButton" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
         <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
         <Setter Property="Background" Value="{StaticResource GhostFill}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Grid RenderTransformOrigin="0.5,0.5">
-                        <Grid.RenderTransform><ScaleTransform x:Name="Sc"/></Grid.RenderTransform>
-                        <Border x:Name="Bd" CornerRadius="12" Background="{TemplateBinding Background}" BorderBrush="{StaticResource EdgeBrush}" BorderThickness="1"/>
-                        <Border x:Name="Hi" CornerRadius="12" Background="{StaticResource GhostHoverFill}" BorderBrush="{StaticResource EdgeHoverBrush}" BorderThickness="1" Opacity="0"/>
+                    <Grid>
+                        <Border x:Name="Ring" CornerRadius="13" Margin="-3" BorderBrush="{StaticResource AccentBrush}" BorderThickness="2" Opacity="0"/>
+                        <Border x:Name="Bd" CornerRadius="10" Background="#5714141C" BorderBrush="#21FFFFFF" BorderThickness="1"/>
+                        <Border CornerRadius="10" BorderBrush="#29FFFFFF" BorderThickness="0,1,0,0" Margin="1" IsHitTestVisible="False"/>
+                        <Border x:Name="Hi" CornerRadius="10" Background="{StaticResource GhostHoverFill}" Opacity="0"/>
                         <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Grid>
                     <ControlTemplate.Triggers>
-                        <EventTrigger RoutedEvent="PreviewMouseLeftButtonDown">
-                            <BeginStoryboard><Storyboard>
-                                <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleX" To="0.955" Duration="0:0:0.12"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
-                                <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleY" To="0.955" Duration="0:0:0.12"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
-                            </Storyboard></BeginStoryboard>
-                        </EventTrigger>
-                        <EventTrigger RoutedEvent="PreviewMouseLeftButtonUp">
-                            <BeginStoryboard><Storyboard>
-                                <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.55"><DoubleAnimation.EasingFunction><ui:SpringEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
-                                <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.55"><DoubleAnimation.EasingFunction><ui:SpringEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
-                            </Storyboard></BeginStoryboard>
-                        </EventTrigger>
-                        <EventTrigger RoutedEvent="MouseLeave">
-                            <BeginStoryboard><Storyboard>
-                                <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.55"><DoubleAnimation.EasingFunction><ui:SpringEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
-                                <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.55"><DoubleAnimation.EasingFunction><ui:SpringEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
-                            </Storyboard></BeginStoryboard>
-                        </EventTrigger>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Trigger.EnterActions><BeginStoryboard><Storyboard>
-                                <DoubleAnimation Storyboard.TargetName="Hi" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.16"/>
-                            </Storyboard></BeginStoryboard></Trigger.EnterActions>
-                            <Trigger.ExitActions><BeginStoryboard><Storyboard>
-                                <DoubleAnimation Storyboard.TargetName="Hi" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.25"/>
-                            </Storyboard></BeginStoryboard></Trigger.ExitActions>
+                            <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Hi" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15"/></Storyboard></BeginStoryboard></Trigger.EnterActions>
+                            <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Hi" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.15"/></Storyboard></BeginStoryboard></Trigger.ExitActions>
                         </Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}"/></Trigger>
-                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Ring" Property="Opacity" Value="1"/></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Foreground" Value="{StaticResource TextFaintBrush}"/><Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource BorderBrush}"/></Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
     </Style>
 
+    <!-- A ghost button for removing things: red text, never purple. -->
+    <Style x:Key="DangerGhostButton" TargetType="Button" BasedOn="{StaticResource GhostButton}">
+        <Setter Property="Foreground" Value="{StaticResource BadBrush}"/>
+    </Style>
+
     <Style x:Key="LinkButton" TargetType="Button">
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
-        <Setter Property="FontSize" Value="12.5"/>
+        <Setter Property="FontSize" Value="13"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Template">
             <Setter.Value>
@@ -427,6 +423,25 @@
                                 </Storyboard></BeginStoryboard>
                             </Trigger.ExitActions>
                         </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- A button with no look of its own (rows of words, checks): just its content, a hand cursor and a focus ring. -->
+    <Style x:Key="BareButton" TargetType="Button">
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bd" Background="Transparent" BorderBrush="Transparent" BorderThickness="2" CornerRadius="8" Padding="2">
+                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Bd" Property="BorderBrush" Value="#99FFFFFF"/></Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
@@ -583,26 +598,35 @@
     <!-- A section in the floating dock. The open one sits on the light pill that slides behind it (MainWindow.Shell),
          so its text turns dark; the others are quiet until hovered. -->
     <!-- The top bar's sections: plain text, brighter when open; the marker line is drawn by the window. -->
+    <!-- A main tab (PC and Gear groups, the game tabs): the open one is bold with a short purple underline. -->
     <Style x:Key="TopTab" TargetType="RadioButton">
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="FontSize" Value="15"/>
         <Setter Property="FontWeight" Value="Medium"/>
         <Setter Property="Foreground" Value="{StaticResource TextDimBrush}"/>
-        <Setter Property="Margin" Value="0,0,30,0"/>
+        <Setter Property="Margin" Value="0,0,24,0"/>
+        <Setter Property="MinHeight" Value="40"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
                     <Grid Background="Transparent">
+                        <Border x:Name="Ring" CornerRadius="8" Margin="-6,2" BorderBrush="{StaticResource AccentBrush}" BorderThickness="2" Opacity="0"/>
                         <ContentPresenter x:Name="Label" VerticalAlignment="Center" HorizontalAlignment="Left" RecognizesAccessKey="False"/>
+                        <Border x:Name="Line" Height="2" CornerRadius="1" VerticalAlignment="Bottom" Background="{StaticResource AccentBrush}" Opacity="0"/>
                     </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{StaticResource TextBrush}"/></Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+                            <Setter Property="FontWeight" Value="Bold"/>
+                            <Setter TargetName="Line" Property="Opacity" Value="1"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Ring" Property="Opacity" Value="1"/></Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
-        <Style.Triggers>
-            <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{StaticResource TextBrush}"/></Trigger>
-            <Trigger Property="IsChecked" Value="True"><Setter Property="Foreground" Value="{StaticResource TextBrush}"/></Trigger>
-        </Style.Triggers>
     </Style>
 
     <!-- The glass sidebar's sections: icon and name; the open one sits on a raised, lit pill. -->
@@ -680,12 +704,13 @@
         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="FontSize" Value="13"/>
         <Setter Property="FontWeight" Value="Medium"/>
-        <Setter Property="Margin" Value="0,0,2,4"/>
+        <Setter Property="Margin" Value="0,0,4,4"/>
+        <Setter Property="MinHeight" Value="36"/>
         <Setter Property="Foreground" Value="{StaticResource TextDimBrush}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <Border x:Name="Bd" CornerRadius="9" Padding="12,6,12,7" Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
+                    <Border x:Name="Bd" CornerRadius="10" Padding="12,0,12,0" Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
                         <ContentPresenter x:Name="Label" VerticalAlignment="Center" HorizontalAlignment="Center" RecognizesAccessKey="False"/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -695,8 +720,11 @@
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
-                            <Setter TargetName="Bd" Property="Background" Value="#17FFFFFF"/>
+                            <Setter Property="FontWeight" Value="SemiBold"/>
+                            <Setter TargetName="Bd" Property="Background" Value="White"/>
+                            <Setter Property="Foreground" Value="#0B0B12"/>
                         </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}"/></Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
@@ -757,20 +785,23 @@
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="Foreground" Value="{StaticResource TextDimBrush}"/>
-        <Setter Property="FontSize" Value="12.5"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Height" Value="36"/>
         <Setter Property="Margin" Value="0,0,8,8"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
                     <Grid>
-                        <Border x:Name="Bd" CornerRadius="11" Background="{StaticResource GhostFill}" BorderBrush="{StaticResource EdgeBrush}" BorderThickness="1"/>
-                        <Border x:Name="On" CornerRadius="11" Background="#338B5CF6" BorderBrush="#E68B5CF6" BorderThickness="1" Opacity="0"/>
-                        <ContentPresenter Margin="14,7" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <Border x:Name="Bd" CornerRadius="18" Background="{StaticResource GhostFill}" BorderBrush="{StaticResource BorderStrongBrush}" BorderThickness="1"/>
+                        <Border x:Name="On" CornerRadius="18" Background="White" Opacity="0"/>
+                        <Border x:Name="Ring" CornerRadius="21" Margin="-3" BorderBrush="{StaticResource AccentBrush}" BorderThickness="2" Opacity="0"/>
+                        <ContentPresenter Margin="16,0" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{StaticResource GhostHoverFill}"/><Setter Property="Foreground" Value="{StaticResource TextBrush}"/></Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Ring" Property="Opacity" Value="1"/></Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter Property="Foreground" Value="White"/>
+                            <Setter Property="Foreground" Value="#0B0B12"/>
                             <Setter Property="FontWeight" Value="SemiBold"/>
                             <Trigger.EnterActions>
                                 <BeginStoryboard><Storyboard>
@@ -789,6 +820,153 @@
         </Setter>
     </Style>
 
+
+    <!-- ═════════ The target's shared pieces ═════════ -->
+    <!-- A sidebar section: an icon in a 44 px square; the open one is white with a dark icon; its name shows on hover. -->
+    <Style x:Key="RailTab" TargetType="RadioButton">
+        <Setter Property="Width" Value="44"/>
+        <Setter Property="Height" Value="44"/>
+        <Setter Property="Margin" Value="0,0,0,6"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+        <Setter Property="ToolTipService.Placement" Value="Right"/>
+        <Setter Property="ToolTipService.HorizontalOffset" Value="12"/>
+        <Setter Property="ToolTipService.InitialShowDelay" Value="150"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Grid>
+                        <Border x:Name="Bd" CornerRadius="13" Background="Transparent"/>
+                        <Border x:Name="Ring" CornerRadius="16" Margin="-3" BorderBrush="White" BorderThickness="2" Opacity="0"/>
+                        <Viewbox Width="20" Height="20">
+                            <Canvas Width="24" Height="24">
+                                <Path x:Name="IcoPath" Data="{Binding Path=(ui:Icon.Path), RelativeSource={RelativeSource TemplatedParent}}"
+                                      Stroke="{TemplateBinding Foreground}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                            </Canvas>
+                        </Viewbox>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="#24FFFFFF"/></Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="White"/>
+                            <Setter Property="Foreground" Value="#0B0B12"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Ring" Property="Opacity" Value="1"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="RailButton" TargetType="Button">
+        <Setter Property="Width" Value="44"/>
+        <Setter Property="Height" Value="44"/>
+        <Setter Property="Margin" Value="0,6,0,0"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+        <Setter Property="ToolTipService.Placement" Value="Right"/>
+        <Setter Property="ToolTipService.HorizontalOffset" Value="12"/>
+        <Setter Property="ToolTipService.InitialShowDelay" Value="150"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Border x:Name="Bd" CornerRadius="13" Background="Transparent"/>
+                        <Border x:Name="Ring" CornerRadius="16" Margin="-3" BorderBrush="White" BorderThickness="2" Opacity="0"/>
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="#24FFFFFF"/></Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Ring" Property="Opacity" Value="1"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- The big buttons on a screen's hero: 52 px, the main one purple, the second one glass. -->
+    <Style x:Key="CtaButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+        <Setter Property="MinHeight" Value="52"/>
+        <Setter Property="Padding" Value="30,0"/>
+        <Setter Property="FontSize" Value="16"/>
+        <Setter Property="Background" Value="#7D6BFF"/>
+    </Style>
+    <Style x:Key="CtaGlassButton" TargetType="Button" BasedOn="{StaticResource GhostButton}">
+        <Setter Property="MinHeight" Value="52"/>
+        <Setter Property="Padding" Value="30,0"/>
+        <Setter Property="FontSize" Value="16"/>
+    </Style>
+
+    <!-- A segmented control: glass track, the chosen option white with dark text. -->
+    <Style x:Key="SegTrack" TargetType="Border">
+        <Setter Property="CornerRadius" Value="14"/>
+        <Setter Property="Padding" Value="4"/>
+        <Setter Property="Background" Value="#5714141C"/>
+        <Setter Property="BorderBrush" Value="#21FFFFFF"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="HorizontalAlignment" Value="Left"/>
+    </Style>
+    <Style x:Key="SegButton" TargetType="RadioButton">
+        <Setter Property="Height" Value="40"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="FontSize" Value="15"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Grid>
+                        <Border x:Name="Bd" CornerRadius="10" Background="Transparent" Padding="20,0">
+                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" RecognizesAccessKey="False"/>
+                        </Border>
+                        <Border x:Name="Ring" CornerRadius="12" Margin="-2" BorderBrush="White" BorderThickness="2" Opacity="0"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="#1AFFFFFF"/></Trigger>
+                        <Trigger Property="IsChecked" Value="True"><Setter TargetName="Bd" Property="Background" Value="White"/><Setter Property="Foreground" Value="#0B0B12"/></Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Ring" Property="Opacity" Value="1"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- The target's slider: a 6 px white track filled to the value, a 26 px white thumb. -->
+    <Style x:Key="WhiteThumb" TargetType="Thumb">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Thumb">
+                    <Grid Width="26" Height="26">
+                        <Ellipse Fill="#66000000" Margin="1,3,1,-1"/>
+                        <Ellipse x:Name="E" Fill="White"/>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="WhiteSlider" TargetType="Slider">
+        <Setter Property="Height" Value="36"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="IsMoveToPointEnabled" Value="True"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Slider">
+                    <Grid VerticalAlignment="Center">
+                        <Border Height="6" CornerRadius="3" Background="#38FFFFFF"/>
+                        <Track x:Name="PART_Track">
+                            <Track.DecreaseRepeatButton><RepeatButton Command="Slider.DecreaseLarge" Focusable="False"><RepeatButton.Template><ControlTemplate TargetType="RepeatButton"><Border Height="6" CornerRadius="3" Background="White"/></ControlTemplate></RepeatButton.Template></RepeatButton></Track.DecreaseRepeatButton>
+                            <Track.IncreaseRepeatButton><RepeatButton Command="Slider.IncreaseLarge" Focusable="False"><RepeatButton.Template><ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate></RepeatButton.Template></RepeatButton></Track.IncreaseRepeatButton>
+                            <Track.Thumb><Thumb Style="{StaticResource WhiteThumb}"/></Track.Thumb>
+                        </Track>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- ═════════ Toggle switch ═════════ -->
     <Style x:Key="Switch" TargetType="CheckBox">
         <Setter Property="Cursor" Value="Hand"/>
@@ -798,9 +976,10 @@
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
                     <Grid Width="46" Height="26" Background="Transparent">
-                        <Border CornerRadius="13" Background="#26262D" BorderBrush="#3A3A44" BorderThickness="1"/>
+                        <Border x:Name="Ring" CornerRadius="16" Margin="-3" BorderBrush="{StaticResource AccentBrush}" BorderThickness="2" Opacity="0"/>
+                        <Border CornerRadius="13" Background="#33FFFFFF"/>
                         <Border x:Name="TrackOn" CornerRadius="13" Background="{StaticResource AccentBrush}" Opacity="0"/>
-                        <Ellipse x:Name="Knob" Width="18" Height="18" Fill="#C9C9D1" HorizontalAlignment="Left" Margin="4,0,0,0">
+                        <Ellipse x:Name="Knob" Width="20" Height="20" Fill="White" HorizontalAlignment="Left" Margin="3,0,0,0">
                             <Ellipse.RenderTransform><TranslateTransform X="0"/></Ellipse.RenderTransform>
                         </Ellipse>
                     </Grid>
@@ -824,11 +1003,13 @@
                                 </Storyboard></BeginStoryboard>
                             </Trigger.ExitActions>
                         </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Ring" Property="Opacity" Value="1"/></Trigger>
                         <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+        <Setter Property="ToolTipService.ShowOnDisabled" Value="True"/>
     </Style>
 
     <!-- ═════════ Inputs ═════════ -->
@@ -1068,12 +1249,14 @@
         <Setter Property="Background" Value="{StaticResource Surface2Brush}"/>
         <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
         <Setter Property="BorderBrush" Value="{StaticResource BorderStrongBrush}"/>
-        <Setter Property="Padding" Value="10,6"/>
-        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="Background" Value="#F515151E"/>
+        <Setter Property="BorderBrush" Value="#1FFFFFFF"/>
+        <Setter Property="Padding" Value="12,6"/>
+        <Setter Property="FontSize" Value="13"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToolTip">
-                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="{TemplateBinding Padding}" MaxWidth="420">
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="{TemplateBinding Padding}" MaxWidth="420">
                         <ContentPresenter>
                             <ContentPresenter.Resources>
                                 <Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/></Style>

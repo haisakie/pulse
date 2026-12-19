@@ -26,24 +26,25 @@ public sealed class LagPage : UserControl, IPage
     public LagPage()
     {
         Content = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = _root };
-        _root.Children.Add(new TextBlock { Style = Res<Style>("H1"), Text = Loc.T("Input lag") });
+        // One large verdict ("8 things add lag"), what it means, then the causes, the ones to fix first.
+        _headline.Text = Loc.T("Input lag");
+        _headline.Style = Res<Style>("H1");
+        _root.Children.Add(_headline);
         _root.Children.Add(new TextBlock
         {
             Style = Res<Style>("Sub"), Margin = new Thickness(0, 6, 0, 0), MaxWidth = 720, HorizontalAlignment = HorizontalAlignment.Left, TextWrapping = TextWrapping.Wrap,
             Text = Loc.T("The settings that really add delay or stutter, checked on your PC. Each fix is explained and can be undone. Vanta never touches your games or their files."),
         });
 
-        var top = new Border { Style = Res<Style>("Card"), Margin = new Thickness(0, 18, 0, 0) };
+        var top = new Border { Margin = new Thickness(0, 18, 0, 12) };
         var g = new Grid();
         g.ColumnDefinitions.Add(new ColumnDefinition());
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var head = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        _headline.Style = Res<Style>("CardTitle");
         _sub.Style = Res<Style>("Body");
-        _sub.Margin = new Thickness(0, 4, 0, 0);
+        _sub.FontSize = 16;
         _sub.TextWrapping = TextWrapping.Wrap;
-        head.Children.Add(_headline);
         head.Children.Add(_sub);
         g.Children.Add(head);
         var again = new Button { Style = Res<Style>("GhostButton"), Content = Loc.T("Check again"), Margin = new Thickness(16, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
@@ -116,12 +117,13 @@ public sealed class LagPage : UserControl, IPage
         _fixAll.Visibility = _list.Count(f => f.State == LagState.Fix && f.Monitor == null && f.Action.Length == 0) > 1 ? Visibility.Visible : Visibility.Collapsed;
 
         _findings.Children.Clear();
-        foreach (var f in _list) _findings.Children.Add(Card(f));
+        // Ranked: what adds lag first, then what's worth knowing, then what's already right.
+        foreach (var f in _list.OrderBy(f => f.State switch { LagState.Fix => 0, LagState.Info => 1, _ => 2 })) _findings.Children.Add(Card(f));
     }
 
     FrameworkElement Card(LagFinding f)
     {
-        var card = new Border { Style = Res<Style>("Card"), Margin = new Thickness(0, 12, 0, 0) };
+        var card = new Border { Style = Res<Style>("Card") };
         var g = new Grid();
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         g.ColumnDefinitions.Add(new ColumnDefinition());

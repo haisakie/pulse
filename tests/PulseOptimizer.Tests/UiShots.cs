@@ -33,6 +33,36 @@ public class UiShots
     /// Lays the window's contents out at the full size (the build machine's screen is smaller than Pulse's window) and
     /// draws them over the window's own background, which isn't part of the contents.
     /// </summary>
+    /// <summary>
+    /// Like <see cref="Save"/>, for pages that size themselves from the window (Home): lays out once at the size, lets
+    /// the window and the page fit to it (what SizeChanged does in the app), lays out again, then saves.
+    /// </summary>
+    internal static string SaveSized(Pulse.MainWindow win, FrameworkElement root, string path, int w, int h, string key = "home")
+    {
+        var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+        for (int i = 0; i < 2; i++)
+        {
+            root.Measure(new Size(w, h));
+            root.Arrange(new Rect(0, 0, w, h));
+            typeof(Pulse.MainWindow).GetMethod("LayoutContent", flags)?.Invoke(win, null);
+            var cache = (System.Collections.IDictionary)typeof(Pulse.MainWindow).GetField("_pages", flags).GetValue(win);
+            if (cache[key] is FrameworkElement page)
+                page.GetType().GetMethod("Fit", flags, null, Type.EmptyTypes, null)?.Invoke(page, null);
+            // Measure skips anything already measured at the same size, even after a child changed (the queue
+            // that passes that on only runs in UpdateLayout, which would size the window to the screen): mark all.
+            Invalidate(root);
+        }
+        Save(root, path, w, h);
+        var rootGrid = (FrameworkElement)win.FindName("Root");
+        return $"SIZED {w}x{h}: root {root.ActualWidth}x{root.ActualHeight}, Root {rootGrid?.ActualWidth}x{rootGrid?.ActualHeight}, window size {Pulse.MainWindow.WindowSize}, pads {Pulse.MainWindow.PadLeft}/{Pulse.MainWindow.PadRight}";
+    }
+
+    static void Invalidate(DependencyObject d)
+    {
+        if (d is UIElement u) { u.InvalidateMeasure(); u.InvalidateArrange(); }
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(d); i++) Invalidate(VisualTreeHelper.GetChild(d, i));
+    }
+
     internal static void Save(FrameworkElement el, string path, int w, int h)
     {
         // No UpdateLayout here: it would lay the window out again at the (smaller) screen size.
@@ -80,6 +110,8 @@ public class UiShots
                 File.SetCreationTime(path, when); File.SetLastWriteTime(path, when);
             }
             first ??= path;
+            // Pictures for the cards (the Clips page makes them on a real PC; Home is shot before it's opened).
+            try { var clip = path; Task.Run(() => Pulse.Core.Clips.ClipLibrary.MakeThumbnail(clip)).Wait(40_000); } catch { }
         }
         var c = Pulse.Core.TweakEngine.State.Clips;
         c.Enabled = true;
@@ -106,6 +138,8 @@ public class UiShots
                 var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
                 app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/Pulse;component/Themes/Theme.xaml") });
             }
+            // Built-in pictures (game covers) are found in Vanta's own assembly, as in the real app.
+            try { Application.ResourceAssembly = typeof(Pulse.MainWindow).Assembly; } catch (Exception ex) { log.Add("note: resource assembly " + ex.Message); }
             const int W = 1280, H = 800;
             // One example play session, so Home's "Continue playing" hero has something to show.
             var rep = Pulse.Core.TweakEngine.State.Report ??= new Pulse.Core.Reports.ReportState();
@@ -128,6 +162,29 @@ public class UiShots
                 var root = (FrameworkElement)win.Content;
                 Save(root, Path.Combine(dir, "00-first-open.png"), W, H);
                 log.Add("ok first open");
+                // What Vanta costs while it just sits open on Home: processor time over 20 seconds (all its threads,
+                // drawing included: this machine draws in software) and memory. Compared before and after the redesign.
+                try
+                {
+                    var p = System.Diagnostics.Process.GetCurrentProcess();
+                    int layouts = 0;
+                    EventHandler onLayout = (_, _) => layouts++;
+                    win.LayoutUpdated += onLayout;
+                    p.Refresh();
+                    var cpu0 = p.TotalProcessorTime;
+                    var clock = System.Diagnostics.Stopwatch.StartNew();
+                    Pump(20000);
+                    p.Refresh();
+                    double secs = clock.Elapsed.TotalSeconds;
+                    win.LayoutUpdated -= onLayout;
+                    GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
+                    p.Refresh();
+                    var line = $"IDLE window {win.ActualWidth:0}x{win.ActualHeight:0}: processor {(p.TotalProcessorTime - cpu0).TotalSeconds / secs * 100:0.0}% of one core, {layouts / secs:0.0} layout passes/s, private memory {p.PrivateMemorySize64 / 1048576.0:0} MB, managed {GC.GetTotalMemory(false) / 1048576.0:0} MB";
+                    log.Add(line);
+                    var summary = Environment.GetEnvironmentVariable("GITHUB_STEP_SUMMARY");
+                    if (!string.IsNullOrEmpty(summary)) File.AppendAllText(summary, line + "\n");
+                }
+                catch (Exception ex) { log.Add("FAIL idle: " + ex.Message); }
                 // The first-run setup (a fresh install opens it on its own; otherwise open it).
                 try
                 {
@@ -145,7 +202,7 @@ public class UiShots
                     setupField.SetValue(win, null);
                 }
                 var want = Environment.GetEnvironmentVariable("PULSE_UI_PAGES");
-                var pages = (string.IsNullOrWhiteSpace(want) ? "home,lag,monitor,games,valorant,clips,crosshair,roblox,poe2,diagnose,tweaks,measure,speed,report,gpu,cleanup,startup,fresh,macros,reaction,mouse,keyboard,controller,guide,security,safety,settings" : want)
+                var pages = (string.IsNullOrWhiteSpace(want) ? "home,pc,gear,lag,monitor,games,valorant,clips,crosshair,roblox,poe2,diagnose,tweaks,measure,speed,report,gpu,cleanup,startup,fresh,macros,reaction,mouse,keyboard,controller,guide,security,safety,settings" : want)
                     .Split(',', StringSplitOptions.RemoveEmptyEntries);
                 // A few Deadlock games for its page's frame rate card (like the ones on a real PC).
                 var playLog = rep;
@@ -156,7 +213,9 @@ public class UiShots
                     {
                         double avg = 105 + rnd.Next(0, 110), secs = 300 + rnd.Next(0, 1500);
                         var start = DateTime.Now.AddHours(-3 * i - 1);
-                        playLog.Sessions.Add(new Pulse.Core.Reports.PlaySession { Game = "Deadlock", Start = start, End = start.AddSeconds(secs + 20), Frames = (long)(avg * secs), FrameSeconds = secs, AvgFps = avg, Low1 = 25 + rnd.Next(0, 32) });
+                        // Sample frame times across the session (marked as sample data in every preview), for Home's graph.
+                        var timeline = Enumerable.Range(0, 120).Select(k => (float)(1000.0 / Math.Max(30, avg + 18 * Math.Sin(k / 9.0) + rnd.Next(-12, 12) - (k % 37 == 0 ? 40 : 0)))).ToList();
+                        playLog.Sessions.Add(new Pulse.Core.Reports.PlaySession { Game = "Deadlock", Start = start, End = start.AddSeconds(secs + 20), Frames = (long)(avg * secs), FrameSeconds = secs, AvgFps = avg, Low1 = 25 + rnd.Next(0, 32), FrameTimeline = timeline, HitchesCounted = true, Stutters = rnd.Next(0, 4) });
                     }
                 }
                 int n = 2;
@@ -170,7 +229,15 @@ public class UiShots
                         if (win.FindName("UpdateBar") is UIElement ub) ub.Visibility = Visibility.Collapsed;
                         Save(root, Path.Combine(dir, $"{n++:00}-{key}.png"), W, H);
                         // Home is long: also the whole page, as if the window were tall enough.
-                        if (key == "home") { Save(root, Path.Combine(dir, "02b-home-full.png"), W, 1500); Save(root, Path.Combine(dir, "02-home.png"), W, H); }
+                        // Home at the three window sizes the redesign is checked at, and each as a whole page.
+                        if (key == "home")
+                        {
+                            foreach (var (sw, sh) in new[] { (1280, 720), (1920, 1080), (2560, 1440) })
+                            {
+                                log.Add(SaveSized(win, root, Path.Combine(dir, $"02-home-{sw}.png"), sw, sh));
+                            }
+                            log.Add(SaveSized(win, root, Path.Combine(dir, "02-home.png"), W, H));
+                        }
                         // The Keyboard page builds itself again on every visit and after every change: do both, twice.
                         if (key == "keyboard")
                         {
@@ -219,7 +286,71 @@ public class UiShots
                             pads.XboxMode = false;
                             Pulse.Ui.PadService.Sync();
                         }
-                        if (key == "games") { Save(root, Path.Combine(dir, "03b-games-full.png"), W, 1400); Save(root, Path.Combine(dir, $"{n - 1:00}-{key}.png"), W, H); }
+                        if (key == "poe2")
+                        {
+                            // The build maker, with a sample Witch build.
+                            var fp = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+                            var pp = ((System.Collections.IDictionary)typeof(Pulse.MainWindow).GetField("_pages", fp).GetValue(win))["poe2"];
+                            var plan = new Pulse.Core.Poe2.MakerPlan { Class = "Witch", Ascendancy = "Infernalist" };
+                            var fb = Pulse.Core.Poe2.BuildMaker.FindGems("active", "Fireball").FirstOrDefault();
+                            if (fb.Id != null) plan.Skills.Add(new Pulse.Core.Poe2.MakerSkill { Gem = fb.Id, Main = true, Supports = Pulse.Core.Poe2.BuildMaker.FindGems("support", "").Take(3).Select(g => g.Id).ToList() });
+                            foreach (var (nm, st) in new[] { ("Heartstopper", 1), ("Avatar of Fire", 2) })
+                                if (Pulse.Core.Poe2.BuildMaker.FindPassives(nm).FirstOrDefault() is { } nd) plan.Targets.Add(new Pulse.Core.Poe2.MakerTarget { Node = nd.Id, Stage = st });
+                            plan.Ascendancies.AddRange(Pulse.Core.Poe2.BuildMaker.AscendancyNotables("Infernalist").Take(3).Select(n => n.Id));
+                            plan.Gear["Helmet"] = new() { "Life", "Resistances" };
+                            pp.GetType().GetField("_plan", fp).SetValue(pp, plan);
+                            pp.GetType().GetField("_making", fp).SetValue(pp, true);
+                            pp.GetType().GetMethod("Build", fp).Invoke(pp, null);
+                            Pump(1500);
+                            Save(root, Path.Combine(dir, "11b-poe2-maker.png"), 1920, 3000);
+                            pp.GetType().GetField("_making", fp).SetValue(pp, false);
+                        }
+                        if (key == "gear")
+                        {
+                            var fg = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+                            var gpg = ((System.Collections.IDictionary)typeof(Pulse.MainWindow).GetField("_pages", fg).GetValue(win))["gear"];
+                            foreach (var (sw, sh) in new[] { (1280, 720), (1920, 1080), (2560, 1440) })
+                                log.Add(SaveSized(win, root, Path.Combine(dir, $"06-gear-mouse-{sw}.png"), sw, sh, "gear"));
+                            foreach (var v in new[] { "keys", "cross" })
+                            {
+                                gpg.GetType().GetMethod("Show", fg).Invoke(gpg, new object[] { v });
+                                Pump(1200);
+                                foreach (var (sw, sh) in new[] { (1280, 720), (1920, 1080), (2560, 1440) })
+                                    log.Add(SaveSized(win, root, Path.Combine(dir, $"06-gear-{v}-{sw}.png"), sw, sh, "gear"));
+                            }
+                            gpg.GetType().GetMethod("Show", fg).Invoke(gpg, new object[] { "mouse" });
+                        }
+                        if (key == "pc")
+                        {
+                            foreach (var (sw, sh) in new[] { (1280, 720), (1920, 1080), (2560, 1440) })
+                                log.Add(SaveSized(win, root, Path.Combine(dir, $"05-pc-{sw}.png"), sw, sh, "pc"));
+                            // The processor row opened: the programs using the most of it.
+                            var fl = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+                            var pcp = ((System.Collections.IDictionary)typeof(Pulse.MainWindow).GetField("_pages", fl).GetValue(win))["pc"];
+                            var rows = (System.Collections.IList)pcp.GetType().GetField("_all", fl).GetValue(pcp);
+                            pcp.GetType().GetMethod("Toggle", fl).Invoke(pcp, new[] { rows[0] });
+                            Pump(4500);
+                            log.Add(SaveSized(win, root, Path.Combine(dir, "05b-pc-cpu-open-1920.png"), 1920, 1080, "pc"));
+                            pcp.GetType().GetMethod("Toggle", fl).Invoke(pcp, new[] { rows[2] });
+                            Pump(2500);
+                            log.Add(SaveSized(win, root, Path.Combine(dir, "05c-pc-ram-open-1920.png"), 1920, 1080, "pc"));
+                        }
+                        if (key == "games")
+                        {
+                            foreach (var (sw, sh) in new[] { (1280, 720), (1920, 1080), (2560, 1440) })
+                                log.Add(SaveSized(win, root, Path.Combine(dir, $"03-games-{sw}.png"), sw, sh, "games"));
+                            // The single game page (the panel opened full window), and All games.
+                            var flags2 = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+                            var gp = (Pulse.Pages.GamesPage)((System.Collections.IDictionary)typeof(Pulse.MainWindow).GetField("_pages", flags2).GetValue(win))["games"];
+                            win.Navigate("games", "deadlock"); Pump(2500);
+                            log.Add(SaveSized(win, root, Path.Combine(dir, "03c-game-page-1920.png"), 1920, 1080, "games"));
+                            Save(root, Path.Combine(dir, "03d-game-page-full.png"), 1920, 2600);
+                            win.Navigate("games"); Pump(1500);
+                            typeof(Pulse.Pages.GamesPage).GetMethod("ShowLibrary", flags2).Invoke(gp, new object[] { gp.FindName("YourGamesAnchor") });
+                            Pump(1500);
+                            log.Add(SaveSized(win, root, Path.Combine(dir, "03e-all-games-1920.png"), 1920, 1080, "games"));
+                            win.Navigate("games"); Pump(1500);
+                        }
                         // VALORANT: every tracker view in full, a match, and the store.
                         if (key == "valorant") log.Add("valorant page host: " + (win.FindName("Stage")?.GetType().Name ?? "none") + " / " + string.Join(",", ((win.FindName("Stage") as Panel)?.Children.Cast<object>() ?? Array.Empty<object>()).Select(c => c.GetType().Name)));
                         if (key == "valorant" && win.FindName("Stage") is Panel stage && stage.Children.OfType<ContentControl>().Select(c => c.Content).Concat(stage.Children.Cast<object>()).OfType<Pulse.Pages.ValorantPage>().FirstOrDefault() is { } vp)
@@ -394,14 +525,17 @@ public class UiShots
                 try
                 {
                     var poe = Pulse.Core.TweakEngine.State.Poe2;
-                    poe.Code = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Poe2", "pob-90pcuxN4XtJG.b64")).Trim();
-                    poe.Source = "https://pobb.in/90pcuxN4XtJG";
+                    // The PoE Vault Monk guide: it has gear for every stage and a video link in its notes.
+                    poe.Code = Pulse.Core.Poe2.PobBuild.CodeFrom(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Poe2", "vault-monk.txt")).Trim()).GetAwaiter().GetResult();
+                    poe.Source = "";
                     poe.Character = "Exile_One";
-                    Pulse.Ui.Poe2Service.Pretend(52, "Ranger", "The Halani Gates", 54, 2);
+                    Pulse.Pages.Poe2Page.OpenFirstForShots = true;
+                    Pulse.Ui.Poe2Overlay.OpenFirstForShots = true;
+                    Pulse.Ui.Poe2Service.Pretend(44, "Monk", "The Halani Gates", 52, 2);
                     win.Navigate("poe2");
                     Pump(2500);
                     if (win.FindName("UpdateBar") is UIElement ub5) ub5.Visibility = Visibility.Collapsed;
-                    Save(root, Path.Combine(dir, "95-poe2-build.png"), W, 1500);
+                    Save(root, Path.Combine(dir, "95-poe2-build.png"), W, 2000);
                     Pulse.Ui.Poe2Overlay.Update();
                     Pump(800);
                     if (Pulse.Ui.Poe2Overlay.Panel is FrameworkElement panel)
@@ -410,7 +544,7 @@ public class UiShots
                         var parent = panel.Parent as System.Windows.Window;
                         if (parent != null) parent.Content = null;
                         host.Child = panel;
-                        Save(host, Path.Combine(dir, "95b-poe2-overlay.png"), 380, 620);
+                        Save(host, Path.Combine(dir, "95b-poe2-overlay.png"), 300, 640);
                     }
                     Pulse.Ui.Poe2Overlay.Hide();
                     log.Add("ok poe2");
@@ -442,10 +576,17 @@ public class UiShots
                         Pump(5000);
                         if (win.FindName("UpdateBar") is UIElement ub2) ub2.Visibility = Visibility.Collapsed;
                         Save(root, Path.Combine(dir, "92-clip-editor.png"), W, H);
-                        // Narrower windows: the share buttons must wrap, never draw over the icons on the left.
+                        // The clip screen at the three sizes the redesign is checked at, then narrow windows.
+                        foreach (var (sw, sh) in new[] { (1280, 720), (1920, 1080), (2560, 1440) })
+                            log.Add(SaveSized(win, root, Path.Combine(dir, $"04-clips-{sw}.png"), sw, sh, "clips"));
                         Save(root, Path.Combine(dir, "92b-clip-editor-1100.png"), 1100, H);
                         Save(root, Path.Combine(dir, "92c-clip-editor-900.png"), 900, H);
-                        Save(root, Path.Combine(dir, "92-clip-editor.png"), W, H);
+                        // All clips (the library), from the shelf's last tile.
+                        var flags3 = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+                        var cp = (Pulse.Pages.ClipsPage)((System.Collections.IDictionary)typeof(Pulse.MainWindow).GetField("_pages", flags3).GetValue(win))["clips"];
+                        typeof(Pulse.Pages.ClipsPage).GetMethod("ClosePlayer", flags3).Invoke(cp, null);
+                        Pump(800);
+                        log.Add(SaveSized(win, root, Path.Combine(dir, "04b-all-clips-1920.png"), 1920, 1080, "clips"));
                         log.Add("ok clip editor");
                     }
                     catch (Exception ex) { log.Add("FAIL clip editor: " + ex.Message); }

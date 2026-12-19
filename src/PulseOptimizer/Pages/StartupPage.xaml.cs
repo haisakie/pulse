@@ -25,6 +25,8 @@ public partial class StartupPage : UserControl, IPage
         int on = _items.Count(i => i.Enabled);
         int safe = _items.Count(i => i.Enabled && i.AdviceKind == "Safe");
         CountText.Text = $"{on} of {_items.Count} start with Windows · {safe} of those are safe to turn off";
+        // One large sentence: how many apps start with Windows.
+        Headline.Text = on == 1 ? Pulse.Ui.Loc.T("1 app starts with Windows") : Pulse.Ui.Loc.F("{0} apps start with Windows", on);
     }
 
     async void Switch_Click(object sender, RoutedEventArgs e)

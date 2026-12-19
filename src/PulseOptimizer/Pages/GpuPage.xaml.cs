@@ -94,6 +94,9 @@ public partial class GpuPage : UserControl
             Root.Children.Add(card);
         }
 
+        // The graphics row from the PC screen, opened to the whole page: the card's name huge, its readings big.
+        Headline.Text = HardwareNames.Gpu(Nvml.CardName ?? "NVIDIA");
+        SubText.Text = Loc.T("GPU tuning: watch your graphics card live, and tune its power limit and clocks (an undervolt through the clock curve), like MSI Afterburner, built into Vanta.");
         Root.Children.Add(Monitor());
         Root.Children.Add(Risks());
         if (S.RisksAccepted)
@@ -109,7 +112,7 @@ public partial class GpuPage : UserControl
     {
         var sp = new StackPanel();
         var head = new Grid();
-        head.Children.Add(Heading(Nvml.CardName ?? "NVIDIA"));
+        head.Children.Add(Heading(Loc.T("Live readings")));
         var live = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
         live.Children.Add(new Ellipse { Width = 7, Height = 7, Fill = Res("GoodBrush"), Margin = new Thickness(0, 1, 7, 0), VerticalAlignment = VerticalAlignment.Center });
         live.Children.Add(Faint(Loc.T(GpuTuning.Active != null ? "Live · tune on" : "Live · stock")).Also(t => _tiles["state"] = t));
@@ -121,14 +124,14 @@ public partial class GpuPage : UserControl
         {
             var tile = new StackPanel { Margin = new Thickness(0, 0, 12, 14) };
             tile.Children.Add(Faint(Loc.T(label).ToUpper(CultureInfo.CurrentCulture), 10.5));
-            var value = new TextBlock { Text = "–", FontSize = key == "held" ? 14 : 20, FontWeight = FontWeights.SemiBold, Foreground = Res("TextBrush"), Margin = new Thickness(0, 5, 0, 0), FontFamily = (FontFamily)FindResource("DisplayFont"), TextWrapping = TextWrapping.Wrap };
+            var value = new TextBlock { Text = "–", FontSize = key == "held" ? 16 : 34, FontWeight = FontWeights.Medium, Foreground = Res("TextBrush"), Margin = new Thickness(0, 5, 0, 0), FontFamily = (FontFamily)FindResource("DisplayFont"), TextWrapping = TextWrapping.Wrap };
             _tiles[key] = value;
             tile.Children.Add(value);
             grid.Children.Add(tile);
         }
         sp.Children.Add(grid);
 
-        _chart = new Canvas { Height = 90, ClipToBounds = true, Background = Brushes.Transparent };
+        _chart = new Canvas { Height = 160, ClipToBounds = true, Background = Brushes.Transparent };
         sp.Children.Add(new Border { BorderBrush = Res("BorderBrush"), BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(0, 10, 0, 0), Child = _chart });
         var legend = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
         legend.Children.Add(new Border { Width = 10, Height = 3, Background = Res("Series1Brush"), Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center });
