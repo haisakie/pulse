@@ -947,6 +947,8 @@ public partial class MainWindow : Window
     // res and match tracking run on their own threads and processes, at their own priority, exactly as before.
 
     bool _gameMode, _resting;
+    /// <summary>The window is out of sight or resting for a game: pages drawing live things can pause.</summary>
+    public static bool Resting => Instance is not { } w || w._lean || w._resting || !w.IsActive || w.WindowState == WindowState.Minimized;
 
     void SetGameMode(bool on)
     {
