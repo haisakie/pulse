@@ -5,7 +5,7 @@
         Title="Vanta" Icon="app.ico" Width="1200" Height="780" MinWidth="1000" MinHeight="660"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}"
-        FontFamily="{StaticResource UiFont}" UseLayoutRounding="True" Typography.NumeralAlignment="Tabular"
+        FontFamily="{StaticResource UiFont}" UseLayoutRounding="True"
         TextOptions.TextFormattingMode="Display">
 
     <WindowChrome.WindowChrome>
@@ -14,37 +14,66 @@
 
     <Grid x:Name="Root" RenderTransformOrigin="0.5,0.5">
         <Grid.RenderTransform><ScaleTransform x:Name="RootScale" ScaleX="1" ScaleY="1"/></Grid.RenderTransform>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition x:Name="SideColumn" Width="208"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
             <RowDefinition Height="64"/>
             <RowDefinition x:Name="SubNavHeight" Height="46"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <!-- ═════════ The stage: the game's own artwork behind the page (Home), crossfaded when the game changes, with
-             two dark gradients so the words over it always read. Other pages: plain near-black. ═════════ -->
-        <Grid x:Name="Backdrop" Grid.RowSpan="3" IsHitTestVisible="False" ClipToBounds="True">
-            <Grid x:Name="AuraHost" Opacity="0">
-                <Image x:Name="AuraA" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
-                <Image x:Name="AuraB" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" Opacity="0"/>
-                <Rectangle>
-                    <Rectangle.Fill>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                            <GradientStop Color="#B806060A" Offset="0"/><GradientStop Color="#5C06060A" Offset="0.34"/><GradientStop Color="#0006060A" Offset="0.6"/>
-                        </LinearGradientBrush>
-                    </Rectangle.Fill>
-                </Rectangle>
-                <Rectangle>
-                    <Rectangle.Fill>
-                        <LinearGradientBrush StartPoint="0,1" EndPoint="0,0">
-                            <GradientStop Color="#FF07070B" Offset="0"/><GradientStop Color="#ED07070B" Offset="0.22"/><GradientStop Color="#6B07070B" Offset="0.42"/><GradientStop Color="#0007070B" Offset="0.62"/>
-                        </LinearGradientBrush>
-                    </Rectangle.Fill>
-                </Rectangle>
-            </Grid>
+        <!-- ═════════ Glass backdrop: soft colour light behind the frosted panels (gradients only, no live blur) ═════════ -->
+        <Grid x:Name="Backdrop" Grid.RowSpan="3" Grid.ColumnSpan="2" IsHitTestVisible="False" ClipToBounds="True">
+            <Ellipse x:Name="Glow2" Width="1400" Height="1400" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-520,-760">
+                <Ellipse.RenderTransform><TranslateTransform/></Ellipse.RenderTransform>
+                <Ellipse.Fill><RadialGradientBrush><GradientStop Color="#462E3BFF" Offset="0"/><GradientStop Color="#1E2E3BFF" Offset="0.45"/><GradientStop Color="#002E3BFF" Offset="1"/></RadialGradientBrush></Ellipse.Fill>
+            </Ellipse>
+            <Ellipse x:Name="Glow1" Width="1100" Height="1100" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-420,-520,0,0">
+                <Ellipse.RenderTransform><TranslateTransform/></Ellipse.RenderTransform>
+                <Ellipse.Fill><RadialGradientBrush><GradientStop Color="#487B3CFF" Offset="0"/><GradientStop Color="#1A7B3CFF" Offset="0.5"/><GradientStop Color="#007B3CFF" Offset="1"/></RadialGradientBrush></Ellipse.Fill>
+            </Ellipse>
+            <Ellipse x:Name="Glow3" Width="900" Height="900" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="300,260,0,0">
+                <Ellipse.RenderTransform><TranslateTransform/></Ellipse.RenderTransform>
+                <Ellipse.Fill><RadialGradientBrush><GradientStop Color="#1800B8D4" Offset="0"/><GradientStop Color="#0000B8D4" Offset="1"/></RadialGradientBrush></Ellipse.Fill>
+            </Ellipse>
+            <Ellipse x:Name="Glow4" Width="760" Height="760" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-300,-160,0">
+                <Ellipse.RenderTransform><TranslateTransform/></Ellipse.RenderTransform>
+                <Ellipse.Fill><RadialGradientBrush><GradientStop Color="#1EA35BFF" Offset="0"/><GradientStop Color="#0AA35BFF" Offset="0.5"/><GradientStop Color="#00A35BFF" Offset="1"/></RadialGradientBrush></Ellipse.Fill>
+            </Ellipse>
+            <!-- Depth: the edges of the window fall a little darker, so the glass in the middle reads as lit. -->
+            <Rectangle>
+                <Rectangle.Fill>
+                    <RadialGradientBrush Center="0.5,0.42" GradientOrigin="0.5,0.42" RadiusX="0.8" RadiusY="0.85">
+                        <GradientStop Color="#00000000" Offset="0.55"/>
+                        <GradientStop Color="#59000000" Offset="1"/>
+                    </RadialGradientBrush>
+                </Rectangle.Fill>
+            </Rectangle>
+            <!-- A fine grain over everything, like frosted glass up close. -->
+            <Rectangle Fill="{StaticResource GrainBrush}" Opacity="0.05"/>
         </Grid>
 
+        <!-- ═════════ Glass sidebar: the five sections, and game mode and settings at the bottom ═════════ -->
+        <Border x:Name="SideBar" Grid.Row="1" Grid.RowSpan="2" Grid.Column="0" Margin="18,0,8,18" CornerRadius="24" Padding="10,10,10,12" VerticalAlignment="Top"
+                Background="{StaticResource SidebarFill}" BorderBrush="{StaticResource EdgeBrush}" BorderThickness="1">
+            <StackPanel>
+                <StackPanel x:Name="SectionTabs" Orientation="Vertical"/>
+                <Border Height="1" Margin="8,10,8,12" Background="#18FFFFFF"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                    <Button Style="{StaticResource SideRoundButton}" Click="SearchButton_Click" ToolTip="Search (Ctrl+K)" Margin="0,0,10,0">
+                        <TextBlock Text="&#xE721;" Style="{StaticResource IconText}" FontSize="14"/>
+                    </Button>
+                    <Button Style="{StaticResource SideRoundButton}" Click="Settings_Click" ToolTip="Settings">
+                        <TextBlock Text="&#xE713;" Style="{StaticResource IconText}" FontSize="15"/>
+                    </Button>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
         <!-- ═════════ Sidebar: logo, search and every page, grouped by section; a soft pill slides to the open page ═════════ -->
-        <Border Grid.Column="1" Grid.RowSpan="3" Visibility="Collapsed" Background="{StaticResource SidebarFill}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,1,0">
+        <Border Grid.Column="0" Grid.RowSpan="3" Visibility="Collapsed" Background="{StaticResource SidebarFill}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,1,0">
             <DockPanel LastChildFill="True">
                 <Button x:Name="SearchButton" DockPanel.Dock="Top" Style="{StaticResource SidebarSearch}" Click="SearchButton_Click" Margin="14,6,14,8" ToolTip="Search (Ctrl+K)">
                     <Grid>
@@ -78,27 +107,27 @@
                             <RadioButton Style="{StaticResource NavButton}" Tag="pc" ui:Icon.Glyph="&#xE7F4;" ui:Icon.Path="M5.5 4 H18.5 A2.5 2.5 0 0 1 21 6.5 V13.5 A2.5 2.5 0 0 1 18.5 16 H5.5 A2.5 2.5 0 0 1 3 13.5 V6.5 A2.5 2.5 0 0 1 5.5 4 Z M8.5 20 H15.5 M12 16 V20" Content="Your PC" Checked="Nav_Checked" Click="Nav_Click"/>
                             <RadioButton Style="{StaticResource NavButton}" Tag="diagnose" ui:Icon.Glyph="&#xE9D9;" ui:Icon.Path="M10.5 4 A6.5 6.5 0 1 1 10.49 4 M15.3 15.3 L20 20 M6.5 10.5 H8.3 L9.6 8.3 L11.4 12.7 L12.6 10.5 H14.5" Content="Diagnose" Checked="Nav_Checked" Click="Nav_Click"/>
                             <RadioButton Style="{StaticResource NavButton}" Tag="monitor" ui:Icon.Glyph="&#xE9D9;" ui:Icon.Path="M3 12 H7 L9.5 6 L13.5 18 L16 12 H21" Content="Health" Checked="Nav_Checked" Click="Nav_Click"/>
-                            <RadioButton Style="{StaticResource NavButton}" Tag="report" ui:Icon.Glyph="&#xE9F9;" ui:Icon.Path="M4 20 H20 M6.5 20 V13 M11 20 V8.5 M15.5 20 V11 M20 20 V5" Content="Weekly report" Checked="Nav_Checked" Click="Nav_Click"/>
                             <RadioButton Style="{StaticResource NavButton}" Tag="tweaks" ui:Icon.Glyph="&#xE945;" ui:Icon.Path="M6 4 V20 M12 4 V20 M18 4 V20 M4 15 H8 M10 8 H14 M16 12.5 H20" Content="Tweaks" Checked="Nav_Checked" Click="Nav_Click"/>
-                            <RadioButton Style="{StaticResource NavButton}" Tag="lag" ui:Icon.Glyph="&#xE962;" ui:Icon.Path="M13 3 L6 13 H11.5 L10.5 21 L18 11 H12.5 Z" Content="Input lag" Checked="Nav_Checked" Click="Nav_Click"/>
-                            <RadioButton Style="{StaticResource NavButton}" Tag="gpu" ui:Icon.Glyph="&#xE950;" ui:Icon.Path="M3 7 H21 V16 H3 Z M7 16 V19 M11 16 V19 M15 16 V19 M9 11.5 A2.5 2.5 0 1 0 8.99 11.5 M15 10 H18 M15 13 H18" Content="GPU tuning" Checked="Nav_Checked" Click="Nav_Click"/>
-                            <RadioButton Style="{StaticResource NavButton}" Tag="measure" ui:Icon.Glyph="&#xE9D2;" ui:Icon.Path="M4.4 17 A8.5 8.5 0 1 1 19.6 17 M12 14 L16 9.5 M12 14 h0.01" Content="Measure" Checked="Nav_Checked" Click="Nav_Click"/>
-                            <RadioButton Style="{StaticResource NavButton}" Tag="speed" ui:Icon.Glyph="&#xE701;" ui:Icon.Path="M3.5 9.5 A12 12 0 0 1 20.5 9.5 M6.5 12.8 A7.8 7.8 0 0 1 17.5 12.8 M9.4 16 A3.6 3.6 0 0 1 14.6 16 M12 19.2 h0.01" Content="Speed test" Checked="Nav_Checked" Click="Nav_Click"/>
                             <RadioButton Style="{StaticResource NavButton}" Tag="cleanup" ui:Icon.Glyph="&#xE74D;" ui:Icon.Path="M4.5 7 H19.5 M9 7 V4.5 H15 V7 M6.5 7 L7.5 20 H16.5 L17.5 7 M10.3 10.5 V16.5 M13.7 10.5 V16.5" Content="Debloat" Checked="Nav_Checked" Click="Nav_Click"/>
                             <RadioButton Style="{StaticResource NavButton}" Tag="slate" ui:Icon.Glyph="&#xE895;" ui:Icon.Path="M5 5 H19 V19 H5 Z M8.5 12 L11 14.5 L15.5 9.5" Content="Clean slate" Checked="Nav_Checked" Click="Nav_Click"/>
                             <RadioButton Style="{StaticResource NavButton}" Tag="startup" ui:Icon.Glyph="&#xE7E8;" ui:Icon.Path="M12 3 V11 M7.2 6.2 A7.5 7.5 0 1 0 16.8 6.2" Content="Startup apps" Checked="Nav_Checked" Click="Nav_Click"/>
+                            <RadioButton Style="{StaticResource NavButton}" Tag="lag" ui:Icon.Glyph="&#xE962;" ui:Icon.Path="M13 3 L6 13 H11.5 L10.5 21 L18 11 H12.5 Z" Content="Input lag" Checked="Nav_Checked" Click="Nav_Click"/>
+                            <RadioButton Style="{StaticResource NavButton}" Tag="gpu" ui:Icon.Glyph="&#xE950;" ui:Icon.Path="M3 7 H21 V16 H3 Z M7 16 V19 M11 16 V19 M15 16 V19 M9 11.5 A2.5 2.5 0 1 0 8.99 11.5 M15 10 H18 M15 13 H18" Content="GPU tuning" Checked="Nav_Checked" Click="Nav_Click"/>
+                            <RadioButton Style="{StaticResource NavButton}" Tag="speed" ui:Icon.Glyph="&#xE701;" ui:Icon.Path="M3.5 9.5 A12 12 0 0 1 20.5 9.5 M6.5 12.8 A7.8 7.8 0 0 1 17.5 12.8 M9.4 16 A3.6 3.6 0 0 1 14.6 16 M12 19.2 h0.01" Content="Speed test" Checked="Nav_Checked" Click="Nav_Click"/>
+                            <RadioButton Style="{StaticResource NavButton}" Tag="measure" ui:Icon.Glyph="&#xE9D2;" ui:Icon.Path="M4.4 17 A8.5 8.5 0 1 1 19.6 17 M12 14 L16 9.5 M12 14 h0.01" Content="Measure" Checked="Nav_Checked" Click="Nav_Click"/>
+                            <RadioButton Style="{StaticResource NavButton}" Tag="report" ui:Icon.Glyph="&#xE9F9;" ui:Icon.Path="M4 20 H20 M6.5 20 V13 M11 20 V8.5 M15.5 20 V11 M20 20 V5" Content="Weekly report" Checked="Nav_Checked" Click="Nav_Click"/>
                             <RadioButton Style="{StaticResource NavButton}" Tag="fresh" ui:Icon.Glyph="&#xE895;" ui:Icon.Path="M19.5 12 A7.5 7.5 0 1 1 17.1 6.5 M18 3 V7 H14" Content="Keep it fresh" Checked="Nav_Checked" Click="Nav_Click"/>
                             <RadioButton Style="{StaticResource NavButton}" Tag="security" ui:Icon.Glyph="&#xEA18;" ui:Icon.Path="M12 3 L19 6 V11 C19 15.5 16 18.8 12 21 C8 18.8 5 15.5 5 11 V6 Z M9 12 L11 14 L15 10" Content="Security" Checked="Nav_Checked" Click="Nav_Click"/>
                             <RadioButton Style="{StaticResource NavButton}" Tag="safety" ui:Icon.Glyph="&#xE7A7;" ui:Icon.Path="M9 14 L4 9 L9 4 M4 9 H14 A5.5 5.5 0 0 1 14 20 H10.5" Content="Undo &amp; restore" Checked="Nav_Checked" Click="Nav_Click"/>
-                            <RadioButton Style="{StaticResource NavButton}" Tag="guide" ui:Icon.Glyph="&#xE82D;" ui:Icon.Path="M3.5 5 H9.5 A2.5 2.5 0 0 1 12 7.5 V20 A2 2 0 0 0 10 18 H3.5 Z M20.5 5 H14.5 A2.5 2.5 0 0 0 12 7.5 V20 A2 2 0 0 1 14 18 H20.5 Z" Content="PC guide" Checked="Nav_Checked" Click="Nav_Click"/>
                             <TextBlock Style="{StaticResource NavHeader}" Text="GEAR"/>
                             <RadioButton Style="{StaticResource NavButton}" Tag="gear" ui:Icon.Glyph="&#xE962;" ui:Icon.Path="M12 3 A5 5 0 0 1 17 8 V16 A5 5 0 0 1 7 16 V8 A5 5 0 0 1 12 3 Z M12 7 V10" Content="Test your gear" Checked="Nav_Checked" Click="Nav_Click"/>
+                            <RadioButton Style="{StaticResource NavButton}" Tag="macros" ui:Icon.Glyph="&#xE765;" ui:Icon.Path="M13 3 L5 13.5 H11.5 L10.5 21 L19 10.5 H12.5 Z" Content="Macros" Checked="Nav_Checked" Click="Nav_Click"/>
+                            <RadioButton Style="{StaticResource NavButton}" Tag="crosshair" ui:Icon.Glyph="&#xE1D9;" ui:Icon.Path="M12 5 A7 7 0 1 1 11.99 5 M12 2.5 V7.5 M12 16.5 V21.5 M2.5 12 H7.5 M16.5 12 H21.5 M12 12 h0.01" Content="Crosshair" Checked="Nav_Checked" Click="Nav_Click"/>
                             <RadioButton Style="{StaticResource NavButton}" Tag="mouse" ui:Icon.Glyph="&#xE962;" ui:Icon.Path="M12 3 C8.1 3 6 5.6 6 9 V15 C6 18.4 8.6 21 12 21 C15.4 21 18 18.4 18 15 V9 C18 5.6 15.9 3 12 3 Z M12 3 V9.5 M6 9.5 H18" Content="Mouse" Checked="Nav_Checked" Click="Nav_Click"/>
                             <RadioButton Style="{StaticResource NavButton}" Tag="keyboard" ui:Icon.Glyph="&#xE765;" ui:Icon.Path="M3.5 7 H20.5 A1.5 1.5 0 0 1 22 8.5 V15.5 A1.5 1.5 0 0 1 20.5 17 H3.5 A1.5 1.5 0 0 1 2 15.5 V8.5 A1.5 1.5 0 0 1 3.5 7 Z M6 10.5 h0.01 M9 10.5 h0.01 M12 10.5 h0.01 M15 10.5 h0.01 M18 10.5 h0.01 M7.5 14 H16.5" Content="Keyboard" Checked="Nav_Checked" Click="Nav_Click"/>
                             <RadioButton Style="{StaticResource NavButton}" Tag="controller" ui:Icon.Glyph="&#xE7FC;" ui:Icon.Path="M7.5 7.5 H16.5 A4.5 4.5 0 0 1 21 12 V15.5 A3 3 0 0 1 15.9 17.6 L14.3 16 H9.7 L8.1 17.6 A3 3 0 0 1 3 15.5 V12 A4.5 4.5 0 0 1 7.5 7.5 Z M8 10.5 V13.5 M6.5 12 H9.5 M15.5 11 h0.01 M17.5 13 h0.01" Content="Controller" Checked="Nav_Checked" Click="Nav_Click"/>
-                            <RadioButton Style="{StaticResource NavButton}" Tag="crosshair" ui:Icon.Glyph="&#xE1D9;" ui:Icon.Path="M12 5 A7 7 0 1 1 11.99 5 M12 2.5 V7.5 M12 16.5 V21.5 M2.5 12 H7.5 M16.5 12 H21.5 M12 12 h0.01" Content="Crosshair" Checked="Nav_Checked" Click="Nav_Click"/>
                             <RadioButton Style="{StaticResource NavButton}" Tag="reaction" ui:Icon.Glyph="&#xE916;" ui:Icon.Path="M12 6.5 A7 7 0 1 1 11.99 6.5 M12 13.5 L14.8 10.7 M9.5 3 H14.5 M12 3 V6.5" Content="Reaction trainer" Checked="Nav_Checked" Click="Nav_Click"/>
-                            <RadioButton Style="{StaticResource NavButton}" Tag="macros" ui:Icon.Glyph="&#xE765;" ui:Icon.Path="M13 3 L5 13.5 H11.5 L10.5 21 L19 10.5 H12.5 Z" Content="Macros" Checked="Nav_Checked" Click="Nav_Click"/>
+                            <RadioButton Style="{StaticResource NavButton}" Tag="guide" ui:Icon.Glyph="&#xE82D;" ui:Icon.Path="M3.5 5 H9.5 A2.5 2.5 0 0 1 12 7.5 V20 A2 2 0 0 0 10 18 H3.5 Z M20.5 5 H14.5 A2.5 2.5 0 0 0 12 7.5 V20 A2 2 0 0 1 14 18 H20.5 Z" Content="PC guide" Checked="Nav_Checked" Click="Nav_Click"/>
                             <TextBlock Style="{StaticResource NavHeader}" Text="SETTINGS"/>
                             <RadioButton Style="{StaticResource NavButton}" Tag="settings" ui:Icon.Glyph="&#xE713;" ui:Icon.Path="M12 9 A3 3 0 1 1 11.99 9 M12 2.8 V5.2 M12 18.8 V21.2 M2.8 12 H5.2 M18.8 12 H21.2 M5.5 5.5 L7.2 7.2 M16.8 16.8 L18.5 18.5 M5.5 18.5 L7.2 16.8 M16.8 7.2 L18.5 5.5" Content="Settings" Checked="Nav_Checked" Click="Nav_Click"/>
                         </StackPanel>
@@ -108,7 +137,7 @@
         </Border>
 
         <!-- ═════════ Header: live readouts, recording badge, language and window buttons ═════════ -->
-        <Grid x:Name="TopBar" Grid.Row="0" Margin="32,0,0,0">
+        <Grid Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Margin="30,0,0,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
@@ -117,7 +146,7 @@
             </Grid.ColumnDefinitions>
             <!-- A hairline under the whole bar -->
             <Border Grid.ColumnSpan="4" VerticalAlignment="Bottom" Height="1" Margin="0,0,32,0" Background="{StaticResource BorderBrush}" Visibility="Collapsed"/>
-                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,40,0">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Width="206" Margin="0,0,40,0">
                     <!-- The Vanta mark (Figma artwork) with a violet glow that breathes slowly (MainWindow.LogoPulse). The glow is a
                          pre-made picture whose opacity and size are animated: a live blur effect re-drew every frame and cost smoothness. -->
                     <!-- The mark: comes in with a turn and a glint on launch; a glint sweeps across it on hover; a click goes Home -->
@@ -153,57 +182,16 @@
                         </Rectangle>
                     </Grid>
                     <!-- The wordmark rises out from under a clip after the mark lands -->
-                    <!-- "Vanta ▾": the app's own menu (version and updates, language, what Vanta itself uses) -->
-                    <Border x:Name="LogoMenuButton" Margin="6,0,0,0" Padding="6,4,6,4" CornerRadius="8" Background="Transparent" Cursor="Hand" VerticalAlignment="Center"
-                            WindowChrome.IsHitTestVisibleInChrome="True" MouseLeftButtonUp="LogoMenu_Click" ToolTip="Version, language and what Vanta uses"
-                            AutomationProperties.Name="Vanta menu">
-                        <StackPanel Orientation="Horizontal">
-                            <Border ClipToBounds="True" Margin="0,0,0,1" VerticalAlignment="Center">
-                                <TextBlock x:Name="WordMark" Text="Vanta" FontFamily="{StaticResource UiFont}" FontSize="17" FontWeight="Bold">
-                                    <TextBlock.RenderTransform><TranslateTransform x:Name="WordMarkT"/></TextBlock.RenderTransform>
-                                </TextBlock>
-                            </Border>
-                            <TextBlock Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="10" Margin="8,2,0,0" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center"/>
-                        </StackPanel>
+                    <Border ClipToBounds="True" Margin="10,0,0,1" VerticalAlignment="Center">
+                        <TextBlock x:Name="WordMark" Text="Vanta" FontFamily="{StaticResource DisplayFont}" FontSize="17" FontWeight="Bold">
+                            <TextBlock.RenderTransform><TranslateTransform x:Name="WordMarkT"/></TextBlock.RenderTransform>
+                        </TextBlock>
                     </Border>
-                    <Popup x:Name="LogoMenu" PlacementTarget="{Binding ElementName=LogoMenuButton}" Placement="Bottom" VerticalOffset="8" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade">
-                        <Border Background="#F714141C" BorderBrush="#26FFFFFF" BorderThickness="1" CornerRadius="14" Padding="16" MinWidth="300">
-                            <StackPanel>
-                                <TextBlock Text="Vanta" FontSize="15" FontWeight="SemiBold"/>
-                    <Border x:Name="VersionChip" Margin="-6,4,0,0" Padding="6,1,6,2" CornerRadius="6" Background="Transparent" Cursor="Hand"
-                            VerticalAlignment="Center" ToolTip="Check for updates now" WindowChrome.IsHitTestVisibleInChrome="True"
+                    <Border x:Name="VersionChip" Margin="7,1,0,0" Padding="6,1,6,2" CornerRadius="6" Background="Transparent" Cursor="Hand"
+                            VerticalAlignment="Center" ToolTip="Check for updates" WindowChrome.IsHitTestVisibleInChrome="True"
                             MouseLeftButtonUp="Version_Click" MouseEnter="VersionChip_Hover" MouseLeave="VersionChip_Hover">
-                        <TextBlock x:Name="VersionText" FontSize="13" Foreground="{StaticResource TextFaintBrush}"/>
+                        <TextBlock x:Name="VersionText" FontSize="11" Foreground="{StaticResource TextFaintBrush}"/>
                     </Border>
-                                <TextBlock Text="Language" FontSize="13" Foreground="{StaticResource TextDimBrush}" Margin="0,16,0,4"/>
-                <Grid VerticalAlignment="Center" Margin="-8,0,0,0" HorizontalAlignment="Left">
-                    <Button x:Name="LangBtn" Style="{StaticResource DockIconButton}" Click="Lang_Click" WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Language">
-                        <TextBlock x:Name="LangLabel" FontSize="13" FontWeight="SemiBold" Text="EN"/>
-                    </Button>
-                    <Popup x:Name="LangPopup" PlacementTarget="{Binding ElementName=LangBtn}" Placement="Bottom" VerticalOffset="6" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade">
-                        <Border Background="{StaticResource Surface2Brush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="6" MinWidth="190">
-                            <StackPanel x:Name="LangList"/>
-                        </Border>
-                    </Popup>
-                </Grid>
-                                <TextBlock Text="What Vanta itself uses" FontSize="13" Foreground="{StaticResource TextDimBrush}" Margin="0,16,0,6"/>
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0" Background="Transparent" Cursor="Hand"
-                            WindowChrome.IsHitTestVisibleInChrome="True" MouseLeftButtonUp="MiniStats_Click"
-                            ToolTip="What Vanta uses right now: the app and Vanta Encoder, which records your clips. Click for your whole PC (Health).">
-                    <!-- What Vanta itself uses, on one line at a readable size; fixed widths so the numbers never shift. -->
-                    <TextBlock Text="Vanta uses" FontSize="13" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" Margin="0"/>
-                    <TextBlock Text="CPU" FontSize="13" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                    <TextBlock x:Name="MiniCpu" Text="" FontSize="13" FontWeight="SemiBold" MinWidth="44" VerticalAlignment="Center"/>
-                    <TextBlock Text="GPU" FontSize="13" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" Margin="8,0,4,0"/>
-                    <TextBlock x:Name="MiniGpu" Text="" FontSize="13" FontWeight="SemiBold" MinWidth="44" VerticalAlignment="Center"/>
-                    <TextBlock Text="RAM" FontSize="13" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" Margin="8,0,4,0"/>
-                    <TextBlock x:Name="MiniRam" Text="" FontSize="13" FontWeight="SemiBold" MinWidth="56" VerticalAlignment="Center"/>
-                    <!-- Bars kept for the code that animates them; the numbers above are the readout. -->
-                    <Border x:Name="MiniCpuBar" Visibility="Collapsed"/><Border x:Name="MiniGpuBar" Visibility="Collapsed"/><Border x:Name="MiniRamBar" Visibility="Collapsed"/>
-                </StackPanel>
-                            </StackPanel>
-                        </Border>
-                    </Popup>
                 </StackPanel>
             <!-- The five sections as plain text; a short violet line slides under the open one -->
             <Grid Grid.Column="1" VerticalAlignment="Stretch">
@@ -239,8 +227,41 @@
                         <TextBlock x:Name="ClipsPillGame" FontSize="11.5" Foreground="{StaticResource TextDimBrush}" TextTrimming="CharacterEllipsis" MaxWidth="110" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Border>
-                <!-- Search and settings live in the sidebar only (they were shown twice). -->
-                <Border Width="8"/>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0" Background="Transparent" Cursor="Hand"
+                            WindowChrome.IsHitTestVisibleInChrome="True" MouseLeftButtonUp="MiniStats_Click"
+                            ToolTip="What Vanta uses right now: the app and Vanta Encoder, which records your clips. Click for your whole PC (Health).">
+                    <TextBlock Text="VANTA" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <StackPanel Width="46">
+                        <TextBlock x:Name="MiniCpu" Text="—" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Left"/>
+                        <TextBlock Text="CPU" FontSize="10.5" Foreground="{StaticResource TextFaintBrush}"/>
+                    </StackPanel>
+                    <StackPanel Width="46">
+                        <TextBlock x:Name="MiniGpu" Text="—" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Left"/>
+                        <TextBlock Text="GPU" FontSize="10.5" Foreground="{StaticResource TextFaintBrush}"/>
+                    </StackPanel>
+                    <StackPanel Width="56">
+                        <TextBlock x:Name="MiniRam" Text="—" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Left"/>
+                        <TextBlock Text="RAM" FontSize="10.5" Foreground="{StaticResource TextFaintBrush}"/>
+                    </StackPanel>
+                    <!-- Bars kept for the code that animates them; the numbers above are the readout. -->
+                    <Border x:Name="MiniCpuBar" Visibility="Collapsed"/><Border x:Name="MiniGpuBar" Visibility="Collapsed"/><Border x:Name="MiniRamBar" Visibility="Collapsed"/>
+                </StackPanel>
+                <Grid VerticalAlignment="Center" Margin="0,0,4,0">
+                    <Button x:Name="LangBtn" Style="{StaticResource DockIconButton}" Click="Lang_Click" WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Language">
+                        <TextBlock x:Name="LangLabel" FontSize="11.5" FontWeight="SemiBold" Text="EN"/>
+                    </Button>
+                    <Popup x:Name="LangPopup" PlacementTarget="{Binding ElementName=LangBtn}" Placement="Bottom" VerticalOffset="6" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade">
+                        <Border Background="{StaticResource Surface2Brush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="6" MinWidth="190">
+                            <StackPanel x:Name="LangList"/>
+                        </Border>
+                    </Popup>
+                </Grid>
+                <Button Style="{StaticResource DockIconButton}" Click="SearchButton_Click" ToolTip="Search (Ctrl+K)" WindowChrome.IsHitTestVisibleInChrome="True" VerticalAlignment="Center" Margin="0,0,2,0">
+                    <TextBlock Text="&#xE721;" Style="{StaticResource IconText}" FontSize="13"/>
+                </Button>
+                <Button Style="{StaticResource DockIconButton}" Click="Settings_Click" ToolTip="Settings" WindowChrome.IsHitTestVisibleInChrome="True" VerticalAlignment="Center" Margin="0,0,8,0">
+                    <TextBlock Text="&#xE713;" Style="{StaticResource IconText}" FontSize="13.5"/>
+                </Button>
                 <TextBlock x:Name="SidebarStatus" Visibility="Collapsed"/>
                 <Button Style="{StaticResource CaptionButton}" Height="64" Content="&#xE921;" Click="Min_Click" WindowChrome.IsHitTestVisibleInChrome="True"/>
                 <Button x:Name="MaxBtn" Style="{StaticResource CaptionButton}" Height="64" Content="&#xE922;" Click="Max_Click" WindowChrome.IsHitTestVisibleInChrome="True"/>
@@ -250,13 +271,10 @@
 
         <!-- Kept for the code that used to show a row of pages under the dock: everything is in the sidebar now. -->
         <!-- The open section's pages, as text links; the same short line marks the open page -->
-        <Grid x:Name="SubNavRow" Grid.Row="1" Grid.Column="2" Margin="32,0,32,0">
+        <Grid x:Name="SubNavRow" Grid.Row="1" Grid.Column="1" Margin="28,0,36,0">
             <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled" Focusable="False">
                 <Grid>
-                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                    <!-- PC and Gear: their groups as main tabs; the pages of the open group on the smaller row under them -->
-                    <StackPanel x:Name="GroupTabs" Orientation="Horizontal" Margin="0,0,0,8" Visibility="Collapsed"/>
-                    <WrapPanel x:Name="SubTabs" Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                    <WrapPanel x:Name="SubTabs" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,0,2"/>
                     <Border x:Name="SubLine" Visibility="Collapsed" Height="2" Width="0" HorizontalAlignment="Left" VerticalAlignment="Bottom" CornerRadius="1" Background="{StaticResource TextBrush}" IsHitTestVisible="False">
                         <Border.RenderTransform><TranslateTransform x:Name="SubLineT"/></Border.RenderTransform>
                     </Border>
@@ -264,14 +282,14 @@
             </ScrollViewer>
         </Grid>
 
-        <Canvas x:Name="FxSub" Grid.Row="1" Grid.Column="2" IsHitTestVisible="False" ClipToBounds="True"/>
+        <Canvas x:Name="FxSub" Grid.Row="1" Grid.Column="1" IsHitTestVisible="False" ClipToBounds="True"/>
 
         <!-- ═════════ Page host ═════════ -->
-        <Grid Grid.Row="2" Grid.Column="2" ClipToBounds="True">
+        <Grid Grid.Row="2" Grid.Column="1" ClipToBounds="True">
             <!-- Pages sit in a centered column, so lines stay readable on wide and maximized windows -->
             <!-- The stage moves as one when a page comes in. Most pages are shown in PageHost; heavy ones (Clips) stay
                  laid out on the stage and are only hidden, so coming back to them doesn't lay out hundreds of cards again. -->
-            <Grid x:Name="Stage" Margin="32,8,32,0">
+            <Grid x:Name="Stage" Margin="28,10,36,0" MaxWidth="1560">
                 <Grid.RenderTransform><TranslateTransform x:Name="PageHostT"/></Grid.RenderTransform>
                 <ContentControl x:Name="PageHost" Focusable="False"/>
             </Grid>
@@ -279,25 +297,8 @@
             <Canvas x:Name="FxPage" IsHitTestVisible="False"/>
         </Grid>
 
-        <!-- ═════════ The slim glass sidebar: five sections as icons (the name shows on hover), then search and
-             settings. It floats over the page at the left, in the middle of the window's height. ═════════ -->
-        <Border x:Name="SideBar" Grid.RowSpan="3" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="24,0,0,0"
-                CornerRadius="20" Padding="8" Background="#8C14141C" BorderBrush="#21FFFFFF" BorderThickness="1">
-            <Border.Effect><DropShadowEffect BlurRadius="40" ShadowDepth="12" Direction="270" Opacity="0.3" Color="Black" RenderingBias="Performance"/></Border.Effect>
-            <StackPanel>
-                <StackPanel x:Name="SectionTabs" Orientation="Vertical"/>
-                <Border Height="1" Margin="8,4,8,4" Background="#29FFFFFF"/>
-                <Button Style="{StaticResource RailButton}" Click="SearchButton_Click" ToolTip="Search (Ctrl+K)" AutomationProperties.Name="Search">
-                    <Path Data="M11 5 A6 6 0 1 1 10.99 5 M20 20 L15.5 15.5" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="24" Height="24" Stretch="None"/>
-                </Button>
-                <Button Style="{StaticResource RailButton}" Click="Settings_Click" ToolTip="Settings" AutomationProperties.Name="Settings">
-                    <Path Data="M4 8 H13 M17 8 H20 M4 16 H7 M11 16 H20 M17 8 A2 2 0 1 1 16.99 8 M11 16 A2 2 0 1 1 10.99 16" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="24" Height="24" Stretch="None"/>
-                </Button>
-            </StackPanel>
-        </Border>
-
         <!-- ═════════ Toast ═════════ -->
-        <Border x:Name="ToastBox" Grid.Row="2" Grid.Column="2" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,26"
+        <Border x:Name="ToastBox" Grid.Row="2" Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,26"
                 CornerRadius="12" Padding="16,11" Background="{StaticResource Surface2Brush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
                 Opacity="0" IsHitTestVisible="False">
             <Border.RenderTransform><TranslateTransform x:Name="ToastT" Y="24"/></Border.RenderTransform>
@@ -309,8 +310,8 @@
         </Border>
 
         <!-- ═════════ New version ═════════ -->
-        <Border x:Name="UpdateBar" Grid.Row="2" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,28,24"
-                Style="{StaticResource Panel}" Background="{StaticResource Surface2Brush}" Padding="18,14" MaxWidth="440" Visibility="Collapsed">
+        <Border x:Name="UpdateBar" Grid.Row="2" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,28,24"
+                Style="{StaticResource HeroCard}" Background="{StaticResource Surface2Brush}" Padding="18,14" MaxWidth="440" Visibility="Collapsed">
             <Border.Effect><DropShadowEffect BlurRadius="28" ShadowDepth="4" Opacity="0.5" Color="Black"/></Border.Effect>
             <StackPanel>
                 <TextBlock x:Name="UpdateTitle" Style="{StaticResource CardTitle}"/>
@@ -330,8 +331,8 @@
         </Border>
 
         <!-- ═════════ Notices: a new graphics driver, the weekly report ═════════ -->
-        <Border x:Name="NoticeBar" Grid.Row="2" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,28,24"
-                Style="{StaticResource Panel}" Background="{StaticResource Surface2Brush}" Padding="18,14" MaxWidth="440" Visibility="Collapsed">
+        <Border x:Name="NoticeBar" Grid.Row="2" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,28,24"
+                Style="{StaticResource HeroCard}" Background="{StaticResource Surface2Brush}" Padding="18,14" MaxWidth="440" Visibility="Collapsed">
             <Border.Effect><DropShadowEffect BlurRadius="28" ShadowDepth="4" Opacity="0.5" Color="Black"/></Border.Effect>
             <StackPanel>
                 <TextBlock x:Name="NoticeTitle" Style="{StaticResource CardTitle}"/>
@@ -345,8 +346,8 @@
         </Border>
 
         <!-- ═════════ Dialog overlay ═════════ -->
-        <Grid x:Name="Overlay" Grid.RowSpan="3" Grid.ColumnSpan="4" Visibility="Collapsed" Background="#B3060716">
-            <Border x:Name="DialogCard" Width="480" Style="{StaticResource Panel}" Padding="28,24" Background="{StaticResource Surface2Brush}"
+        <Grid x:Name="Overlay" Grid.RowSpan="3" Grid.ColumnSpan="2" Visibility="Collapsed" Background="#B3060716">
+            <Border x:Name="DialogCard" Width="480" Style="{StaticResource Card}" Padding="28,24" Background="{StaticResource Surface2Brush}"
                     HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
                 <Border.RenderTransform><ScaleTransform x:Name="DialogScale" ScaleX="1" ScaleY="1"/></Border.RenderTransform>
                 <Border.Effect><DropShadowEffect BlurRadius="40" ShadowDepth="8" Opacity="0.5" Color="Black"/></Border.Effect>

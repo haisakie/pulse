@@ -59,10 +59,32 @@ public static class Themes
         for (int i = 0; i < g.GradientStops.Count && i < colors.Length; i++) g.GradientStops[i].Color = colors[i];
     }
 
+    static string _id = "midnight";
+
+    /// <summary>The colour of the game being played (or played last), taken from its art; null: the theme's own.</summary>
+    public static Color? GameColor { get; private set; }
+
+    /// <summary>Gives the app the game's colour (null: back to the chosen theme's).</summary>
+    public static void SetGameColor(Color? c)
+    {
+        if (GameColor == c) return;
+        GameColor = c;
+        Apply(_id);
+    }
+
+    /// <summary>The theme with the game's colour as its accent and as the light behind the glass.</summary>
+    static ThemeDef WithGame(ThemeDef t, Color g)
+    {
+        var dark = Color.FromRgb((byte)(g.R * 0.55), (byte)(g.G * 0.55), (byte)(g.B * 0.55));
+        return t with { A = g, B = dark, Glow1 = g, Glow2 = dark, Glow3 = Mix(g, t.Glow3) };
+    }
+
     /// <summary>Switches to a theme by id (unknown ids fall back to Midnight).</summary>
     public static void Apply(string id)
     {
+        _id = id;
         var t = All.FirstOrDefault(x => x.Id == id) ?? All[0];
+        if (GameColor is { } gc) t = WithGame(t, gc);
         Current = t;
         var r = Application.Current?.Resources;
         if (r == null) return;
@@ -76,6 +98,8 @@ public static class Themes
             Stops(r, "AccentGradientV", t.A, t.A);
             Stops(r, "PrimaryFill", t.A, t.A);
             Stops(r, "NavSelectedFill", Alpha(t.A, 0x2E), Alpha(t.A, 0x2E));
+            Stops(r, "HeroFill", Alpha(t.A, 0x1F), Color.FromArgb(0x10, 0xFF, 0xFF, 0xFF), Color.FromArgb(0x0A, 0xFF, 0xFF, 0xFF));
+            Stops(r, "HeroEdge", Alpha(Lighter(t.A), 0x4D), Color.FromArgb(0x1A, 0xFF, 0xFF, 0xFF), Color.FromArgb(0x12, 0xFF, 0xFF, 0xFF));
         }
         catch { }
         Changed?.Invoke();

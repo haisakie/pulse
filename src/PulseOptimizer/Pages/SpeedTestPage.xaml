@@ -4,7 +4,7 @@
     <Grid Margin="0,6,0,0">
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
         <StackPanel>
-            <TextBlock x:Name="Headline" Style="{StaticResource H1}" Text="Speed test"/>
+            <TextBlock Style="{StaticResource H1}" Text="Speed test"/>
             <TextBlock Style="{StaticResource Sub}" Margin="0,4,0,0" Text="Download, upload and ping, plus what matters for games: jitter, packet loss and lag when your connection is busy."/>
         </StackPanel>
         <ScrollViewer x:Name="Scroller" Grid.Row="1" Margin="0,16,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">

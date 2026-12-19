@@ -11,15 +11,15 @@
     <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas</FontFamily>
 
     <!-- ═════════ Colors: Vanta: near-black ink + violet ═════════ -->
-    <Color x:Key="BgColor">#07070B</Color>
-    <Color x:Key="Bg2Color">#0E1016</Color>
-    <Color x:Key="SurfaceColor">#14161D</Color>
-    <Color x:Key="Surface2Color">#1B1E27</Color>
-    <Color x:Key="SurfaceHoverColor">#232733</Color>
-    <Color x:Key="BorderColor">#262A35</Color>
-    <Color x:Key="TextColor">#F2F3F7</Color>
-    <Color x:Key="TextDimColor">#AEB3C2</Color>
-    <Color x:Key="TextFaintColor">#8C92A3</Color>
+    <Color x:Key="BgColor">#080916</Color>
+    <Color x:Key="Bg2Color">#0B0D1D</Color>
+    <Color x:Key="SurfaceColor">#151831</Color>
+    <Color x:Key="Surface2Color">#1C1F3B</Color>
+    <Color x:Key="SurfaceHoverColor">#262A4B</Color>
+    <Color x:Key="BorderColor">#262A47</Color>
+    <Color x:Key="TextColor">#F4F5FB</Color>
+    <Color x:Key="TextDimColor">#A3A8C6</Color>
+    <Color x:Key="TextFaintColor">#737A9C</Color>
     <!-- Vanta violet. The old names are kept so every page follows. -->
     <Color x:Key="AccentAColor">#7C6CFF</Color>
     <Color x:Key="AccentBColor">#A35BFF</Color>
@@ -35,7 +35,7 @@
     <SolidColorBrush x:Key="Surface2Brush" Color="{StaticResource Surface2Color}"/>
     <SolidColorBrush x:Key="SurfaceHoverBrush" Color="{StaticResource SurfaceHoverColor}"/>
     <SolidColorBrush x:Key="BorderBrush" Color="{StaticResource BorderColor}"/>
-    <SolidColorBrush x:Key="BorderStrongBrush" Color="#363B48"/>
+    <SolidColorBrush x:Key="BorderStrongBrush" Color="#3A3F66"/>
     <SolidColorBrush x:Key="TextBrush" Color="{StaticResource TextColor}"/>
     <SolidColorBrush x:Key="TextDimBrush" Color="{StaticResource TextDimColor}"/>
     <SolidColorBrush x:Key="TextFaintBrush" Color="{StaticResource TextFaintColor}"/>
@@ -170,9 +170,8 @@
     <!-- A page's title: the target's large sentence ("6 safe tweaks ready"), wide and heavy. -->
     <Style x:Key="H1" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource DisplayFont}"/>
-        <Setter Property="FontSize" Value="44"/>
-        <Setter Property="FontWeight" Value="ExtraBold"/>
-        <Setter Property="TextWrapping" Value="Wrap"/>
+        <Setter Property="FontSize" Value="30"/>
+        <Setter Property="FontWeight" Value="Bold"/>
         <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
     </Style>
     <Style x:Key="H2" TargetType="TextBlock">
@@ -240,10 +239,11 @@
     </LinearGradientBrush>
     <!-- A page's main part (its big number and main buttons): boxless like Card, so the page has one hero, not a box. -->
     <Style x:Key="HeroCard" TargetType="Border">
-        <Setter Property="CornerRadius" Value="0"/>
-        <Setter Property="Padding" Value="0,8,0,24"/>
-        <Setter Property="BorderThickness" Value="0"/>
-        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="CornerRadius" Value="18"/>
+        <Setter Property="Padding" Value="28,24"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Background" Value="{StaticResource HeroFill}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource HeroEdge}"/>
     </Style>
 
     <!-- A box, for what floats over the page: dialogs, popups, notices. -->
@@ -257,11 +257,11 @@
     <!-- A part of a page (the target design: no stacks of boxes). Space and one hairline on top group it; it has no
          fill and no corners. Pages that still say "Card" get this. -->
     <Style x:Key="Card" TargetType="Border">
-        <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="BorderBrush" Value="#24FFFFFF"/>
-        <Setter Property="BorderThickness" Value="0,1,0,0"/>
-        <Setter Property="CornerRadius" Value="0"/>
-        <Setter Property="Padding" Value="0,24,0,24"/>
+        <Setter Property="Background" Value="{StaticResource CardFill}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource EdgeBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="16"/>
+        <Setter Property="Padding" Value="24,20"/>
     </Style>
     <!-- A small card (tiles, list rows that are clicked or compared): a real box, 14 px corners. -->
     <Style x:Key="SmallCard" TargetType="Border" BasedOn="{StaticResource Panel}">
@@ -270,11 +270,9 @@
     </Style>
     <!-- A row you can click (a tweak, a finding): boxless, a faint fill on hover. -->
     <Style x:Key="HoverCard" TargetType="Border" BasedOn="{StaticResource Card}">
-        <Setter Property="Padding" Value="12,20,12,20"/>
-        <Setter Property="Margin" Value="-12,0,-12,0"/>
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="#0AFFFFFF"/>
+                <Setter Property="BorderBrush" Value="{StaticResource EdgeHoverBrush}"/>
             </Trigger>
         </Style.Triggers>
     </Style>

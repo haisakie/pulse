@@ -346,7 +346,7 @@ public class UiShots
                             log.Add(SaveSized(win, root, Path.Combine(dir, "03c-game-page-1920.png"), 1920, 1080, "games"));
                             Save(root, Path.Combine(dir, "03d-game-page-full.png"), 1920, 2600);
                             win.Navigate("games"); Pump(1500);
-                            typeof(Pulse.Pages.GamesPage).GetMethod("ShowLibrary", flags2).Invoke(gp, new object[] { gp.FindName("YourGamesAnchor") });
+                            typeof(Pulse.Pages.GamesPage).GetMethod("ShowLibrary", flags2)?.Invoke(gp, new object[] { gp.FindName("YourGamesAnchor") });
                             Pump(1500);
                             log.Add(SaveSized(win, root, Path.Combine(dir, "03e-all-games-1920.png"), 1920, 1080, "games"));
                             win.Navigate("games"); Pump(1500);

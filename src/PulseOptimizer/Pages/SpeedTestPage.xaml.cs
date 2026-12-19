@@ -88,8 +88,6 @@ public partial class SpeedTestPage : UserControl, IPage
 
     void Build()
     {
-        // Gaming verdict first: the page's large sentence is the answer, once there is one.
-        Headline.Text = !_running && _last != null ? Loc.T(SpeedTest.Verdict(_last).Item2) : Loc.T("Speed test");
         Root.Children.Clear();
         Root.Children.Add(TestCard());
         if (!_running && _last != null)
@@ -227,6 +225,8 @@ public partial class SpeedTestPage : UserControl, IPage
     FrameworkElement Who(string icon, string title, string sub, HorizontalAlignment align, out TextBlock titleText, out TextBlock subText)
     {
         var sp = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = align, Margin = new Thickness(16, 0, 16, 0) };
+        sp.Children.Add(new Border { Width = 38, Height = 38, CornerRadius = new CornerRadius(19), BorderThickness = new Thickness(1), BorderBrush = Res("BorderBrush"), Margin = new Thickness(0, 0, 10, 0),
+            Child = new TextBlock { Text = icon, FontSize = 15, Foreground = Res("TextDimBrush"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } });
         var t = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         titleText = new TextBlock { Text = title, FontSize = 16, Foreground = Res("TextBrush"), TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 210 };
         subText = new TextBlock { Text = sub, FontSize = 12.5, Foreground = Res("TextDimBrush") };

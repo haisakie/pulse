@@ -777,184 +777,175 @@
             </StackPanel>
         </ScrollViewer>
 
-        <!-- ═════════ The clip screen: the clip fills the window, its name and the trim strip under it, your other clips below ═════════ -->
-        <Grid x:Name="PlayerLayer" Grid.ColumnSpan="2" Visibility="Collapsed" Background="#FF07070B">
-            <Border x:Name="VideoBox" Background="Black" ClipToBounds="True">
-                <Grid x:Name="VideoGrid" SizeChanged="VideoGrid_SizeChanged">
-                    <MediaElement x:Name="Player" LoadedBehavior="Manual" UnloadedBehavior="Close" ScrubbingEnabled="True"
-                                  MediaOpened="Player_Opened" MediaEnded="Player_Ended" MouseLeftButtonUp="PlayPause_Click" MouseLeftButtonDown="Video_MouseDown"/>
-                    <!-- Input overlay (keys, mouse, controller), the same one burned into copies -->
-                    <Viewbox x:Name="InputBox" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="14,80,14,14" Visibility="Collapsed" IsHitTestVisible="False">
-                        <Grid>
-                            <ui:InputOverlayView x:Name="InputView"/>
-                            <Image x:Name="ViewerImage" Visibility="Collapsed" Stretch="None" RenderOptions.BitmapScalingMode="HighQuality"/>
+        <!-- ═════════ Player ═════════ -->
+        <Grid x:Name="PlayerLayer" Grid.ColumnSpan="2" Visibility="Collapsed" Background="#E6080A0F">
+            <Border Style="{StaticResource Card}" Background="{StaticResource Surface2Brush}" Margin="0,10,0,10" MaxWidth="1000" Padding="18">
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                    <Grid Margin="0,0,0,12">
+                        <!-- Clip title, like Medal's: a big, clear box at the top. Type, then Enter or click away to save. -->
+                        <StackPanel HorizontalAlignment="Left" Width="520" Margin="0,0,120,0">
+                            <TextBlock Text="Clip title" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextDimBrush}" Margin="2,0,0,7"/>
+                            <Border x:Name="TitleField" CornerRadius="10" Background="#1AFFFFFF" BorderThickness="1.5" Padding="14,0,10,0" Height="48"
+                                    BorderBrush="{StaticResource AccentLineBrush}" Cursor="IBeam" MouseLeftButtonDown="TitleField_Click">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <TextBlock Text="&#xE70F;" Style="{StaticResource IconText}" FontSize="15" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,11,0"/>
+                                    <TextBlock x:Name="TitleHint" Grid.Column="1" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource TextFaintBrush}" VerticalAlignment="Center"
+                                               IsHitTestVisible="False" TextTrimming="CharacterEllipsis"/>
+                                    <TextBox x:Name="RenameBox" Grid.Column="1" MaxLength="80" FontSize="18" FontWeight="SemiBold" Background="Transparent" BorderThickness="0"
+                                             Foreground="{StaticResource TextBrush}" CaretBrush="{StaticResource AccentBrush}" VerticalAlignment="Center" Padding="0"
+                                             KeyDown="RenameBox_KeyDown" LostKeyboardFocus="RenameBox_LostFocus" TextChanged="RenameBox_TextChanged"
+                                             GotKeyboardFocus="RenameBox_Focus"/>
+                                </Grid>
+                            </Border>
+                            <TextBlock x:Name="PlayerTitle" Visibility="Collapsed"/>
+                        </StackPanel>
+                        <Button Style="{StaticResource GhostButton}" Content="Close" HorizontalAlignment="Right" Click="PlayerClose_Click"/>
+                    </Grid>
+                    <Border x:Name="VideoBox" Grid.Row="1" Background="Black" CornerRadius="8" ClipToBounds="True">
+                        <Grid x:Name="VideoGrid" SizeChanged="VideoGrid_SizeChanged">
+                            <MediaElement x:Name="Player" LoadedBehavior="Manual" UnloadedBehavior="Close" ScrubbingEnabled="True"
+                                          MediaOpened="Player_Opened" MediaEnded="Player_Ended" MouseLeftButtonUp="PlayPause_Click" MouseLeftButtonDown="Video_MouseDown"/>
+                            <!-- Input overlay (keys, mouse, controller), the same one burned into copies -->
+                            <Viewbox x:Name="InputBox" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="14" Visibility="Collapsed" IsHitTestVisible="False">
+                                <Grid>
+                                    <ui:InputOverlayView x:Name="InputView"/>
+                                    <Image x:Name="ViewerImage" Visibility="Collapsed" Stretch="None" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                </Grid>
+                            </Viewbox>
+                            <!-- Full screen, in the video's corner like every video player -->
+                            <Button x:Name="FullBtn" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="12" Width="38" Height="38" Cursor="Hand"
+                                    Click="Full_Click" ToolTip="Full screen (F)" FocusVisualStyle="{x:Null}">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="Bd" CornerRadius="10" Background="#990B0C10" BorderBrush="#40FFFFFF" BorderThickness="1">
+                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="#CC2A2926"/></Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                                <TextBlock x:Name="FullGlyph" Text="&#xE740;" Style="{StaticResource IconText}" FontSize="14" Foreground="White"/>
+                            </Button>
                         </Grid>
-                    </Viewbox>
-                    <!-- Full screen, in the video's top corner (the bottom is the clip's name and trim strip) -->
-                    <Button x:Name="FullBtn" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="12,76,24,12" Width="40" Height="40" Cursor="Hand"
-                            Click="Full_Click" ToolTip="Full screen (F)" FocusVisualStyle="{x:Null}">
-                        <Button.Template>
-                            <ControlTemplate TargetType="Button">
-                                <Border x:Name="Bd" CornerRadius="12" Background="#8C14141C" BorderBrush="#21FFFFFF" BorderThickness="1">
-                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <!-- Timeline: drag the gradient handles to trim, drag anywhere else to scrub -->
+                    <ui:ClipTimeline x:Name="Timeline" Grid.Row="2" Margin="0,14,0,0"/>
+                    <Grid x:Name="PlayerControls" Grid.Row="3" Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <Button x:Name="PlayBtn" Style="{StaticResource GhostButton}" Width="44" Padding="0,8" Click="PlayPause_Click" ToolTip="Play or pause (Space)">
+                            <TextBlock x:Name="PlayGlyph" Text="&#xE769;" Style="{StaticResource IconText}" FontSize="13"/>
+                        </Button>
+                        <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="TimeText" FontFamily="{StaticResource MonoFont}" FontSize="13"/>
+                            <TextBlock x:Name="SelText" FontSize="12" Foreground="{StaticResource TextDimBrush}" Margin="0,2,0,0"/>
+                        </StackPanel>
+                        <!-- What the dots under the filmstrip mean (kills and deaths) -->
+                        <StackPanel x:Name="MomentsLegend" Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="22,0,0,0" Visibility="Collapsed">
+                            <Ellipse Width="9" Height="9" Fill="#10B981" VerticalAlignment="Center"/>
+                            <TextBlock Text="Kill" FontSize="12" Foreground="{StaticResource TextDimBrush}" Margin="6,0,14,0" VerticalAlignment="Center"/>
+                            <Ellipse Width="9" Height="9" Fill="#EF4444" VerticalAlignment="Center"/>
+                            <TextBlock Text="Death" FontSize="12" Foreground="{StaticResource TextDimBrush}" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <!-- Sound to keep in the exported copy -->
+                        <!-- Audio: like a volume mixer for the clip. Mute any sound; you hear it now and copies leave it out -->
+                        <Grid x:Name="AudioPanel" Grid.Column="3" VerticalAlignment="Center">
+                            <Button x:Name="AudioBtn" Style="{StaticResource GhostButton}" Click="AudioBtn_Click" ToolTip="Mute any sound in this clip">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock x:Name="AudioGlyph" Text="&#xE767;" Style="{StaticResource IconText}" FontSize="14"/>
+                                    <TextBlock x:Name="AudioBtnText" Text="Audio" Margin="8,0,6,0"/>
+                                    <TextBlock Text="&#xE70D;" Style="{StaticResource IconText}" FontSize="10" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Popup x:Name="AudioPopup" PlacementTarget="{Binding ElementName=AudioBtn}" Placement="Top" VerticalOffset="-8" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade">
+                                <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="8" MinWidth="340">
+                                    <Border.Effect><DropShadowEffect BlurRadius="24" ShadowDepth="4" Opacity="0.5" Color="Black"/></Border.Effect>
+                                    <StackPanel>
+                                        <TextBlock Text="Each sound in this clip: mute it or set its volume" FontSize="11" Foreground="{StaticResource TextDimBrush}" Margin="8,4,8,8"/>
+                                        <StackPanel x:Name="AudioRows"/>
+                                    </StackPanel>
                                 </Border>
-                                <ControlTemplate.Triggers>
-                                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="#CC2A2A33"/></Trigger>
-                                </ControlTemplate.Triggers>
-                            </ControlTemplate>
-                        </Button.Template>
-                        <TextBlock x:Name="FullGlyph" Text="&#xE740;" Style="{StaticResource IconText}" FontSize="14" Foreground="White"/>
-                    </Button>
-                </Grid>
-            </Border>
-            <!-- Dark from the bottom, so the name, strip and clips read over any picture -->
-            <Border IsHitTestVisible="False">
-                <Border.Background>
-                    <LinearGradientBrush StartPoint="0,1" EndPoint="0,0">
-                        <GradientStop Color="#F5050509" Offset="0"/>
-                        <GradientStop Color="#99050509" Offset="0.32"/>
-                        <GradientStop Color="#00050509" Offset="0.56"/>
-                    </LinearGradientBrush>
-                </Border.Background>
-            </Border>
-            <!-- One big glass play button while paused -->
-            <Button x:Name="BigPlay" Width="112" Height="112" HorizontalAlignment="Center" VerticalAlignment="Top" Cursor="Hand" Click="PlayPause_Click"
-                    ToolTip="Play (Space)" FocusVisualStyle="{x:Null}">
-                <Button.Template>
-                    <ControlTemplate TargetType="Button">
-                        <Grid>
-                            <Ellipse x:Name="Bd" Fill="#8C14141C" Stroke="#33FFFFFF" StrokeThickness="1"/>
-                            <Path Data="M0 0 L26 15 L0 30 Z" Fill="White" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                            </Popup>
                         </Grid>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Fill" Value="#B314141C"/></Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Button.Template>
-            </Button>
-
-            <StackPanel x:Name="ClipDock" VerticalAlignment="Bottom" Margin="112,0,28,24">
-                <Grid Margin="0,0,0,18">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                    <StackPanel VerticalAlignment="Bottom">
-                        <TextBlock x:Name="ClipMeta" FontSize="20" Foreground="#E6FFFFFF" TextTrimming="CharacterEllipsis"/>
-                        <!-- The clip's name, huge. Click it to rename: type, then Enter or click away to save. -->
-                        <Border x:Name="TitleField" CornerRadius="12" Background="Transparent" BorderThickness="0,0,0,2" Padding="0" Margin="-2,2,0,0"
-                                BorderBrush="Transparent" Cursor="IBeam" MouseLeftButtonDown="TitleField_Click" ToolTip="Click to name this clip">
-                            <Grid>
-                                <TextBlock x:Name="TitleHint" FontFamily="{StaticResource DisplayFont}" FontSize="56" FontWeight="ExtraBold" Foreground="#F2FFFFFF" VerticalAlignment="Center"
-                                           IsHitTestVisible="False" TextTrimming="CharacterEllipsis"/>
-                                <TextBox x:Name="RenameBox" MaxLength="80" FontFamily="{StaticResource DisplayFont}" FontSize="56" FontWeight="ExtraBold" Background="Transparent" BorderThickness="0"
-                                         Foreground="White" CaretBrush="{StaticResource AccentBrush}" VerticalAlignment="Center" Padding="0"
-                                         KeyDown="RenameBox_KeyDown" LostKeyboardFocus="RenameBox_LostFocus" TextChanged="RenameBox_TextChanged"
-                                         GotKeyboardFocus="RenameBox_Focus"/>
-                            </Grid>
-                        </Border>
-                        <TextBlock x:Name="PlayerTitle" Visibility="Collapsed"/>
-                    </StackPanel>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom" Margin="24,0,0,6">
-                        <Button x:Name="MoreBtn" Style="{StaticResource CtaGlassButton}" Padding="18,0" Margin="0,0,12,0" Click="MoreBtn_Click" ToolTip="More: Discord copy, copy file, trimmed copy, more ways to save, favorite, folder, delete">
-                            <TextBlock Text="&#xE712;" Style="{StaticResource IconText}" FontSize="16"/>
-                        </Button>
-                        <Button x:Name="SaveBtn" Style="{StaticResource CtaGlassButton}" Margin="0,0,12,0" Click="Save_Click"
-                                ToolTip="Put the whole clip in your clips folder, in a folder for the game, at full quality">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock x:Name="SaveBtnIcon" Text="&#xE74E;" Style="{StaticResource IconText}" FontSize="13" Visibility="Collapsed"/>
-                                <TextBlock x:Name="SaveBtnText" Text="Save"/>
-                            </StackPanel>
-                        </Button>
-                        <Button x:Name="LinkBtn" Style="{StaticResource CtaButton}" Click="Link_Click"
-                                ToolTip="High quality, no 10 MB limit, slightly below the original clip. Plays right inside Discord, no Nitro needed. Anyone with the link can watch it for 7 days.">
-                            <TextBlock Text="Share link"/>
-                        </Button>
-                        <Popup x:Name="MorePopup" PlacementTarget="{Binding ElementName=MoreBtn}" Placement="Top" VerticalOffset="-10" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade">
-                            <Border Background="#F214141C" BorderBrush="#21FFFFFF" BorderThickness="1" CornerRadius="16" Padding="8" Width="340">
-                                <StackPanel>
-                                    <Button x:Name="DiscordBtn" Style="{StaticResource BareButton}" Click="Discord_Click" Padding="0" HorizontalContentAlignment="Stretch"
-                                            ToolTip="Shrunk to fit Discord's free 10 MB limit: a little below the original clip's quality.">
-                                        <StackPanel Orientation="Horizontal" Margin="10,8"><ui:LineIcon Kind="share" Width="15" Height="15"/><TextBlock Text="Discord copy (under 10 MB)" Margin="12,0,0,0" FontSize="14"/></StackPanel>
-                                    </Button>
-                                    <Button x:Name="CopyFileBtn" Style="{StaticResource BareButton}" Click="CopyFile_Click"
-                                            ToolTip="The full-quality file on your clipboard: paste it in Discord or any chat with Ctrl+V (saves it first if it isn't yet)">
-                                        <StackPanel Orientation="Horizontal" Margin="10,8"><TextBlock Text="&#xE8C8;" Style="{StaticResource IconText}" FontSize="14"/><TextBlock Text="Copy file" Margin="12,0,0,0" FontSize="14"/></StackPanel>
-                                    </Button>
-                                    <Button x:Name="SaveCopyBtn" Style="{StaticResource BareButton}" Click="Trim_Click">
-                                        <StackPanel Orientation="Horizontal" Margin="10,8"><TextBlock Text="&#xE8C6;" Style="{StaticResource IconText}" FontSize="14"/><TextBlock Text="Save trimmed copy" Margin="12,0,0,0" FontSize="14"/></StackPanel>
-                                    </Button>
-                                    <Button x:Name="ExportMoreBtn" Style="{StaticResource BareButton}" Click="ExportMore_Click" ToolTip="Vertical, slow motion, GIF, picture">
-                                        <StackPanel Orientation="Horizontal" Margin="10,8"><TextBlock Text="&#xE8B9;" Style="{StaticResource IconText}" FontSize="14"/><TextBlock Text="More ways to save" Margin="12,0,0,0" FontSize="14"/></StackPanel>
-                                    </Button>
-                                    <Border Height="1" Background="#21FFFFFF" Margin="4,6"/>
-                                    <Button x:Name="FavBtn" Style="{StaticResource BareButton}" Click="Fav_Click" ToolTip="Favorite (kept when the storage limit is reached)">
-                                        <StackPanel Orientation="Horizontal" Margin="10,8"><TextBlock x:Name="FavBtnGlyph" Text="&#xE734;" Style="{StaticResource IconText}" FontSize="14"/><TextBlock Text="Favorite" Margin="12,0,0,0" FontSize="14"/></StackPanel>
-                                    </Button>
-                                    <Button Style="{StaticResource BareButton}" Click="Rename_Click">
-                                        <StackPanel Orientation="Horizontal" Margin="10,8"><TextBlock Text="&#xE8AC;" Style="{StaticResource IconText}" FontSize="14"/><TextBlock Text="Name this clip" Margin="12,0,0,0" FontSize="14"/></StackPanel>
-                                    </Button>
-                                    <Button Style="{StaticResource BareButton}" Click="Reveal_Click">
-                                        <StackPanel Orientation="Horizontal" Margin="10,8"><ui:LineIcon Kind="folder" Width="15" Height="15"/><TextBlock Text="Show in folder" Margin="12,0,0,0" FontSize="14"/></StackPanel>
-                                    </Button>
-                                    <Button Style="{StaticResource BareButton}" Click="Delete_Click" ToolTip="Delete (Del)">
-                                        <StackPanel Orientation="Horizontal" Margin="10,8"><ui:LineIcon Kind="cleanup" Width="15" Height="15"/><TextBlock Text="Delete" Margin="12,0,0,0" FontSize="14"/></StackPanel>
-                                    </Button>
-                                    <TextBlock Margin="10,10,10,4" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource TextDimBrush}"
-                                               Text="Keys: Space play · ← → one frame · Shift ← → one second · I / O set start and end · F full screen · Del delete"/>
-                                    <TextBlock Margin="10,4,10,6" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource TextDimBrush}"
-                                               Text="Discord copies and links are compressed to share, so they look slightly below the original clip. For full quality, post the clip file itself."/>
-                                </StackPanel>
+                        <StackPanel x:Name="InputPanel" Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,16,0" Visibility="Collapsed"
+                                    ToolTip="Show the keys and buttons you pressed. Saved and Discord copies include it too.">
+                            <ui:LineIcon Kind="keyboard" Width="16.1" Height="16.1" Foreground="{StaticResource TextDimBrush}" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                            <WrapPanel x:Name="InputChips"/>
+                        </StackPanel>
+                    </Grid>
+                    <Grid Grid.Row="4" Margin="0,16,0,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Row="1" Grid.ColumnSpan="2" HorizontalAlignment="Right" TextAlignment="Right" TextWrapping="Wrap" MaxWidth="560" Margin="0,10,0,0" FontSize="11.5"
+                                   Foreground="{StaticResource TextDimBrush}"
+                                   Text="Discord copies and links are compressed to share, so they look slightly below the original clip. For full quality, post the clip file itself."/>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Top" Margin="0,0,16,0">
+                            <Button x:Name="FavBtn" Style="{StaticResource GhostButton}" Width="42" Padding="0,9" Margin="0,0,6,0" Click="Fav_Click" ToolTip="Favorite (kept when the storage limit is reached)">
+                                <TextBlock x:Name="FavBtnGlyph" Text="&#xE734;" Style="{StaticResource IconText}" FontSize="14"/>
+                            </Button>
+                            <Button Style="{StaticResource GhostButton}" Width="42" Padding="0,9" Margin="0,0,6,0" Click="Rename_Click" ToolTip="Name this clip">
+                                <TextBlock Text="&#xE8AC;" Style="{StaticResource IconText}" FontSize="14"/>
+                            </Button>
+                            <Button Style="{StaticResource GhostButton}" Width="42" Padding="0,9" Margin="0,0,6,0" Click="Reveal_Click" ToolTip="Show in folder">
+                                <ui:LineIcon Kind="folder" Width="16.1" Height="16.1"/>
+                            </Button>
+                            <Button Style="{StaticResource GhostButton}" Width="42" Padding="0,9" Margin="0,0,6,0" Click="Delete_Click" ToolTip="Delete (Del)">
+                                <ui:LineIcon Kind="cleanup" Width="16.1" Height="16.1"/>
+                            </Button>
+                            <Border Width="28" Height="28" CornerRadius="14" Margin="6,0,0,0" Background="#14FFFFFF" VerticalAlignment="Center" Cursor="Help"
+                                    ToolTip="Space play · ← → one frame · Shift ← → one second · I / O set start and end · F full screen · Del delete">
+                                <TextBlock Text="?" FontWeight="SemiBold" Foreground="{StaticResource TextDimBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
-                        </Popup>
-                    </StackPanel>
-                </Grid>
-
-                <!-- Timeline: drag the handles to trim, drag anywhere else to scrub -->
-                <ui:ClipTimeline x:Name="Timeline"/>
-
-                <!-- Time, what the dots mean, the input overlay and the sound, in one quiet line under the strip -->
-                <Grid x:Name="PlayerControls" Margin="0,10,0,0">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                    <Button x:Name="PlayBtn" Style="{StaticResource GhostButton}" Width="40" MinHeight="36" Padding="0" Click="PlayPause_Click" ToolTip="Play or pause (Space)">
-                        <TextBlock x:Name="PlayGlyph" Text="&#xE769;" Style="{StaticResource IconText}" FontSize="13"/>
-                    </Button>
-                    <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center" Orientation="Horizontal">
-                        <TextBlock x:Name="TimeText" FontFamily="{StaticResource MonoFont}" FontSize="13" VerticalAlignment="Center"/>
-                        <TextBlock x:Name="SelText" FontSize="13" Foreground="{StaticResource TextDimBrush}" Margin="16,0,0,0" VerticalAlignment="Center"/>
-                    </StackPanel>
-                    <!-- What the dots under the filmstrip mean (kills and deaths) -->
-                    <StackPanel x:Name="MomentsLegend" Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="22,0,0,0" Visibility="Collapsed">
-                        <Ellipse Width="9" Height="9" Fill="#10B981" VerticalAlignment="Center"/>
-                        <TextBlock Text="Kill" FontSize="12" Foreground="{StaticResource TextDimBrush}" Margin="6,0,14,0" VerticalAlignment="Center"/>
-                        <Ellipse Width="9" Height="9" Fill="#EF4444" VerticalAlignment="Center"/>
-                        <TextBlock Text="Death" FontSize="12" Foreground="{StaticResource TextDimBrush}" Margin="6,0,0,0" VerticalAlignment="Center"/>
-                    </StackPanel>
-                    <StackPanel x:Name="InputPanel" Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,16,0" Visibility="Collapsed"
-                                ToolTip="Show the keys and buttons you pressed. Saved and Discord copies include it too.">
-                        <ui:LineIcon Kind="keyboard" Width="16.1" Height="16.1" Foreground="{StaticResource TextDimBrush}" Margin="0,0,10,0" VerticalAlignment="Center"/>
-                        <WrapPanel x:Name="InputChips"/>
-                    </StackPanel>
-                    <!-- Audio: like a volume mixer for the clip. Mute any sound; you hear it now and copies leave it out -->
-                    <Grid x:Name="AudioPanel" Grid.Column="3" VerticalAlignment="Center">
-                        <Button x:Name="AudioBtn" Style="{StaticResource GhostButton}" MinHeight="36" Click="AudioBtn_Click" ToolTip="Mute any sound in this clip">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock x:Name="AudioGlyph" Text="&#xE767;" Style="{StaticResource IconText}" FontSize="14"/>
-                                <TextBlock x:Name="AudioBtnText" Text="Audio" Margin="8,0,6,0"/>
-                                <TextBlock Text="&#xE70D;" Style="{StaticResource IconText}" FontSize="10" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
-                        <Popup x:Name="AudioPopup" PlacementTarget="{Binding ElementName=AudioBtn}" Placement="Top" VerticalOffset="-8" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade">
-                            <Border Background="#F214141C" BorderBrush="#21FFFFFF" BorderThickness="1" CornerRadius="12" Padding="8" MinWidth="340">
-                                <StackPanel>
-                                    <TextBlock Text="Each sound in this clip: mute it or set its volume" FontSize="12" Foreground="{StaticResource TextDimBrush}" Margin="8,4,8,8"/>
-                                    <StackPanel x:Name="AudioRows"/>
+                        </StackPanel>
+                        <!-- Right to left: the buttons fill from the right, and when the window is too narrow the leftmost ones
+                             wrap onto a second row instead of drawing over the icons. Each button is set back to left to right. -->
+                        <WrapPanel Grid.Column="1" FlowDirection="RightToLeft" Margin="0,0,0,-8">
+                            <Button FlowDirection="LeftToRight" Margin="0,0,8,8" x:Name="LinkBtn" Style="{StaticResource PrimaryButton}" Click="Link_Click"
+                                    ToolTip="High quality, no 10 MB limit, slightly below the original clip. Plays right inside Discord, no Nitro needed. Anyone with the link can watch it for 7 days.">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:LineIcon Kind="link" Width="14.9" Height="14.9"/>
+                                    <TextBlock Text="Share link" Margin="8,0,0,0"/>
                                 </StackPanel>
-                            </Border>
-                        </Popup>
+                            </Button>
+                            <Button FlowDirection="LeftToRight" Margin="0,0,8,8" x:Name="DiscordBtn" Style="{StaticResource GhostButton}" Click="Discord_Click" ToolTip="Shrunk to fit Discord's free 10 MB limit: a little below the original clip's quality.">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:LineIcon Kind="share" Width="14.9" Height="14.9"/>
+                                    <TextBlock Text="Discord copy (under 10 MB)" Margin="8,0,0,0"/>
+                                </StackPanel>
+                            </Button>
+                            <Button FlowDirection="LeftToRight" Margin="0,0,8,8" x:Name="CopyFileBtn" Style="{StaticResource GhostButton}" Click="CopyFile_Click"
+                                    ToolTip="The full-quality file on your clipboard: paste it in Discord or any chat with Ctrl+V (saves it first if it isn't yet)">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE8C8;" Style="{StaticResource IconText}" FontSize="13"/>
+                                    <TextBlock Text="Copy file" Margin="8,0,0,0"/>
+                                </StackPanel>
+                            </Button>
+                            <Button FlowDirection="LeftToRight" Margin="0,0,8,8" x:Name="SaveBtn" Style="{StaticResource GhostButton}" Click="Save_Click"
+                                    ToolTip="Put the whole clip in your clips folder, in a folder for the game, at full quality">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock x:Name="SaveBtnIcon" Text="&#xE74E;" Style="{StaticResource IconText}" FontSize="13"/>
+                                    <TextBlock x:Name="SaveBtnText" Text="Save" Margin="8,0,0,0"/>
+                                </StackPanel>
+                            </Button>
+                            <Button FlowDirection="LeftToRight" Margin="0,0,8,8" x:Name="SaveCopyBtn" Style="{StaticResource GhostButton}" Content="Save trimmed copy" Click="Trim_Click"/>
+                            <Button FlowDirection="LeftToRight" Margin="0,0,8,8" x:Name="ExportMoreBtn" Style="{StaticResource GhostButton}" Click="ExportMore_Click" ToolTip="Vertical, slow motion, GIF, picture">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE8B9;" Style="{StaticResource IconText}" FontSize="13"/>
+                                    <TextBlock Text="More ways to save" Margin="8,0,0,0"/>
+                                </StackPanel>
+                            </Button>
+                        </WrapPanel>
                     </Grid>
                 </Grid>
-
-                <!-- Your latest clips: click one to show it here; the last opens all your clips -->
-                <Grid x:Name="Shelf" Margin="0,18,0,0"/>
-            </StackPanel>
+            </Border>
         </Grid>
     </Grid>
 </UserControl>

@@ -56,19 +56,9 @@ public partial class MainWindow
         foreach (var sec in _sections)
         {
             if (sec.Name == "Settings") continue;   // the gear icon opens it
-            // The slim sidebar: an icon per section, its name on hover (and for screen readers).
-            var tab = new RadioButton { Style = (Style)FindResource("RailTab"), ToolTip = Loc.T(sec.Name), GroupName = "Sections" };
-            System.Windows.Automation.AutomationProperties.SetName(tab, Loc.T(sec.Name));
-            var icon = sec.Name switch
-            {
-                "Home" => "M4 11 L12 4 L20 11 V19 A1 1 0 0 1 19 20 H14 V14 H10 V20 H5 A1 1 0 0 1 4 19 Z",
-                "Games" => "M7 7 H17 A5 5 0 0 1 21.8 13.2 L21.1 16 A2.6 2.6 0 0 1 16.6 17 L14.8 15 H9.2 L7.4 17 A2.6 2.6 0 0 1 2.9 16 L2.2 13.2 A5 5 0 0 1 7 7 Z M8 9.8 V12.8 M6.5 11.3 H9.5 M16 11.3 h0.01",
-                "Clips" => "M6 5 H18 A3 3 0 0 1 21 8 V16 A3 3 0 0 1 18 19 H6 A3 3 0 0 1 3 16 V8 A3 3 0 0 1 6 5 Z M10 9.2 L15 12 L10 14.8 Z",
-                "PC" => "M5.5 4 H18.5 A2.5 2.5 0 0 1 21 6.5 V13.5 A2.5 2.5 0 0 1 18.5 16 H5.5 A2.5 2.5 0 0 1 3 13.5 V6.5 A2.5 2.5 0 0 1 5.5 4 Z M8.5 20 H15.5 M12 16 V20",
-                "Gear" => "M12 3 A5 5 0 0 1 17 8 V16 A5 5 0 0 1 7 16 V8 A5 5 0 0 1 12 3 Z M12 7 V10",
-                _ => null,
-            };
-            Ui.Icon.SetPath(tab, icon != null ? Geometry.Parse(icon) : sec.Pages.Count > 0 ? Ui.Icon.GetPath(sec.Pages[0]) : null);
+            var tab = new RadioButton { Style = (Style)FindResource("SideTab"), Content = Loc.T(sec.Name), GroupName = "Sections" };
+            // Each section shows the icon of its first page (Home, Games, Clips, Diagnose, Macros).
+            if (sec.Pages.Count > 0) Ui.Icon.SetPath(tab, Ui.Icon.GetPath(sec.Pages[0]));
             System.Windows.Shell.WindowChrome.SetIsHitTestVisibleInChrome(tab, true);
             var s = sec;
             tab.Checked += (_, _) =>
@@ -89,129 +79,66 @@ public partial class MainWindow
 
     void Settings_Click(object sender, RoutedEventArgs e) => Navigate("settings");
 
-    /// <summary>
-    /// PC and Gear have many pages, so they're grouped (the redesign): the groups are the main tabs, and the pages of
-    /// the open group sit on a smaller row under them. Every page keeps its key, so links, search and shortcuts work as
-    /// before. A group with one page shows no second row.
-    /// </summary>
-    static readonly Dictionary<string, (string Group, string[] Keys)[]> Groups = new()
+    /// <summary>Shows the section's pages on the second row (hidden for one-page sections like Home and Clips).</summary>
+    void ShowSection(Section sec)
     {
-        ["PC"] = new[]
-        {
-            ("Overview", new[] { "pc", "diagnose", "monitor", "report" }),
-            ("Boost", new[] { "tweaks", "lag", "gpu" }),
-            ("Test", new[] { "measure", "speed" }),
-            ("Clean up", new[] { "cleanup", "slate", "startup", "fresh" }),
-            ("Protect", new[] { "security", "safety" }),
-            ("Guides", new[] { "guide" }),
-        },
-        ["Gear"] = new[]
-        {
-            ("Devices", new[] { "gear", "mouse", "keyboard", "controller" }),
-            ("Aim", new[] { "crosshair", "reaction" }),
-            ("Macros", new[] { "macros" }),
-        },
-    };
-
-    /// <summary>The last page opened in each group, so a group tab takes you back to it.</summary>
-    readonly Dictionary<string, string> _lastInGroup = new();
-    string _shownGroup;
-    bool _rowsHidden;
-
-    static string GroupOf(string section, string key) =>
-        Groups.TryGetValue(section, out var gs) ? gs.FirstOrDefault(g => g.Keys.Contains(key)).Group : null;
-
-    /// <summary>Shows the section's tabs: its groups (PC, Gear) or its pages (Games) as main tabs; none for one-page sections.</summary>
-    void ShowSection(Section sec, string key = null)
-    {
-        if (sec == null) return;
-        bool grouped = Groups.ContainsKey(sec.Name);
-        string group = grouped && key != null ? GroupOf(sec.Name, key) : null;
-        // Games' own screen is the game panels, full window: no tabs over it. Its game pages (VALORANT, Roblox,
-        // Path of Exile 2) keep the tabs, and are also in the panels and All games.
-        bool hideRows = (sec.Name == "Games" && (key ?? "games") == "games") || (sec.Name == "PC" && (key ?? "pc") == "pc") || (sec.Name == "Gear" && (key ?? "gear") == "gear");
-        if (sec == _shownSection && hideRows == _rowsHidden && (!grouped || group == null || group == _shownGroup)) return;
-        _rowsHidden = hideRows;
+        if (sec == null || sec == _shownSection) return;
         int dir = _shownSection == null ? 0 : Math.Sign(_sections.IndexOf(sec) - _sections.IndexOf(_shownSection));
-        bool newSection = sec != _shownSection;
-        if (newSection)
-        {
-            var leaving = _shownSection is { Pages.Count: > 1 } ? Motion.Snapshot(SubNavRow, FxSub) : null;
-            Motion.Leave(leaving, -dir * 16, 0);
-            _shownSection = sec;
-            foreach (var t in _sectionTab.Values) { _suppressNav = true; t.IsChecked = false; _suppressNav = false; }
-            if (_sectionTab.TryGetValue(sec, out var tab)) { _suppressNav = true; tab.IsChecked = true; _suppressNav = false; }
-        }
-        TabLine.Visibility = Visibility.Collapsed;
-        SubLine.Visibility = Visibility.Collapsed;
-        _subTab.Clear();
-        SubTabs.Children.Clear();
-        GroupTabs.Children.Clear();
-        bool rows = sec.Pages.Count > 1 && !hideRows;
-        SubNavHeight.Height = rows ? GridLength.Auto : new GridLength(0);
-        GroupTabs.Visibility = grouped ? Visibility.Visible : Visibility.Collapsed;
-        if (!rows) { _shownGroup = null; return; }
+        // The old row of links slides away as a picture while the new one comes in from the same side as the page.
+        var leaving = _shownSection is { Pages.Count: > 1 } ? Motion.Snapshot(SubNavRow, FxSub) : null;
+        Motion.Leave(leaving, -dir * 18, 0);
+        _shownSection = sec;
+        foreach (var t in _sectionTab.Values) { _suppressNav = true; t.IsChecked = false; _suppressNav = false; }
+        if (_sectionTab.TryGetValue(sec, out var tab)) { _suppressNav = true; tab.IsChecked = true; _suppressNav = false; Slide(TabLine, TabLineT, tab, SectionTabs); }
+        else TabLine.BeginAnimation(OpacityProperty, Motion.To(0, 160, Motion.Out));
 
-        IEnumerable<RadioButton> pages = sec.Pages;
-        if (grouped)
-        {
-            group ??= Groups[sec.Name][0].Group;
-            int gdir = _shownGroup == null || newSection ? 0 : Math.Sign(Array.FindIndex(Groups[sec.Name], g => g.Group == group) - Array.FindIndex(Groups[sec.Name], g => g.Group == _shownGroup));
-            _shownGroup = group;
-            foreach (var (name, keys) in Groups[sec.Name])
-            {
-                var g = name;
-                var gt = new RadioButton { Style = (Style)FindResource("TopTab"), Content = Loc.T(name), GroupName = "Groups", IsChecked = name == group };
-                System.Windows.Shell.WindowChrome.SetIsHitTestVisibleInChrome(gt, true);
-                gt.Checked += (_, _) =>
-                {
-                    if (_suppressNav) return;
-                    var go = _lastInGroup.TryGetValue(g, out var k) ? k : keys[0];
-                    Navigate(go);
-                };
-                GroupTabs.Children.Add(gt);
-            }
-            var inGroup = Groups[sec.Name].First(x => x.Group == group).Keys;
-            pages = inGroup.Select(k => sec.Pages.FirstOrDefault(p => (string)p.Tag == k)).Where(p => p != null).ToList();
-            if (inGroup.Length < 2) { SubTabs.Visibility = Visibility.Collapsed; return; }
-            dir = gdir;
-        }
-        SubTabs.Visibility = Visibility.Visible;
-        // Grouped sections: the pages are the smaller second row. Other sections (Games): the pages are the main tabs.
-        var style = (Style)FindResource(grouped ? "SubTab" : "TopTab");
+        SubTabs.Children.Clear();
+        _subTab.Clear();
+        SubLine.BeginAnimation(WidthProperty, null);
+        SubLine.Width = 0;
+        bool rows = sec.Pages.Count > 1;
+        // One-page sections (Home, Clips) have no second row at all, so there's no empty band above the page.
+        SubNavHeight.Height = rows ? GridLength.Auto : new GridLength(0);
+        // The row keeps its height either way (Home and Clips just show it empty), so switching sections never
+        // shifts the page up or down mid-transition.
+        SubLine.BeginAnimation(OpacityProperty, rows ? Motion.FromTo(0, 1, 220, Motion.Out, 80) : null);
+        SubLine.Opacity = rows ? 1 : 0;
+        if (!rows) return;
         int i = 0;
-        foreach (var page in pages)
+        foreach (var page in sec.Pages)
         {
-            var k = (string)page.Tag;
-            var sub = new RadioButton { Style = style, Content = page.Content, GroupName = "SubPages", Tag = k };
-            System.Windows.Shell.WindowChrome.SetIsHitTestVisibleInChrome(sub, true);
-            sub.Checked += (_, _) => { if (!_suppressNav) Navigate(k); };
-            _subTab[k] = sub;
+            var key = (string)page.Tag;
+            var sub = new RadioButton { Style = (Style)FindResource("SubTab"), Content = page.Content, GroupName = "SubPages", Tag = key };
+            sub.Checked += (_, _) => { if (!_suppressNav) Navigate(key); };
+            _subTab[key] = sub;
             SubTabs.Children.Add(sub);
-            if (Motion.Enabled)
-            {
-                var shift = new TranslateTransform(dir * 12, dir == 0 ? 4 : 0);
-                sub.RenderTransform = shift;
-                sub.Opacity = 0;
-                sub.BeginAnimation(OpacityProperty, Motion.FromTo(0, 1, 180, Motion.Out, 40 + i * 10));
-                shift.BeginAnimation(dir == 0 ? TranslateTransform.YProperty : TranslateTransform.XProperty, Motion.To(0, 300, Motion.Out, i * 10));
-            }
+            // The row comes in quickly, left to right (opacity and a few pixels only: cheap for the graphics card).
+            var shift = new TranslateTransform(dir == 0 ? 0 : dir * 18, dir == 0 ? 4 : 0);
+            sub.RenderTransform = shift;
+            sub.Opacity = 0;
+            sub.BeginAnimation(OpacityProperty, Motion.FromTo(0, 1, 220, Motion.Out, 60 + i * 10));
+            var ease = new System.Windows.Media.Animation.QuinticEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
+            shift.BeginAnimation(dir == 0 ? TranslateTransform.YProperty : TranslateTransform.XProperty, Motion.To(0, 420, ease, i * 10));
             i++;
         }
     }
 
-    /// <summary>Marks the open page: its section's tab, its group, and its tab on the row under them.</summary>
+    /// <summary>Marks the open page: its section's tab, and its link on the second row.</summary>
     void MarkPage(RadioButton rb)
     {
         if (rb == null) return;
         if (!_sectionOf.TryGetValue(rb, out var sec)) return;
+        ShowSection(sec);
         var key = (string)rb.Tag;
-        ShowSection(sec, key);
         _lastInSection[sec] = key;
-        if (GroupOf(sec.Name, key) is string g) _lastInGroup[g] = key;
         var page = rb.Content as string ?? "";
         PageTitle.Text = string.Equals(Loc.T(sec.Name), page, StringComparison.CurrentCultureIgnoreCase) ? page : Loc.T(sec.Name) + "   ›   " + page;
-        if (_subTab.TryGetValue(key, out var sub)) { _suppressNav = true; sub.IsChecked = true; _suppressNav = false; }
+        if (_subTab.TryGetValue(key, out var sub))
+        {
+            _suppressNav = true; sub.IsChecked = true; _suppressNav = false;
+            Slide(SubLine, SubLineT, sub, SubTabs);
+            sub.BringIntoView();
+        }
     }
 
     /// <summary>
@@ -422,7 +349,7 @@ public partial class MainWindow
         ["poe2"] = "path of exile poe poe2 build guide pob path of building planner passive tree leveling death",
         ["crosshair"] = "overlay aim reticle",
         ["gear"] = "gear test mouse polling rate hz reports keyboard key test repeat delay crosshair preview",
-        ["pc"] = "pc computer hardware processor cpu graphics gpu memory ram drive specs overview",
+        ["pc"] = "pc computer hardware processor cpu graphics gpu memory ram drive specs overview temperature",
         ["diagnose"] = "checkup problems health scan fix",
         ["tweaks"] = "optimize settings registry boost",
         ["measure"] = "fps benchmark before after test",
@@ -450,12 +377,11 @@ public partial class MainWindow
     {
         if (_search != null) return;
         var items = NavPanel.Children.OfType<RadioButton>()
-            .Select(rb => (Key: (string)rb.Tag, Name: rb.Content as string ?? "",
-                Section: _sectionOf.TryGetValue(rb, out var s) ? Loc.T(s.Name) + (GroupOf(s.Name, (string)rb.Tag) is string g ? " · " + Loc.T(g) : "") : ""))
+            .Select(rb => (Key: (string)rb.Tag, Name: rb.Content as string ?? "", Section: _sectionOf.TryGetValue(rb, out var s) ? Loc.T(s.Name) : ""))
             .ToList();
         _search = new Grid { Background = new SolidColorBrush(Color.FromArgb(0xA0, 0x05, 0x05, 0x07)) };
         Grid.SetRowSpan(_search, 3);
-        Grid.SetColumnSpan(_search, 4);
+        Grid.SetColumnSpan(_search, 2);
         _search.MouseLeftButtonDown += (_, e) => { if (e.OriginalSource == _search) CloseSearch(); };
         var card = new Border
         {
