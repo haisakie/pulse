@@ -391,7 +391,7 @@ public static class ClipsService
             catch { _ = Task.Run(rec.Dispose); throw; }
             if (gen != _generation || _rec != null) { _ = Task.Run(rec.Dispose); return; } // settings changed or Vanta is closing
             _rec = rec;
-            TweakEngine.AddLog("clips", $"Recording with {enc.Name}, picture {ReplayRecorder.VideoPath(enc, Ladder.Level)} (step {Ladder.Level})");
+            TweakEngine.AddLog("clips", $"Recording with {enc.Name}, picture {ReplayRecorder.VideoPath(enc, Ladder.Level)} (step {Ladder.Level}){(rec.GpuFirst ? ", first on the graphics card" : "")}");
             Set(ClipsState.Recording);
         }
         catch (Exception ex)

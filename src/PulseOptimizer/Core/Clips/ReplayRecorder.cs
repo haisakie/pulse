@@ -151,6 +151,8 @@ public sealed class ReplayRecorder : IDisposable
     /// driver and window size), 2 = that at 1080p. Pulse steps down when a level gives no picture.
     /// </summary>
     public int VideoLevel { get; init; }
+    /// <summary>True when the recorder got first place on the graphics card (needs administrator rights).</summary>
+    public bool GpuFirst { get; private set; }
     public double BufferSeconds => _ring.HeldSeconds(Now);
     /// <summary>The game whose sound has its own track (0: none, it started after this recording did).</summary>
     public int GamePid => _gamePid;
@@ -209,6 +211,10 @@ public sealed class ReplayRecorder : IDisposable
         // card's own encoder the recorder needs very little CPU, so it can be first in line without costing the game.
         // When frames are copied to the CPU (the compatible ways, or the CPU encoder) it uses real CPU, so it stays level.
         try { _ffmpeg.PriorityClass = RecorderPriority(_encoder, VideoLevel); } catch { }
+        // The same on the graphics card. A game holding it near 100% (a boss fight full of effects) left the recorder's
+        // small copy of each frame waiting behind the game's work: clips ran smooth, then dropped to 10-15 frames a
+        // second for the rest of the fight. Going first on the card costs the game next to nothing (OBS does the same).
+        GpuFirst = Native.RaiseGpuPriority(_ffmpeg);
 
         if (gamePipe != null) _tasks.Add(Pump(gamePipe, _game));
         if (micPipe != null) _tasks.Add(Pump(micPipe, _mic));

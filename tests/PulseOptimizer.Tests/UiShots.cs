@@ -584,6 +584,16 @@ public class UiShots
                         // All clips (the library), from the shelf's last tile.
                         var flags3 = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
                         var cp = (Pulse.Pages.ClipsPage)((System.Collections.IDictionary)typeof(Pulse.MainWindow).GetField("_pages", flags3).GetValue(win))["clips"];
+                        // Full screen and back (0.11.0 crashed here: the controls had moved into a new panel).
+                        try
+                        {
+                            typeof(Pulse.Pages.ClipsPage).GetMethod("ToggleFullscreen", flags3).Invoke(cp, null);
+                            Pump(1200);
+                            typeof(Pulse.Pages.ClipsPage).GetMethod("ToggleFullscreen", flags3).Invoke(cp, null);
+                            Pump(800);
+                            log.Add("ok clip full screen and back");
+                        }
+                        catch (Exception ex) { log.Add("FAIL clip full screen: " + (ex.InnerException ?? ex).Message); }
                         typeof(Pulse.Pages.ClipsPage).GetMethod("ClosePlayer", flags3).Invoke(cp, null);
                         Pump(800);
                         log.Add(SaveSized(win, root, Path.Combine(dir, "04b-all-clips-1920.png"), 1920, 1080, "clips"));

@@ -1756,7 +1756,8 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
     // the clip plays and come back when the mouse moves.
 
     Window _fs;
-    Grid _cardGrid;
+    Panel _cardGrid;
+    int _timelineAt, _controlsAt;
     Border _fsOverlay;
     readonly DispatcherTimer _fsIdle = new() { Interval = TimeSpan.FromSeconds(2.5) };
 
@@ -1800,7 +1801,10 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         if (_fs != null || PlayerLayer.Visibility != Visibility.Visible) return;
         RememberPlace();
         var owner = Window.GetWindow(this);
-        _cardGrid ??= (Grid)PlayerControls.Parent;
+        // The trim strip and controls sit in the clip's dock (a StackPanel since the redesign): remember where, so they go back in order.
+        _cardGrid ??= (Panel)PlayerControls.Parent;
+        _timelineAt = _cardGrid.Children.IndexOf(Timeline);
+        _controlsAt = _cardGrid.Children.IndexOf(PlayerControls);
 
         Player.UnloadedBehavior = MediaState.Manual; // keep playing while it moves windows
         VideoBox.Child = null;
@@ -1879,8 +1883,8 @@ public partial class ClipsPage : UserControl, IPage, IReleasable, IKeepAlive
         if (fs.Content is Grid root) root.Children.Clear();
         if (_fsOverlay?.Child is StackPanel stack) stack.Children.Clear();
         VideoBox.Child = VideoGrid;
-        _cardGrid.Children.Add(Timeline);
-        _cardGrid.Children.Add(PlayerControls);
+        _cardGrid.Children.Insert(Math.Clamp(_timelineAt, 0, _cardGrid.Children.Count), Timeline);
+        _cardGrid.Children.Insert(Math.Clamp(_controlsAt, 0, _cardGrid.Children.Count), PlayerControls);
         Player.UnloadedBehavior = MediaState.Close;
         FullGlyph.Text = "\uE740";
         FullBtn.ToolTip = Loc.T("Full screen (F)");
