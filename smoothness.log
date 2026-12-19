@@ -1,0 +1,31 @@
+2026-12-19 07:30:47.003  --- Vanta 0.1.0 started. Drawing: graphics card; screen 64 Hz; Windows 10.0.26100.0; 4 threads
+2026-12-19 07:30:47.322  window didn't answer for 205 ms (on home)
+2026-12-19 07:30:47.747  switch to home: built now in 9 ms; 17 frames in 0.7 s (24 fps), usual frame 31.3 ms, longest 147 ms, 2 hitches
+2026-12-19 07:30:51.321  window didn't answer for 122 ms (on home)
+2026-12-19 07:30:54.996  slow work on the window thread: 71 ms in MainWindow.<StartUpdateChecks>g__Check|140_1 (Normal, on home)
+2026-12-19 07:31:15.020  window didn't answer for 133 ms (on poe2)
+2026-12-19 07:31:15.686  switch to poe2: built now in 0 ms; 23 frames in 0.7 s (33 fps), usual frame 31.3 ms, longest 47 ms, 0 hitches
+2026-12-19 07:31:18.270  window didn't answer for 173 ms (on poe2)
+2026-12-19 07:31:20.518  window didn't answer for 687 ms (on aim)
+2026-12-19 07:31:21.081  switch to aim: built now in 41 ms; 21 frames in 0.7 s (30 fps), usual frame 31.3 ms, longest 47 ms, 0 hitches
+2026-12-19 07:31:25.698  window didn't answer for 1115 ms (on aim)
+2026-12-19 07:31:32.024  window didn't answer for 308 ms (on aim)
+2026-12-19 07:31:34.893  window didn't answer for 255 ms (on aim)
+2026-12-19 07:31:37.858  slow work on the window thread: 188 ms in MediaContext.RenderMessageHandler (Render, on games)
+2026-12-19 07:31:37.871  window didn't answer for 311 ms (on games)
+2026-12-19 07:31:38.367  switch to games: built now in 41 ms; 16 frames in 0.7 s (23 fps), usual frame 31.3 ms, longest 203 ms, 1 hitches
+2026-12-19 07:31:38.692  slow work on the window thread: 86 ms in MediaContext.RenderMessageHandler (Render, on games)
+2026-12-19 07:31:41.458  window didn't answer for 215 ms (on macros)
+2026-12-19 07:31:42.085  switch to macros: built now in 3 ms; 21 frames in 0.7 s (30 fps), usual frame 31.3 ms, longest 47 ms, 0 hitches
+2026-12-19 07:31:44.695  window didn't answer for 274 ms (on poe2)
+2026-12-19 07:31:45.302  switch to poe2: already built; 22 frames in 0.7 s (31 fps), usual frame 31.3 ms, longest 47 ms, 0 hitches
+2026-12-19 07:31:47.491  window didn't answer for 348 ms (on poe2)
+2026-12-19 07:31:49.153  window didn't answer for 438 ms (on poe2)
+2026-12-19 07:31:50.184  slow work on the window thread: 83 ms in MainWindow.<ShowBuilt>b__0 (Loaded, on clips)
+2026-12-19 07:31:50.266  slow work on the window thread: 66 ms in ClipsPage.<LoadLibrary>d__55 (Loaded, on clips)
+2026-12-19 07:31:50.311  window didn't answer for 296 ms (on clips)
+2026-12-19 07:31:50.745  switch to clips: built now in 15 ms; 19 frames in 0.7 s (27 fps), usual frame 31.3 ms, longest 78 ms, 0 hitches
+2026-12-19 07:31:53.238  window didn't answer for 165 ms (on clips)
+2026-12-19 07:31:53.915  switch to clips: already built; 37 frames in 0.7 s (53 fps), usual frame 15.6 ms, longest 47 ms, 2 hitches
+2026-12-19 07:31:59.118  window didn't answer for 814 ms (on clips)
+2026-12-19 07:32:02.256  window didn't answer for 224 ms (on clips)
