@@ -13,7 +13,33 @@ permissions:
   contents: write
 
 jobs:
+  # The capture's GPU shader is compiled by Windows only when a recording starts, so a mistake in it would show up as
+  # "no picture" on someone's PC. Compile it here first, with Microsoft's shader compiler, exactly as FFmpeg does.
+  shader:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile the patched capture shader
+        shell: pwsh
+        run: |
+          git -c core.autocrlf=false clone -q --depth 1 --branch release/8.1 --filter=blob:none --sparse https://github.com/FFmpeg/FFmpeg ff
+          cd ff
+          git sparse-checkout set libavfilter
+          git apply --verbose ../tools/encoder/gfxcapture-hdr.patch
+          $h = Get-Content libavfilter/vsrc_gfxcapture_shader.h -Raw
+          $mark = 'render_shader_src[] = HLSL_SHADER('
+          $start = $h.IndexOf($mark) + $mark.Length
+          $end = $h.LastIndexOf(');')
+          $h.Substring($start, $end - $start) | Set-Content shader.hlsl -Encoding ascii
+          $fxc = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Recurse -Filter fxc.exe | Where-Object { $_.FullName -match '\\x64\\' } | Select-Object -Last 1
+          Write-Host "Compiler: $($fxc.FullName)"
+          foreach ($e in @(@('vs_4_0','main_vs'), @('ps_4_0','main_ps'), @('ps_4_0','main_ps_bicubic'))) {
+            & $fxc.FullName /nologo /T $e[0] /E $e[1] /Fo "$($e[1]).cso" shader.hlsl
+            if ($LASTEXITCODE -ne 0) { throw "$($e[1]) doesn't compile" }
+          }
+
   build:
+    needs: shader
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
