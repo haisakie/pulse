@@ -145,8 +145,8 @@
         <Setter Property="CornerRadius" Value="12"/>
         <Setter Property="Padding" Value="24,20"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="Background" Value="{StaticResource HeroFill}"/>
-        <Setter Property="BorderBrush" Value="{StaticResource HeroEdge}"/>
+        <Setter Property="Background" Value="{DynamicResource HeroFill}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource HeroEdge}"/>
     </Style>
 
     <Style x:Key="Card" TargetType="Border">
@@ -190,7 +190,7 @@
                 <ControlTemplate TargetType="Button">
                     <Grid RenderTransformOrigin="0.5,0.5">
                         <Grid.RenderTransform><ScaleTransform x:Name="Sc"/></Grid.RenderTransform>
-                        <Border CornerRadius="8" Background="{StaticResource AccentGradient}"/>
+                        <Border CornerRadius="8" Background="{DynamicResource AccentGradient}"/>
                         <Border x:Name="Shine" CornerRadius="8" Background="Black" Opacity="0"/>
                         <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Grid>
@@ -254,7 +254,7 @@
                             </Storyboard></BeginStoryboard>
                         </EventTrigger>
                         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{StaticResource SurfaceHoverBrush}"/></Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}"/></Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger>
                         <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -265,7 +265,7 @@
     <Style x:Key="LinkButton" TargetType="Button">
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-        <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
         <Setter Property="FontSize" Value="12.5"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Template">
@@ -283,7 +283,7 @@
     <Style x:Key="LinkToggle" TargetType="ToggleButton">
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-        <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
         <Setter Property="FontSize" Value="12.5"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Template">
@@ -406,7 +406,7 @@
                         <Trigger Property="IsChecked" Value="True">
                             <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
                             <Setter Property="FontWeight" Value="SemiBold"/>
-                            <Setter TargetName="Ico" Property="Foreground" Value="{StaticResource AccentBrush}"/>
+                            <Setter TargetName="Ico" Property="Foreground" Value="{DynamicResource AccentBrush}"/>
                             <Setter TargetName="IcoPath" Property="StrokeThickness" Value="2.2"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -461,7 +461,7 @@
                 <ControlTemplate TargetType="CheckBox">
                     <Grid Width="46" Height="26" Background="Transparent">
                         <Border CornerRadius="13" Background="#26262C" BorderBrush="#34343C" BorderThickness="1"/>
-                        <Border x:Name="TrackOn" CornerRadius="13" Background="{StaticResource AccentGradient}" Opacity="0"/>
+                        <Border x:Name="TrackOn" CornerRadius="13" Background="{DynamicResource AccentGradient}" Opacity="0"/>
                         <Ellipse x:Name="Knob" Width="18" Height="18" Fill="#F2EFE8" HorizontalAlignment="Left" Margin="4,0,0,0">
                             <Ellipse.RenderTransform><TranslateTransform X="0"/></Ellipse.RenderTransform>
                         </Ellipse>
@@ -509,7 +509,7 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="Text" Value=""><Setter TargetName="Hint" Property="Visibility" Value="Visible"/></Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}"/></Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
@@ -534,7 +534,7 @@
                                 </Border>
                                 <ControlTemplate.Triggers>
                                     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{StaticResource SurfaceHoverBrush}"/></Trigger>
-                                    <Trigger Property="IsSelected" Value="True"><Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}"/></Trigger>
+                                    <Trigger Property="IsSelected" Value="True"><Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger>
                                 </ControlTemplate.Triggers>
                             </ControlTemplate>
                         </Setter.Value>
@@ -589,7 +589,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Thumb">
-                    <Ellipse Width="14" Height="14" Fill="White" Stroke="{StaticResource AccentBrush}" StrokeThickness="2"/>
+                    <Ellipse Width="14" Height="14" Fill="White" Stroke="{DynamicResource AccentBrush}" StrokeThickness="2"/>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -607,7 +607,7 @@
                                 <RepeatButton Command="Slider.DecreaseLarge" Focusable="False">
                                     <RepeatButton.Template>
                                         <ControlTemplate TargetType="RepeatButton">
-                                            <Border Height="4" CornerRadius="2" Background="{StaticResource AccentGradient}"/>
+                                            <Border Height="4" CornerRadius="2" Background="{DynamicResource AccentGradient}"/>
                                         </ControlTemplate>
                                     </RepeatButton.Template>
                                 </RepeatButton>
@@ -639,7 +639,7 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{StaticResource SurfaceHoverBrush}"/></Trigger>
-                        <Trigger Property="IsChecked" Value="True"><Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}"/></Trigger>
+                        <Trigger Property="IsChecked" Value="True"><Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
@@ -742,7 +742,7 @@
     <Style x:Key="BarFill" TargetType="Border">
         <Setter Property="Height" Value="8"/>
         <Setter Property="CornerRadius" Value="4"/>
-        <Setter Property="Background" Value="{StaticResource AccentGradient}"/>
+        <Setter Property="Background" Value="{DynamicResource AccentGradient}"/>
         <Setter Property="HorizontalAlignment" Value="Stretch"/>
     </Style>
 
@@ -756,12 +756,12 @@
                 <ControlTemplate TargetType="CheckBox">
                     <Grid Width="24" Height="24" Background="Transparent">
                         <Ellipse x:Name="Ring" Stroke="#3A3A44" StrokeThickness="2"/>
-                        <Ellipse x:Name="Fill" Fill="{StaticResource AccentGradient}" Opacity="0"/>
+                        <Ellipse x:Name="Fill" Fill="{DynamicResource AccentGradient}" Opacity="0"/>
                         <TextBlock x:Name="Mark" Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="12" Foreground="{StaticResource OnAccentBrush}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0"/>
                     </Grid>
                     <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Ring" Property="Stroke" Value="{StaticResource AccentBrush}"/></Trigger>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource AccentBrush}"/></Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Trigger.EnterActions>
                                 <BeginStoryboard><Storyboard>
@@ -951,7 +951,7 @@
                             <Setter TargetName="StatusDot" Property="Fill" Value="{StaticResource TextFaintBrush}"/>
                         </DataTrigger>
                         <DataTrigger Binding="{Binding Game.IsAddTile}" Value="True">
-                            <Setter TargetName="StatusDot" Property="Fill" Value="{StaticResource AccentBrush}"/>
+                            <Setter TargetName="StatusDot" Property="Fill" Value="{DynamicResource AccentBrush}"/>
                         </DataTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

@@ -43,15 +43,11 @@ public static class Themes
     static Color Mix(Color a, Color b) => Color.FromRgb((byte)((a.R + b.R) / 2), (byte)((a.G + b.G) / 2), (byte)((a.B + b.B) / 2));
     static Color Lighter(Color c) => Color.FromRgb((byte)(c.R + (255 - c.R) * 0.25), (byte)(c.G + (255 - c.G) * 0.25), (byte)(c.B + (255 - c.B) * 0.25));
 
-    // Each accent brush is swapped for a new one with the new colour (pages and styles look them up live), or changed
-    // in place when it's still editable. One key going wrong never stops the rest.
+    // Each accent brush is replaced by a new one with the new colour. (Changing one in place fails once WPF has locked
+    // it, which it does to brushes that styles and templates use; pages look these up live, so a new one repaints them.)
     static void Solid(ResourceDictionary r, string key, Color c)
     {
-        try
-        {
-            if (r[key] is SolidColorBrush s && !s.IsFrozen) s.Color = c;
-            else r[key] = new SolidColorBrush(c);
-        }
+        try { r[key] = new SolidColorBrush(c); }
         catch (Exception ex) { Failed(key, ex); }
     }
 
@@ -60,8 +56,12 @@ public static class Themes
         try
         {
             if (r[key] is not GradientBrush g) return;
-            if (g.IsFrozen || g.GradientStops.IsFrozen) { g = g.CloneCurrentValue(); r[key] = g; }
-            for (int i = 0; i < g.GradientStops.Count && i < colors.Length; i++) g.GradientStops[i].Color = colors[i];
+            var n = g.CloneCurrentValue();
+            var stops = new GradientStopCollection();
+            for (int i = 0; i < g.GradientStops.Count; i++)
+                stops.Add(new GradientStop(i < colors.Length ? colors[i] : g.GradientStops[i].Color, g.GradientStops[i].Offset));
+            n.GradientStops = stops;
+            r[key] = n;
         }
         catch (Exception ex) { Failed(key, ex); }
     }
@@ -76,19 +76,36 @@ public static class Themes
     /// <summary>The colour of the game being played (or played last), taken from its art; null: the theme's own.</summary>
     public static Color? GameColor { get; private set; }
 
-    /// <summary>Gives the app the game's colour (null: back to the chosen theme's).</summary>
+    /// <summary>Gives the app the game's colour (null: back to the chosen theme's colours).</summary>
     public static void SetGameColor(Color? c)
     {
         if (GameColor == c) return;
         GameColor = c;
+        try
+        {
+            var st = Core.TweakEngine.State.Settings;
+            var hex = c is { } x ? $"#{x.R:X2}{x.G:X2}{x.B:X2}" : null;
+            if (st.GameAccent != hex) { st.GameAccent = hex; Core.TweakEngine.Save(); }
+        }
+        catch { }
         Apply(_id);
     }
 
-    /// <summary>The theme with the game's colour as its accent and as the light behind the glass.</summary>
+    /// <summary>At start-up, before any window: the colour of the game the app showed last time.</summary>
+    public static void RestoreGameColor()
+    {
+        try
+        {
+            if (Core.TweakEngine.State.Settings.GameAccent is { Length: 7 } hex && ColorConverter.ConvertFromString(hex) is Color c) GameColor = c;
+        }
+        catch { }
+    }
+
+    /// <summary>The theme in the game's colour: its accent, a deeper shade of it, and the light behind the glass.</summary>
     static ThemeDef WithGame(ThemeDef t, Color g)
     {
-        var dark = Color.FromRgb((byte)(g.R * 0.55), (byte)(g.G * 0.55), (byte)(g.B * 0.55));
-        return t with { A = g, B = dark, Glow1 = g, Glow2 = dark, Glow3 = Mix(g, t.Glow3) };
+        var deep = Color.FromRgb((byte)(g.R * 0.7), (byte)(g.G * 0.7), (byte)(g.B * 0.7));
+        return t with { A = g, B = deep, Glow1 = g, Glow2 = Color.FromRgb((byte)(g.R * 0.45), (byte)(g.G * 0.45), (byte)(g.B * 0.45)), Glow3 = Mix(g, t.Glow3) };
     }
 
     /// <summary>Switches to a theme by id (unknown ids fall back to Midnight).</summary>
@@ -105,11 +122,10 @@ public static class Themes
             Solid(r, "AccentBrush", t.A);
             Solid(r, "AccentSoftBrush", Alpha(t.A, 0x2E));
             Solid(r, "AccentLineBrush", Alpha(t.A, 0x66));
-            // One solid accent (the redesign): the gradient keys get one colour; cards keep the shared card colour.
-            Stops(r, "AccentGradient", t.A, t.A, t.A);
-            Stops(r, "AccentGradientV", t.A, t.A);
-            Stops(r, "PrimaryFill", t.A, t.A);
-            Stops(r, "NavSelectedFill", Alpha(t.A, 0x2E), Alpha(t.A, 0x2E));
+            Stops(r, "AccentGradient", t.A, Mix(t.A, t.B), t.B);
+            Stops(r, "AccentGradientV", t.A, t.B);
+            Stops(r, "PrimaryFill", t.A, Mix(t.A, t.B));   // a quiet top-to-bottom shade, not a two-colour gradient
+            Stops(r, "NavSelectedFill", Alpha(t.A, 0x40), Alpha(t.B, 0x26));
             Stops(r, "HeroFill", Alpha(t.A, 0x1F), Color.FromArgb(0x10, 0xFF, 0xFF, 0xFF), Color.FromArgb(0x0A, 0xFF, 0xFF, 0xFF));
             Stops(r, "HeroEdge", Alpha(Lighter(t.A), 0x4D), Color.FromArgb(0x1A, 0xFF, 0xFF, 0xFF), Color.FromArgb(0x12, 0xFF, 0xFF, 0xFF));
         }
@@ -118,5 +134,5 @@ public static class Themes
     }
 
     /// <summary>The accent as a top-to-bottom gradient, for bars and rings drawn in code.</summary>
-    public static Brush Gradient(double angle = 90) => new SolidColorBrush(Current.A);
+    public static Brush Gradient(double angle = 90) => new LinearGradientBrush(Current.B, Current.A, angle);
 }

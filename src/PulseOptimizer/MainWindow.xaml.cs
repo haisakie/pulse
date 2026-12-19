@@ -97,12 +97,10 @@ public partial class MainWindow : Window
         // Playing with Pulse open behind the game (or on another screen): the window rests until you click back into it.
         Deactivated += (_, _) => { if (GameSessionService.GameRunning) RestForGame(); };
         GameSessionService.GameChanged += running => Dispatcher.InvokeAsync(() => { SetGameMode(running); FollowGame(); });
-        // The app's colours follow the game you're playing (or played last): its art's strongest colour becomes the
-        // accent and the light behind the glass.
+        // The app's colours follow the game you're playing (or played last): the strongest colour in its art becomes
+        // the accent and the light behind the glass.
         Ui.GameAura.Changed += () => Dispatcher.InvokeAsync(() => Ui.Themes.SetGameColor(Ui.GameAura.Game != null ? Ui.GameAura.Accent : null));
         Loaded += (_, _) => FollowGame();
-        WatchPageArea();
-        Ui.Press.Install();
         SourceInitialized += (_, _) => Native.StyleWindow(new WindowInteropHelper(this).Handle);
         StateChanged += (_, _) =>
         {
@@ -244,8 +242,6 @@ public partial class MainWindow : Window
     static UserControl CreatePage(string key) => key switch
             {
                 "home" => new HomePage(),
-                "pc" => new PcPage(),
-                "gear" => new GearPage(),
                 "diagnose" => new DiagnosePage(),
                 "fresh" => new FreshPage(),
                 "roblox" => new RobloxPage(),
@@ -835,24 +831,6 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Colours the light behind the glass in the theme's three glow colours.</summary>
-    // Sizes for the pages drawn in code to scale with (Your PC, Gear): the page area's size. Pages here sit inside the
-    // page area, which has its own margins, so they add none of their own.
-    public static double PadLeft => 0;
-    public static double PadRight => 0;
-    public static event Action PadsChanged;
-    public static Size WindowSize { get; private set; } = new(1280, 720);
-
-    void WatchPageArea()
-    {
-        PageHost.SizeChanged += (_, e) =>
-        {
-            var size = new Size(Math.Round(e.NewSize.Width), Math.Round(e.NewSize.Height));
-            if (size == WindowSize) return;
-            WindowSize = size;
-            PadsChanged?.Invoke();
-        };
-    }
-
     /// <summary>The game whose colours the app takes: the one running, else the one played last.</summary>
     static void FollowGame()
     {
@@ -947,8 +925,6 @@ public partial class MainWindow : Window
     // res and match tracking run on their own threads and processes, at their own priority, exactly as before.
 
     bool _gameMode, _resting;
-    /// <summary>The window is out of sight or resting for a game: pages drawing live things can pause.</summary>
-    public static bool Resting => Instance is not { } w || w._lean || w._resting || !w.IsActive || w.WindowState == WindowState.Minimized;
 
     void SetGameMode(bool on)
     {
