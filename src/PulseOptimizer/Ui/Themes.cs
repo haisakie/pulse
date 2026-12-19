@@ -43,20 +43,32 @@ public static class Themes
     static Color Mix(Color a, Color b) => Color.FromRgb((byte)((a.R + b.R) / 2), (byte)((a.G + b.G) / 2), (byte)((a.B + b.B) / 2));
     static Color Lighter(Color c) => Color.FromRgb((byte)(c.R + (255 - c.R) * 0.25), (byte)(c.G + (255 - c.G) * 0.25), (byte)(c.B + (255 - c.B) * 0.25));
 
+    // Each accent brush is swapped for a new one with the new colour (pages and styles look them up live), or changed
+    // in place when it's still editable. One key going wrong never stops the rest.
     static void Solid(ResourceDictionary r, string key, Color c)
     {
-        if (r[key] is SolidColorBrush s)
+        try
         {
-            if (s.IsFrozen) r[key] = new SolidColorBrush(c);
-            else s.Color = c;
+            if (r[key] is SolidColorBrush s && !s.IsFrozen) s.Color = c;
+            else r[key] = new SolidColorBrush(c);
         }
+        catch (Exception ex) { Failed(key, ex); }
     }
 
     static void Stops(ResourceDictionary r, string key, params Color[] colors)
     {
-        if (r[key] is not GradientBrush g) return;
-        if (g.IsFrozen) { g = g.Clone(); r[key] = g; }
-        for (int i = 0; i < g.GradientStops.Count && i < colors.Length; i++) g.GradientStops[i].Color = colors[i];
+        try
+        {
+            if (r[key] is not GradientBrush g) return;
+            if (g.IsFrozen || g.GradientStops.IsFrozen) { g = g.CloneCurrentValue(); r[key] = g; }
+            for (int i = 0; i < g.GradientStops.Count && i < colors.Length; i++) g.GradientStops[i].Color = colors[i];
+        }
+        catch (Exception ex) { Failed(key, ex); }
+    }
+
+    static void Failed(string key, Exception ex)
+    {
+        try { Core.TweakEngine.AddLog("theme", $"Couldn't recolour {key}: {ex.Message}"); } catch { }
     }
 
     static string _id = "midnight";
