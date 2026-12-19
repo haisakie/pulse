@@ -32,11 +32,13 @@ jobs:
           # Apply Vanta's patch right after FFmpeg's source is fetched, inside the build container.
           sed -i 's|^    cd ffmpeg$|    cd ffmpeg\n    git apply --verbose /vanta.patch|' build.sh
           sed -i 's|-v "\$BUILD_SCRIPT":/build.sh|-v "$BUILD_SCRIPT":/build.sh -v "$VANTA_PATCH":/vanta.patch|' build.sh
+          # BtbN's public build images (the scripts otherwise look for images under this repository's name).
+          sed -i 's|^REPO="\${GITHUB_REPOSITORY:-ffmpeg-builds/ffmpeg-builds}"|REPO="btbn/ffmpeg-builds"|' util/vars.sh
+          grep -n '^REPO=' util/vars.sh
           grep -n "vanta.patch" build.sh
 
       - name: Build FFmpeg 8.1 (win64, GPL) with the HDR step
         env:
-          GITHUB_REPOSITORY: btbn/ffmpeg-builds    # BtbN's public build images
           VANTA_PATCH: ${{ github.workspace }}/tools/encoder/gfxcapture-hdr.patch
         run: |
           cd btbn
