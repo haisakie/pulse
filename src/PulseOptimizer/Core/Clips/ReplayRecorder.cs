@@ -151,6 +151,15 @@ public sealed class ReplayRecorder : IDisposable
     /// driver and window size), 2 = that at 1080p. Pulse steps down when a level gives no picture.
     /// </summary>
     public int VideoLevel { get; init; }
+    /// <summary>True when the recorder got first place on the graphics card (needs administrator rights).</summary>
+    public bool GpuFirst { get; private set; }
+    /// <summary>Set when the HDR step gave no picture on this PC: recordings go the plain way until Vanta restarts.</summary>
+    public static bool HdrStepOff;
+    /// <summary>The recorded screen is in Windows HDR.</summary>
+    public bool HdrScreen { get; private set; }
+    /// <summary>Windows' SDR white level (nits) the HDR picture is brought back to; 0 when it isn't (no HDR, or an
+    /// encoder that can't).</summary>
+    public double SdrWhite { get; private set; }
     public double BufferSeconds => _ring.HeldSeconds(Now);
     /// <summary>The game whose sound has its own track (0: none, it started after this recording did).</summary>
     public int GamePid => _gamePid;
@@ -201,14 +210,23 @@ public sealed class ReplayRecorder : IDisposable
         }
 
         InputQueue = Ffmpeg.InputQueueOption;
+        // Windows HDR on the screen being recorded: Vanta's encoder brings it back to normal brightness (see Arguments).
+        var screen = _window != IntPtr.Zero ? HdrDisplay.ForWindow(_window) : HdrDisplay.ForScreenIndex(Math.Max(0, _s.Monitor));
+        HdrScreen = screen.Hdr;
+        SdrWhite = screen.Hdr && !HdrStepOff && Ffmpeg.TakesHdrToSdr ? screen.SdrWhiteNits : 0;
         var args = Arguments(_s, _encoder, gamePipe != null ? $@"\\.\pipe\{id}-game" : null, micPipe != null ? $@"\\.\pipe\{id}-mic" : null, _window,
-            appPipes.Select(a => (a.Title, a.Pipe)).ToList(), TrackTitles, VideoLevel, CanvasUsed = StretchCanvas());
+            appPipes.Select(a => (a.Title, a.Pipe)).ToList(), TrackTitles, VideoLevel, CanvasUsed = StretchCanvas(),
+            SdrWhite, _window == IntPtr.Zero && SdrWhite > 0 ? HdrDisplay.MonitorAt(Math.Max(0, _s.Monitor)) : IntPtr.Zero);
         _ffmpeg = Process.Start(Ffmpeg.Start(args, redirectOut: true))!;
         // Capture must never wait for the game: at below-normal priority (what Pulse used before) a game loading the CPU
         // made it miss its moment, and clips lost about one frame in 50 (a steady micro-stutter). On the graphics
         // card's own encoder the recorder needs very little CPU, so it can be first in line without costing the game.
         // When frames are copied to the CPU (the compatible ways, or the CPU encoder) it uses real CPU, so it stays level.
         try { _ffmpeg.PriorityClass = RecorderPriority(_encoder, VideoLevel); } catch { }
+        // The same on the graphics card. A game holding it near 100% (a boss fight full of effects) left the recorder's
+        // small copy of each frame waiting behind the game's work: clips ran smooth, then dropped to 10-15 frames a
+        // second for the rest of the fight. Going first on the card costs the game next to nothing (OBS does the same).
+        GpuFirst = Native.RaiseGpuPriority(_ffmpeg);
 
         if (gamePipe != null) _tasks.Add(Pump(gamePipe, _game));
         if (micPipe != null) _tasks.Add(Pump(micPipe, _mic));
@@ -239,7 +257,8 @@ public sealed class ReplayRecorder : IDisposable
 
     /// <summary>The FFmpeg command line. Exposed for tests.</summary>
     internal static string Arguments(ClipSettings s, Encoder e, string gamePipe, string micPipe, IntPtr window = default,
-        IReadOnlyList<(string Title, string Pipe)> apps = null, List<string> titles = null, int videoLevel = 0, (int W, int H) canvas = default)
+        IReadOnlyList<(string Title, string Pipe)> apps = null, List<string> titles = null, int videoLevel = 0, (int W, int H) canvas = default,
+        double sdrWhite = 0, IntPtr monitor = default)
     {
         apps ??= Array.Empty<(string, string)>();
         titles ??= new List<string>();
@@ -254,10 +273,19 @@ public sealed class ReplayRecorder : IDisposable
         // A full-screen game with stretching on gets a fixed picture in the screen's shape that the game fills
         // (resize_mode=scale), so a stretched resolution is recorded stretched; otherwise the window's own size, and a
         // window that changes size is fitted inside it (scale_aspect).
+        // A screen in Windows HDR (sdrWhite > 0, only with Vanta's own encoder): captured as HDR and brought back to
+        // normal brightness on the graphics card, with SDR white where Windows shows it. Before, everything brighter
+        // than that came out flat white. A whole HDR screen goes through the same capture (by its monitor handle).
+        string hdr = sdrWhite > 0 ? ":sdr_white=" + sdrWhite.ToString("0", CultureInfo.InvariantCulture) : "";
         if (window != IntPtr.Zero && canvas.W > 0 && canvas.H > 0)
-            a.Add($"{Queue(64)}-f lavfi -i gfxcapture=hwnd={(long)window}:capture_cursor={cursor}:capture_border=0:display_border=0:max_framerate={fps}:resize_mode=scale:width={canvas.W}:height={canvas.H}");
+            a.Add($"{Queue(64)}-f lavfi -i gfxcapture=hwnd={(long)window}:capture_cursor={cursor}:capture_border=0:display_border=0:max_framerate={fps}:resize_mode=scale:width={canvas.W}:height={canvas.H}{hdr}");
         else if (window != IntPtr.Zero)
-            a.Add($"{Queue(64)}-f lavfi -i gfxcapture=hwnd={(long)window}:capture_cursor={cursor}:capture_border=0:display_border=0:max_framerate={fps}:resize_mode=scale_aspect:width=-2:height=-2");
+            a.Add($"{Queue(64)}-f lavfi -i gfxcapture=hwnd={(long)window}:capture_cursor={cursor}:capture_border=0:display_border=0:max_framerate={fps}:resize_mode=scale_aspect:width=-2:height=-2{hdr}");
+        else if (sdrWhite > 0 && monitor != IntPtr.Zero)
+        {
+            a.Add($"{Queue(64)}-f lavfi -i gfxcapture=hmonitor={(long)monitor}:capture_cursor={cursor}:display_border=0:max_framerate={fps}{hdr}");
+            window = monitor; // a frame comes when the screen changes: made steady below, like a window
+        }
         else
             a.Add($"{Queue(64)}-f lavfi -i ddagrab=output_idx={Math.Max(0, s.Monitor)}:framerate={fps}:draw_mouse={cursor}");
         // Window capture sends a frame when the game draws one; make it a steady frame rate like the screen capture.

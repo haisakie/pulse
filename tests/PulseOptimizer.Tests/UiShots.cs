@@ -54,7 +54,7 @@ public class UiShots
         }
         Save(root, path, w, h);
         var rootGrid = (FrameworkElement)win.FindName("Root");
-        return $"SIZED {w}x{h}: root {root.ActualWidth}x{root.ActualHeight}, Root {rootGrid?.ActualWidth}x{rootGrid?.ActualHeight}, window size {Pulse.MainWindow.WindowSize}, pads {Pulse.MainWindow.PadLeft}/{Pulse.MainWindow.PadRight}";
+        return $"SIZED {w}x{h}: root {root.ActualWidth}x{root.ActualHeight}, Root {rootGrid?.ActualWidth}x{rootGrid?.ActualHeight}";
     }
 
     static void Invalidate(DependencyObject d)
@@ -179,6 +179,20 @@ public class UiShots
                     win.LayoutUpdated -= onLayout;
                     GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
                     p.Refresh();
+                    try
+                    {
+                        string Desc(string k) => Application.Current.Resources[k] switch
+                        {
+                            System.Windows.Media.GradientBrush g => $"{k} grad frozen={g.IsFrozen} stops={string.Join(",", g.GradientStops.Select(x => x.Color.ToString()))}",
+                            System.Windows.Media.SolidColorBrush b => $"{k} solid frozen={b.IsFrozen} {b.Color}",
+                            var o => $"{k} {o?.GetType().Name}",
+                        };
+                        log.Add("THEME game=" + Pulse.Ui.Themes.GameColor + " | " + Desc("AccentBrush") + " | " + Desc("AccentGradient") + " | " + Desc("PrimaryFill"));
+                        foreach (var e in Pulse.Core.TweakEngine.State.Log.Where(e => e.Kind == "theme").Take(5)) log.Add("THEME log: " + e.Text);
+                        Pulse.Ui.Themes.Apply(Pulse.Ui.Themes.Current.Id);
+                        log.Add("THEME again | " + Desc("AccentBrush") + " | " + Desc("AccentGradient") + " | " + Desc("PrimaryFill"));
+                    }
+                    catch (Exception ex) { log.Add("THEME fail " + ex.Message); }
                     var line = $"IDLE window {win.ActualWidth:0}x{win.ActualHeight:0}: processor {(p.TotalProcessorTime - cpu0).TotalSeconds / secs * 100:0.0}% of one core, {layouts / secs:0.0} layout passes/s, private memory {p.PrivateMemorySize64 / 1048576.0:0} MB, managed {GC.GetTotalMemory(false) / 1048576.0:0} MB";
                     log.Add(line);
                     var summary = Environment.GetEnvironmentVariable("GITHUB_STEP_SUMMARY");
@@ -202,7 +216,7 @@ public class UiShots
                     setupField.SetValue(win, null);
                 }
                 var want = Environment.GetEnvironmentVariable("PULSE_UI_PAGES");
-                var pages = (string.IsNullOrWhiteSpace(want) ? "home,pc,gear,lag,monitor,games,valorant,clips,crosshair,roblox,poe2,diagnose,tweaks,measure,speed,report,gpu,cleanup,startup,fresh,macros,reaction,mouse,keyboard,controller,guide,security,safety,settings" : want)
+                var pages = (string.IsNullOrWhiteSpace(want) ? "home,lag,monitor,games,valorant,clips,crosshair,roblox,poe2,diagnose,tweaks,measure,speed,report,gpu,cleanup,startup,fresh,macros,reaction,mouse,keyboard,controller,guide,security,safety,settings" : want)
                     .Split(',', StringSplitOptions.RemoveEmptyEntries);
                 // A few Deadlock games for its page's frame rate card (like the ones on a real PC).
                 var playLog = rep;
@@ -346,7 +360,7 @@ public class UiShots
                             log.Add(SaveSized(win, root, Path.Combine(dir, "03c-game-page-1920.png"), 1920, 1080, "games"));
                             Save(root, Path.Combine(dir, "03d-game-page-full.png"), 1920, 2600);
                             win.Navigate("games"); Pump(1500);
-                            typeof(Pulse.Pages.GamesPage).GetMethod("ShowLibrary", flags2).Invoke(gp, new object[] { gp.FindName("YourGamesAnchor") });
+                            typeof(Pulse.Pages.GamesPage).GetMethod("ShowLibrary", flags2)?.Invoke(gp, new object[] { gp.FindName("YourGamesAnchor") });
                             Pump(1500);
                             log.Add(SaveSized(win, root, Path.Combine(dir, "03e-all-games-1920.png"), 1920, 1080, "games"));
                             win.Navigate("games"); Pump(1500);
@@ -584,6 +598,16 @@ public class UiShots
                         // All clips (the library), from the shelf's last tile.
                         var flags3 = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
                         var cp = (Pulse.Pages.ClipsPage)((System.Collections.IDictionary)typeof(Pulse.MainWindow).GetField("_pages", flags3).GetValue(win))["clips"];
+                        // Full screen and back (0.11.0 crashed here: the controls had moved into a new panel).
+                        try
+                        {
+                            typeof(Pulse.Pages.ClipsPage).GetMethod("ToggleFullscreen", flags3).Invoke(cp, null);
+                            Pump(1200);
+                            typeof(Pulse.Pages.ClipsPage).GetMethod("ToggleFullscreen", flags3).Invoke(cp, null);
+                            Pump(800);
+                            log.Add("ok clip full screen and back");
+                        }
+                        catch (Exception ex) { log.Add("FAIL clip full screen: " + (ex.InnerException ?? ex).Message); }
                         typeof(Pulse.Pages.ClipsPage).GetMethod("ClosePlayer", flags3).Invoke(cp, null);
                         Pump(800);
                         log.Add(SaveSized(win, root, Path.Combine(dir, "04b-all-clips-1920.png"), 1920, 1080, "clips"));

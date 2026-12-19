@@ -26,6 +26,8 @@ public class AppSettings
     public List<string> CleanSlateKeep { get; set; } = new();
     /// <summary>Colour theme id (see Ui.Themes).</summary>
     public string Theme { get; set; } = "midnight";
+    /// <summary>The last game's colour (#RRGGBB) the app took, so it opens in it; null: the theme's own.</summary>
+    public string GameAccent { get; set; }
     /// <summary>"on", "windows" (follow Windows' animation effects) or "off".</summary>
     public string Animations { get; set; } = "on";
     /// <summary>The window's glass: "mica", "micaalt" or "solid".</summary>

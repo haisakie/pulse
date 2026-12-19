@@ -38,10 +38,22 @@ function Use-PreviousRelease([string]$why) {
 $headers = @{ 'User-Agent' = 'PulseOptimizer-build' }
 if ($env:GH_TOKEN) { $headers['Authorization'] = "Bearer $env:GH_TOKEN" }
 if ($env:PULSE_TEST_FALLBACK -eq '1') { Use-PreviousRelease 'test' }   # lets CI check the fallback path
+# Vanta's own build first: the same FFmpeg plus the HDR step (tools/encoder, built by the "Vanta Encoder" workflow onto
+# the vanta-encoder pre-release). Without it (not built yet, or GitHub busy), BtbN's build as before: Vanta asks the
+# encoder whether it has the HDR step and simply records HDR screens the old way if not.
+$repo = if ($env:GITHUB_REPOSITORY) { $env:GITHUB_REPOSITORY } else { 'haisakie/pulse' }
+$asset = $null
+$patched = $false
+try {
+    $own = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases/tags/vanta-encoder" -Headers $headers
+    $asset = $own.assets | Where-Object { $_.name -match '^ffmpeg-n\d+\.\d+.*-win64-gpl-.*-vanta-hdr\.zip$' -and $_.state -eq 'uploaded' } | Select-Object -First 1
+    if ($asset) { $patched = $true; Write-Host "FFmpeg: Vanta's own build $($asset.name)" }
+} catch { Write-Host "No Vanta Encoder build to use ($($_.Exception.Message)); using BtbN's" }
+
 # BtbN replaces its "latest" release every day; for a few minutes in between it doesn't exist (a 404 broke a release).
 # Then the newest dated build ("autobuild-…") is the same thing under another name.
 $release = $null
-for ($try = 1; -not $release; $try++) {
+for ($try = 1; -not $release -and -not $patched; $try++) {
     try { $release = Invoke-RestMethod -Uri 'https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/tags/latest' -Headers $headers }
     catch {
         try {
@@ -57,10 +69,12 @@ for ($try = 1; -not $release; $try++) {
     }
 }
 # Stable builds only (n<major>.<minor>…-win64-gpl-<major>.<minor>.zip): "latest" names them -latest-, dated builds by commit.
+if (-not $patched) {
 $asset = $release.assets |
     Where-Object { $_.name -match '^ffmpeg-n(\d+)\.(\d+)[-.][^/]*-win64-gpl-\d+\.\d+\.zip$' } |
     Sort-Object { [int]($_.name -replace '^ffmpeg-n(\d+)\.(\d+).*', '$1') }, { [int]($_.name -replace '^ffmpeg-n(\d+)\.(\d+).*', '$2') } |
     Select-Object -Last 1
+}
 if (-not $asset) { Use-PreviousRelease "no stable win64 GPL build listed" }
 Write-Host "FFmpeg: $($asset.name)"
 
@@ -111,10 +125,16 @@ if ($license) { Copy-Item $license.FullName "$work/pack/LICENSE.txt" }
 Vanta Encoder: FFmpeg for Vanta's Clips feature.
 
 VantaEncoder.exe is FFmpeg, free software by the FFmpeg developers (https://ffmpeg.org), licensed under the GNU GPL
-(see LICENSE.txt). It is the build $($asset.name) from https://github.com/BtbN/FFmpeg-Builds, whose page links the
-exact source code and build scripts; Vanta only renamed the file and gave it Vanta's icon and description. Vanta runs
+(see LICENSE.txt). $(if ($patched) { "It is $($asset.name): FFmpeg's release source built with the scripts of
+https://github.com/BtbN/FFmpeg-Builds (commit in btbn-build-scripts-commit.txt), plus one change by Vanta, included as
+vanta-gfxcapture-hdr.patch: the window and screen capture can bring an HDR screen back to normal brightness." } else { "It is the build $($asset.name) from https://github.com/BtbN/FFmpeg-Builds, whose page links the
+exact source code and build scripts." }) Vanta only renamed the file and gave it Vanta's icon and description. Vanta runs
 it as a separate program; it is not part of Vanta's own code.
 "@ | Set-Content "$work/pack/README.txt" -Encoding utf8
+foreach ($extra in 'vanta-gfxcapture-hdr.patch', 'btbn-build-scripts-commit.txt') {
+    $f = Get-ChildItem "$work/src" -Recurse -Filter $extra | Select-Object -First 1
+    if ($f) { Copy-Item $f.FullName "$work/pack/$extra" }
+}
 
 New-Item -ItemType Directory -Force (Split-Path $Zip), (Split-Path $HashOut) | Out-Null
 Remove-Item $Zip -ErrorAction SilentlyContinue

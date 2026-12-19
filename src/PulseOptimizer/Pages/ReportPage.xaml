@@ -4,7 +4,7 @@
     <Grid Margin="0,6,0,0">
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
         <StackPanel>
-            <TextBlock x:Name="Headline" Style="{StaticResource H1}" Text="Weekly report"/>
+            <TextBlock Style="{StaticResource H1}" Text="Weekly report"/>
             <TextBlock Style="{StaticResource Sub}" Margin="0,4,0,0" Text="What you played, how smooth it ran, and whether a driver or Windows update changed it."/>
         </StackPanel>
         <ScrollViewer x:Name="Scroller" Grid.Row="1" Margin="0,18,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">

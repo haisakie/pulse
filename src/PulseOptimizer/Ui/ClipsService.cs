@@ -53,6 +53,7 @@ public static class ClipsService
         }
     }
     public static bool OnDisk => _rec?.OnDisk == true;
+    static int _hdrMisses;
     // How far Vanta stepped down the video path after one gave no picture (see ReplayRecorder.VideoLevel), and when it
     // tries the best one again.
     static readonly Core.Clips.QualityLadder Ladder = new();
@@ -297,6 +298,15 @@ public static class ClipsService
             _retryAfter = DateTime.Now.AddSeconds(5);
             return;
         }
+        // The HDR step gave no picture on this PC: record the plain way (as before the HDR step existed) from now on.
+        if (_rec != null && _rec.SdrWhite > 0 && (_rec.Stalled || !_rec.Running) && !_rec.HadVideo && ++_hdrMisses >= 2)
+        {
+            ReplayRecorder.HdrStepOff = true;
+            TweakEngine.AddLog("clips", $"No picture with HDR brought back to normal brightness ({_rec.LastError}); recording without it");
+            StopRecorder();
+            _retryAfter = DateTime.Now.AddSeconds(2);
+            return;
+        }
         // (A try at the best way gets one chance: if it gives no picture, it goes straight back below.)
         if (_rec != null && (_rec.Stalled || !_rec.Running) && !_rec.HadVideo && Ladder.Level < _rec.MaxLevel && !Ladder.Trying
             && (_levelHadPicture ? _stalls < 5 : ++_noPicture < 3))
@@ -391,7 +401,7 @@ public static class ClipsService
             catch { _ = Task.Run(rec.Dispose); throw; }
             if (gen != _generation || _rec != null) { _ = Task.Run(rec.Dispose); return; } // settings changed or Vanta is closing
             _rec = rec;
-            TweakEngine.AddLog("clips", $"Recording with {enc.Name}, picture {ReplayRecorder.VideoPath(enc, Ladder.Level)} (step {Ladder.Level})");
+            TweakEngine.AddLog("clips", $"Recording with {enc.Name}, picture {ReplayRecorder.VideoPath(enc, Ladder.Level)} (step {Ladder.Level}){(rec.GpuFirst ? ", first on the graphics card" : "")}{(rec.SdrWhite > 0 ? $", HDR screen brought back to normal brightness (SDR white {rec.SdrWhite:0} nits)" : rec.HdrScreen ? ", HDR screen (this encoder can't bring it back to normal brightness)" : "")}");
             Set(ClipsState.Recording);
         }
         catch (Exception ex)

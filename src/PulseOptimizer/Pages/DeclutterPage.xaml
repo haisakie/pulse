@@ -22,7 +22,7 @@
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="0,6,0,40">
-            <TextBlock Style="{StaticResource H2}" Text="Debloat"/>
+            <TextBlock Style="{StaticResource H1}" Text="Debloat"/>
             <TextBlock Style="{StaticResource Sub}" Margin="0,6,0,0" MaxWidth="760" HorizontalAlignment="Left"
                        Text="See where your space went and get it back. Your own files only ever go to the Recycle Bin, Windows' update files are cleaned with Microsoft's own tool, and you see everything before it goes."/>
 
@@ -34,8 +34,8 @@
                         <StackPanel>
                             <TextBlock x:Name="DriveLabel" Style="{StaticResource Label}" Text="Your C: drive"/>
                             <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                <TextBlock x:Name="FreeableBig" Text="—" FontFamily="{StaticResource DisplayFont}" FontSize="76" FontWeight="ExtraBold" VerticalAlignment="Bottom"/>
-                                <TextBlock x:Name="FreeableSmall" Text="  scanning…" FontSize="18" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Bottom" Margin="0,0,0,14"/>
+                                <TextBlock x:Name="FreeableBig" Text="—" FontFamily="{StaticResource DisplayFont}" FontSize="34" FontWeight="Bold" VerticalAlignment="Bottom"/>
+                                <TextBlock x:Name="FreeableSmall" Text="  scanning…" FontSize="15" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Bottom" Margin="0,0,0,6"/>
                             </StackPanel>
                             <TextBlock x:Name="DriveText" Style="{StaticResource Body}" Margin="0,2,0,0"/>
                         </StackPanel>
@@ -56,7 +56,7 @@
                     </Border>
                     <WrapPanel x:Name="MapLegend" Margin="0,12,0,0"/>
                     <StackPanel x:Name="MapLoading" Orientation="Horizontal" Margin="0,12,0,0">
-                        <ui:Spinner Width="14" Height="14" Thickness="2" Brush="{StaticResource AccentGradient}"/>
+                        <ui:Spinner Width="14" Height="14" Thickness="2" Brush="{DynamicResource AccentGradient}"/>
                         <TextBlock x:Name="MapStatus" Text="Measuring your drive…" FontSize="12" Foreground="{StaticResource TextDimBrush}" Margin="8,0,0,0"/>
                     </StackPanel>
                 </StackPanel>
@@ -131,7 +131,7 @@
                                 <CheckBox Style="{StaticResource Tick}" IsChecked="{Binding Selected, Mode=TwoWay}" IsEnabled="{Binding CanPick}" IsHitTestVisible="False" VerticalAlignment="Center"/>
                                 <Grid Grid.Column="1" Width="36" Height="36" Margin="2,0,14,0">
                                     <Border CornerRadius="10" Background="#14FFFFFF"/>
-                                    <TextBlock Text="{Binding Glyph}" Style="{StaticResource IconText}" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Center"/>
+                                    <TextBlock Text="{Binding Glyph}" Style="{StaticResource IconText}" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center"/>
                                 </Grid>
                                 <StackPanel Grid.Column="2" VerticalAlignment="Center">
                                     <TextBlock Style="{StaticResource CardTitle}" Text="{Binding Name}"/>
@@ -205,7 +205,7 @@
             </Border>
 
             <StackPanel x:Name="AppsLoading" Orientation="Horizontal">
-                <ui:Spinner Width="18" Height="18" Brush="{StaticResource AccentGradient}"/>
+                <ui:Spinner Width="18" Height="18" Brush="{DynamicResource AccentGradient}"/>
                 <TextBlock Text="Looking at your apps…" Margin="10,0,0,0" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center"/>
             </StackPanel>
             <TextBlock x:Name="AppsEmpty" Style="{StaticResource Body}" Visibility="Collapsed" Text="Nothing here."/>

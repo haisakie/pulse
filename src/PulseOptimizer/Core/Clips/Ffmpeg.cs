@@ -56,6 +56,36 @@ public static class Ffmpeg
         }
     }
 
+    static string _hdrFor;
+    static bool _hdrOk;
+
+    /// <summary>
+    /// True when this encoder is Vanta's own build, which can turn an HDR screen back to normal brightness while it
+    /// captures (gfxcapture's sdr_white option). FFmpeg as others build it can't, and refuses the option, so it's asked
+    /// once per encoder file: an unknown option gives "not found"; a known one only complains that the window is wrong.
+    /// </summary>
+    public static bool TakesHdrToSdr
+    {
+        get
+        {
+            try
+            {
+                var exe = Exe;
+                var key = exe + "|" + File.GetLastWriteTimeUtc(exe).Ticks;
+                if (_hdrFor == key) return _hdrOk;
+                var (_, err) = Task.Run(() => Run("-hide_banner -loglevel error -f lavfi -i gfxcapture=hwnd=1:sdr_white=200 -frames:v 1 -f null -", timeoutMs: 15_000)).GetAwaiter().GetResult();
+                _hdrOk = KnowsHdrOption(err);
+                _hdrFor = key;
+                return _hdrOk;
+            }
+            catch { return false; }
+        }
+    }
+
+    /// <summary>The probe's answer: FFmpeg names an option it doesn't know ("Option 'sdr_white' not found").</summary>
+    internal static bool KnowsHdrOption(string err) =>
+        !(err ?? "").Contains("sdr_white", StringComparison.OrdinalIgnoreCase) && !(err ?? "").Contains("No such filter", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>The probe's answer: refused only when FFmpeg says the option can't go on an input.</summary>
     internal static bool TakesInputQueue(int code, string err) =>
         !(err ?? "").Contains("cannot be applied to input", StringComparison.OrdinalIgnoreCase) && !(code != 0 && (err ?? "").Contains("thread_queue_size", StringComparison.OrdinalIgnoreCase));

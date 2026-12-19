@@ -11,7 +11,7 @@ namespace Pulse.Ui;
 /// </summary>
 public class ClipTimeline : FrameworkElement
 {
-    const double Pad = 14, RulerH = 22, StripTop = 30, StripH = 58, HandleW = 16;
+    const double Pad = 14, RulerH = 22, StripTop = 30, StripH = 58, HandleW = 12;
 
     public static readonly DependencyProperty DurationProperty = Reg(nameof(Duration), 1.0);
     public static readonly DependencyProperty StartProperty = Reg(nameof(Start), 0.0);
@@ -110,7 +110,7 @@ public class ClipTimeline : FrameworkElement
 
         // Filmstrip.
         var strip = new Rect(Pad, StripTop, Width0, StripH);
-        var round = new RectangleGeometry(strip, 14, 14);
+        var round = new RectangleGeometry(strip, 6, 6);
         dc.PushClip(round);
         dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(0x0B, 0x0C, 0x10)), null, strip);
         if (Strip != null) dc.DrawImage(Strip, strip);
@@ -121,11 +121,11 @@ public class ClipTimeline : FrameworkElement
         if (xe < strip.Right) dc.DrawRectangle(shade, null, new Rect(xe, strip.Top, strip.Right - xe, StripH));
         dc.Pop();
 
-        // Kept part: a white frame with a white handle at each end (the target design).
-        var frame = new Pen(Brushes.White, 3); frame.Freeze();
-        dc.DrawRoundedRectangle(null, frame, new Rect(xs, StripTop - 1.5, Math.Max(xe - xs, 1), StripH + 3), 14, 14);
-        DrawHandle(dc, xs - HandleW / 2, Brushes.White);
-        DrawHandle(dc, xe - HandleW / 2, Brushes.White);
+        // Kept part: a frame in Pulse's accent gradient with a handle at each end.
+        var frame = new Pen(accent, 2.5);
+        dc.DrawRoundedRectangle(null, frame, new Rect(xs, StripTop + 1, Math.Max(xe - xs, 1), StripH - 2), 6, 6);
+        DrawHandle(dc, xs - HandleW / 2, accent);
+        DrawHandle(dc, xe - HandleW / 2, accent);
 
         // Bookmarks: small amber diamonds on the ruler.
         var amber = new SolidColorBrush(Color.FromRgb(0xFB, 0xBF, 0x24)); amber.Freeze();
@@ -192,13 +192,11 @@ public class ClipTimeline : FrameworkElement
             }
         }
 
-        // Playhead: Vanta purple, so it stands out against the white frame.
+        // Playhead: white, so it stands out against the gradient frame.
         double xp = X(Position);
-        var purple = (Brush)TryFindResource("AccentBrush") ?? Brushes.MediumPurple;
-        var edge = new Pen(new SolidColorBrush(Color.FromArgb(0x66, 0, 0, 0)), 5); edge.Freeze();
-        var head = new Pen(purple, 3);
-        dc.DrawLine(edge, new Point(xp, RulerH - 2), new Point(xp, StripTop + StripH + 8));
-        dc.DrawLine(head, new Point(xp, RulerH - 2), new Point(xp, StripTop + StripH + 8));
+        var head = new Pen(Brushes.White, 2); head.Freeze();
+        dc.DrawLine(head, new Point(xp, RulerH - 2), new Point(xp, StripTop + StripH + 2));
+        dc.DrawRoundedRectangle(Brushes.White, null, new Rect(xp - 6, RulerH - 8, 12, 10), 3, 3);
     }
 
     sealed record Chip(double X, double T, bool Kill, int Count, string Label, Color Color, string Tip);
@@ -285,8 +283,8 @@ public class ClipTimeline : FrameworkElement
 
     static void DrawHandle(DrawingContext dc, double x, Brush b)
     {
-        dc.DrawRoundedRectangle(b, null, new Rect(x, StripTop - 3, HandleW, StripH + 6), 8, 8);
-        var grip = new Pen(new SolidColorBrush(Color.FromRgb(0x8B, 0x8B, 0x95)), 2); grip.Freeze();
+        dc.DrawRoundedRectangle(b, null, new Rect(x, StripTop - 1, HandleW, StripH + 2), 5, 5);
+        var grip = new Pen(Brushes.White, 2); grip.Freeze();
         dc.DrawLine(grip, new Point(x + HandleW / 2, StripTop + StripH / 2 - 9), new Point(x + HandleW / 2, StripTop + StripH / 2 + 9));
     }
 

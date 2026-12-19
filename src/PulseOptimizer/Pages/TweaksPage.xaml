@@ -12,7 +12,7 @@
         <Grid>
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
             <StackPanel>
-                <TextBlock x:Name="Headline" Style="{StaticResource H1}" Text="Tweaks"/>
+                <TextBlock Style="{StaticResource H1}" Text="Tweaks"/>
                 <TextBlock Style="{StaticResource Sub}" Margin="0,6,0,0" MaxWidth="760" HorizontalAlignment="Left"
                            Text="Every tweak is backed up before it's applied and can be undone. Each one says what it changes, where the evidence comes from, and whether it actually helps this PC. No placebo."/>
                 <StackPanel Orientation="Horizontal" Margin="0,22,0,0">
@@ -49,7 +49,7 @@
 
         <Grid Grid.Row="2">
             <StackPanel x:Name="LoadingPanel" Orientation="Horizontal" VerticalAlignment="Top" Margin="0,20,0,0">
-                <ui:Spinner Width="22" Height="22" Brush="{StaticResource AccentGradient}"/>
+                <ui:Spinner Width="22" Height="22" Brush="{DynamicResource AccentGradient}"/>
                 <TextBlock Text="Checking which tweaks fit this PC…" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource TextDimBrush}"/>
             </StackPanel>
 
@@ -57,7 +57,7 @@
                 <ItemsControl x:Name="TweakList" Margin="0,0,0,32">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Style="{StaticResource HoverCard}" ui:Anim.Reveal="True">
+                            <Border Style="{StaticResource HoverCard}" Margin="0,0,0,10" ui:Anim.Reveal="True">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <!-- Green edge while the tweak is on -->
@@ -146,7 +146,7 @@
                                         <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding IsOn, Mode=OneWay}" Click="Switch_Click"
                                                   Visibility="{Binding IsBusy, Converter={StaticResource InverseBoolToVis}}"
                                                   ToolTip="Turn on or off. Turning off restores your previous setting."/>
-                                        <ui:Spinner Width="24" Height="24" Brush="{StaticResource AccentGradient}"
+                                        <ui:Spinner Width="24" Height="24" Brush="{DynamicResource AccentGradient}"
                                                     Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}"/>
                                     </Grid>
                                 </Grid>

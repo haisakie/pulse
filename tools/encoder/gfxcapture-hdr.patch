@@ -1,0 +1,107 @@
+diff --git a/libavfilter/vsrc_gfxcapture.c b/libavfilter/vsrc_gfxcapture.c
+index 19d8a8a..38dbf93 100644
+--- a/libavfilter/vsrc_gfxcapture.c
++++ b/libavfilter/vsrc_gfxcapture.c
+@@ -73,6 +73,11 @@ static const AVOption gfxcapture_options[] = {
+     { "x2bgr10",         "output 10 Bit X2BGR10",             0,                      AV_OPT_TYPE_CONST,      { .i64 = AV_PIX_FMT_X2BGR10 },      0, 0, FLAGS, .unit = "output_fmt" },
+     { "16bit",           "output default 16 Bit format",      0,                      AV_OPT_TYPE_CONST,      { .i64 = AV_PIX_FMT_RGBAF16 },      0, 0, FLAGS, .unit = "output_fmt" },
+     { "rgbaf16",         "output 16 Bit RGBAF16",             0,                      AV_OPT_TYPE_CONST,      { .i64 = AV_PIX_FMT_RGBAF16 },      0, 0, FLAGS, .unit = "output_fmt" },
++    { "sdr_white",       "HDR to SDR: Windows' SDR white level in nits; 0 leaves the picture as it is. Captures 16 bit float "
++                         "frames and tone-maps them to the output format on the GPU",
++                                                              OFFSET(sdr_white),      AV_OPT_TYPE_FLOAT,      { .dbl = 0 },      0, 10000,      FLAGS },
++    { "hdr_peak",        "HDR to SDR: brightest level in nits that is kept apart (the display's peak)",
++                                                              OFFSET(hdr_peak),       AV_OPT_TYPE_FLOAT,      { .dbl = 1000 },   80, 10000,     FLAGS },
+     { NULL }
+ };
+ 
+diff --git a/libavfilter/vsrc_gfxcapture.h b/libavfilter/vsrc_gfxcapture.h
+index f541f9b..b2acb90 100644
+--- a/libavfilter/vsrc_gfxcapture.h
++++ b/libavfilter/vsrc_gfxcapture.h
+@@ -67,6 +67,8 @@ typedef struct GfxCaptureContext {
+     int resize_mode;
+     int scale_mode;
+     int premult_alpha;
++    float sdr_white;
++    float hdr_peak;
+ } GfxCaptureContext;
+ 
+ #ifdef __cplusplus
+diff --git a/libavfilter/vsrc_gfxcapture_shader.h b/libavfilter/vsrc_gfxcapture_shader.h
+index 3fe9d5e..51649d9 100644
+--- a/libavfilter/vsrc_gfxcapture_shader.h
++++ b/libavfilter/vsrc_gfxcapture_shader.h
+@@ -35,6 +35,9 @@ static const char render_shader_src[] = HLSL_SHADER(
+         uint to_unpremult;
+         uint to_srgb;
+         uint2 pad;
++        float hdr_scale;
++        float hdr_peak;
++        float2 pad2;
+     };
+ 
+     Texture2D t0 : register(t0);
+@@ -99,9 +102,25 @@ static const char render_shader_src[] = HLSL_SHADER(
+         return saturate(lerp(hi, lo, step(c, 0.0031308)));
+     }
+ 
++    // HDR to SDR. Scaled so SDR white is 1.0; unchanged below the knee, then highlights up to the display
++    // peak are eased into the last part of the range (extended Reinhard on the brightest channel, so hues hold).
++    float3 tonemap(float3 c) {
++        c = max(c * hdr_scale, 0.0);
++        float m = max(max(c.r, c.g), c.b);
++        const float k = 0.85;
++        if (m <= k)
++            return c;
++        float t = (m - k) / (1.0 - k);
++        float p = max((hdr_peak - k) / (1.0 - k), 1e-3);
++        float y = k + (1.0 - k) * min(t * (1.0 + t / (p * p)) / (1.0 + t), 1.0);
++        return c * (y / m);
++    }
++
+     float4 fix_color(float4 c) {
+         if (to_unpremult || to_srgb)
+             c = unpremultiply(c);
++        if (to_srgb && hdr_scale > 0.0)
++            c.rgb = tonemap(c.rgb);
+         if (to_srgb) {
+             c.rgb = linear_to_srgb(c.rgb);
+             if (!to_unpremult)
+diff --git a/libavfilter/vsrc_gfxcapture_winrt.cpp b/libavfilter/vsrc_gfxcapture_winrt.cpp
+index ddc6a7d..b64d730 100644
+--- a/libavfilter/vsrc_gfxcapture_winrt.cpp
++++ b/libavfilter/vsrc_gfxcapture_winrt.cpp
+@@ -338,7 +338,7 @@ static int wgc_setup_gfxcapture_session(AVFilterContext *avctx)
+     ComPtr<IGraphicsCaptureSession5> session5;
+ 
+     DirectXPixelFormat fmt = DirectXPixelFormat::DirectXPixelFormat_B8G8R8A8UIntNormalized;
+-    if (cctx->out_fmt != AV_PIX_FMT_BGRA)
++    if (cctx->out_fmt != AV_PIX_FMT_BGRA || cctx->sdr_white > 0)
+         fmt = DirectXPixelFormat::DirectXPixelFormat_R16G16B16A16Float;
+ 
+     CHECK_HR_RET(wgctx->capture_item->get_Size(&wgctx->cap_size));
+@@ -1183,7 +1183,7 @@ static int prepare_render_resources(AVFilterContext *avctx)
+     CHECK_HR_RET(ctx->device_hwctx->device->CreateSamplerState(&sampler_desc, &d3dctx->sampler_state));
+ 
+     D3D11_BUFFER_DESC cb_desc = { 0 };
+-    cb_desc.ByteWidth = 48;
++    cb_desc.ByteWidth = 64;
+     cb_desc.Usage = D3D11_USAGE_DYNAMIC;
+     cb_desc.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
+     cb_desc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
+@@ -1369,6 +1369,15 @@ static int render_capture_to_frame(AVFilterContext *avctx, AVFrame *frame, const
+         cb_u[8] = !cctx->premult_alpha; // to_unpremult
+         cb_u[9] = src_tex_desc.Format == DXGI_FORMAT_R16G16B16A16_FLOAT &&
+                   dst_tex_desc.Format != DXGI_FORMAT_R16G16B16A16_FLOAT; // to_srgb
++        cb_u[10] = 0;
++        cb_u[11] = 0;
++        // HDR to SDR: scRGB 1.0 is 80 nits; Windows shows SDR white at sdr_white nits.
++        bool tonemap = cctx->sdr_white > 0 && src_tex_desc.Format == DXGI_FORMAT_R16G16B16A16_FLOAT &&
++                       dst_tex_desc.Format != DXGI_FORMAT_R16G16B16A16_FLOAT;
++        cb_f[12] = tonemap ? 80.0f / cctx->sdr_white : 0.0f;                         // hdr_scale
++        cb_f[13] = tonemap ? FFMAX(cctx->hdr_peak / cctx->sdr_white, 1.01f) : 1.0f; // hdr_peak
++        cb_f[14] = 0;
++        cb_f[15] = 0;
+     }
+     def_ctx->Unmap(d3dctx->shader_cb.Get(), 0);
+ 
