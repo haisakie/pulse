@@ -10,7 +10,7 @@
                 <TextBlock Style="{StaticResource Sub}" Margin="0,6,0,0" MaxWidth="760" HorizontalAlignment="Left"
                            Text="Pick a game for a checklist built for your graphics card and monitor: lower delay, more FPS, and a before-and-after check."/>
                 <StackPanel x:Name="LoadingPanel" Orientation="Horizontal" Margin="0,22,0,0">
-                    <ui:Spinner Width="20" Height="20" Brush="{StaticResource AccentGradient}"/>
+                    <ui:Spinner Width="20" Height="20" Brush="{DynamicResource AccentGradient}"/>
                     <TextBlock Text="Finding your games…" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource TextDimBrush}"/>
                 </StackPanel>
                 <!-- While you play: works for every game -->
@@ -315,7 +315,7 @@
                             </Grid>
                             <StackPanel x:Name="CheckRunning" Orientation="Horizontal" Margin="0,16,0,0" Visibility="Collapsed">
                                 <Grid Width="48" Height="48" Margin="0,0,14,0">
-                                    <ui:Ring x:Name="CheckRing" Thickness="5" Brush="{StaticResource AccentGradient}"/>
+                                    <ui:Ring x:Name="CheckRing" Thickness="5" Brush="{DynamicResource AccentGradient}"/>
                                     <TextBlock x:Name="CheckCount" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Grid>
                                 <TextBlock x:Name="CheckStatus" Style="{StaticResource Body}" VerticalAlignment="Center" Foreground="{StaticResource TextBrush}"/>
@@ -357,7 +357,7 @@
                     </StackPanel>
                     <Grid Grid.Row="1">
                         <StackPanel x:Name="PickerLoading" Orientation="Horizontal" VerticalAlignment="Top" Margin="0,8">
-                            <ui:Spinner Width="18" Height="18" Brush="{StaticResource AccentGradient}"/>
+                            <ui:Spinner Width="18" Height="18" Brush="{DynamicResource AccentGradient}"/>
                             <TextBlock Text="Looking for games…" Margin="10,0,0,0" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center"/>
                         </StackPanel>
                         <TextBlock x:Name="PickerEmpty" Style="{StaticResource Body}" Visibility="Collapsed" Margin="0,8"
@@ -378,7 +378,7 @@
                                                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                                                     <TextBlock Text="{Binding Where}" FontSize="12" Foreground="{StaticResource TextFaintBrush}" TextTrimming="CharacterEllipsis"/>
                                                 </StackPanel>
-                                                <TextBlock Grid.Column="2" Text="Add" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="12,0,4,0"/>
+                                                <TextBlock Grid.Column="2" Text="Add" Foreground="{DynamicResource AccentBrush}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="12,0,4,0"/>
                                             </Grid>
                                         </Border>
                                         <DataTemplate.Triggers>

@@ -28,7 +28,7 @@
                             <Button x:Name="RebaseBtn" Style="{StaticResource GhostButton}" Margin="10,0,0,0" Content="Make this the new baseline" Click="Rebase_Click" Visibility="Collapsed"/>
                         </StackPanel>
                         <StackPanel x:Name="Working" Orientation="Horizontal" Margin="0,14,0,0" Visibility="Collapsed">
-                            <ui:Spinner Width="16" Height="16" Brush="{StaticResource AccentGradient}"/>
+                            <ui:Spinner Width="16" Height="16" Brush="{DynamicResource AccentGradient}"/>
                             <TextBlock Text="Measuring startup apps, boot time, background processes and free space…" Margin="10,0,0,0" FontSize="12" Foreground="{StaticResource TextDimBrush}"/>
                         </StackPanel>
                     </StackPanel>

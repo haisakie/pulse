@@ -8,7 +8,7 @@
             <Setter Property="Width" Value="26"/>
             <Setter Property="Height" Value="26"/>
             <Setter Property="CornerRadius" Value="13"/>
-            <Setter Property="Background" Value="{StaticResource AccentGradient}"/>
+            <Setter Property="Background" Value="{DynamicResource AccentGradient}"/>
             <Setter Property="Margin" Value="0,0,10,0"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
@@ -72,7 +72,7 @@
                             <!-- Waiting for a game -->
                             <Border x:Name="WaitingBox" Margin="0,14,0,0" Padding="18,22" CornerRadius="12" BorderThickness="1" BorderBrush="{StaticResource BorderBrush}" Background="#0AFFFFFF">
                                 <StackPanel HorizontalAlignment="Center">
-                                    <ui:Spinner Width="28" Height="28" Brush="{StaticResource AccentGradient}" HorizontalAlignment="Center"/>
+                                    <ui:Spinner Width="28" Height="28" Brush="{DynamicResource AccentGradient}" HorizontalAlignment="Center"/>
                                     <TextBlock Text="Waiting for a game…" FontWeight="SemiBold" Margin="0,12,0,0" HorizontalAlignment="Center"/>
                                     <TextBlock HorizontalAlignment="Left" Style="{StaticResource Body}" TextAlignment="Center" Margin="0,4,0,0" MaxWidth="300"
                                                Text="Start the game you want to test. Vanta will find it on its own."/>
@@ -151,7 +151,7 @@
                         <Grid>
                             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                             <Grid Width="64" Height="64" Margin="0,0,18,0">
-                                <ui:Ring x:Name="CountRing" Thickness="6" Brush="{StaticResource AccentGradient}"/>
+                                <ui:Ring x:Name="CountRing" Thickness="6" Brush="{DynamicResource AccentGradient}"/>
                                 <TextBlock x:Name="CountText" Text="" FontSize="18" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Grid>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
@@ -226,7 +226,7 @@
             <UniformGrid Columns="4" Margin="0,14,0,0">
                 <Border Style="{StaticResource Tile}" Margin="0,0,12,0" ui:Anim.Reveal="True">
                     <StackPanel>
-                        <ui:LineIcon Kind="games" Width="23" Height="23" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Left"/>
+                        <ui:LineIcon Kind="games" Width="23" Height="23" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Left"/>
                         <TextBlock Text="Controller" FontWeight="SemiBold" Margin="0,10,0,0"/>
                         <TextBlock x:Name="PadResult" FontSize="24" FontWeight="Bold" Margin="0,6,0,0" Text="—"/>
                         <TextBlock x:Name="PadDetail" Style="{StaticResource Body}" FontSize="12" Text="How often it sends input. Wiggle a stick during the test."/>
@@ -235,7 +235,7 @@
                 </Border>
                 <Border Style="{StaticResource Tile}" Margin="6,0,6,0" ui:Anim.Reveal="True">
                     <StackPanel>
-                        <TextBlock Text="&#xE962;" Style="{StaticResource IconText}" FontSize="20" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Left"/>
+                        <TextBlock Text="&#xE962;" Style="{StaticResource IconText}" FontSize="20" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Left"/>
                         <TextBlock Text="Mouse" FontWeight="SemiBold" Margin="0,10,0,0"/>
                         <TextBlock x:Name="MouseResult" FontSize="24" FontWeight="Bold" Margin="0,6,0,0" Text="—"/>
                         <TextBlock x:Name="MouseDetail" Style="{StaticResource Body}" FontSize="12" Text="How often it reports movement. Move it in circles."/>
@@ -244,7 +244,7 @@
                 </Border>
                 <Border Style="{StaticResource Tile}" Margin="6,0,6,0" ui:Anim.Reveal="True">
                     <StackPanel>
-                        <ui:LineIcon Kind="diagnose" Width="23" Height="23" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Left"/>
+                        <ui:LineIcon Kind="diagnose" Width="23" Height="23" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Left"/>
                         <TextBlock Text="Background CPU" FontWeight="SemiBold" Margin="0,10,0,0"/>
                         <TextBlock x:Name="CpuResult" FontSize="24" FontWeight="Bold" Margin="0,6,0,0" Text="—"/>
                         <TextBlock x:Name="CpuTop" Style="{StaticResource Body}" FontSize="12" Text="What your PC does at idle. Leave it alone for 60 seconds."/>
@@ -253,7 +253,7 @@
                 </Border>
                 <Border Style="{StaticResource Tile}" Margin="12,0,0,0" ui:Anim.Reveal="True">
                     <StackPanel>
-                        <ui:LineIcon Kind="startup" Width="23" Height="23" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Left"/>
+                        <ui:LineIcon Kind="startup" Width="23" Height="23" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Left"/>
                         <TextBlock Text="Boot time" FontWeight="SemiBold" Margin="0,10,0,0"/>
                         <TextBlock x:Name="BootResult" FontSize="24" FontWeight="Bold" Margin="0,6,0,0" Text="—"/>
                         <TextBlock x:Name="BootList" Style="{StaticResource Body}" FontSize="12" Text="How long your last starts took, as Windows recorded them."/>

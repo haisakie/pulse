@@ -49,7 +49,7 @@
 
         <Grid Grid.Row="2">
             <StackPanel x:Name="LoadingPanel" Orientation="Horizontal" VerticalAlignment="Top" Margin="0,20,0,0">
-                <ui:Spinner Width="22" Height="22" Brush="{StaticResource AccentGradient}"/>
+                <ui:Spinner Width="22" Height="22" Brush="{DynamicResource AccentGradient}"/>
                 <TextBlock Text="Checking which tweaks fit this PC…" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource TextDimBrush}"/>
             </StackPanel>
 
@@ -146,7 +146,7 @@
                                         <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding IsOn, Mode=OneWay}" Click="Switch_Click"
                                                   Visibility="{Binding IsBusy, Converter={StaticResource InverseBoolToVis}}"
                                                   ToolTip="Turn on or off. Turning off restores your previous setting."/>
-                                        <ui:Spinner Width="24" Height="24" Brush="{StaticResource AccentGradient}"
+                                        <ui:Spinner Width="24" Height="24" Brush="{DynamicResource AccentGradient}"
                                                     Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}"/>
                                     </Grid>
                                 </Grid>

@@ -15,7 +15,7 @@
                     <Grid Width="64" Height="64" Margin="0,0,20,0" VerticalAlignment="Top">
                         <Border x:Name="ShieldBg" CornerRadius="18" Background="{StaticResource InfoSoftBrush}"/>
                         <TextBlock x:Name="ShieldIcon" Text="&#xEA18;" Style="{StaticResource IconText}" FontSize="28" HorizontalAlignment="Center" Foreground="{StaticResource InfoBrush}"/>
-                        <ui:Spinner x:Name="StatusSpinner" Width="64" Height="64" Brush="{StaticResource AccentGradient}"/>
+                        <ui:Spinner x:Name="StatusSpinner" Width="64" Height="64" Brush="{DynamicResource AccentGradient}"/>
                     </Grid>
                     <StackPanel Grid.Column="1">
                         <TextBlock x:Name="StatusTitle" Style="{StaticResource H2}" Text="Checking protection…"/>
@@ -49,7 +49,7 @@
                     <Border x:Name="ScanRunning" Margin="0,14,0,0" Padding="16,12" CornerRadius="10" Background="#0DFFFFFF" Visibility="Collapsed">
                         <Grid>
                             <StackPanel Orientation="Horizontal">
-                                <ui:Spinner Width="22" Height="22" Brush="{StaticResource AccentGradient}"/>
+                                <ui:Spinner Width="22" Height="22" Brush="{DynamicResource AccentGradient}"/>
                                 <TextBlock x:Name="ScanStatus" Margin="12,0,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
                             <Button Style="{StaticResource LinkButton}" HorizontalAlignment="Right" VerticalAlignment="Center" Content="Cancel" Click="CancelScan_Click"/>
@@ -71,7 +71,7 @@
                         <Button x:Name="AuditBtn" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Right" VerticalAlignment="Top" Content="Run check" Click="Audit_Click"/>
                     </Grid>
                     <StackPanel x:Name="AuditRunning" Orientation="Horizontal" Margin="0,14,0,0" Visibility="Collapsed">
-                        <ui:Spinner Width="22" Height="22" Brush="{StaticResource AccentGradient}"/>
+                        <ui:Spinner Width="22" Height="22" Brush="{DynamicResource AccentGradient}"/>
                         <TextBlock Text="Checking startup locations and signatures… this can take a minute." Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource TextDimBrush}"/>
                     </StackPanel>
                     <TextBlock x:Name="AuditSummary" Style="{StaticResource CardTitle}" Margin="0,16,0,8" Visibility="Collapsed"/>
