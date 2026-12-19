@@ -43,12 +43,20 @@ public static class Poe2Service
     {
         get
         {
-            if (_buildCode != S.Code)
+            var key = S.Code + "\n" + S.Edits;
+            if (_buildCode != key)
             {
-                _buildCode = S.Code;
+                _buildCode = key;
                 _build = null; _stages = null;
                 if (!string.IsNullOrWhiteSpace(S.Code))
-                    try { _build = PobBuild.FromCode(S.Code); _stages = BuildGuide.Stages(_build); } catch { }
+                    try
+                    {
+                        _build = PobBuild.FromCode(S.Code);
+                        _stages = BuildGuide.Stages(_build);
+                        // Your changes, laid over the build: everything that reads it follows them.
+                        try { BuildEdits.Read(S.Edits).Apply(_build, _stages); } catch { }
+                    }
+                    catch { }
             }
             return _build;
         }

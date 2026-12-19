@@ -170,9 +170,10 @@ public static class BuildGuide
     /// first stage that takes it; skills and gear show for their stage's levels. Checked against files the game
     /// accepted (Mobalytics' and Maxroll's).
     /// </summary>
-    public static Export ToBuildFile(PobBuild b, string name, string link = null)
+    public static Export ToBuildFile(PobBuild b, string name, string link = null, List<BuildStage> stages = null)
     {
-        var stages = Stages(b);
+        // The stages as shown (with your changes, like a stage starting at another level), else read from the build.
+        stages ??= Stages(b);
         var o = new JsonObject { ["name"] = name };
         var asc = AscendancyKey(b.Class, b.Ascendancy);
         if (asc != null) o["ascendancy"] = asc;
