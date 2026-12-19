@@ -54,7 +54,7 @@ public class UiShots
         }
         Save(root, path, w, h);
         var rootGrid = (FrameworkElement)win.FindName("Root");
-        return $"SIZED {w}x{h}: root {root.ActualWidth}x{root.ActualHeight}, Root {rootGrid?.ActualWidth}x{rootGrid?.ActualHeight}, window size {Pulse.MainWindow.WindowSize}, pads {Pulse.MainWindow.PadLeft}/{Pulse.MainWindow.PadRight}";
+        return $"SIZED {w}x{h}: root {root.ActualWidth}x{root.ActualHeight}, Root {rootGrid?.ActualWidth}x{rootGrid?.ActualHeight}";
     }
 
     static void Invalidate(DependencyObject d)
