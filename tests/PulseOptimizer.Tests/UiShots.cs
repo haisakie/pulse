@@ -188,6 +188,9 @@ public class UiShots
                             var o => $"{k} {o?.GetType().Name}",
                         };
                         log.Add("THEME game=" + Pulse.Ui.Themes.GameColor + " | " + Desc("AccentBrush") + " | " + Desc("AccentGradient") + " | " + Desc("PrimaryFill"));
+                        foreach (var e in Pulse.Core.TweakEngine.State.Log.Where(e => e.Kind == "theme").Take(5)) log.Add("THEME log: " + e.Text);
+                        Pulse.Ui.Themes.Apply(Pulse.Ui.Themes.Current.Id);
+                        log.Add("THEME again | " + Desc("AccentBrush") + " | " + Desc("AccentGradient") + " | " + Desc("PrimaryFill"));
                     }
                     catch (Exception ex) { log.Add("THEME fail " + ex.Message); }
                     var line = $"IDLE window {win.ActualWidth:0}x{win.ActualHeight:0}: processor {(p.TotalProcessorTime - cpu0).TotalSeconds / secs * 100:0.0}% of one core, {layouts / secs:0.0} layout passes/s, private memory {p.PrivateMemorySize64 / 1048576.0:0} MB, managed {GC.GetTotalMemory(false) / 1048576.0:0} MB";
