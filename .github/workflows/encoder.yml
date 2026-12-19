@@ -7,6 +7,7 @@ name: Vanta Encoder (FFmpeg with the HDR step)
 on:
   workflow_dispatch:
   push:
+    branches: ['**']   # not release tags: the encoder only changes when its patch or this file does
     paths: [tools/encoder/**, .github/workflows/encoder.yml]
 
 permissions:
