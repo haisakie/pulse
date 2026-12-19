@@ -308,6 +308,30 @@ public class ClipsTests
     }
 
     [Fact]
+    public void An_HDR_screen_is_brought_back_to_normal_brightness_only_when_asked()
+    {
+        var plain = ReplayRecorder.Arguments(new ClipSettings(), Nvenc, null, null, (IntPtr)0x1234);
+        Assert.DoesNotContain("sdr_white", plain);
+        var hdr = ReplayRecorder.Arguments(new ClipSettings(), Nvenc, null, null, (IntPtr)0x1234, sdrWhite: 203.4);
+        Assert.Contains(":sdr_white=203", hdr);
+        Assert.Contains("[0:v]fps=60,null[v]", hdr); // still straight to the encoder on the graphics card
+        // A whole HDR screen goes through the same capture, by its monitor, instead of Desktop Duplication.
+        var screen = ReplayRecorder.Arguments(new ClipSettings(), Nvenc, null, null, default, sdrWhite: 240, monitor: (IntPtr)0x10001);
+        Assert.Contains("gfxcapture=hmonitor=65537", screen);
+        Assert.Contains(":sdr_white=240", screen);
+        Assert.DoesNotContain("ddagrab", screen);
+        Assert.Contains("ddagrab", ReplayRecorder.Arguments(new ClipSettings(), Nvenc, null, null, default, sdrWhite: 0, monitor: (IntPtr)0x10001));
+    }
+
+    [Fact]
+    public void Only_an_encoder_that_knows_the_HDR_option_is_used_for_it()
+    {
+        Assert.False(Ffmpeg.KnowsHdrOption("[Parsed_gfxcapture_0 @ 0000] Option 'sdr_white' not found"));
+        Assert.False(Ffmpeg.KnowsHdrOption("No such filter: 'gfxcapture'"));
+        Assert.True(Ffmpeg.KnowsHdrOption("[gfxcapture @ 0000] Failed to find capture window"));
+    }
+
+    [Fact]
     public void Encoders_use_quality_settings_and_step_down_for_very_high_pixel_rates()
     {
         Assert.Contains("-preset p5", Encoders.Options(Nvenc, 40, 60));

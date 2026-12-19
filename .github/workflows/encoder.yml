@@ -1,0 +1,80 @@
+name: Vanta Encoder (FFmpeg with the HDR step)
+
+# Builds FFmpeg for Windows the way BtbN/FFmpeg-Builds builds it (the same scripts and build image as the FFmpeg Vanta
+# shipped before), plus one small patch: tools/encoder/gfxcapture-hdr.patch, which lets the window and screen capture
+# bring an HDR screen back to normal brightness on the graphics card. The result goes on the "vanta-encoder"
+# pre-release (never marked latest), where the release build (tools/get-ffmpeg.ps1) picks it up.
+on:
+  workflow_dispatch:
+  push:
+    paths: [tools/encoder/**, .github/workflows/encoder.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Make room
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          df -h /
+
+      - name: Get BtbN's build scripts
+        run: |
+          git clone --depth 1 https://github.com/BtbN/FFmpeg-Builds btbn
+          cd btbn
+          git rev-parse HEAD > ../btbn-commit.txt
+          # Apply Vanta's patch right after FFmpeg's source is fetched, inside the build container.
+          sed -i 's|^    cd ffmpeg$|    cd ffmpeg\n    git apply --verbose /vanta.patch|' build.sh
+          sed -i 's|-v "\$BUILD_SCRIPT":/build.sh|-v "$BUILD_SCRIPT":/build.sh -v "$VANTA_PATCH":/vanta.patch|' build.sh
+          grep -n "vanta.patch" build.sh
+
+      - name: Build FFmpeg 8.1 (win64, GPL) with the HDR step
+        env:
+          GITHUB_REPOSITORY: btbn/ffmpeg-builds    # BtbN's public build images
+          VANTA_PATCH: ${{ github.workspace }}/tools/encoder/gfxcapture-hdr.patch
+        run: |
+          cd btbn
+          docker pull ghcr.io/btbn/ffmpeg-builds/win64-gpl-8.1:latest
+          ./build.sh win64 gpl 8.1
+          ls -la artifacts
+
+      - name: Check and package
+        run: |
+          zip=$(ls btbn/artifacts/*.zip | head -1)
+          name="ffmpeg-$(basename "$zip" | sed -E 's/^ffmpeg-//; s/\.zip$//')-vanta-hdr.zip"
+          mkdir out && cd out && unzip -q "../$zip"
+          exe=$(find . -name ffmpeg.exe | head -1)
+          strings "$exe" | grep -q "sdr_white" || { echo "::error::the HDR option isn't in the build"; exit 1; }
+          dir=$(dirname "$(dirname "$exe")")
+          cp ../tools/encoder/gfxcapture-hdr.patch "$dir/vanta-gfxcapture-hdr.patch"
+          cp ../btbn-commit.txt "$dir/btbn-build-scripts-commit.txt"
+          zip -q -r "../$name" .
+          cd ..
+          sha256sum "$name" | tee "$name.sha256"
+          echo "ZIP=$name" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vanta-encoder
+          path: ${{ env.ZIP }}
+
+      - name: Publish on the vanta-encoder pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view vanta-encoder >/dev/null 2>&1; then
+            gh release create vanta-encoder --prerelease --latest=false --target main \
+              --title "Vanta Encoder (FFmpeg with the HDR step)" \
+              --notes "FFmpeg for Windows, built with BtbN/FFmpeg-Builds' scripts plus Vanta's small HDR patch (inside the zip). Used by Vanta's release build; not an app release."
+          fi
+          gh release upload vanta-encoder "$ZIP" "$ZIP.sha256" --clobber
+          # Keep only the newest build on it (removed after the new one is up, so there's never a gap).
+          for a in $(gh release view vanta-encoder --json assets -q '.assets[].name'); do
+            [ "$a" = "$ZIP" ] || [ "$a" = "$ZIP.sha256" ] || gh release delete-asset vanta-encoder "$a" -y
+          done
