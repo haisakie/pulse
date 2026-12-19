@@ -155,15 +155,18 @@
                                Opacity="0" Visibility="Collapsed" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5" RenderOptions.BitmapScalingMode="Linear">
                             <Image.RenderTransform><ScaleTransform x:Name="LogoGlowScale" ScaleX="1" ScaleY="1"/></Image.RenderTransform>
                         </Image>
-                        <Image x:Name="LogoMark" Source="pack://application:,,,/Pulse;component/Assets/vanta-mark.png" Width="26" Height="26"
-                               RenderOptions.BitmapScalingMode="HighQuality" RenderTransformOrigin="0.5,0.5">
-                            <Image.RenderTransform>
+                        <!-- The V in the app's accent (the game's colour when it follows a game): the artwork is the stencil. -->
+                        <Rectangle x:Name="LogoMark" Width="26" Height="26" Fill="{DynamicResource AccentGradient}" RenderTransformOrigin="0.5,0.5">
+                            <Rectangle.OpacityMask>
+                                <ImageBrush ImageSource="pack://application:,,,/Pulse;component/Assets/vanta-mark.png" RenderOptions.BitmapScalingMode="HighQuality"/>
+                            </Rectangle.OpacityMask>
+                            <Rectangle.RenderTransform>
                                 <TransformGroup>
                                     <ScaleTransform x:Name="LogoScale" ScaleX="1" ScaleY="1"/>
                                     <RotateTransform x:Name="LogoTurn" Angle="0"/>
                                 </TransformGroup>
-                            </Image.RenderTransform>
-                        </Image>
+                            </Rectangle.RenderTransform>
+                        </Rectangle>
                         <!-- A band of light, masked to the V's shape, that sweeps across it -->
                         <Rectangle x:Name="LogoShine" Width="26" Height="26" IsHitTestVisible="False" Opacity="0">
                             <Rectangle.Fill>
