@@ -35,8 +35,10 @@ public sealed class GearPage : UserControl, IPage
 
     public GearPage()
     {
-        Content = _root;
-        _root.Background = new SolidColorBrush(Color.FromRgb(0x0B, 0x0B, 0x0D));
+        // In a card like the app's other pages; the other Gear pages are in the row above, so no links of its own.
+        Content = new Border { Child = _root, ClipToBounds = true };
+        ((Border)Content).SetResourceReference(StyleProperty, "Card");
+        _links.Visibility = Visibility.Collapsed;
         _root.Children.Add(_cross);
         _root.Children.Add(_mouse);
         _root.Children.Add(_keys);
